@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Exam paths (/neet/, /jee-main/, ...: core/exam-router.js) serve this page, so every
+       relative URL below and in the scripts resolves from the site root. -->
+  <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=2"></script>
-  <meta name="description" content="Adaptive reading, writing and math practice with instant feedback and timed full-length practice tests." />
+  <script src="supabase/functions/_shared/brand.js?v=17"></script>
+  <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -25,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=58" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -34,9 +37,10 @@
     <div class="auth-layout">
       <aside class="auth-brand">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
-        <p class="auth-pitch">Practice that adapts to you, for <span data-tests-line></span>.</p>
+        <p class="auth-pitch" data-tagline></p>
         <ul class="auth-points">
-          <li>Practice sets that follow your level</li>
+          <li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG</li>
+          <li>Practice sets that follow your level, with every answer explained</li>
           <li>Full-length timed practice tests</li>
           <li>Your progress on all your devices, even offline</li>
           <li>Optional daily progress emails for a parent or tutor</li>
@@ -45,6 +49,8 @@
 
       <div class="auth-main">
         <p id="authDemo" class="auth-demo" hidden>Demo mode: accounts and emails stay in this browser.</p>
+        <!-- A visitor looking at exams without an account (P2) goes back to them from here -->
+        <button type="button" class="link-btn auth-back" data-act="guest-back" hidden>← Back to the exams</button>
         <div class="auth-card">
           <div class="auth-panel auth-loading" data-panel="loading" hidden>
             <div class="spinner" aria-hidden="true"></div>
@@ -74,6 +80,8 @@
             <p class="auth-sub">Save your practice and progress on every device.</p>
             <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Sign up with Google</span></button>
             <div class="auth-or"><span>or with email</span></div>
+            <!-- First-visit flow (P2): the birth year and country from the "age" panel, locked -->
+            <p class="auth-age-line" data-age-line hidden></p>
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
@@ -83,6 +91,153 @@
             <p class="auth-fine">We ask for your birth year and country to set up your account the way the law where you live requires. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
             <button type="submit" class="btn btn-primary auth-submit">Create account</button>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- FIRST-VISIT FLOW (platform P2, FEATURES.firstVisit; account.js): the birth
+               year decides the path. 18 or over: the student's own sign-up. Under 18:
+               in India (FEATURES.minorAccounts) a parent or guardian signs up and adds
+               the child, who practises on the parent's device ("Who's practising?");
+               anyone else under 18 can't practise yet (sign up first, 2026-11-21). -->
+          <form class="auth-panel" data-panel="age" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Create your account</h1>
+            <p class="auth-sub">First, the year you were born and your country. They decide how we set up your account, as the law where you live requires.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
+              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- Under 18 in India: a parent or guardian sets the account up -->
+          <div class="auth-panel" data-panel="parent-needed" hidden>
+            <div class="auth-icon" aria-hidden="true">👪</div>
+            <h1 class="auth-title" tabindex="-1">Ask a parent or guardian</h1>
+            <p class="auth-sub" data-parent-why></p>
+            <p class="auth-note">Your parent signs up with their own email and adds you with your name and a 4-digit PIN. You practise on a device where they're signed in: choose your name under "Who's practising?" and enter your PIN. We never ask for your email or phone number.</p>
+            <p class="auth-note" data-handover>If your parent or guardian is with you, hand them the device. If not, they can sign up on their own phone or computer.</p>
+            <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
+          </div>
+
+          <!-- ADULTS FIRST (account.js showAdultOnly): an under-18 birth year that can't
+               have an account (outside the India 13-17 parent route) never makes one.
+               Sign up first (2026-11-21): no practising without an account either, so
+               this says so kindly. Nothing is asked for: no parent, no email, no plans. -->
+          <div class="auth-panel" data-panel="adult-only" hidden>
+            <div class="auth-icon" aria-hidden="true">📚</div>
+            <h1 class="auth-title" tabindex="-1" data-adult-only-title>We can't set up an account for you yet</h1>
+            <p class="auth-sub">We can't open an account of their own for students under 18 yet.</p>
+            <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
+            <p class="auth-note" data-adult-only-kept hidden>The practice you did on this device before is still kept on it.</p>
+            <div class="auth-links" data-adult-only-kept hidden>
+              <button type="button" class="link-btn" data-act="device-remove">Remove it from this device</button>
+            </div>
+            <button type="button" class="btn btn-secondary auth-submit" data-adult-only-kept data-act="kept-browse" hidden>Back to the exams</button>
+            <p class="auth-switch" data-adult-only-kept hidden>New here? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </div>
+
+          <!-- SIGN-UPS IN INDIA ONLY (owner, 2026-11-21; consent.js SIGNUP_COUNTRIES, account.js
+               showRegionClosed): another country gets this, before the age is looked at.
+               Nothing is kept. No age wording. -->
+          <div class="auth-panel" data-panel="region" hidden>
+            <div class="auth-icon" aria-hidden="true">🌏</div>
+            <h1 class="auth-title" tabindex="-1">Not open in your country yet</h1>
+            <p class="auth-sub"><span data-brand></span> accounts are open to students in India for now. We'll open other countries soon.</p>
+            <p class="auth-note" data-region-started hidden>We haven't kept the sign-in you started.</p>
+            <p class="auth-note">You can keep browsing every exam's pattern and syllabus.</p>
+            <button type="button" class="btn btn-primary auth-submit" data-act="region-browse">Keep browsing</button>
+            <p class="auth-switch">Chose the wrong country? <button type="button" class="link-btn" data-act="age-change">Change it</button></p>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </div>
+
+          <!-- ADULTS FIRST: an account made before for an under-18, a child profile or a
+               parent account is held read-only (account.js showHold) -->
+          <div class="auth-panel" data-panel="hold" hidden>
+            <div class="auth-icon" aria-hidden="true">⏸️</div>
+            <h1 class="auth-title" tabindex="-1">This account is on hold</h1>
+            <p class="auth-sub" data-hold-why></p>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <div class="auth-hold-actions">
+              <button type="button" class="btn btn-secondary auth-submit" data-act="hold-export">Download my data</button>
+              <button type="button" class="btn btn-danger auth-submit" data-act="hold-delete">Delete my account</button>
+            </div>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="signout">Sign out</button>
+            </div>
+          </div>
+
+          <!-- The parent's own sign-up, with consent for the children they add -->
+          <form class="auth-panel" data-panel="parent-signup" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Parent or guardian sign-up</h1>
+            <p class="auth-sub">Your own account, with your email. After you confirm it, you set a parent PIN and add each child with their name and a 4-digit PIN.</p>
+            <div class="auth-grid">
+              <label class="field auth-wide"><span class="field-sub">Your email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
+              <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
+              <label class="field"><span class="field-sub">Your birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
+              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
+            </div>
+            <p class="field-note">Parent accounts are for parents and guardians in India for now.</p>
+            <details class="auth-notice" data-family-notice>
+              <summary>What you agree to for your children (notice <span data-notice-version></span>)</summary>
+              <div data-family-notice-body></div>
+            </details>
+            <label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm a parent or legal guardian, I'm 18 or older, and I've read the notice above. I'll consent for each child when I add them.</span></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="auth-fine">For now we confirm your email and email you each time you add a child. Before May 2027 we'll also ask you to confirm your identity and age (for example with DigiLocker). <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+            <button type="submit" class="btn btn-primary auth-submit">Create parent account</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- FAMILY PICKER (FEATURES.minorAccounts; account.js showPicker): on a parent's
+               account with children and a parent PIN. A child picks their name and enters
+               their PIN (child mode, on the parent's session); the parent's tile needs the
+               parent PIN. -->
+          <div class="auth-panel" data-panel="picker" hidden>
+            <div class="auth-icon" aria-hidden="true">👪</div>
+            <h1 class="auth-title" tabindex="-1">Who's practising?</h1>
+            <p class="auth-sub">Choose your name, then enter your PIN.</p>
+            <ul class="picker-list" data-picker-list></ul>
+            <form class="picker-pin" data-picker-pin novalidate hidden>
+              <label class="field"><span class="field-sub" data-picker-pin-label>PIN</span><input type="password" name="pin" class="field-input picker-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" /></label>
+              <p class="field-error" data-error role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+              <p class="auth-switch" data-picker-forgot hidden><button type="button" class="link-btn" data-act="pin-forgot">Forgot PIN?</button></p>
+            </form>
+            <div class="auth-links"><button type="button" class="link-btn" data-act="signout">Sign out</button></div>
+          </div>
+
+          <!-- "Forgot PIN?" for the parent PIN (account.js; 20261127000001_parent_pin_reset.sql):
+               the account password again, or a one-time emailed link -->
+          <form class="auth-panel" data-panel="pin-reset" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub" data-pin-reset-sub>Enter your account password, then choose a new parent PIN. Or we can email you a link.</p>
+            <label class="field" data-pin-reset-password><span class="field-sub">Your account password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit" data-pin-reset-submit>Set new parent PIN</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="pin-reset-email">Email me a link instead</button>
+              <button type="button" class="link-btn" data-act="pin-reset-back">Back</button>
+            </div>
+          </form>
+
+          <!-- The emailed link, opened (#pinreset=…): a new parent PIN -->
+          <form class="auth-panel" data-panel="pin-reset-link" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub">Choose a new 4-digit parent PIN. It can't be one of your children's PINs.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Set new parent PIN</button>
           </form>
 
           <!-- Finish setting up (after Google or an email link) -->
@@ -172,7 +327,8 @@
           </div>
         </div>
         <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        <p class="tm-notice auth-tm" data-tm-notice></p>
+        <!-- No exam body's mark on the sign-in screen (brand.js tagline): the one-line notice only -->
+        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line data-tm-plain></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
       </div>
     </div>
   </section>
@@ -200,6 +356,355 @@
   </template>
 
   <main class="app" id="appMain" hidden>
+    <!-- APP SHELL (web layout, core/workspace.js syncShell): for someone signed in, on an
+         exam's home (body[data-shell="exam"]: a sidebar from 1024px) or the SAT dashboard
+         (body[data-shell="sat"]: below 1024px only); below 1024px it is a bottom tab bar.
+         Each item goes to a section of the dashboard on show; one with nothing to go to
+         is hidden. -->
+    <nav id="appNav" class="app-nav" aria-label="App" hidden>
+      <div class="brand app-nav-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div id="navExam" class="app-nav-exam"></div>
+      <ul class="app-nav-list">
+        <li><button type="button" class="app-nav-item" data-nav="home" aria-current="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Home</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="practice"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM8 7h8M8 11h6"/></svg><span>Practice</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="tests"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg><span class="nav-long">Practice tests</span><span class="nav-short" aria-hidden="true">Tests</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Progress</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="review"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="nav-long">Review mistakes</span><span class="nav-short" aria-hidden="true">Review</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="settings" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button></li>
+      </ul>
+      <p id="navWho" class="app-nav-who" hidden></p>
+    </nav>
+    <!-- EXAM PICKER (platform E1.8; exam search, P2/E1.9): the root for someone who
+         hasn't picked an exam yet, and the first page for a visitor who isn't signed in
+         (core/workspace.js renders the cards from packs/registry.js; core/exam-search.js
+         matches what is typed) -->
+    <!-- The visitor home page (web layout, 2026-11-17): a top bar, the hero with the
+         search, the exam grid, "How it works", "Built for focused practice", a closing
+         call to action and the footer. Someone signed in (no exam yet, or "Choose
+         another exam") gets the same page without the visitor-only parts (.home-guest:
+         the top links, the popular-exams card and the three sales bands). The in-page
+         links ([data-home-jump]) scroll here: <base href="/"> would send a plain
+         href="#exams" to the root from an exam path. -->
+    <section id="examPicker" class="screen home" hidden>
+      <header class="home-top">
+        <div class="home-wrap home-top-row">
+          <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+          <nav class="home-nav home-guest" aria-label="Home page">
+            <a href="#exams" class="home-nav-link" data-home-jump="exams">Exams</a>
+            <a href="#how" class="home-nav-link" data-home-jump="how">How it works</a>
+            <a href="#why" class="home-nav-link" data-home-jump="why"><span>Why <span data-brand></span></span></a>
+          </nav>
+          <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+          <div class="guest-head" data-guest-only hidden>
+            <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+            <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up free</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="home-hero">
+        <div class="home-wrap home-hero-row">
+          <div class="home-hero-main">
+            <p class="home-eyebrow home-guest">Free practice for India's entrance and civil-services exams, and SAT® practice</p>
+            <h1 id="homeHeadline" class="home-headline">Champion your exam.</h1>
+            <p id="homeHeadlineSub" class="home-headline-sub">Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.</p>
+            <h2 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h2>
+            <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
+            <form id="examSearchForm" class="exam-search" role="search" novalidate>
+              <label for="examSearch" class="sr-only">Search for your exam</label>
+              <div class="exam-search-row">
+                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+              </div>
+              <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.</p>
+            </form>
+            <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
+            <!-- No match (core/workspace.js renderBuild): "Did you mean", or "We don't have <exam> yet" with
+                 "Request <exam>" (the exam builder), related exams, then a link to all exams -->
+            <div id="examBuild" class="exam-build" hidden></div>
+          </div>
+          <!-- Popular exams: one tap opens an exam's overview and sign-up card (core/workspace.js renderQuick) -->
+          <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
+            <h2 id="homeQuickTitle" class="home-quick-title">Popular exams</h2>
+            <ul id="homeQuick" class="home-quick-list"></ul>
+            <a href="#exams" class="home-quick-all" data-home-jump="exams">See all exams →</a>
+          </section>
+        </div>
+      </div>
+
+      <section id="exams" class="home-wrap home-exams" aria-labelledby="examListTitle">
+        <div class="home-exams-head">
+          <div>
+            <h2 id="examListTitle" class="home-h2" tabindex="-1">Choose the exam you'll conquer</h2>
+            <p class="home-lead">Each exam has its own syllabus and paper pattern, with timed practice tests once its practice is open.</p>
+          </div>
+          <button type="button" id="examRequestOpen" class="link-btn exam-request-open" data-home-jump="request">Can't find your exam? Search for it</button>
+        </div>
+        <ul id="examList" class="exam-list" aria-labelledby="examListTitle"></ul>
+      </section>
+
+      <section id="how" class="home-wrap home-how home-guest" aria-labelledby="howTitle">
+        <h2 id="howTitle" class="home-h2" tabindex="-1">How it works</h2>
+        <ol class="home-steps">
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Set your goal</h3><p>Search for your exam and sign up free.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Train harder every day</h3><p>Every set starts at medium difficulty and moves up to hard as you get questions right in each subject.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">3</span><h3 class="home-h3">Prove it under exam conditions</h3><p>Take timed tests in the exam's pattern and review your mistakes. With an account, your practice progress saves to every device.</p></li>
+        </ol>
+      </section>
+
+      <section id="why" class="home-why home-guest" aria-labelledby="whyTitle">
+        <div class="home-wrap home-why-row">
+          <div class="home-why-intro">
+            <h2 id="whyTitle" class="home-h2" tabindex="-1">Built for focused practice</h2>
+            <p>Questions are written for <span data-brand></span> and checked before they go live. Spot a problem? Report it from any question.</p>
+          </div>
+          <ul class="home-why-list">
+            <li><h3 class="home-h3">Adaptive sets</h3><p>Your level per subject decides what comes next.</p></li>
+            <li><h3 class="home-h3">Real exam patterns</h3><p>Timed tests follow each exam's sections, timing and marking.</p></li>
+            <li><h3 class="home-h3">Free to start</h3><p>No card needed. No ads and no third-party analytics or trackers.</p></li>
+            <li><h3 class="home-h3">Works offline</h3><p>Sets you've opened keep working without a connection, and your progress syncs when you're back.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="home-wrap home-cta home-guest" aria-labelledby="ctaTitle">
+        <h2 id="ctaTitle" class="home-h2">Start practising free</h2>
+        <p class="home-lead" id="homeCtaNote">Practice starts with a free account, so your progress is saved from the first question. Accounts are open to students in India for now.</p>
+        <a href="#exams" class="btn btn-primary home-cta-btn" data-home-jump="exams">Start your climb</a>
+      </section>
+
+      <footer class="home-foot">
+        <div class="home-wrap">
+          <div class="home-foot-cols">
+            <div class="home-foot-about">
+              <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+              <p>Adaptive exam practice with instant feedback and timed practice tests.</p>
+            </div>
+            <nav class="home-foot-col" aria-labelledby="footExamsTitle">
+              <h2 id="footExamsTitle" class="home-foot-title">Exams</h2>
+              <a href="jee-main/" data-quick-exam="jee-main">JEE Main</a>
+              <a href="jee-adv/" data-quick-exam="jee-adv">JEE Advanced</a>
+              <a href="neet/" data-quick-exam="neet">NEET-UG</a>
+              <a href="upsc-pre/" data-quick-exam="upsc-pre">UPSC Prelims</a>
+              <a href="mpsc-pre/" data-quick-exam="mpsc-pre">MPSC Prelims</a>
+              <a href="#exams" data-quick-exam="sat">PSAT™ and SAT® practice</a>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footSiteTitle">
+              <h2 id="footSiteTitle" class="home-foot-title"><span data-brand></span></h2>
+              <a href="#how" class="home-guest" data-home-jump="how">How it works</a>
+              <a href="#exams" data-home-jump="request">Request an exam</a>
+              <button type="button" class="link-btn home-guest" data-guest-act="signin">Sign in</button>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footLegalTitle">
+              <h2 id="footLegalTitle" class="home-foot-title">Legal and help</h2>
+              <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a>
+              <a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a>
+              <a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a>
+              <button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button>
+            </nav>
+          </div>
+          <p class="tm-notice home-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+        </div>
+      </footer>
+    </section>
+
+    <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
+         a compact landing: the exam, a one-line coming-soon note, the pack's progress
+         chart, a pattern summary (detail folded) and the syllabus by subject (folded) -->
+    <section id="examHome" class="screen" hidden>
+      <header class="app-header picker-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <button type="button" id="ehSettingsBtn" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+        <div class="guest-head" data-guest-only hidden>
+          <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+          <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up</button>
+        </div>
+      </header>
+      <div class="eh">
+        <div class="eh-head">
+          <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
+          <p id="ehMeta" class="eh-meta"></p>
+          <p id="ehSoon" class="eh-soon"><span id="ehSoonTitle"></span> <button type="button" id="ehPick" class="link-btn">Choose another exam</button></p>
+        </div>
+        <!-- Practice for an exam whose pack has approved questions (core/runner.js): today's plan, levels, sets -->
+        <div id="ehPractice" class="pf-home" hidden></div>
+        <div id="ehChartSlot" class="eh-chart"></div>
+        <section id="ehPattern" class="eh-card" aria-labelledby="ehPatternTitle">
+          <h2 id="ehPatternTitle" class="eh-card-title">Exam pattern</h2>
+          <div id="ehPatternBody"></div>
+        </section>
+        <section id="ehSyllabus" class="eh-card" aria-labelledby="ehSyllabusTitle">
+          <h2 id="ehSyllabusTitle" class="eh-card-title">Syllabus</h2>
+          <p class="eh-note" id="ehSyllabusNote"></p>
+          <div id="ehSyllabusBody"></div>
+        </section>
+        <p id="ehNotice" class="eh-notice"></p>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- The practice bar (core/runner.js and core/mock.js, on every practice and mock screen):
+         the logo goes to the home page (the exam picker), Dashboard to the exam's workspace
+         (both through Back's confirm, or the mock's Leave dialog), Settings opens Settings
+         (account, Sign out). The screens' own Back, title, progress and timer stay under it. -->
+    <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
+    <section id="pfQuiz" class="screen pf-quiz" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-quiz-head">
+        <button id="pfBack" class="back-btn" type="button" title="Back (Esc)">← <span id="pfQuizExam"></span></button>
+        <h1 id="pfQuizTitle" class="pf-quiz-title"></h1>
+        <span id="pfTimer" class="set-timer" title="Time spent on this set">⏱️ 0:00</span>
+      </div>
+      <p id="pfQuizNote" class="pf-quiz-note field-note" role="status" hidden></p>
+      <div class="pf-progress-row"><span id="pfProgressText" class="pf-progress-text" aria-live="polite"></span><span id="pfQMeta" class="pf-qmeta"></span></div>
+      <div class="progress"><div id="pfProgressFill" class="progress-fill"></div></div>
+      <div id="pfQuizBody" class="pf-quiz-body">
+        <div id="pfStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+        <article id="pfQCard" class="question-card pf-qcard" tabindex="-1" aria-labelledby="pfQText">
+          <div class="pf-tools" role="toolbar" aria-label="Question tools">
+            <button id="pfStrike" class="tool-btn" type="button" aria-pressed="false" title="Cross out answer choices you've ruled out (Shift+letter)"><span class="abc-strike" aria-hidden="true">ABC</span> <span>Cross out</span></button>
+            <button id="pfHintBtn" class="tool-btn" type="button" aria-controls="pfHintBox" aria-expanded="false" title="Show a hint (H)" hidden>💡 <span>Hint</span></button>
+          </div>
+          <div id="pfQText" class="question-text"></div>
+          <div id="pfHintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+          <div id="pfOptions" class="options pf-options" role="group" aria-label="Answer choices"></div>
+          <div class="pf-actions">
+            <button id="pfSubmit" class="btn btn-primary" type="button" title="Submit answer (Enter)" disabled>Submit answer</button>
+            <button id="pfNext" class="btn btn-secondary" type="button" title="Next question (Enter)" hidden>Next →</button>
+          </div>
+          <div id="pfFeedback" class="feedback" role="status" aria-live="polite" hidden>
+            <div id="pfFeedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+            <div class="feedback-body">
+              <div id="pfFeedbackTitle" class="feedback-title"></div>
+              <div id="pfFeedbackExpl" class="feedback-expl"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="kbd-hint pf-kbd"><kbd>A</kbd>, <kbd>B</kbd>, … or <kbd>1</kbd>, <kbd>2</kbd>, … choose · <kbd>Shift</kbd>+letter cross out · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> back · typed answers: just type, <kbd>Enter</kbd> submits</p>
+    </section>
+
+    <!-- PLATFORM SET RESULTS (core/runner.js): marks, accuracy by subject and chapter, time, review -->
+    <section id="pfResults" class="screen pf-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="pfResultsTitle" class="eh-title" tabindex="-1"></h1>
+        <dl id="pfResTiles" class="eh-tiles"></dl>
+        <p id="pfResNote" class="pf-res-note"></p>
+        <p id="pfResEstimate" class="pf-res-note" hidden></p>
+        <div id="pfResBreak" class="pf-res-break"></div>
+        <!-- The old guest-set prompt (P2 trial, removed by sign up first): kept hidden -->
+        <div id="pfGuestPrompt" class="pf-guest-save pf-guest-prompt" hidden></div>
+        <div class="result-actions">
+          <button id="pfAgain" class="btn btn-primary" type="button">New set like this</button>
+          <button id="pfHome" class="btn btn-secondary" type="button" title="Back (Esc)">Back to the exam</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="pfReviewTitle">
+          <h2 id="pfReviewTitle" class="eh-card-title">Review your answers</h2>
+          <ol id="pfReview" class="pf-review"></ol>
+        </section>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
+    <section id="mkIntro" class="screen mk-intro" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="mkIntroTitle" class="eh-title" tabindex="-1"></h1>
+        <div id="mkIntroBody" class="mk-intro-body"></div>
+        <div class="result-actions">
+          <button id="mkIntroStart" class="btn btn-primary" type="button" disabled>Start the mock</button>
+          <button id="mkIntroBack" class="btn btn-secondary" type="button">Back to the exam</button>
+        </div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
+         tabs, question palette, Save & next / Mark for review & next / Clear response, Submit -->
+    <section id="mkTest" class="screen mk-test" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <header class="mk-bar">
+        <div class="mk-bar-title">
+          <h1 id="mkTitle" class="mk-title"></h1>
+          <span id="mkMiniTag" class="mk-tag" hidden></span>
+        </div>
+        <div id="mkTimerWrap" class="mk-timer-wrap"><span class="mk-timer-label">Time left</span> <span id="mkTimer" class="mk-timer" role="timer" aria-label="Time left">0:00</span></div>
+        <button id="mkSubmitBtn" class="btn btn-primary mk-submit" type="button">Submit</button>
+      </header>
+      <p id="mkAnnounce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <nav id="mkTabs" class="mk-tabs" aria-label="Sections"></nav>
+      <div class="mk-body">
+        <div class="mk-main">
+          <div class="mk-qhead"><span id="mkQNum" class="mk-qnum"></span><span id="mkQSec" class="mk-qsec"></span><span id="mkQMarks" class="mk-qmarks"></span></div>
+          <div id="mkQArea" class="mk-qarea">
+            <div id="mkStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+            <article id="mkQCard" class="question-card mk-qcard" tabindex="-1" aria-labelledby="mkQNum mkQText">
+              <div id="mkQText" class="question-text"></div>
+              <div id="mkOptions" class="options pf-options mk-options" role="group" aria-label="Answer choices"></div>
+              <p id="mkUnsaved" class="mk-unsaved" role="status" hidden>Not saved yet: use Save &amp; next (or Mark for review &amp; next) to keep this answer.</p>
+            </article>
+          </div>
+          <div class="mk-actions">
+            <button id="mkSaveNext" class="btn btn-primary" type="button" title="Save and go to the next question (Enter)">Save &amp; next</button>
+            <button id="mkMarkNext" class="btn btn-secondary" type="button">Mark for review &amp; next</button>
+            <button id="mkClear" class="btn btn-secondary" type="button">Clear response</button>
+            <button id="mkPrev" class="btn btn-secondary" type="button">← Previous</button>
+            <button id="mkNext" class="btn btn-secondary" type="button">Next →</button>
+          </div>
+        </div>
+        <aside class="mk-side" aria-labelledby="mkPaletteTitle">
+          <h2 id="mkPaletteTitle" class="mk-side-title">Question palette <span id="mkPaletteSec" class="mk-palette-sec"></span></h2>
+          <ul id="mkLegend" class="mk-legend" aria-label="Question states, with counts in this section"></ul>
+          <ol id="mkPalette" class="mk-palette" aria-labelledby="mkPaletteTitle"></ol>
+          <button id="mkLeave" class="link-btn mk-leave" type="button">Leave for now (the timer keeps running)</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PLATFORM MOCK RESULTS (core/mock.js): marks, sections, subjects, qualifying, estimate, review -->
+    <section id="mkResults" class="screen mk-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="mkResTitle" class="eh-title" tabindex="-1"></h1>
+        <p id="mkResMeta" class="pf-res-note"></p>
+        <dl id="mkResTiles" class="eh-tiles"></dl>
+        <p id="mkResQual" class="mk-qual" role="status" hidden></p>
+        <p id="mkResNote" class="pf-res-note"></p>
+        <p id="mkResEstimate" class="pf-res-note mk-estimate" hidden></p>
+        <div id="mkResBreak" class="mk-res-break"></div>
+        <div class="result-actions">
+          <button id="mkResHome" class="btn btn-primary" type="button">Back to the exam</button>
+          <button id="mkResReview" class="btn btn-secondary" type="button">Review answers</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="mkReviewTitle">
+          <h2 id="mkReviewTitle" class="eh-card-title" tabindex="-1">Review your answers</h2>
+          <div id="mkReview" class="mk-review"></div>
+        </section>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
     <!-- ONBOARDING (first run only) -->
     <section id="onboarding" class="screen" hidden>
       <div class="onboard-card">
@@ -243,7 +748,7 @@
           </div>
         </form>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
@@ -324,6 +829,19 @@
 
         <div class="dash-main">
           <!-- TODAY'S PLAN and this week -->
+          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
+            <div class="chart-head">
+              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
+              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
+            </div>
+            <div class="chart-legend"></div>
+            <div id="chartTable" class="sr-only"></div>
+            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress. <button type="button" class="link-btn empty-action" data-empty-start>Start today's practice</button></p>
+          </section>
+
           <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
             <h2 id="todayTitle" class="today-title">Today's plan</h2>
             <p id="planLevel" class="plan-level"></p>
@@ -395,23 +913,6 @@
             <ul id="ftHistory" class="ft-history" hidden></ul>
           </section>
 
-          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
-            <div class="chart-head">
-              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
-              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
-            </div>
-            <div class="chart-wrap">
-              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
-            </div>
-            <div class="chart-legend">
-              <span class="legend-item"><span class="legend-dot legend-rw"></span> Reading and Writing</span>
-              <span class="legend-item"><span class="legend-dot legend-math"></span> Math</span>
-              <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
-              <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
-            </div>
-            <div id="chartTable" class="sr-only"></div>
-            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
-          </section>
         </div>
 
         <div class="dash-side">
@@ -426,7 +927,7 @@
           </section>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LOADING (question data is fetched per section on first use) -->
@@ -554,27 +1055,17 @@
             <span id="psatTitle" class="psat-title">📋 PSAT™ 8/9 score estimate</span>
             <span class="psat-total-wrap"><span id="psatTotal" class="psat-total">0</span><span id="psatTotalRange" class="psat-total-range">/1440</span></span>
           </div>
-          <div class="psat-breakdown">
-            <div class="psat-part">
-              <div class="psat-part-label">Reading and Writing</div>
-              <div class="psat-part-score"><span id="psatEbrw">—</span><span class="psat-part-range" data-section-range>/720</span></div>
-              <div id="psatEbrwRange" class="psat-part-band"></div>
-            </div>
-            <div class="psat-part">
-              <div class="psat-part-label">Math</div>
-              <div class="psat-part-score"><span id="psatMath">—</span><span class="psat-part-range" data-section-range>/720</span></div>
-              <div id="psatMathRange" class="psat-part-band"></div>
-            </div>
-          </div>
+          <div class="psat-breakdown"></div>
           <p id="psatRangeNote" class="psat-range-note"></p>
           <p id="psatNote" class="psat-note"></p>
           <details class="score-how">
             <summary>How this estimate works</summary>
             <ul>
-              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
               <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
-              <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+              <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
               <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+              <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
               <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
             </ul>
             <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
@@ -625,7 +1116,7 @@
         </div>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: before each module -->
@@ -653,7 +1144,7 @@
           <p class="test-saved-note">Your test is saved on this device. Leave anytime and resume it from the menu.</p>
         </aside>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: break between the sections -->
@@ -719,10 +1210,11 @@
             <details id="trHow" class="score-how">
               <summary>How scoring works</summary>
               <ul>
-                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
                 <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
-                <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+                <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
                 <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+                <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
                 <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
               </ul>
               <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
@@ -754,9 +1246,36 @@
         </div>
         <div id="trReview" data-filter="all"></div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
   </main>
+
+  <!-- PARENT DASHBOARD (platform P4; parent.js, loaded only for a parent account):
+       children cards, add a child, rename, reset a PIN, reports, remove, read-only child view -->
+  <main id="parentMain" class="parent-main" hidden>
+    <header class="app-header picker-header parent-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div class="parent-head-actions">
+        <span id="parentEmail" class="parent-email"></span>
+        <button type="button" id="parentPicker" class="btn btn-secondary" hidden>Who's practising?</button>
+        <button type="button" id="parentSignOut" class="btn btn-secondary">Sign out</button>
+      </div>
+    </header>
+    <div id="parentHome" class="parent-home"></div>
+    <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+  </main>
+
+  <!-- PARENT PIN (account.js askParentPin): leaving a child's practice -->
+  <dialog id="pinDialog" class="settings-dialog pin-dialog" aria-labelledby="pinDialogTitle">
+    <form id="pinDialogForm" class="settings-form" novalidate>
+      <h2 id="pinDialogTitle" class="settings-title">Parent PIN</h2>
+      <p id="pinDialogText" class="pin-dialog-text"></p>
+      <label class="field"><span class="field-sub">Parent PIN</span><input id="pinDialogInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="field-input" autocomplete="off" /></label>
+      <p class="field-error" id="pinDialogError" role="alert" hidden></p>
+      <div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Continue</button><button type="button" class="link-btn" id="pinDialogCancel">Cancel</button></div>
+      <p class="field-note"><button type="button" class="link-btn" id="pinDialogForgot">Forgot PIN?</button></p>
+    </form>
+  </dialog>
 
   <!-- SETTINGS -->
   <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
@@ -821,19 +1340,68 @@
       </fieldset>
     </form>
 
+    <!-- Exam switcher (platform E1.8; core/workspace.js, behind FEATURES.examSwitcher):
+         changes the workspace, keeps the account and every exam's progress -->
+    <section id="settingsExam" class="settings-exam" aria-labelledby="examSwitchTitle" hidden>
+      <h3 id="examSwitchTitle" class="field-label">Exam</h3>
+      <!-- My exams (platform P2): the exams this student added; each keeps its own progress -->
+      <div class="my-exams-block">
+        <h4 class="field-sub" id="myExamsTitle">My exams</h4>
+        <ul id="myExams" class="my-exams" aria-labelledby="myExamsTitle"></ul>
+        <button type="button" id="myExamsAdd" class="btn btn-secondary">Add an exam</button>
+      </div>
+      <label class="field">
+        <span class="field-sub">Your workspace</span>
+        <select id="examSwitch" class="field-input"></select>
+      </label>
+      <p id="examSwitchNote" class="field-note" role="status"></p>
+      <button type="button" id="examSwitchGo" class="btn btn-secondary">Switch exam</button>
+    </section>
+
+    <!-- Help (core/tour.js; hidden when the tour is off, see TOUR.enabled) -->
+    <section id="settingsHelp" class="settings-help" aria-labelledby="helpTitle" hidden>
+      <h3 id="helpTitle" class="field-label">Help</h3>
+      <div class="settings-help-links">
+        <button type="button" id="helpTour" class="link-btn">Take the tour</button>
+        <button type="button" id="helpFind" class="link-btn" aria-haspopup="dialog">Where do I find…?</button>
+      </div>
+    </section>
+
     <!-- Account (account.js): sync, parent/tutor reports, data export, sign out, delete -->
     <section id="accountSettings" class="settings-account" aria-labelledby="accountTitle">
       <h3 id="accountTitle" class="field-label">Account</h3>
-      <div class="acct-who">
+      <!-- Practising without an account (adults first; account.js renderDeviceGuest) -->
+      <div class="acct-block acct-device" id="acctDeviceGuest" hidden>
+        <p class="acct-email">Practising without an account</p>
+        <p class="field-note">Your progress is saved in this browser only and is never sent to us.</p>
+        <div class="acct-actions">
+          <button type="button" id="dgExport" class="btn btn-secondary">Download my progress</button>
+          <button type="button" id="dgSignIn" class="btn btn-secondary">Sign in to an account</button>
+          <button type="button" id="dgClear" class="btn btn-danger">Remove my progress from this browser</button>
+        </div>
+        <p id="dgError" class="field-error" role="alert" hidden></p>
+      </div>
+      <div class="acct-who" data-account-only>
         <p class="acct-email" id="acctEmail"></p>
         <p class="acct-meta" id="acctMeta"></p>
+        <!-- Birth year (20261202000001): an adult account changes its own, to another adult year -->
+        <div class="acct-birth" id="acctBirth" hidden>
+          <p class="acct-birth-line"><span>Birth year: <b id="acctBirthYear"></b></span> <button type="button" class="link-btn" id="acctBirthEdit">Edit</button></p>
+          <form class="acct-birth-form" id="acctBirthForm" novalidate hidden>
+            <label class="field"><span class="field-sub">Birth year</span><select id="acctBirthSelect" class="field-input"></select></label>
+            <div class="acct-birth-actions"><button type="submit" class="btn btn-primary btn-small">Save</button><button type="button" class="link-btn" id="acctBirthCancel">Cancel</button></div>
+            <p class="field-note">Your country can't be changed.</p>
+          </form>
+          <p class="field-error" id="acctBirthError" role="alert" hidden></p>
+          <p class="field-saved" id="acctBirthSaved" role="status" hidden>Saved.</p>
+        </div>
       </div>
-      <div class="acct-sync">
+      <div class="acct-sync" data-account-only>
         <p id="acctSync" class="acct-sync-text" role="status"></p>
         <button type="button" id="acctSyncNow" class="btn btn-secondary">Sync now</button>
       </div>
 
-      <div class="acct-block">
+      <div class="acct-block" data-account-only>
         <h4 class="field-sub">Parent or tutor emails</h4>
         <p class="field-note" id="acctContactsNote">Up to 3. Each person confirms first, then gets a short daily progress email.</p>
         <ul id="acctContacts" class="acct-contacts"></ul>
@@ -847,12 +1415,24 @@
         <p class="field-note" id="acctReportNote" hidden></p>
       </div>
 
-      <div class="acct-actions">
+      <!-- Exams you asked for (the exam builder; account.js renderExamRequests): hidden when there are none -->
+      <div class="acct-block" id="acctExamRequests" data-account-only hidden>
+        <h4 class="field-sub" id="acctExamReqTitle" tabindex="-1">Exams you asked for</h4>
+        <p class="field-note">We email you once when one's practice is ready, then remove the request from your account.</p>
+        <ul id="acctExamReqList" class="acct-contacts" aria-labelledby="acctExamReqTitle"></ul>
+        <p id="acctExamReqError" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <!-- Plan and billing (core/plans.js, platform P7; hidden unless FEATURES.plans is on) -->
+      <div class="acct-block acct-billing" id="acctBilling" hidden></div>
+
+      <div class="acct-actions" data-account-only>
         <button type="button" id="acctExport" class="btn btn-secondary">Download my data</button>
         <button type="button" id="acctSignOut" class="btn btn-secondary">Sign out</button>
         <button type="button" id="acctDelete" class="btn btn-danger">Delete my account</button>
       </div>
       <p id="acctError" class="field-error" role="alert" hidden></p>
+      <p class="field-note"><span data-count-status>Visits are counted without cookies (see the privacy notice).</span> <button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button></p>
       <p class="field-note"><a class="acct-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
     </section>
   </dialog>
@@ -865,6 +1445,7 @@
         <button type="button" id="deleteClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <p class="field-note">This permanently deletes your account, your progress on our servers and on this device, and your parent or tutor emails. Reports stop. It can't be undone.</p>
+      <p class="field-note" id="deletePlanNote" data-plans-only hidden>Any monthly plan is cancelled now, so it won't renew, and a yearly plan ends with the account. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is deleted and we tell you.</p>
       <label class="acct-toggle"><input type="checkbox" id="deleteSure" /><span class="acct-switch" aria-hidden="true"></span><span>I understand. Delete everything.</span></label>
       <p id="deleteError" class="field-error" role="alert" hidden></p>
       <div class="onboard-actions">
@@ -872,6 +1453,15 @@
         <button type="submit" id="deleteConfirm" class="btn btn-danger" disabled>Delete account</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- MOCK TEST: submit and leave confirmations, inside the page (core/mock.js) -->
+  <dialog id="mkDialog" class="settings-dialog mk-dialog" aria-labelledby="mkDlgTitle">
+    <div class="settings-form">
+      <h2 id="mkDlgTitle" class="settings-title"></h2>
+      <div id="mkDlgBody" class="mk-dlg-body"></div>
+      <div id="mkDlgActions" class="onboard-actions mk-dlg-actions"></div>
+    </div>
   </dialog>
 
   <!-- PRACTICE OPTIONS (per section; the section card itself starts with the saved options) -->
@@ -892,7 +1482,6 @@
         <div class="segmented seg-wrap">
           <label><input type="radio" name="difficulty" value="auto" /><span>Auto</span></label>
           <label><input type="radio" name="difficulty" value="mixed" /><span>Mixed</span></label>
-          <label><input type="radio" name="difficulty" value="easy" /><span>Easy</span></label>
           <label><input type="radio" name="difficulty" value="medium" /><span>Medium</span></label>
           <label><input type="radio" name="difficulty" value="hard" /><span>Hard</span></label>
         </div>
@@ -1055,14 +1644,41 @@
   <!-- The app itself: account.js loads these, in this order, once someone is signed in
        (and their saved progress is on this device), so script.js starts with it. -->
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
-  <script type="text/plain" data-app-src="coach.js?v=10"></script>
-  <script type="text/plain" data-app-src="irt.js?v=2"></script>
+  <script type="text/plain" data-app-src="coach.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/scoring.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=2"></script>
+  <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
-  <script type="text/plain" data-app-src="script.js?v=17"></script>
-  <script src="config.js?v=3"></script>
-  <script src="consent.js?v=4"></script>
-  <script src="backend.js?v=9"></script>
-  <script src="sync.js?v=4"></script>
-  <script src="account.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/qtypes.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=10"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
+  <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=28"></script>
+  <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=26"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/pyq.js?v=7"></script>
+  <script type="text/plain" data-app-src="core/qlink.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/exam-packs.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/report.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/sat/pack.js?v=9"></script>
+  <script type="text/plain" data-app-src="script.js?v=42"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=14"></script>
+  <script src="config.js?v=15"></script>
+  <!-- Preview mode (?preview=<token>): read by account.js, track.js and every sign-in gate -->
+  <script src="core/preview.js?v=1"></script>
+  <!-- Sign-in intent: what a visitor was doing when sent to sign in (account.js, core/workspace.js) -->
+  <script src="core/intent.js?v=2"></script>
+  <script src="consent.js?v=13"></script>
+  <script src="supabase/functions/_shared/family-core.js?v=2"></script>
+  <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
+  <script src="core/storage-keys.js?v=8"></script>
+  <script src="backend.js?v=47"></script>
+  <script src="core/plans.js?v=10"></script>
+  <script src="sync.js?v=6"></script>
+  <script src="account.js?v=42"></script>
+  <script src="track.js?v=9"></script>
 </body>
 </html>

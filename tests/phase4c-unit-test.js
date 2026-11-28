@@ -8,11 +8,16 @@
  */
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const { check, info, summary, fileUrl, noWebLocks } = require("./lib");
 noWebLocks(); // simulated devices share this process (see lib.js)
 
 const ROOT = path.resolve(__dirname, "..");
 const C = require(path.join(ROOT, "consent.js"));
+  // Default country (2026-11-17): the browser's time zone first, then its language tag.
+  check(C.guessCountry(["en-US"], "Asia/Kolkata") === "IN" && C.guessCountry(["en-US"], "Asia/Calcutta") === "IN" && C.guessCountry(["en-US"], "America/Chicago") === "US" &&
+    C.guessCountry(["en-GB"], "UTC") === "GB" && C.guessCountry(["mr-IN"]) === "IN" && C.guessCountry(["en"], "Mars/Base") === "" && C.guessCountry(["en"], "Asia/Dubai") === "AE",
+    "consent.js guessCountry: time zone first (an English (US) browser in India defaults to India), then the language tag, else none");
 const S = require(path.join(ROOT, "sync.js"));
 const COACH = require(path.join(ROOT, "coach.js"));
 
@@ -167,6 +172,26 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(B2.applied.includes("sat-prep-stats") && B2.applied.includes("sat-prep-mistakes"), "page told which keys changed", B2.applied);
   await A.engine.syncNow();
   check(Object.values(A.storage.json("sat-prep-mistakes")).flat().length === 2 && A.storage.json("sat-prep-stats").total === 55, "device A pulls device B's additions");
+  // P2 compliance F9: the other exams' keys sync between devices, in their own shapes.
+  A.write("xp.neet.scores", { "2026-11-10": { irt: { phy: [0.4] } } });
+  A.write("xp.phy.seen", ["phy:a1", "phy:a2"]);
+  A.write("xp.phy.mistakes", { "phy:a1": { t: "phy.kin", s: 0, d: "2026-11-11" }, "phy:x": { t: "phy.kin", s: 1, d: "2026-11-12" } });
+  A.write("xp.neet.mocks", { done: [1] });
+  await A.engine.syncNow();
+  B2.write("xp.neet.scores", { "2026-11-10": { irt: { phy: [0.6] } }, "2026-11-11": { irt: { phy: [0.5] } } });
+  B2.write("xp.phy.seen", ["phy:b1", "phy:a1"]);
+  B2.write("xp.phy.mistakes", { "phy:x": { t: "phy.kin", s: 2, d: "2026-11-15" }, "phy:b1": { t: "phy.kin", s: 0, d: "2026-11-12" } });
+  await B2.engine.syncNow();
+  await A.engine.syncNow();
+  const sc = A.storage.json("xp.neet.scores"), seenA = A.storage.json("xp.phy.seen"), mkA = A.storage.json("xp.phy.mistakes");
+  check(Object.keys(sc).sort().join() === "2026-11-10,2026-11-11" && sc["2026-11-10"].irt.phy.slice().sort().join() === "0.4,0.6", "P2 F9 sync: an exam's chart scores merge by day (both devices' sets kept)", sc);
+  check(seenA.slice().sort().join() === "phy:a1,phy:a2,phy:b1", "P2 F9 sync: a bank's seen list (an array) is the union of both devices", seenA);
+  check(Object.keys(mkA).sort().join() === "phy:a1,phy:b1,phy:x" && mkA["phy:x"].s === 2, "P2 F9 sync: a bank's weak spots merge by question, the further review step winning", mkA);
+  check(!server.rows.has("xp.neet.mocks") && server.rows.has("xp.neet.scores") && server.rows.has("xp.phy.seen") && !B2.storage.getItem("xp.neet.mocks"), "P2 F9 sync: mocks stay on their device", [...server.rows.keys()].filter(k => k.startsWith("xp.")));
+  // A weak spot cleared on one device (mastered) stays cleared after the other syncs.
+  const m2 = A.storage.json("xp.phy.mistakes"); delete m2["phy:a1"]; A.write("xp.phy.mistakes", m2);
+  await A.engine.syncNow(); await B2.engine.syncNow();
+  check(!("phy:a1" in B2.storage.json("xp.phy.mistakes")), "P2 F9 sync: a weak spot cleared on one device stays cleared", B2.storage.json("xp.phy.mistakes"));
 
   // A clears a weak spot; B keeps practising; both sync.
   A.storage.setItem("sat-prep-mistakes", JSON.stringify({ algebra: [mk("m00000000b1", 1, 0, "2026-10-08")] }));
@@ -358,18 +383,22 @@ const COACH = require(path.join(ROOT, "coach.js"));
   // ── Fix round 2: consent notice, methods, contact approval (B1, B2, B3) ──
   {
   check(tpl.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION && /^\d{4}-\d{2}-[a-z]$/.test(C.CONSENT_NOTICE_VERSION), "notice version: templates.js and consent.js agree", [tpl.CONSENT_NOTICE_VERSION, C.CONSENT_NOTICE_VERSION]);
+  // The family picker's notice, live (2026-12-a).
+  const nextNotice = tpl.familyConsentNotice({ privacyUrl: "https://x/privacy.html" }).map(x => x.title + " " + x.text).join(" ");
+  check(C.CONSENT_NOTICE_VERSION === "2026-12-a" && /13 to 17/.test(nextNotice) && /Data Protection Board of India/.test(nextNotice) && /DigiLocker/.test(nextNotice) && /Desmos/.test(nextNotice) && /Supabase/.test(nextNotice) && /Resend/.test(nextNotice) && !/verif(ied|iable)/i.test(nextNotice) && !/\[/.test(nextNotice) && /founder/.test(nextNotice) && /at least 14 days after we email you/.test(nextNotice),
+    "family notice (live, 2026-12-a): 13 to 17, processors incl. Desmos, rights and the Data Protection Board, the identity check to come; no 'verified', no bracketed notes, no names");
   check(C.consentMethod("US") === "card" && C.consentMethod("IN") === "email_plus" && C.consentMethod("GB") === "email_plus" && C.consentMethod("DE") === "email_plus", "consent method: card for US, email plus elsewhere");
   for (const method of ["card", "email_plus"]) {
     const n = tpl.consentNotice({ studentEmail: "kid@example.com", consentAge: 13, countryName: "United States", method, privacyUrl: "https://app/privacy.html" });
     const all = n.map(x => x.title + ": " + x.text).join("\n");
     const need = {
-      collected: /email address, birth year, country, grade and time zone; their practice answers and scores; and their study time\. We also keep your email address/,
+      collected: /email address, birth year, country, grade and time zone; their practice answers and scores; their study time; and any problem reports they send about a question \(the reason they choose and an optional short comment\)\. We also keep your email address/,
       why: /^Why: /m,
       ...(method === "card"
         ? { approvedOnly: /only the tutors or teachers you approve/, consentWithoutSharing: /agree to the account without allowing any sharing/, sharingOffLater: /turn it off again later/ }
         : { onlyParent: /Only you: we email you/, noSharing: /can't share their progress with anyone else/ }),
       accessLink: /confirm\.html\?a=parent/, confirmationEmail: /in the confirmation email we send you after you confirm and in every daily report/,
-      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /\[privacy contact email\]/,
+      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /privacy@examstdy\.com/,
       noConsentNoCollection: /won't collect, use or share anything more/,
       method: method === "card" ? /USD 0\.50 .*refund.*never see or store card details/ : /email you again to say consent was given and how to withdraw/,
     };
@@ -382,6 +411,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(/October 6/.test(fu.text) && fu.text.includes("a=revoke") && /revoke the consent you gave in response to our earlier email/.test(fu.text), "email-plus follow-up: date, withdraw link, revocation notice", fu.text);
   const ap = tpl.contactApprovalEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", approveUrl: "https://app/confirm.html?a=approve&t=a", declineUrl: "https://app/confirm.html?a=decline&t=a", privacyUrl: "https://app/privacy.html" });
   check(ap.text.includes("a=approve") && ap.text.includes("a=decline") && ap.html.includes("a=decline") && /14 days/.test(ap.text), "approval email: approve and decline links, 14-day expiry");
+  const yap = tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", removeUrl: "https://app/confirm.html?a=remove#t=r", privacyUrl: "https://app/privacy.html" });
+  check(/^You approved tutor@example\.com/.test(yap.subject) && yap.text.includes("a=remove#t=r") && yap.html.includes("a=remove#t=r") && /wasn't you/.test(yap.text) && /Remove tutor@example\.com/.test(yap.html) && yap.text.includes("confirm.html?a=parent") && /works once and for 7 days/.test(yap.text),
+    "R5-1: the 'You approved' email names the adult, has the one-press remove link, and the way to new links");
   const inv = tpl.contactInviteEmail({ studentEmail: "kid@example.com", confirmUrl: "u", privacyUrl: "p", parentApproved: true });
   check(!inv.subject.includes("kid@example.com") && /parent or guardian approved/.test(inv.text), "contact invite: student's email not in the subject; says the parent approved");
 
@@ -413,19 +445,15 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const pick = (name) => { const m = new RegExp("const " + name + " = ([^;]+);").exec(src); return m ? Function("INVITE_TTL_DAYS", "return (" + m[1] + ")")(14) : null; };
     check(eq(pick("LINK_TTL_DAYS"), K.LINK_TTL_DAYS) && pick("SESSION_MINUTES") === K.SESSION_MINUTES && eq(pick("LINK_PURPOSE"), K.LINK_PURPOSE) && eq(pick("SESSION_PURPOSES"), K.SESSION_PURPOSES),
       "H1: the mock's link lifetimes, session length and purposes are contacts-core.js's", { mock: pick("LINK_TTL_DAYS"), core: K.LINK_TTL_DAYS });
-    check(K.LINK_TTL_DAYS.manage === 7 && K.LINK_TTL_DAYS.revoke === 7 && K.LINK_TTL_DAYS.approve === 2 && K.LINK_TTL_DAYS.unsubscribe >= 30 && K.SESSION_MINUTES === 30 && !K.SESSION_PURPOSES.revoke.includes("unsubscribe") && !K.SESSION_PURPOSES.manage.includes("unsubscribe"),
-      "H1 / R5-1: manage and withdraw links last 7 days, approve and decline links 2; unsubscribe links at least 30 and they can't manage or withdraw");
-    const confirmSrc = fs.readFileSync(path.join(ROOT, "confirm.html"), "utf8");
-    check(confirmSrc.includes("approve and decline links work for " + K.LINK_TTL_DAYS.approve + " days") && tpl.contactApprovalEmail({ studentEmail: "k@example.com", contactEmail: "t@example.com", approveUrl: "a", declineUrl: "d", privacyUrl: "p" }).text.includes("work once and for " + K.LINK_TTL_DAYS.approve + " days"),
-      "R5-1: confirm.html's expired approve page and the approval email state the approve links' lifetime (LINK_TTL_DAYS.approve)");
-    const approved = tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", manageUrl: "https://app/confirm.html?a=manage#t=m", revokeUrl: "https://app/confirm.html?a=revoke#t=r", privacyUrl: "https://app/privacy.html" });
-    check(/^You approved tutor@example\.com to get /.test(approved.subject) && approved.subject.includes(globalThis.SATPREP_BRAND.name) && /If this wasn't you/.test(approved.text) && approved.text.includes("a=manage#t=m") && approved.html.includes("a=manage#t=m") && approved.html.includes("a=revoke#t=r") && approved.text.includes("confirm.html?a=parent"),
-      "R5-1: the you-approved email names the adult, says what to do if it wasn't the parent, and carries the manage (remove) and withdraw links", approved.subject);
+    check(K.LINK_TTL_DAYS.manage === 7 && K.LINK_TTL_DAYS.revoke === 7 && K.LINK_TTL_DAYS.approve === 7 && K.LINK_TTL_DAYS.unsubscribe >= 30 && K.SESSION_MINUTES === 30 && !K.SESSION_PURPOSES.revoke.includes("unsubscribe") && !K.SESSION_PURPOSES.manage.includes("unsubscribe"),
+      "H1: manage, withdraw and approve links last 7 days; unsubscribe links at least 30 and they can't manage or withdraw");
   }
 
   // ── The mock backend, driven from node (memory only) ──
   global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  // Parental consent is what the mock tests below exercise: minor accounts on (FEATURES.minorAccounts; adults-first-test.js covers off).
+  // The student-consent path (accounts made before the family picker): the mock's legacy rules (backend.js legacyMinors).
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true }, legacyMinorRules: true };
   require(path.join(ROOT, "backend.js"));
   const be = globalThis.SATPREP_BACKEND.create();
   await be.init();
@@ -500,23 +528,43 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check((await mailsTo("tutor@example.com")).length === 0, "the daily report skips a contact awaiting approval");
   check((await be.confirmLink("approve", apTok, true)).state === "ready", "approve: preview only looks");
   check((await mailsTo("tutor@example.com")).length === 0, "approve: preview sends nothing");
-  check(!(await mailsTo("us-mum@example.com")).some(m => /You approved/.test(m.subject)), "R5-1: no you-approved email before an approval");
   check((await be.confirmLink("approve", apTok, false)).state === "confirmed", "approve: the parent approves");
   const tInv = await mailsTo("tutor@example.com");
   check(tInv.length === 1 && /approved this/.test(tInv[0].text) && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "invited", "after approval, and only then, the adult gets the confirm-your-email invite");
-  {
-    // R5-1: the parent hears of the approval at once, with a fresh manage link that removes the adult.
-    const yes = (await mailsTo("us-mum@example.com")).filter(m => /You approved/.test(m.subject));
-    const mUrl = yes.length && yes[0].links.find(l => /a=manage/.test(l.url));
-    check(yes.length === 1 && yes[0].subject.includes("tutor@example.com") && !!mUrl && /^[0-9a-f]{48}$/.test(tokenOf(mUrl.url) || "") && !apMail.text.includes(tokenOf(mUrl.url)) && /If this wasn't you/.test(yes[0].text),
-      "R5-1: approving emails the consenting parent at once (\"You approved …\"), with a fresh manage link", yes.map(m => m.subject));
-    const yesM = await sessionOf(mUrl.url);
-    const yesV = await be.confirmLink("manage", yesM, true);
-    check(yesV.state === "ready" && yesV.contacts.some(c => c.email === "tutor@example.com" && c.status === "invited"), "R5-1: that link opens the manage page, which lists the approved adult (with Remove)", yesV);
-    check((await be.confirmLink("approve", apTok, false)).state === "done" && (await mailsTo("us-mum@example.com")).filter(m => /You approved/.test(m.subject)).length === 1, "R5-1: approving again sends no second notice");
-    void yesM;
-  }
+  // R5-1: after any approval the parent hears about it, with a one-press remove link.
+  const youApproved = (await mailsTo("us-mum@example.com")).filter(m => /^You approved tutor@example\.com/.test(m.subject));
+  const rmUrl = youApproved[0] && youApproved[0].links[0] && youApproved[0].links[0].url;
+  check(youApproved.length === 1 && /a=remove/.test(rmUrl || "") && /wasn't you/.test(youApproved[0].text) && youApproved[0].text.includes(rmUrl) && !/Approve a tutor/.test(youApproved[0].subject),
+    "R5-1: after approving, the parent gets 'You approved tutor@…' with a remove link", youApproved.map(m => m.subject));
+  check((await mailsTo("tutor@example.com")).every(m => !/a=remove/.test(m.text)), "R5-1: the remove link goes only to the parent");
+  const rmTok = tokenOf(rmUrl);
+  const rmChecks = [await be.confirmLink("check", rmTok, true, { purpose: "remove" }), await be.confirmLink("check", rmTok, true, { purpose: "remove" })];
+  check(rmChecks.every(r => r.ok && r.state === "ready" && r.contactEmail === "tutor@example.com") && (await be.currentUser()).contacts.some(c => c.email === "tutor@example.com"),
+    "R5-1: loading the remove page (check, twice) shows who and removes nothing", rmChecks);
+  check((await be.confirmLink("check", rmTok, true, { purpose: "manage" })).state === "invalid" && (await opened(rmTok, "revoke")).state === "invalid" && (await be.confirmLink("check", rmTok, true, { purpose: "remove" })).state === "ready",
+    "R5-1: a remove link opens only the remove page (not manage or withdraw), and a wrong open uses nothing up");
+  const rmSess = (await opened(rmTok, "remove")).session;
+  check(!!rmSess && (await be.confirmLink("check", rmTok, true, { purpose: "remove" })).state === "used" && (await opened(rmTok, "remove")).state === "used", "R5-1: the remove link works once (spent by the press)");
+  check((await be.confirmLink("manage", rmSess, true)).state === "invalid" && (await be.confirmLink("revoke", rmSess, true)).state === "invalid" && (await be.confirmLink("approve", rmSess, true)).state === "invalid",
+    "R5-1: a remove page session can't manage, withdraw or approve");
+  const rmPv = await be.confirmLink("remove", rmSess, true);
+  check(rmPv.state === "ready" && (await be.currentUser()).contacts.some(c => c.email === "tutor@example.com"), "R5-1: the remove preview changes nothing");
+  // Saved for after the tutor confirmed: removal works whatever their status.
+  const rmLater = rmSess;
   check((await be.confirmLink("contact", await sessionOf(tInv[0].links[0].url), false)).state === "confirmed" && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "active", "the adult confirms and then gets reports");
+  const rmDone = await be.confirmLink("remove", rmLater, false);
+  const afterRm = await be.currentUser();
+  check(rmDone.state === "confirmed" && !afterRm.contacts.some(c => c.email === "tutor@example.com") && afterRm.contacts.some(c => c.kind === "parent") && afterRm.profile.shareAllowed === true && afterRm.profile.consentStatus === "confirmed",
+    "R5-1: one press removes that adult (even after they confirmed); the parent, consent and sharing stay", rmDone);
+  const rmAgain = [await be.confirmLink("remove", rmLater, true), await be.confirmLink("check", rmTok, true, { purpose: "remove" })];
+  check(rmAgain[0].ok === true && rmAgain[0].state === "done" && rmAgain[1].state === "used", "R5-1: afterwards the remove page says done and the link says used", rmAgain);
+  // Back to how the rest of this test expects it: tutor@ approved and confirmed.
+  await be.setParentContacts(["tutor@example.com"]);
+  const reAp = (await mailsTo("us-mum@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("tutor@example.com"));
+  await be.confirmLink("approve", await sessionOf(reAp.links[0].url), false);
+  await be.confirmLink("contact", await sessionOf((await mailsTo("tutor@example.com"))[0].links[0].url), false);
+  check((await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "active" && (await mailsTo("us-mum@example.com")).filter(m => /^You approved tutor@/.test(m.subject)).length === 2,
+    "R5-1: approving again sends a new 'You approved' email");
   await be.setParentContacts(["coach@example.com", "tutor@example.com"]);
   const dMail = (await mailsTo("us-mum@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("coach@example.com"));
   check((await be.confirmLink("decline", await sessionOf(dMail.links[1].url), false)).state === "confirmed" && !(await be.currentUser()).contacts.some(c => c.email === "coach@example.com") && (await mailsTo("coach@example.com")).length === 0, "decline: the request is deleted and the adult never hears from us");
@@ -598,13 +646,35 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(/not affiliated with, and does not endorse, this product/.test(BR.trademarkNotice) && /SAT®/.test(BR.trademarkNotice) && /PSAT™ 8\/9/.test(BR.trademarkNotice), "B6: the non-affiliation notice names the marks");
   check(BR.trademarkNotice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
     "C1: the notice carries the College Board's required PSAT/NMSQT® sentence word for word (NMSC disclaims affiliation too)");
+  check(BR.trademarkNotice.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS.") && !/JEE and NEET are conducted by the National Testing Agency/.test(BR.trademarkNotice) && /Joint Admission Board/.test(BR.trademarkNotice),
+    "Rename F2: the notice carries ETS's required sentence and names JAB for JEE (Advanced)");
   {
-    // C2: no College Board mark in meta tags (index.html description, the manifest's description).
-    const markRe = /\bP?SAT\b|NMSQT|[®™]/;
+    // C2: no exam name or mark in meta tags or the title (index.html, the
+    // manifest's description, brand.js's description). E1.8 (compliance F10):
+    // the Indian exam names too, now that each has its own workspace.
+    const markRe = /\bP?SAT\b|NMSQT|\bGRE\b|\b(JEE|NEET|UPSC|MPSC)\b|[®™]/;
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    const metas = (html.match(/<meta\b[^>]*>/g) || []).filter(m => markRe.test(m));
-    check(metas.length === 0 && !markRe.test(manifest.description || "") && !markRe.test(BR.description),
-      "C2: no College Board mark in index.html's meta tags or the manifest's description", { metas, manifest: manifest.description });
+    const metas = (html.match(/<meta\b[^>]*>|<title>[^<]*<\/title>/g) || []).filter(m => markRe.test(m));
+    check(metas.length === 0 && !markRe.test(manifest.description || "") && !markRe.test(manifest.name || "") && !markRe.test(BR.description),
+      "C2: no exam name or mark (College Board, ETS, JEE, NEET, UPSC, MPSC) in index.html's meta tags or title, or the manifest's name and description", { metas, manifest: manifest.description });
+    // F1 (E1.8): no web address the site answers holds a College Board or ETS
+    // mark: render.yaml's route sources and destinations, its header paths, and
+    // every path the exam router builds.
+    const RS = require("./route-server");
+    const marksInPath = /(^|[^a-z])(p?sat|nmsqt|gre)([^a-z]|$)/i;
+    const routes = RS.renderRoutes();
+    const routeHits = routes.filter(r => marksInPath.test(r.source) || marksInPath.test(r.destination)).map(r => r.source + " -> " + r.destination);
+    const headerHits = require("./csp-server").renderHeaders().filter(h => marksInPath.test(h.path)).map(h => h.path);
+    const rctx = { console, location: { pathname: "/" } }; rctx.self = rctx; vm.createContext(rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8"), rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), rctx);
+    const ER = rctx.EXAM_ROUTER;
+    const pathHits = rctx.EXAM_CATALOG.map(e => e.id).flatMap(id => [ER.pathFor(id), ER.pathFor(id, "hi")]).filter(p => marksInPath.test(p));
+    const swPath = new RegExp(/const EXAM_PATH = \/(.*)\/;/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"))[1]);
+    check(routeHits.length === 0 && headerHits.length === 0 && pathHits.length === 0 && ER.pathFor("sat") === "/" && ER.pathFor("gre") === "/" &&
+      !swPath.test("/sat/") && !swPath.test("/gre/") && ER.parse("/sat/").exam === null && ER.parse("/gre/").exam === null,
+      "F1: no route, redirect, header path, service-worker exam path or router path names sat, gre or nmsqt; SAT and GRE open at the root", { routeHits, headerHits, pathHits });
     check(manifest.description === BR.description && html.includes('<meta name="description" content="' + BR.description + '"'),
       "C2: the manifest's and index.html's description are brand.js's description", { brand: BR.description, manifest: manifest.description });
   }
@@ -612,7 +682,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // N3: render.yaml's Content-Security-Policy allows each page's inline scripts by hash.
     const hdrs = require("./csp-server").renderHeaders();
     const bad = [];
-    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"]]) {
+    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"], ["trademarks/index.html", "/trademarks/"], ["trademarks/index.html", "/trademarks/index.html"]]) {
       const csp = (hdrs.find(h => h.name === "Content-Security-Policy" && h.path === p) || {}).value || "";
       const html = fs.readFileSync(path.join(ROOT, f), "utf8");
       for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
@@ -629,10 +699,48 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(ccBad.length === 0, "R-A: render.yaml's connect-src matches config.js SUPABASE_URL (after setting it, run node tools/csp-connect.js)", ccBad);
     const narrowed = cc.rewrite(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), "https://abcdefgh.supabase.co");
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
-    check(lines.length === 4 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === 2 && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
+    const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
+    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7), the trademarks page (/trademarks/ and /trademarks/index.html)
+    // and the Auth email links' page (/auth/confirm/ and /auth/confirm/index.html).
+    check(lines.length === appCsps + 8 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
-  check(Object.values(BR.operator).every(v => BR.isPlaceholder(v)) && BR.operator.privacyEmail === "[privacy contact email]", "B4: the operator's name, address, phone and privacy email are placeholders in one place (brand.js)");
+  check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "privacy@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
+    "B4: the operator's name and privacy email are set in one place (brand.js); address and phone are empty (left out of the pages) or placeholders");
+  {
+    // "Last updated" must be true: a change to privacy.html's text (ignoring
+    // cache-busting versions and whitespace) fails here until brand.js
+    // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
+    const PRIVACY_PIN = { date: "2026-11-22", sha256: "2e1cb04913271285ed42b8b3f35aa65d8828cd57238e2d2d9b62393928db87f1" }; // 2026-11-22 (question links, same day: date kept): examstdy.intent may hold the past-paper question opened from a link and the option tapped. Before: 2026-11-22 (compliance r3): sign-up first's go-live date; the sign-in intent keys in the table. Before: // Sign-ups in India only (owner, 2026-11-21, same day): accounts open to students in India for now (18 and older themselves, 13 to 17 through a parent, not under 13), outside India no new accounts at any age, no "for adults" framing; the former device-guest sentences. Earlier the same day: Sign up first, age-neutral parts of compliance C1 (2026-11-21): the 10-question trial gone (answers from it carried over at sign-up), the before-sign-up row, the former device-guest row (kept on the device, "Remove it from this device"), satprep:weak-levels in the practice-progress row (removed at sign-out, deletion or a child's practice ending), the Not counted parenthesis. Age sentences wait for the owner's under-18 decision. Earlier: Release 2026-11-20b (compliance M1): both edits of 2026-11-20 merged, the release's (satprep:minor-seen, birth-year row and 24 months) and the repetition fixes' (satprep:variety in the practice-progress row, removed at sign-out: V1). Earlier: Release 2026-11-20 compliance (C2 deploy date, C3 satprep:minor-seen note, N1 why the birth-year change record is kept, N3 24 months). Earlier: Age entry unlock (owner, 2026-11-19, same day): no device birth-year lock (the old entry removed), birth year correctable in Settings to another adult year with a record of changes, under-18 corrections by email. Earlier: Compliance N1/N2 (2026-11-19, same day): the parent-PIN lock applies once the PIN is set; under-13s in India practise without an account. Parent accounts launch (2026-11-19; consent notice 2026-12-a): the family picker sections (parents in India add children aged 13 to 17, parent PIN, "Forgot PIN?", identity check to come, no tracking of children), parent and child data rows, consent records kept 3 years after deletion or withdrawal, backups worded for the free plan. Earlier: Facebook and Instagram compliance fixes (2026-11-18-privacy-social R1-R3, F7; same day: date kept): joint controllers for Page Insights under the EU GDPR only, naming Meta Platforms Ireland Limited, with a link to Meta's Page Insights information and requests passed to Meta within 7 days; UK treated the same way; Instagram statistics described without the Addendum; under-18 lines limited to messages, under-18 comments hidden (and a retention line); DPDP s.7(a) for messages and comments, Insights reach us only as totals; "Through the site and the app, we don't collect your name". Earlier: Facebook and Instagram (compliance 2026-11-18-now-stage F5, same day: date kept; consent notice stays 2026-11-e, no app data and no consent notice change): the "Facebook and Instagram" section (DMs only to reply, not for ads or targeting, threads deleted within 90 days, comments with personal details hidden or deleted, one general reply with no link to an under-18 and the thread deleted, Page Insights as totals with Meta and us joint controllers under EU and UK law), its retention, Under 18 and legal bases lines, and the "we see your name and profile there" note. Earlier: M0 tester re-test wording (2026-11-18, same day): the whitelist described as it is (a recognised source, a short lower-case campaign or ad name); the tags pass through our sign-in and email providers during sign-in. Earlier: M0 compliance fixes (2026-11-18, same day, notice 2026-11-e not yet live): legitimate interest and objection by email in Legal bases; the M0 row's opt-outs (DNT, GPC, "Don't count my visits"), "our code doesn't save them in your browser's storage", activation as totals for tagged accounts only, 90-day clearing; "Our ads" paragraph (Meta records the click; in-app browser). Earlier: M0 launch measurement (2026-11-18, same day: date kept; consent notice 2026-11-e): the "where you came from" row (source facebook or instagram, campaign and ad name, read from the address at sign-up, adults' accounts only, not shared with Meta, export and deletion), the short-version line "We advertise on Facebook and Instagram, but we don't send Meta anything about you", and its retention line. Earlier: merged with the exam builder (phase-4c 03c10d3: request limits keep the IP code and account ID; rejected requests deleted). Visit counts (admin dashboard, 2026-11-18; compliance fixes same day: anonymous bare counts until an adult is known, pseudonymous adult details, User-Agent read only to drop bots, per-tab limits list 2 days, own flag, account counters, "Don't count my visits", 13-month visited note, DPDP basis): the "Visit counts" section (first-party, anonymous, per-tab random number, no cookies, IP or persistent id, not for known under-18s, DNT and GPC honoured, 90 days and 25 months, Supabase Mumbai); short version "no third-party analytics or trackers"; processors, retention, Under 18 and legal bases lines. Earlier: GIS sign-in (2026-11-17, same day: date kept): Google's sign-in button loads from accounts.google.com on the sign-in and sign-up screens (IP address and browser details); name and email only with "Continue with Google". Earlier: launch: draft banner removed, operator, Grievance Officer, processor regions (Mumbai, Tokyo), Resend 30-day logs, no backups, DPDP basis. Earlier: 2026-11-17 L2 hold fixes: an under-18's half-made Google/email-link sign-in the page couldn't delete is deleted by the server after a day; unfinished sign-ups kept 1 day. Earlier 2026-11-17 L1 compliance: under-18 lines say progress (not "nothing about you") stays off our servers; date set. Earlier: footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
+    const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
+    const sha = require("crypto").createHash("sha256").update(text).digest("hex");
+    check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
+      "Privacy notice: 'Last updated' (brand.js PRIVACY_UPDATED) matches the pinned text; if privacy.html changed, set PRIVACY_UPDATED to today and update PRIVACY_PIN", { sha, pinned: PRIVACY_PIN, privacyUpdated: BR.privacyUpdated });
+  }
+  {
+    // Owner 2026-11-17: the full notice moves to /trademarks/; every page footer has one line linking there.
+    const tm = fs.readFileSync(path.join(ROOT, "trademarks", "index.html"), "utf8");
+    const pages = ["index.html", "privacy.html", "confirm.html", "checkout.html"].map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]);
+    const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+    check(/data-tm-notice/.test(tm) && /<h1>Trademarks and disclaimers<\/h1>/.test(tm) && /data-trademarks-updated/.test(tm) && /href="\/"/.test(tm) && BR.trademarksPath === "/trademarks/" && BR.trademarksUrl === "https://examstdy.com/trademarks/",
+      "trademarks page: the full notice (brand.js trademarkNotice), a heading, Last updated, a link back to the app");
+    check(pages.every(([, t]) => !/data-tm-notice/.test(t) && /data-tm-short><span data-tm-line><\/span> <a class="tm-link" href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(t)) && BR.trademarkLine.startsWith(BR.name + " is an independent practice site, not affiliated with any exam body. ") && BR.trademarkLine.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
+      "every page footer: one line and a link to /trademarks/ instead of the long notice", pages.filter(([, t]) => /data-tm-notice/.test(t)).map(([f]) => f));
+    check(/mkdir -p public\/trademarks && cp trademarks\/index.html public\/trademarks\//.test(ry), "render.yaml copies trademarks/index.html into the build");
+    // Compliance launch review G2 (2026-11-19): with parent accounts on, the under-18 line is India-only and 13 to 17.
+    // Sign-ups in India only (owner, 2026-11-21): one line (core/runner.js under18Line, used by core/workspace.js
+    // too): accounts open to students in India; 13 to 17 in India, a parent adds you. No "18 and over" / "adults only" wording.
+    const g2 = '"Accounts are open to students in India for now. Aged 13 to 17 in India? A parent or guardian adds you to their account."';
+    const wsSrc = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rnSrc = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
+    check(rnSrc.includes(g2) && /\bIndia\b/.test(g2.split("for now.")[1]) && /13 to 17/.test(g2) && !/Under 18\?/.test(rnSrc) && /RUNNER\.under18Line\(\)/.test(wsSrc) && !/keep practising on this device without an account|signs up and adds you|18 and over|adults only/i.test(wsSrc + rnSrc),
+      "G2: the under-18 line (exam picker, sign-up cards) says accounts are open to students in India, 13 to 17 in India through a parent; no 18-and-over wording");
+    // Owner 2026-11-19 (ads launch): the sign-in screen's pitch names no exam body's mark, so its footer is the one line only.
+    const idx = pages.find(([f]) => f === "index.html")[1];
+    const authPart = idx.slice(idx.indexOf('<section id="authScreen"'), idx.indexOf("</section>", idx.indexOf('<section id="authScreen"')));
+    check(/data-tm-short><span data-tm-line data-tm-plain><\/span>/.test(authPart) && !/SAT|PSAT|GRE|®|™/.test(BR.tagline + authPart.replace(/<!--[\s\S]*?-->/g, "")) && BR.tagline === "Daily exam practice, explained." && /<li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG<\/li>/.test(authPart),
+      "sign-in screen: a neutral pitch (no SAT, PSAT or GRE), and the short non-affiliation line with the Trademarks link (no College Board footnote)");
+  }
   const allMails = {
     request: tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/c", privacyUrl: "https://app/privacy.html", consentAge: 13, countryName: "United States", method: "card" }),
     confirmCard: tpl.consentFollowUpEmail({ studentEmail: "kid@example.com", confirmedAt: "2026-10-06T10:00:00Z", revokeUrl: "https://app/confirm.html?a=revoke&t=r", privacyUrl: "https://app/privacy.html", method: "card", shareAllowed: true }),
@@ -640,10 +748,10 @@ const COACH = require(path.join(ROOT, "coach.js"));
     approval: tpl.contactApprovalEmail({ studentEmail: "kid@example.com", contactEmail: "t@example.com", approveUrl: "https://app/a", declineUrl: "https://app/d", privacyUrl: "https://app/privacy.html", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r" }),
     invite: tpl.contactInviteEmail({ studentEmail: "kid@example.com", confirmUrl: "u", privacyUrl: "p" }),
     access: tpl.parentAccessEmail({ accounts: [{ studentEmail: "kid@example.com", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r" }], privacyUrl: "https://app/privacy.html" }),
-    approvedNotice: tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "t@example.com", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r", privacyUrl: "https://app/privacy.html" }),
     report: mail,
   };
-  const noTm = Object.entries(allMails).filter(([, m]) => !m.text.includes(BR.trademarkNotice) || !m.html.includes(esc(BR.trademarkNotice))).map(([k]) => k);
+  // Owner 2026-11-17: emails end with the one-line note and the address of the full notice (/trademarks/).
+  const noTm = Object.entries(allMails).filter(([, m]) => !BR.trademarkEmailLines.every(l => m.text.includes(l)) || !m.html.includes(esc(BR.trademarkLine)) || !m.html.includes('href="' + BR.trademarksUrl + '"')).map(([k]) => k);
   check(noTm.length === 0, "B6: every email (text and HTML) ends with the non-affiliation notice", noTm);
   check(allMails.request.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®"), "B6: the consent request marks the tests on first use");
   check(/Estimated PSAT™ 8\/9 score|Estimated SAT® score/.test(mail.text), "B6: the report's estimate row carries the test's mark", mail.text.match(/Estimated[^:]*/));
@@ -665,6 +773,59 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const allow = (/progress_key_ok[\s\S]*?array\[([\s\S]*?)\]\)/.exec(schema) || [, ""])[1].match(/'([^']+)'/g).map(x => x.slice(1, -1)).sort();
   check(eq(allow, ["_digest", ...Object.keys(S.STRATEGY)].sort()), "R9: progress_key_ok() in the schema allows exactly sync.js's keys and _digest", allow);
   check(eq([...globalThis.SATPREP_BACKEND.PROGRESS_KEYS].sort(), allow), "R9: the mock backend's key list is the schema's", [...globalThis.SATPREP_BACKEND.PROGRESS_KEYS]);
+  // E1.7: the allowlist became a pattern (core/storage-keys.js); the platform
+  // migration redefines progress_key_ok(). Same rule in the SQL, sync.js and the mock.
+  {
+    const K = require(path.join(ROOT, "core", "storage-keys.js"));
+    const plat = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261113000001_platform.sql"), "utf8");
+    const fn = (name) => (new RegExp("function public\\." + name + "\\(p_key text\\)[\\s\\S]*?\\$\\$([\\s\\S]*?)\\$\\$").exec(plat) || [, ""])[1];
+    const shape = fn("progress_key_shape_ok"), keyOk = fn("progress_key_ok");
+    const arrays = [...shape.matchAll(/array\[([\s\S]*?)\]/g)].map(m => m[1].match(/'([^']+)'/g).map(x => x.slice(1, -1)));
+    const res = (src) => [...src.matchAll(/~ '([^']+)'/g)].map(m => m[1]);
+    check(eq(arrays[0].slice().sort(), allow) && eq(arrays[0].slice().sort(), K.LEGACY_SERVER_KEYS.slice().sort()), "E1.7: the platform migration keeps exactly the 17 Phase 4c keys", arrays[0]);
+    check(eq(arrays[1], K.XP_PLATFORM_KEYS), "E1.7: SQL and storage-keys.js agree on the synced xp.pf keys (xp.pf.schema stays on the device)", arrays[1]);
+    check(eq(res(shape), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]) && eq(res(keyOk), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]), "E1.7: SQL key patterns are storage-keys.js's, character for character", { shape: res(shape), keyOk: res(keyOk), js: [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN] });
+    check(/from public\.packs where id = split_part\(p_key, '\.', 2\)/.test(keyOk) && /from public\.banks where id = split_part\(p_key, '\.', 2\)/.test(keyOk), "E1.7: progress_key_ok() looks pack keys up in packs and bank keys in banks");
+    // The seeds of every migration (P2 compliance F9 adds the other exams in 20261116000003).
+    const migs = fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort().map(f => fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8")).join("\n");
+    const seedPacks = [...migs.matchAll(/insert into public\.packs [^;]*?values ([^;]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    const seedBanks = [...migs.matchAll(/insert into public\.banks [^;]*?values ([\s\S]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    const B = globalThis.SATPREP_BACKEND;
+    check(eq(seedPacks, [...K.SCOPES.packs]) && eq(seedBanks, [...K.SCOPES.banks]) && eq(Object.keys(B.MOCK_PACKS), seedPacks) && eq(Object.keys(B.MOCK_BANKS), seedBanks),
+      "E1.7: packs and banks seeded in SQL = storage-keys.js SCOPES = the mock's catalogue", { seedPacks, seedBanks });
+    check(/>= 200 then/.test(plat) && /at most 200 progress keys/.test(plat), "E1.7: progress_limit() raised to 200 keys");
+    // One candidate list through all three client-side rules.
+    const cands = [...new Set([...K.LEGACY_SERVER_KEYS, ...Object.keys(K.LEGACY), "sat-prep-new-thing", "satprep:account", "_digest", "xp.pf.enrol", "xp.pf.locale", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen",
+      ...["sat", "jee-main", "sat-r", "phy", "pf", "-x", "a", "abcdefghijklmnopqrstu", "abcdefghijklmnopqrst", "SAT", "sat_r"].flatMap(sc => [...Object.keys(K.PACK_KINDS), ...Object.keys(K.BANK_KINDS), "schema", "enrol", "other"].map(k => "xp." + sc + "." + k)),
+      "xp.sat.profile\n", " xp.sat.profile", "xp.sat.profile.x", "xp..profile", "xp.sat-r.seen.", "x".repeat(5000), "xp." + "a".repeat(300) + ".seen"])];
+    const sqlOk = (k) => K.serverKeyOk(k);
+    const mismatch = cands.filter(k => (!!S.strategyFor(k) || k === "_digest") !== sqlOk(k) || B.progressKeyOk(k) !== sqlOk(k));
+    check(mismatch.length === 0, "E1.7: sync.js, the mock and the server rule accept the same keys (" + cands.length + " candidates)", mismatch);
+    // P2 compliance F9: the other exams' pack and bank keys sync; mocks and the report queue never do.
+    const want = ["xp.sat.profile", "xp.sat.scores", "xp.sat-r.seen", "xp.sat-m.mistakes", "xp.pf.enrol", "xp.pf.locale", "xp.jee-main.profile", "xp.neet.scores", "xp.upsc-pre.practice", "xp.phy.seen", "xp.mh-gs.mistakes", "xp.gre.level"];
+    const refuse = ["xp.cat-exam.profile", "xp.zoo.seen", "xp.neet.mocks", "xp.pf.reports", "xp.phy.scores", "xp.neet.seen", "xp.sat.seen", "xp.sat-r.profile", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen", "xp.SAT.profile", "xp.a.profile", "xp.abcdefghijklmnopqrstu.profile", "xp.sat.profile\n", "sat-prep-schema", "sat-prep-new-thing"];
+    check(want.every(sqlOk) && !refuse.some(sqlOk), "E1.7: pattern keys accepted only with a known scope of the right kind", { want: want.filter(k => !sqlOk(k)), refuse: refuse.filter(sqlOk) });
+    check(K.serverKeyOk("xp.jee-main.profile", { packs: ["sat", "jee-main"], banks: [] }) && K.serverKeyOk("xp.phy.seen", { packs: [], banks: ["phy"] }), "E1.7: a pack or bank added to the catalogue makes its keys valid");
+    // Identity: SAT's key sets are what sync.js had before E1.7.
+    check(eq(S.STRATEGY, { "sat-prep-scores": "scores", "sat-prep-seen": "seen", "sat-prep-mistakes": "mistakes", "sat-prep-tests": "tests", "sat-prep-badges": "badges", "sat-prep-stats": "stats", "sat-prep-daily": "daily", "sat-prep-study-time": "dayMax", "sat-prep-activity": "activity", "sat-prep-profile": "lww", "sat-prep-goal": "lww", "sat-prep-practice": "lww", "sat-prep-settings": "lww", "sat-prep-level": "lww", "sat-prep-plan": "lww", "sat-prep-fulltest": "lww" }) &&
+      eq([...S.LOCAL_ONLY].sort(), ["sat-prep-history", "sat-prep-layout", "sat-prep-mistakes-copy", "sat-prep-schema"]) && eq([...S.KEEP_ON_SIGN_OUT].sort(), ["sat-prep-layout", "sat-prep-settings"]) &&
+      eq([...S.ID_KEYS].sort(), ["sat-prep-fulltest", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests"]) && S.PREFIX === "sat-prep-", "E1.7: sync.js STRATEGY, LOCAL_ONLY, KEEP_ON_SIGN_OUT, ID_KEYS unchanged for SAT");
+    check(Object.keys(K.LEGACY).length === 20 && eq(K.PLATFORM_WIDE.slice().sort(), ["sat-prep-activity", "sat-prep-badges", "sat-prep-daily", "sat-prep-goal", "sat-prep-layout", "sat-prep-settings", "sat-prep-stats", "sat-prep-study-time"]),
+      "E1.7: storage-keys.js knows all 20 sat-prep-* keys; the 8 generic ones are platform-wide under their own names", K.PLATFORM_WIDE);
+    const kinds = Object.keys(K.LEGACY).map(k => K.describe(k)).concat(["xp.jee-main.scores", "xp.phy.mistakes", "xp.pf.enrol", "xp.pf.schema"].map(k => K.describe(k)));
+    check(kinds.every(d => d && (d.merge === null || ["union", "max", "lww"].includes(d.mergeClass))) && K.describe("xp.jee-main.scores").mergeClass === "union" && K.describe("sat-prep-stats").mergeClass === "max" && K.describe("xp.pf.enrol").mergeClass === "lww" && K.describe("xp.pf.schema").sync === false,
+      "E1.7: every key has a kind and a merge class (union / max / lww) or is device only");
+    check(Object.keys(K.MERGE_CLASS).every(m => m === "lww" || typeof S.MERGERS[m] === "function") && Object.values(K.LEGACY_STRATEGY).every(m => m in K.MERGE_CLASS), "E1.7: every merge named in storage-keys.js is a sync.js merger");
+    check(K.packKey("sat", "profile") === "sat-prep-profile" && K.bankKey("sat-m", "seen") === "sat-prep-seen" && K.packKey("jee-main", "tests") === "xp.jee-main.tests" && K.bankKey("phy", "mistakes") === "xp.phy.mistakes" &&
+      K.platformKey("daily") === "sat-prep-daily" && K.platformKey("locale") === "xp.pf.locale", "E1.7: key names (SAT keeps its legacy keys)");
+    // A pattern key merges with its kind's rule; sign-out and export include xp keys.
+    const xm = S.merge3("xp.sat-r.seen", { reading: ["a"] }, { reading: ["b"] }, null);
+    check(eq(xm.reading.slice().sort(), ["a", "b"]), "E1.7: xp.<bank>.seen merges as a union, like sat-prep-seen", xm);
+    const st = new Map([["sat-prep-stats", "1"], ["sat-prep-settings", "1"], ["xp.pf.locale", "\"hi\""], ["xp.jee-main.scores", "{}"], ["other", "1"]]);
+    const fake = { get length() { return st.size; }, key: (i) => [...st.keys()][i] };
+    check(eq(S.progressKeys(fake, true).sort(), ["sat-prep-stats", "xp.jee-main.scores", "xp.pf.locale"]) && eq(S.progressKeys(fake, false).sort(), ["sat-prep-settings", "sat-prep-stats", "xp.jee-main.scores", "xp.pf.locale"]),
+      "E1.7: sign-out wipes and export includes every sat-prep-* and xp.* key (settings and layout still stay)");
+  }
   // Deploy: Render copies a fixed list into public/ (render.yaml). Every file the
   // service worker precaches, brand.js and the vendored supabase-js must be in it.
   const build = /buildCommand: >-([\s\S]*?)staticPublishPath/.exec(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"))[1];
@@ -770,6 +931,15 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const tutorId = mv.contacts[0].id;
   const rm = await be.confirmLink("manage", manageTok, false, { op: "remove", contact: tutorId });
   check(rm.contacts.length === 0 && !(await be.currentUser()).contacts.some(c => c.email === "tutor4@example.com") && (await be.currentUser()).profile.shareAllowed === true, "R4: the parent removes an approved adult without deleting anything (sharing stays on)", rm);
+  // R5-1: approving on the manage page also sends "You approved …" with a remove link.
+  await be.setParentContacts(["tutor7@example.com"]);
+  const t7 = (await be.confirmLink("manage", manageTok, true)).contacts.find(c => c.email === "tutor7@example.com");
+  const ap7 = await be.confirmLink("manage", manageTok, false, { op: "approve", contact: t7.id });
+  const ya7 = (await mailsTo("us-mum4@example.com")).filter(m => /^You approved tutor7@example\.com/.test(m.subject));
+  check(ap7.contacts.find(c => c.email === "tutor7@example.com").status === "invited" && ya7.length === 1 && /a=remove/.test(ya7[0].links[0].url),
+    "R5-1: approving on the manage page also emails the parent 'You approved' with a remove link", ya7.map(m => m.subject));
+  const rm7 = await sessionOf(ya7[0].links[0].url);
+  check((await be.confirmLink("remove", rm7, false)).state === "confirmed" && !(await be.confirmLink("manage", manageTok, true)).contacts.some(c => c.email === "tutor7@example.com"), "R5-1: ... and its remove link removes them");
   await be.setParentContacts(["tutor5@example.com"]);
   const ap5 = (await mailsTo("us-mum4@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("tutor5@example.com"));
   const ap5S = await sessionOf(ap5.links[0].url);
@@ -806,6 +976,40 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(par20.every(r => r.ok) && keys.every(k => rowsNow.includes(k)), "bug 3: parallel writes to the mock all land", { ok: par20.filter(r => r.ok).length, rows: rowsNow.length });
   const race = await Promise.all([1, 2].map(n => be.saveProgress({ key: "sat-prep-stats", value: { n }, meta: {}, baseRev: 1 })));
   check(race.filter(r => r.ok).length === 1, "bug 3: of two writes from the same rev, exactly one wins (like save_progress)", race);
+  // E1.7: pattern keys, enrolments, entitlements and locale in the mock (as in 20261113000001_platform.sql).
+  check((await be.saveProgress({ key: "xp.sat-r.seen", value: { reading: [] }, meta: {}, baseRev: 0 })).ok === true && (await be.saveProgress({ key: "xp.pf.enrol", value: {}, meta: {}, baseRev: 0 })).ok === true,
+    "E1.7: the mock accepts xp keys of known banks and the xp.pf keys");
+  check((await be.saveProgress({ key: "xp.neet.scores", value: {}, meta: {}, baseRev: 0 })).ok === true && (await be.saveProgress({ key: "xp.chem.mistakes", value: {}, meta: {}, baseRev: 0 })).ok === true &&
+    (await err(() => be.saveProgress({ key: "xp.neet.mocks", value: {}, meta: {}, baseRev: 0 }))) === "invalid", "P2 F9: the mock syncs the other exams' keys (not their mocks)");
+  check((await err(() => be.saveProgress({ key: "xp.cat-exam.profile", value: 1, meta: {}, baseRev: 0 }))) === "invalid" && (await err(() => be.saveProgress({ key: "xp.pf.schema", value: 1, meta: {}, baseRev: 0 }))) === "invalid" &&
+    (await err(() => be.saveProgress({ key: "xp." + "a".repeat(300) + ".seen", value: 1, meta: {}, baseRev: 0 }))) === "invalid", "E1.7: the mock refuses unknown packs, device-only and oversized keys");
+  await be.signInWithGoogle({ email: "enrol-adult@example.com" });
+  await be.completeProfile({ birthYear: Y - 30, country: "GB", grade: 9 });
+  const adultId = (await be.currentUser()).id;
+  const imp = await be.loadEnrolments();
+  check(imp.implied === true && imp.activePack === "sat" && imp.enrolments.length === 1 && imp.enrolments[0].pack === "sat" && imp.enrolments[0].implied === true && eq(await be.mockEnrolmentRows(adultId), {}),
+    "E1.7: an account with no enrolments is in 'sat' implicitly, with nothing stored", imp);
+  check(!("locale" in (await be.exportMyData()).profile) && !("activePack" in (await be.exportMyData()).profile), "E1.7: nothing new in the profile until something sets it (export unchanged)");
+  check((await err(() => be.setEnrolment({ pack: "cat-exam" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", variant: "Bad Variant" }))) === "invalid" &&
+    (await err(() => be.setEnrolment({ pack: "sat", examDate: "1999-01-01" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", target: -5 }))) === "invalid" &&
+    (await err(() => be.setEnrolment({ pack: "sat", active: false, makeActive: true }))) === "invalid", "E1.7: setEnrolment refuses unknown packs and out-of-range values");
+  const en = await be.setEnrolment({ pack: "sat", variant: "psat89", stage: "grade9", target: 1200.456, makeActive: true });
+  check(en.implied === false && en.activePack === "sat" && en.enrolments.length === 1 && en.enrolments[0].variant === "psat89" && en.enrolments[0].target === 1200.46 && en.enrolments[0].implied === false,
+    "E1.7: setEnrolment stores the enrolment and the active pack", en);
+  check(eq(Object.keys(await be.mockEnrolmentRows(adultId)), ["sat"]), "E1.7: one row stored after enrolling");
+  const off2 = await be.setEnrolment({ pack: "sat", active: false });
+  check(off2.activePack === null && off2.enrolments[0].active === false, "E1.7: an enrolment set inactive stops being the active pack", off2);
+  await be.setLocale("hi-IN");
+  check((await err(() => be.setLocale("hindi"))) === "invalid", "E1.7: setLocale takes a language tag only");
+  await be.mockGrantEntitlement({ userId: adultId, pack: "sat", plan: "family-plus" });
+  check((await be.mockEntitlements(adultId)).length === 1 && (await err(() => be.mockGrantEntitlement({ userId: adultId, pack: "Bad Pack", plan: "x" }))) === "invalid", "E1.7 (P7: a pack-shaped id): entitlements (service role stand-in) refuse a malformed pack");
+  await be.deleteMyAccount();
+  check(eq(await be.mockEnrolmentRows(adultId), {}) && (await be.mockEntitlements(adultId)).length === 0, "E1.7: deleting the account deletes its enrolments and entitlements");
+  await be.signInWithGoogle({ email: "enrol-kid@example.com" });
+  await be.completeProfile({ birthYear: Y - 14, country: "IN", grade: 9 });
+  const kidImp = await be.loadEnrolments();
+  check(kidImp.implied === true && kidImp.activePack === "sat" && (await err(() => be.setEnrolment({ pack: "sat" }))) === "consent-required",
+    "E1.7: while consent is pending the student is still in 'sat' implicitly, but can't enrol (nothing stored)", kidImp);
   }
   }
 

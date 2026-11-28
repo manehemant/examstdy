@@ -137,7 +137,7 @@ scen.upgrade = async () => {
   await page.goto(BASE + "probe", { waitUntil: "domcontentloaded" }).catch(() => {});
   await page.evaluate((ms) => sessionStorage.setItem("__off", String(ms)), -6 * DAY);
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
   // 2B usage over a week: days -6, -5, -3 (full test), -2, -1, 0
   await playSet(page, "rw", 6); await playSet(page, "math", 7);
@@ -173,7 +173,7 @@ scen.upgrade = async () => {
   const after = await snapshot(page);
   check(await page.evaluate(() => typeof COACH === "object"), "Reload brings up Phase 3");
   check(after["sat-prep-schema"] === "6", "schema 4 -> 6", after["sat-prep-schema"]);
-  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
   check(reqs.filter(u => u.includes("renames")).length === 1 && reqs.filter(u => u.includes("retired-v4")).length === 1, "renames.json and retired-v4.json fetched once", reqs);
   const mb = JSON.parse(before["sat-prep-mistakes"]), ma = JSON.parse(after["sat-prep-mistakes"]);
   const idsB = Object.values(mb).flat().map(x => x.id), itemsA = Object.values(ma).flat();
@@ -256,7 +256,7 @@ scen.resume = async () => {
   const page = await browser.newPage();
   const rlog = L.instrument(page); // accepts dialogs and records the last one
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
   await page.click("#ftStart"); await L.waitScreen(page, "testIntro");
   await page.click("#tiStart"); await L.waitScreen(page, "quiz", 60000);
@@ -286,7 +286,7 @@ scen.stale = async () => {
     const t1 = await browser.newPage();
     const log1 = L.instrument(t1);
     await t1.goto(BASE, { waitUntil: "networkidle0" });
-    await t1.click("#onboardSkip");
+    await L.skipOnboarding(t1);
     await t1.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
     let topic, ids;
     if (variant.startsWith("A")) {
@@ -348,7 +348,7 @@ scen.copy = async () => {
   const page = await browser.newPage();
   const log = L.instrument(page);
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.click(".section-card[data-section=math]"); await L.waitScreen(page, "quiz", 60000);
   const today = await page.evaluate(() => localDateString());
   const q = await page.evaluate(() => currentQuestions.filter(x => !x._spr).slice(0, 3).map(x => ({ id: x._id, topic: x._topic })));
@@ -394,7 +394,7 @@ scen.offline = async () => {
   const page = await browser.newPage();
   const log = L.instrument(page);
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
   await playSet(page, "rw", 4); await playSet(page, "math", 5); // caches both sections, leaves weak spots
   const cachesBefore = await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => k + "[" + (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).join(",") + "]")));
@@ -438,7 +438,7 @@ scen.odds = async () => {
   const { browser } = await L.launch();
   const page = await browser.newPage();
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.click(".section-card[data-section=rw]"); await L.waitScreen(page, "quiz", 60000);
   await page.click(".section-card[data-section=math]").catch(() => {});
   await page.evaluate(() => loadSections(["reading", "writing", "math"]));

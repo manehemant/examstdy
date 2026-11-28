@@ -52,6 +52,7 @@ async function run(name) {
   const t = `[${name}]`;
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.route(/desmos\.com/, r => r.abort());
   const errors = [];
   const watch = (p) => { p.on("pageerror", e => errors.push(String(e.message || e))); p.on("dialog", d => d.accept()); };
@@ -67,7 +68,7 @@ async function run(name) {
   await page.selectOption('[data-panel="signup"] [name=country]', "US");
   await page.click('[data-panel="signup"] .auth-submit');
   await waitPanel(page, "check-email");
-  await page.goto(await mail(page, kid, "Confirm your SAT Prep email"), { waitUntil: "networkidle" });
+  await page.goto(await mail(page, kid, "Confirm your ExamStdy email"), { waitUntil: "networkidle" });
   // Fix round 3 (F2): the parent's email is asked once the account exists.
   check(await waitPanel(page, "consent"), `${t} asked for a parent`, await panelOf(page));
   await page.fill('[data-panel="consent"] [name=parentEmail]', mum);
@@ -122,7 +123,7 @@ async function run(name) {
   // The student's Settings.
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(page, "app"), `${t} student enters the app`);
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   await page.evaluate(() => SATPREP_ACCOUNT.engine && SATPREP_ACCOUNT.engine.syncNow()).catch(() => {});
   await page.reload({ waitUntil: "networkidle" });
   await waitPanel(page, "app");

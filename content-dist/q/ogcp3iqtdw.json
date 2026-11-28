@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:ogcp3iqtdw","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"What is the sum of all digits which appear in all the integers from 10 to 100 ?","options":["855","856","910","911"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2023,"paper":"csat","n":29}}

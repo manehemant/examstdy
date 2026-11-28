@@ -125,9 +125,13 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   }
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort()) {
+  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort()) {
     await db.exec(fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["account", "links", "daily-report", "stripe-webhook"]) await load(n);
   check(Object.keys(handlers).filter(k => k !== "current").every(k => typeof handlers[k] === "function"), "all four Edge Functions load (TypeScript stripped, Deno and supabase-js stand-ins)");
@@ -142,7 +146,7 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   check(r.status === 200 && (await q1("select method from public.consents where user_id = $1", [gu])).method === "card", "R1: a Guam student's consent request uses the card check", r);
   const req = mailsTo("gu-mum@example.com")[0];
   const guTok = tokenIn(req.text, "consent");
-  check(!!guTok && req.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®") && req.text.includes("which is not affiliated with"), "B6: the consent request email marks the tests and carries the non-affiliation notice");
+  check(!!guTok && req.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®") && req.text.includes("not affiliated with any exam body") && req.text.includes("https://examstdy.com/trademarks/"), "B6: the consent request email marks the tests and carries the non-affiliation notice");
   check((await links({ action: "consent", token: guTok, preview: true })).state === "invalid", "H1: the emailed consent token itself opens nothing but the exchange");
   // Decision (a): what confirm.html asks on loading (check) reads only: the consent page's preview, no session.
   const guChk = [await links({ action: "check", token: guTok, purpose: "consent" }), await links({ action: "check", token: guTok, purpose: "consent" })];
@@ -243,25 +247,26 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
     (await q1("select approval from public.parent_contacts where user_id = $1 and email = 'tutor-us@example.com'", [us])).approval === "requested",
     "decision (a): page load of the approve and decline links (check) shows the request, approves nothing, emails nobody", { apChk, deChk });
   const apS = await sessionFor(apTok, "approve");
-  {
-    const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
-    const apRow = await q1("select expires_at from public.link_tokens where token_hash = $1", [sha(deTok)]);
-    const apDays = (Date.parse(apRow.expires_at) - Date.now()) / 86400000;
-    check(apDays > 1.9 && apDays <= 2, "R5-1: approve and decline links expire 2 days after they are sent", { apDays });
-  }
-  check(!mailsTo("us-mum@example.com").some(m => /You approved/.test(m.subject)), "R5-1: no you-approved email before the press");
   check((await links({ action: "approve", token: apS })).state === "confirmed", "the parent approves");
-  {
-    const yes = mailsTo("us-mum@example.com").filter(m => /You approved/.test(m.subject));
-    const yM = yes.length && tokenIn(yes[0].text, "manage");
-    check(yes.length === 1 && yes[0].subject.includes("tutor-us@example.com") && yM && tokenIn(yes[0].text, "revoke") && !ap.text.includes(yM) && /If this wasn't you/.test(yes[0].text) && yes[0].text.includes("not affiliated with"),
-      "R5-1: the approve press emails the consenting parent at once, with fresh manage and withdraw links", yes.map(m => m.subject));
-    const yV = await links({ action: "manage", token: await sessionFor(yM, "manage"), preview: true });
-    check(yV.state === "ready" && yV.contacts.some(c => c.email === "tutor-us@example.com"), "R5-1: the notice's manage link opens the page that can remove the adult", yV);
-    check((await links({ action: "approve", token: apS })).state === "done" && mailsTo("us-mum@example.com").filter(m => /You approved/.test(m.subject)).length === 1 && mailsTo("tutor-us@example.com").length === 1,
-      "R5-1: a second approve press sends neither a second notice nor a second invite");
-  }
   check((await opened(apTok, "approve")).state === "used" && (await links({ action: "check", token: apTok, purpose: "approve" })).state === "used", "H1: the approve link opened again says used (open and check)");
+  {
+    // R5-1: the parent hears at once that they approved, with a one-press remove link.
+    const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+    const ya = mailsTo("us-mum@example.com").filter(m => /^You approved tutor-us@example\.com/.test(m.subject));
+    const rmTok = ya[0] && tokenIn(ya[0].text, "remove");
+    const tutorId = (await q1("select id from public.parent_contacts where user_id = $1 and email = 'tutor-us@example.com'", [us])).id;
+    const lt = rmTok && await q1("select kind, purpose, contact_id, expires_at, used_at from public.link_tokens where token_hash = $1", [sha(rmTok)]);
+    check(ya.length === 1 && rmTok && ya[0].html.includes("a=remove#t=" + rmTok) && lt.kind === "link" && lt.purpose === "remove" && lt.contact_id === tutorId && !lt.used_at && (Date.parse(lt.expires_at) - Date.now()) / 86400000 > 6.9,
+      "R5-1: after the approve link, the parent gets 'You approved' with a fresh one-use remove link (7 days, for that adult)", { n: ya.length, lt });
+    check(!mailsTo("tutor-us@example.com").some(m => /a=remove/.test(m.text)), "R5-1: the remove link goes only to the parent");
+    const sessions0 = (await q1("select count(*)::int n from public.link_tokens where kind = 'session'")).n;
+    const chk = [await links({ action: "check", token: rmTok, purpose: "remove" }), await links({ action: "check", token: rmTok, purpose: "remove", preview: false })];
+    check(chk.every(c => c.ok && c.state === "ready" && c.contactEmail === "tutor-us@example.com" && !("session" in c)) && !(await q1("select used_at from public.link_tokens where token_hash = $1", [sha(rmTok)])).used_at &&
+      (await q1("select count(*)::int n from public.link_tokens where kind = 'session'")).n === sessions0 && (await q1("select count(*)::int n from public.parent_contacts where id = $1", [tutorId])).n === 1,
+      "R5-1: loading the remove page (check) shows who, removes nothing, uses nothing up", chk);
+    check((await links({ action: "check", token: rmTok, purpose: "manage" })).state === "invalid" && (await opened(rmTok, "revoke")).state === "invalid" && (await opened(rmTok, "approve")).state === "invalid" &&
+      !(await q1("select used_at from public.link_tokens where token_hash = $1", [sha(rmTok)])).used_at, "R5-1: a remove link opens only the remove page");
+  }
   const invite = mailsTo("tutor-us@example.com")[0];
   const invTok = tokenIn(invite.text, "contact");
   check((await links({ action: "contact", token: await sessionFor(invTok, "contact") })).state === "confirmed", "the tutor confirms");
@@ -274,7 +279,7 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   check(sent0.includes("us-mum@example.com") && !sent0.includes("tutor-us@example.com"), "bug 2: the student's reports off: the consenting parent still gets theirs, the tutor doesn't", sent0);
   const pr0 = mails.slice(n0).find(m => m.to === "us-mum@example.com");
   check(/Nobody else gets this report/.test(pr0.text) && tokenIn(pr0.text, "manage") && tokenIn(pr0.text, "revoke") && pr0.headers["List-Unsubscribe"], "R4: the parent's report says who else gets it and has the manage, withdraw and one-click unsubscribe links", pr0.text.slice(0, 300));
-  check(/Estimated PSAT™ 8\/9 score/.test(pr0.text) && pr0.text.includes("not affiliated with"), "B6: the report marks the test and carries the notice");
+  check(/Estimated PSAT™ 8\/9 score/.test(pr0.text) && pr0.text.includes("not affiliated with any exam body") && pr0.text.includes("https://examstdy.com/trademarks/"), "B6: the report marks the test and carries the notice");
   await db.query("update public.profiles set report_enabled = true where id = $1", [us]);
   await db.query("delete from public.report_log where user_id = $1", [us]);
   const n1 = mails.length;
@@ -327,8 +332,22 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
     const inv2 = mails.slice(nA).find(m => m.to === "tutor2@example.com");
     check(t2.status === "awaiting-parent" && a2.contacts.find(c => c.id === t2.id).status === "invited" && inv2 && tokenIn(inv2.text, "contact"),
       "H1: an approval link that was used up isn't needed: the parent approves from the manage page and the adult gets their invite", a2);
-    const yes2 = mails.slice(nA).filter(m => m.to === "us-mum@example.com" && /You approved/.test(m.subject));
-    check(yes2.length === 1 && yes2[0].subject.includes("tutor2@example.com") && tokenIn(yes2[0].text, "manage"), "R5-1: an approval on the manage page is emailed to the parent too", yes2.map(m => m.subject));
+    // R5-1: the manage page's approval sends "You approved" too; its link removes with one press.
+    const ya2 = mails.slice(nA).filter(m => m.to === "us-mum@example.com" && /^You approved tutor2@example\.com/.test(m.subject));
+    const rm2 = ya2[0] && tokenIn(ya2[0].text, "remove");
+    check(ya2.length === 1 && rm2, "R5-1: approving on the manage page also emails the parent 'You approved' with a remove link", mails.slice(nA).map(m => m.to + ": " + m.subject));
+    const rmS = await sessionFor(rm2, "remove");
+    check(rmS && (await links({ action: "check", token: rm2, purpose: "remove" })).state === "used" && (await opened(rm2, "remove")).state === "used", "R5-1: the press spends the remove link (once)");
+    check((await links({ action: "manage", token: rmS, preview: true })).state === "invalid" && (await links({ action: "revoke", token: rmS, preview: true })).state === "invalid" && (await links({ action: "approve", token: rmS, preview: true })).state === "invalid",
+      "R5-1: a remove page session can't manage, withdraw or approve");
+    const pv2 = await links({ action: "remove", token: rmS, preview: true });
+    check(pv2.state === "ready" && pv2.contactEmail === "tutor2@example.com" && (await q1("select count(*)::int n from public.parent_contacts where id = $1", [t2.id])).n === 1, "R5-1: the remove preview changes nothing", pv2);
+    const done2 = await links({ action: "remove", token: rmS });
+    const left = await q1("select count(*) filter (where kind = 'contact')::int c, count(*) filter (where kind = 'parent')::int p from public.parent_contacts where user_id = $1", [us]);
+    const prof = await q1("select share_allowed, consent_status from public.profiles where id = $1", [us]);
+    check(done2.state === "confirmed" && left.c === 0 && left.p === 1 && prof.share_allowed === true && prof.consent_status === "confirmed", "R5-1: one press removes that adult; the parent, consent and sharing stay", { done2, left, prof });
+    const again = [await links({ action: "remove", token: rmS, preview: true }), await links({ action: "remove", token: rmS })];
+    check(again.every(a => a.ok === true && a.state === "done"), "R5-1: the remove page afterwards says done (nothing left to remove)", again);
   }
   const off = await links({ action: "manage", token: mTok, op: "sharing-off" });
   r = await account(us, { action: "set-contacts", emails: ["tutor3@example.com"] });

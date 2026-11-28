@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:tm7xu4t0of","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"Using 2, 2, 3, 3, 3 as digits, how many distinct numbers greater than 30000 can be formed ?","options":["3","6","9","12"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2021,"paper":"csat","n":66}}

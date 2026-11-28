@@ -15,7 +15,7 @@ const { check, info, sleep, BASE } = L;
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   await sleep(200);
   check(await page.evaluate(() => document.documentElement.dataset.theme) === "light", "System theme follows OS change live");
-  await page.click("#settingsBtn");
+  await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
   check(await page.evaluate(() => settingsForm.elements.theme.value) === "system", "dialog shows System selected by default");
   await page.click('.segmented input[value=dark] + span');
   await page.click('.segmented input[value=l] + span');
@@ -24,7 +24,7 @@ const { check, info, sleep, BASE } = L;
   info("theme-color meta in dark: " + st.meta);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => !settingsDialog.open), "Esc closes settings");
-  await page.click("#settingsBtn");
+  await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
   await page.mouse.click(5, 5); // backdrop
   await sleep(100);
   check(await page.evaluate(() => !settingsDialog.open), "backdrop click closes settings");
@@ -33,14 +33,14 @@ const { check, info, sleep, BASE } = L;
   const firstPaint = await page.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.fontSize]);
   check(firstPaint[0] === "dark" && firstPaint[1] === "l", "Dark/Large persist across reload (OS light)", firstPaint);
   // Light explicit while OS dark
-  await page.click("#settingsBtn");
+  await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
   await page.click('.segmented input[value=light] + span');
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
   await sleep(200);
   check(await page.evaluate(() => document.documentElement.dataset.theme) === "light", "explicit Light ignores OS dark");
   await page.keyboard.press("Escape");
   // Goal save error in settings
-  await page.click("#settingsBtn");
+  await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
   await page.$eval("#settingsTarget", el => { el.value = "1445"; });
   await page.click("#settingsForm button[type=submit]");
   check(await page.evaluate(() => !document.getElementById("settingsError").hidden), "settings rejects target 1445");

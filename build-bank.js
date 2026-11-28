@@ -43,7 +43,7 @@ function shuf(arr) {
 // Expressions are written the way the test prints them: "x² − x − 15", never
 // "x² + -1x + -15"; a coefficient of 1 is left out and a 0 term is dropped.
 
-const MATH_TOPICS = new Set(["linear-equations", "geometry", "percentages", "functions", "quadratics", "systems",
+const MATH_TOPICS = new Set(["linear-functions", "linear-equations", "geometry", "percentages", "functions", "quadratics", "systems",
   "probability", "exponents", "statistics", "algebra", "ratios", "arithmetic", "numbers",
   "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]);
 
@@ -314,8 +314,104 @@ function mathValue(s) {
 // template whose wrong choices were rewritten keeps the same de-duplication
 // decisions (and every later question keeps its position).
 // A question fixed in 2026-10 is fingerprinted as it was (_before), likewise.
-function fingerprint(q) { return q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(","); }
+// A question revised in 2026-11 (reviseChoices) keeps the fingerprint it had, _fp.
+function fingerprint(q) { return q._fp || (q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(",")); }
 
+// 2026-11 repetition audit (F3): wrong choices that no student would pick
+// ("betwixt", "gooder", "Hana's'") are replaced, after makeQ, by errors students
+// really make. The draw, the keyed choice's place and the de-duplication are
+// untouched (_fp keeps the fingerprint the question had), so no other question
+// moves. _before becomes the question as the live bank has it, so the build
+// renames that ID (data/legacy/renames.json) and saved progress follows it.
+// swap: Map of wrong choice -> replacement (text or why()); every entry must be
+// used exactly once. opts.question / opts.explanation replace those texts.
+function reviseChoices(q, swap, opts) {
+  opts = opts || {};
+  const fp = fingerprint(q);
+  const live = { question: q.question, options: q.options.slice() };
+  const used = new Set();
+  const next = q.options.map((o, i) => {
+    if (i === q.correct || !swap.has(o)) return null;
+    used.add(o);
+    return swap.get(o);
+  });
+  if (used.size !== swap.size) throw new Error("reviseChoices: unused swap for " + JSON.stringify(q.question).slice(0, 80) + ": " + [...swap.keys()].filter(k => !used.has(k)).join(" / "));
+  const whys = q.options.map((o, i) => (next[i] === null ? (q._why ? q._why[i] : "") : (next[i] && next[i].__why ? next[i].code || "" : "")));
+  q.options = q.options.map((o, i) => (next[i] === null ? o : String(wv(next[i]))));
+  if (new Set(q.options).size !== 4) throw new Error("reviseChoices: repeated choice in " + JSON.stringify(q.options));
+  if (whys.some(Boolean)) q._why = whys; else delete q._why;
+  if (opts.question) q.question = opts.question;
+  if (opts.explanation) q.explanation = opts.explanation;
+  q._fp = fp;
+  q._before = live;
+  delete q._fpOptions;
+  return q;
+}
+
+// 2026-11-20 Math quality audit (fix 5): a wrong choice that is only the key
+// plus or minus 1 with no named error ("one more / one less") is replaced by a
+// named error the template can compute (cands: why(value, code) in order of
+// preference), through reviseChoices: the draw, the keyed choice's place and
+// the de-duplication are untouched, and the old ID is renamed. A candidate that
+// is the key, already a choice, or badly formatted is skipped; a filler with
+// no usable candidate stays.
+function fracStr(n, d) {
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return null;
+  const g = (a, b) => (b ? g(b, a % b) : Math.abs(a));
+  const k = g(Math.abs(n), Math.abs(d)) || 1;
+  let a = n / k, b = d / k;
+  if (b < 0) { a = -a; b = -b; }
+  return b === 1 ? String(a) : (a < 0 ? "-" : "") + Math.abs(a) + "/" + b;
+}
+const intOr = (v) => (Number.isInteger(v) ? v : null);
+function replaceOffByOne(q, cands) {
+  if (!q || q._retire || !q.options) return q;
+  const key = q.options[q.correct];
+  const kv = mathValue(key);
+  if (kv === null || !/^-?\d/.test(kv)) return q;
+  const num = (o) => { const v = mathValue(o); return v !== null && /^-?\d/.test(v) ? Number(v) : null; };
+  const have = new Set(q.options.map(o => mathValue(o) || o));
+  const swap = new Map();
+  const queue = cands.filter(c => c && wv(c) !== null && wv(c) !== undefined);
+  q.options.forEach((o, i) => {
+    if (i === q.correct || (q._why && q._why[i]) || num(o) === null || Math.abs(num(o) - Number(kv)) !== 1) return;
+    while (queue.length) {
+      const c = queue.shift();
+      const sv = normalizeMath(String(wv(c)));
+      const v = mathValue(sv) || sv;
+      if (sv === key || have.has(v) || mathFormatDefect(sv)) continue;
+      have.add(v);
+      swap.set(o, why(sv, c.code));
+      break;
+    }
+  });
+  return swap.size ? reviseChoices(q, swap) : q;
+}
+
+// 2026-11-20 (writing refill round 6): a whole-item revision for an older
+// template whose keyed choice also changes (reviseChoices keeps the key). The
+// draw, the keyed position and de-duplication are untouched (_fp keeps the
+// fingerprint); _before is the question as the live bank has it, so its ID is
+// renamed. wrongs: [text, code] in the order they fill the other positions.
+function reviseItem(q, question, key, wrongs, explanation) {
+  const fp = fingerprint(q);
+  const live = { question: q.question, options: q.options.slice() };
+  const opts = [], whys = [];
+  let w = 0;
+  for (let i = 0; i < 4; i++) {
+    if (i === q.correct) { opts.push(key); whys.push(""); }
+    else { const [t, c] = wrongs[w++]; opts.push(t); whys.push(c || ""); }
+  }
+  if (new Set(opts).size !== 4) throw new Error("reviseItem: repeated choice in " + JSON.stringify(opts));
+  q.question = question;
+  q.options = opts;
+  if (whys.some(Boolean)) q._why = whys; else delete q._why;
+  q.explanation = explanation;
+  q._fp = fp;
+  q._before = live;
+  delete q._fpOptions;
+  return q;
+}
 // ── Math generators ─────────────────────────────────────────
 
 const G = {};
@@ -327,13 +423,13 @@ G.linear_equations = [
     const x = nonzero(-9, 12);
     const b = nonzero(-15, 15);
     const c = a * x + b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  ${a}x ${signed(b)} = ${c},  what is the value of x?`,
       x,
       [x + 1, x - 1, why(-x, "neg"), why(Math.round(c / a), c % a === 0 ? "lin-divfirst" : null)],
       `${undoConst(b)}: ${a}x = ${c - b}. Divide by ${a}: x = ${x}.`,
       "linear-equations"
-    );
+    ), [why(intOr((c + b) / a), "lin-undo-sign"), why(c - b, "lin-nodiv")]);
   },
   // a(x + b) = c
   () => {
@@ -356,13 +452,13 @@ G.linear_equations = [
     const x = nonzero(-6, 9);
     const b = ri(-10, 10);
     const d = (a - c) * x + b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `Solve for x:   ${poly([[a, "x"], [b, ""]])} = ${poly([[c, "x"], [d, ""]])}`,
       x,
       [x + 1, x - 1, why(-x, "neg"), x + 2],
       `Subtract ${coef(c, "x")} from both sides: ${poly([[a - c, "x"], [b, ""]])} = ${d}.${b ? " " + undoConst(b) + ": " + coef(a - c, "x") + " = " + (d - b) + "." : ""}${a - c === 1 ? "" : " Divide by " + (a - c) + "."} So x = ${x}.`,
       "linear-equations"
-    );
+    ), [why(intOr((d - b) / (a + c)), "lin-add-x"), why(intOr((d + b) / (a - c)), "lin-undo-sign")]);
   },
   // x/a + b = c
   () => {
@@ -389,13 +485,13 @@ G.linear_equations = [
     const m = nonzero(-4, 4);
     const x2 = x1 + dx;
     const y2 = y1 + m * dx;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `A line passes through the points  (${x1}, ${y1})  and  (${x2}, ${y2}).  What is its slope?`,
       m,
       [why(-m, "slope-sign"), m + 1, m - 1, why(dx, "slope-run")],
       `Slope = (${y2} − ${par(y1)}) / (${x2} − ${par(x1)}) = ${y2 - y1}/${dx} = ${m}.`,
       "linear-equations"
-    );
+    ), [why(m * dx, "slope-rise"), why(fracStr(dx, m * dx), "line-recip")]);
   },
   // y-intercept from Ax + By = C
   () => {
@@ -403,13 +499,13 @@ G.linear_equations = [
     const B = nonzero(2, 8);
     const b0 = ri(-8, 8);
     const C = B * b0;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `The equation of a line is  ${A}x ${signed(B)}y = ${C}.  What is its y-intercept?`,
       b0,
       [why(-b0, "neg"), b0 + 1, b0 - 1, why(C, "yint-c")],
       `Set x = 0: ${B}y = ${C}, so y = ${b0}.`,
       "linear-equations"
-    );
+    ), [why(fracStr(C, A), "yint-xint"), why(fracStr(-A, B), "yint-slope")]);
   },
   // ax - b = c
   () => {
@@ -417,13 +513,13 @@ G.linear_equations = [
     const x = nonzero(-8, 10);
     const b = ri(1, 15);
     const c = a * x - b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  ${a}x − ${b} = ${c},  what is x?`,
       x,
       [x + 1, x - 1, why(-x, "neg"), why(c / a, "lin-divfirst")],
       `Add ${b} to both sides: ${a}x = ${c + b}. Divide by ${a}: x = ${x}.`,
       "linear-equations"
-    );
+    ), [why(intOr((c - b) / a), "lin-undo-sign"), why(c + b, "lin-nodiv")]);
   },
   // Line perpendicular through origin
   () => {
@@ -547,13 +643,13 @@ G.geometry = [
       [6, 8, 10], [9, 12, 15], [10, 24, 26], [12, 16, 20], [15, 20, 25],
     ];
     const [a, b, c] = choose(triples);
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `A right triangle has legs of length ${a} and ${b}. What is the length of the hypotenuse?`,
       c,
       [why(a + b, "pyth-add"), c + 1, c - 1, a * b],
       `Pythagorean theorem: ${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c}. Hypotenuse = √${c * c} = ${c}.`,
       "geometry"
-    );
+    ), [why(a * a + b * b, "pyth-nosqrt"), why(a * b, "pyth-product")]);
   },
   // Complementary
   () => {
@@ -709,13 +805,13 @@ G.functions = [
     const b = ri(-10, 10);
     const x = ri(-6, 8);
     const fx = a * x + b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  f(x) = ${poly([[a, "x"], [b, ""]])},  what is  f(${x})?`,
       fx,
       [fx + 1, fx - 1, why(a + b + x, "fn-add"), why(a * (x + b), "fn-dist")],
       `f(${x}) = ${chain(subst([a, b], x), sumOf([a * x, b]), fx)}.`,
       "functions"
-    );
+    ), [why(b * x + a, "fn-swap"), why(a * x, "fn-drop-const")]);
   },
   // Quadratic f(x)
   () => {
@@ -723,13 +819,13 @@ G.functions = [
     const b = ri(-5, 5);
     const x = ri(-5, 5);
     const fx = a * x * x + b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  g(x) = ${poly([[a, "x²"], [b, ""]])},  what is  g(${x})?`,
       fx,
       [fx + 1, fx - 1, a * (x + b), why(2 * x + b, a === 1 ? "fn-double" : null)],
       `g(${x}) = ${chain(subst([a, 0, b], x), sumOf([a * x * x, b]), fx)}.`,
       "functions"
-    );
+    ), [why(a * a * x * x + b, "fn-square-coef"), why(x < 0 ? -a * x * x + b : null, "fn-neg-square"), why(a * x * x, "fn-drop-const")]);
   },
   // Solve f(x) = k for linear
   () => {
@@ -737,13 +833,13 @@ G.functions = [
     const b = ri(-8, 8);
     const x = ri(-8, 10);
     const k = a * x + b;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  f(x) = ${poly([[a, "x"], [b, ""]])}  and  f(a) = ${k},  what is a?`,
       x,
       [x + 1, x - 1, why(k, "fn-output"), why(-x, "neg")],
       `${poly([[a, "a"], [b, ""]])} = ${k} → ${a}a = ${k - b} → a = ${x}.`,
       "functions"
-    );
+    ), [why(intOr((k + b) / a), "lin-undo-sign"), why(k - b, "lin-nodiv")]);
   },
   // Composition f(g(x))
   () => {
@@ -752,13 +848,13 @@ G.functions = [
     const x = ri(1, 4);
     const gx = g * x;
     const fgx = a * gx * gx + 1;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `If  f(x) = ${a}x² + 1  and  g(x) = 2x,  what is  f(g(${x}))?`,
       fgx,
       [fgx + 1, fgx - 1, why(a * x * x + 1, "comp-skip"), why(2 * (a * x * x + 1), "comp-order")],
       `g(${x}) = 2(${x}) = ${gx}. f(${gx}) = ${a}·${gx}² + 1 = ${a * gx * gx + 1}.`,
       "functions"
-    );
+    ), [why((a * x * x + 1) * 2 * x, "comp-mult"), why(a * gx + 1, "fn-nosquare")]);
   },
   // Absolute value function
   () => {
@@ -888,13 +984,13 @@ G.systems = [
   () => {
     const x = ri(5, 30);
     const y = ri(1, x - 1);
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `The sum of two numbers is ${x + y} and their difference is ${x - y}. What is the larger number?`,
       x,
       [why(y, "sys-smaller"), x + 1, x - 1, why(x + y, "sys-sum")],
       `Let the numbers be L and S. L + S = ${x + y}, L − S = ${x - y}. Add: 2L = ${2 * x}, so L = ${x}.`,
       "systems"
-    );
+    ), [why(x - y, "sys-diff"), why(intOr((x + y) / 2), "sys-half-sum")]);
   },
 ];
 
@@ -1014,13 +1110,13 @@ G.exponents = [
     const base = choose([2, 3, 5]);
     const x = ri(2, 5);
     const value = Math.pow(base, x);
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `Solve for x:  ${base}^x = ${value}`,
       x,
       [x + 1, x - 1, why(value, "exp-value"), base * x],
       `${value} = ${base}^${x}, so x = ${x}.`,
       "exponents"
-    );
+    ), [why(intOr(value / base), "exp-divide"), why(base * x, "exp-base-times")]);
   },
   // Zero exponent
   () => {
@@ -1049,14 +1145,14 @@ G.statistics = [
     }
     nums.push(mean * n - sum);
     if (nums[n - 1] < 1 || nums[n - 1] > 50) return null;
-    return makeQ(
+    return replaceOffByOne(makeQ(
       `What is the mean of the numbers  ${nums.join(", ")}?`,
       mean,
             // sum is the total of the first four numbers only, so it gets no "this is the sum" note.
       [mean + 1, mean - 1, sum, why(Math.max(...nums), "stat-max")],
       `Sum = ${nums.reduce((a, b) => a + b, 0)}. Mean = sum / ${n} = ${mean}.`,
       "statistics"
-    );
+    ), [why(((srt) => (srt.length % 2 ? srt[(srt.length - 1) / 2] : (srt[srt.length / 2 - 1] + srt[srt.length / 2]) / 2))(nums.slice().sort((p, q) => p - q)), "mean-median"), why(Math.max(...nums) - Math.min(...nums), "mean-range")]);
   },
   // Median odd count
   () => {
@@ -1426,6 +1522,12 @@ function transitionCode(word) {
   return t ? { contrast: "tr-contrast", "cause-effect": "tr-cause", addition: "tr-addition", time: "tr-sequence" }[t.meaning] : null;
 }
 
+// Things in NOUNS_S that don't win awards, with what happens to them instead
+// in the whose template (review 2026-11-20, D5). No random draw.
+const AWARD_UNLIKELY = { spreadsheet: "was shown on the screen", outline: "was printed in the program", questionnaire: "was handed to every guest",
+  syllabus: "was posted online", resume: "was printed in the program", invoice: "was paid late", memo: "was read aloud",
+  itinerary: "was changed at the last minute", budget: "was approved this morning", schedule: "was changed at the last minute" };
+
 G.grammar = [
   // Subject-verb with intervening phrase
   () => {
@@ -1446,13 +1548,17 @@ G.grammar = [
   // Every / each = singular
   () => {
     const noun = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct verb:\n\n"Every one of the ${noun} ___ prepared for the meeting."`,
       "was",
       [why("were", "sv-plural"), why("are", "sv-plural"), why("have", "sv-plural")],
       `"Every one" is grammatically singular, so use "was."`,
       "grammar"
     );
+    // 2026-11-20 (refill round 7): retired. A two-word subject and one choice set made this an easy
+    // item cloned 50 times; the refill's agreement items replace it (repetitionPass, "easy-agreement-clone").
+    q._easyClone = true;
+    return q;
   },
   // Pronoun case after preposition
   () => {
@@ -1477,22 +1583,25 @@ G.grammar = [
     );
   },
   // Its vs it's
-  // 2026-10 re-audit 5: "his" is common, accepted usage for a pet, so it is no
-  // longer a wrong choice ("their", plural, is); and only the dog wags its tail.
-  // The old question and choices are kept for the rename (legacy, _before).
+  // 2026-10 re-audit 5: "his" is accepted usage for a pet, so it was a second
+  // defensible answer; "theirs" (which can't come before a noun) replaces it.
+  // Only a dog wags its tail, so each animal now has its own action.
   () => {
     const n = choose(["dog", "cat", "bird", "hamster"]);
-    const action = { dog: "wagged ___ tail happily", cat: "flicked ___ tail lazily", bird: "preened ___ feathers carefully", hamster: "stuffed ___ cheeks with seeds" }[n];
+    const action = { dog: "wagged ___ tail happily", cat: "licked ___ paw carefully", bird: "flapped ___ wings and flew off", hamster: "stuffed ___ cheeks with seeds" }[n];
     const q = makeQ(
       `Choose the correct word:\n\n"The ${n} ${action}."`,
       "its",
-      [why("it's", "its"), why("its'", "not-word"), "their"],
-      `"Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.`,
-      "grammar",
-      { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
+      [why("it's", "its"), why("its'", "not-word"), why("theirs", "theirs")],
+      `"Its" (no apostrophe) is the possessive form. "It's" always means "it is."`,
+      "grammar", { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
     );
     if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
-    return q;
+    // 2026-11 (F3): "its'" isn't a word; "they're" (the plural contraction) is the
+    // other half of the its / it's / their / they're confusion.
+    // Review 2026-11-20 (D2): "their" in place of "theirs", the full its / it's / their / they're grid.
+    return reviseChoices(q, new Map([["its'", why("they're", "theyre")], ["theirs", why("their", "their-number")]]), {
+      explanation: `The blank needs a word showing that the ${n} owns something, so use the singular possessive "its" (no apostrophe). "It's" means "it is," "their" refers to more than one owner, and "they're" means "they are."` });
   },
   // Who vs whom
   () => {
@@ -1561,7 +1670,7 @@ G.grammar = [
   // Accept vs except
   () => {
     const n = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"Every one of the ${n} attended the ceremony ___ one, who was sick."`,
       "except",
       // 2026-10 re-audit: "excepting" is itself a preposition meaning "except".
@@ -1569,22 +1678,33 @@ G.grammar = [
       `"Except" means "excluding." "Accept" means "to receive or agree to."`,
       "grammar", { wrongs: [why("accept", "accept"), "excepting", "accepting"] }
     );
+    // 2026-11 (F3): "excepted" fits nowhere; "expect" is the sound-alike students write.
+    return reviseChoices(q, new Map([["excepted", why("expect", "expect")], ["accepting", why("accepting", "accept")]]), {
+      explanation: `"Except" means "excluding," which is what the sentence needs: everyone came but one. "Accept" (and "accepting") means "to receive or agree to," and "expect" means "to think something will happen."` });
   },
   // Who's vs whose
   () => {
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"The author ___ ${n} won the award will speak tonight."`,
       "whose",
       [why("who's", "needs-poss"), why("who is", "needs-poss"), why("whom's", "not-word")],
       `"Whose" is the possessive form. "Who's" always means "who is" or "who has."`,
       "grammar"
     );
+    // 2026-11 (F3): "whom's" isn't a word, and "who is" meant the same as "who's".
+    // "who" and "whom" are the case forms students reach for instead of "whose".
+    // Review 2026-11-20 (D5): only a work that can win an award "won the award";
+    // the other things in NOUNS_S get something that can happen to them instead.
+    const did = AWARD_UNLIKELY[n];
+    return reviseChoices(q, new Map([["who is", why("who", "needs-poss")], ["whom's", why("whom", "needs-poss")]]), {
+      question: did ? `Choose the correct word:\n\n"The author ___ ${n} ${did} will speak tonight."` : undefined,
+      explanation: `The ${n} belongs to the author, so the blank needs the possessive "whose." "Who's" means "who is" or "who has," and "who" and "whom" name a person without showing ownership.` });
   },
   // Could have vs could of
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correctly written sentence.`,
       `${p} could have finished earlier if the printer had worked.`,
       [
@@ -1595,6 +1715,11 @@ G.grammar = [
       `"Could have" (not "could of") is the correct modal construction — "of" is never a helping verb.`,
       "grammar"
     );
+    // 2026-11 (F3): a missing helping verb in place of "have finish".
+    // Review 2026-11-20 (D1): "could of" is the error students really write, so it stays.
+    return reviseChoices(q, new Map([
+      [`${p} could have finish earlier if the printer had worked.`, why(`${p} could finished earlier if the printer had worked.`, "modal-past")],
+    ]), { explanation: `Here "could" describes a past action that didn't happen, so it takes "have" plus the past participle: "could have finished." "Could of" is a mishearing of "could've," "could had" uses the wrong helping verb, and "could finished" leaves the helping verb out.` });
   },
   // Between vs among
   () => {
@@ -1609,23 +1734,28 @@ G.grammar = [
       "grammar"
     );
     q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."` });
-    return q;
+    // 2026-11 (F3): "betwixt" and "amongst each" in place of the "each of" forms students write.
+    return reviseChoices(q, new Map([["amongst each", why("between each of", "between-each")], ["betwixt", why("among each of", "among-each")]]), {
+      explanation: `The money is shared by a group of more than two, so "among" is the word to use; "between" is for two. Adding "each of" doesn't work with either word: the money is divided among the group as a whole, not among each single person.` });
   },
   // Subject-verb with "one of the"
   () => {
     const n = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct verb:\n\n"One of the ${n} ___ responsible for locking up."`,
       "is",
       [why("are", "sv-one-of"), why("were", "sv-one-of"), why("have been", "sv-one-of")],
       `The subject is "one" (singular), not "${n}." "Of the ${n}" is a prepositional phrase.`,
       "grammar"
     );
+    // 2026-11-20 (refill round 7): retired, as above.
+    q._easyClone = true;
+    return q;
   },
   // Good vs well
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"${p} performed ___ on the final exam."`,
       "well",
       // 2026-10 re-audit: "performed best" is grammatical too; "more good" isn't.
@@ -1633,6 +1763,11 @@ G.grammar = [
       `"Well" is the adverb form used to describe how an action is performed. "Good" is an adjective describing a noun.`,
       "grammar", { wrongs: [why("good", "good"), why("gooder", "not-word"), "best"] }
     );
+    // 2026-11 (F3): "gooder" and "more good" in place of "better" and "best", which
+    // the "as ___ as" frame rules out ("performed better" alone would be right).
+    return reviseChoices(q, new Map([["gooder", why("better", "as-plain")], ["more good", why("best", "as-plain")]]), {
+      question: `Choose the correct word:\n\n"${p} performed as ___ on the final exam as on the midterm."`,
+      explanation: `The blank describes how ${p} performed, so it needs the adverb "well"; "good" is an adjective. Between "as" and "as," a comparison of equals takes the plain form, so "better" and "best" don't fit.` });
   },
 ];
 
@@ -1711,7 +1846,13 @@ G.punctuation = [
     );
     q._fpOptions = q.options.map(o => o.replace(/^All three /, "The "));
     q._fixed = true;
-    return q;
+    // 2026-11 (F3): "witnesse's" and "witnessess'" in place of the singular
+    // possessive (wrong with "All three") and the missing apostrophe.
+    const one = { witnesses: "witness", employees: "employee", teachers: "teacher", students: "student", athletes: "athlete" }[n];
+    return reviseChoices(q, new Map([
+      [`All three ${n.slice(0, -1)}'s testimony was consistent.`, why(`All three ${one}'s testimony was consistent.`, "apos-singular")],
+      [`All three ${n}s' testimony was consistent.`, why(`All three ${n} testimony was consistent.`, "apos-missing")],
+    ]), { explanation: `"All three" means several owners, so the owner is the plural "${n}," and a plural noun ending in -s takes the apostrophe after the s: "${n}'." The singular possessive "${one}'s" names one owner, the plural with no apostrophe shows no ownership, and the apostrophe belongs on the owners, not on "testimony."` });
   },
   // Comma in a list
   () => {
@@ -1777,7 +1918,7 @@ G.punctuation = [
   () => {
     const p = choose(NAMES);
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Which sentence uses the apostrophe correctly?`,
       `${p}'s ${n} was returned with detailed comments.`,
       [
@@ -1788,6 +1929,19 @@ G.punctuation = [
       `A singular noun (${p}) takes 's to show possession.`,
       "punctuation"
     );
+    // 2026-11 (F3): "${p}'s'" in place of the apostrophe on the thing owned. A
+    // name ending in s, x or z ("Ines", "Jax") has no plural-looking "Iness'" or
+    // "Jaxs" either: its wrong choices drop the apostrophe, move it, or add one.
+    const S = (t) => `${t} was returned with detailed comments.`;
+    const sib = /[sxz]$/.test(p);
+    const swap = sib
+      ? [[S(`${p}s' ${n}`), why(S(`${p} ${n}`), "apos-missing")], [S(`${p}s ${n}`), why(S(`${p} ${n}'s`), "apos-thing")], [S(`${p}'s' ${n}`), why(S(`${p}'s ${n}'s`), "apos-extra")]]
+      : [[S(`${p}'s' ${n}`), why(S(`${p} ${n}'s`), "apos-thing")]];
+    return reviseChoices(q, new Map(swap), {
+      explanation: `The ${n} belongs to one person, ${p}, so the singular possessive "${p}'s" goes right before "${n}." ` +
+        (sib ? `Leaving the apostrophe out shows no ownership, the apostrophe belongs on the owner, not on the ${n}, and the ${n} owns nothing, so "${n}'s" is wrong in every choice that has it.` +
+               (/s$/.test(p) ? ` (Some style guides write "${p}'" for a name ending in s, but that form isn't a choice here.)` : "")
+             : `"${p}s'" is the form for several owners, "${p}s" has no apostrophe, and the apostrophe belongs on the owner, not on the ${n}.`) });
   },
   // Comma splice fix
   () => {
@@ -2171,21 +2325,32 @@ const GERUND_BASE = { hiking: "hike", biking: "bike", sketching: "sketch", swimm
 const GERUND_PAST = { hiking: "hiked", biking: "biked", sketching: "sketched", swimming: "swam", running: "ran", painting: "painted", reading: "read",
   cooking: "cooked", climbing: "climbed", writing: "wrote", dancing: "danced", coding: "coded", gardening: "gardened", fishing: "fished", sailing: "sailed",
   camping: "camped", rowing: "rowed", skating: "skated", juggling: "juggled", singing: "sang" };
+// 2026-10 re-audit 5: coding, juggling and gardening aren't things a trip
+// involves. They are mapped one to one onto trip activities that aren't in
+// GERUNDS, so no two lists become one (the draw itself is unchanged).
+const TRIP_FOR = { coding: "snorkeling", juggling: "kayaking", gardening: "birdwatching" };
+Object.assign(GERUND_BASE, { snorkeling: "snorkel", kayaking: "kayak", birdwatching: "birdwatch" });
+Object.assign(GERUND_PAST, { snorkeling: "snorkeled", kayaking: "kayaked", birdwatching: "birdwatched" });
 
 G.structure = [
   // Parallel structure
   () => {
-    const verbs = shuf(GERUNDS).slice(0, 3);
+    const drawn = shuf(GERUNDS).slice(0, 3);
+    const verbs = drawn.map(v => TRIP_FOR[v] || v);
+    const choices = (v) => [
+      `The trip involved ${v[0]}, ${v[1]}, and ${v[2]}.`,
+      [
+        why(`The trip involved ${v[0]}, ${v[1]}, and to ${GERUND_BASE[v[2]]}.`, "parallel"),
+        why(`The trip involved to ${GERUND_BASE[v[0]]}, ${v[1]}, and ${v[2]}.`, "parallel"),
+        why(`The trip involved ${GERUND_PAST[v[0]]}, ${v[1]}, and ${v[2]}.`, "parallel"),
+      ],
+    ];
+    const [correct, wrongs] = choices(verbs), [oldCorrect, oldWrongs] = choices(drawn);
     return makeQ(
       `Which sentence maintains parallel structure?`,
-      `The trip involved ${verbs[0]}, ${verbs[1]}, and ${verbs[2]}.`,
-      [
-        why(`The trip involved ${verbs[0]}, ${verbs[1]}, and to ${GERUND_BASE[verbs[2]]}.`, "parallel"),
-        why(`The trip involved to ${GERUND_BASE[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
-        why(`The trip involved ${GERUND_PAST[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
-      ],
+      correct, wrongs,
       `Parallel structure requires all list items to share the same grammatical form.`,
-      "structure"
+      "structure", { correct: oldCorrect, wrongs: oldWrongs }
     );
   },
   // Combining sentences
@@ -2470,7 +2635,8 @@ const READING_PASSAGES = [
     // "a machine". Her words, from an 1896 newspaper interview with Nellie Bly
     // (public domain): "I think it has done more to emancipate women than
     // anything else in the world." Re-audit 4 polish: plain "said that", without
-    // "went so far as to". Re-audit 5: both questions are medium (toughness 2), not hard.
+    // "went so far as to". Re-audit 5: both questions are one step from the
+    // passage's stated claim, so they are medium, not hard.
     before: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
     text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony said that bicycling had done \"more to emancipate women than anything else in the world.\"",
     questions: [
@@ -2755,10 +2921,10 @@ const SHAPE_B_EMOTIONS = {
     inference: "has accepted something they would rather not have to",
     openers: [
       { s: n => `${n} set down the phone and looked at the ceiling for a long time.`, fact: "set down the phone and looked at the ceiling", key: "stared upward after putting the phone down", miss: "set down the phone and immediately called someone else" },
-      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before" },
+      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before", notWith: "had already guessed the answer beforehand" },
       { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease", key: "refolded the letter the way it had been folded", miss: "tore the letter along its original crease" },
-      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding", halfIn: /said nothing more|let it go/ },
-      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before", halfIn: /had heard the same explanation before/ },
+      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding" },
+      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before" },
     ],
     middles: [
       "Nothing about the news was truly surprising.",
@@ -2905,9 +3071,9 @@ const SHAPE_B_EMOTIONS = {
     inference: "feels embarrassed but is able to laugh at the situation",
     openers: [
       { s: n => `${n} realized, a beat too late, that everyone had heard what they'd said.`, fact: "realized everyone had heard what they said", key: "understood afterward that the whole room had heard their words", miss: "realized that no one had heard what they said" },
-      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake", key: "blushed as soon as they saw the error", miss: "felt calm when they noticed the mistake", neverMiss: true },
+      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake", key: "blushed as soon as they saw the error", miss: "felt calm when they noticed the mistake" },
       { s: n => `${n} tried to quietly fix the error before anyone else noticed.`, fact: "tried to quietly fix the error", key: "attempted to correct the error without drawing attention", miss: "pointed out the error loudly so that everyone noticed" },
-      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red", key: "chuckled about it even while still blushing", miss: "refused to laugh it off", halfIn: /face go warm|laugh along|joke at their own expense/ },
+      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red", key: "chuckled about it even while still blushing", miss: "refused to laugh it off" },
       { s: n => `${n} replayed the moment in their head, wincing slightly.`, fact: "replayed the moment in their head, wincing", key: "winced while going over the moment again in their mind", miss: "forgot the moment as soon as it happened" },
     ],
     middles: [
@@ -2929,6 +3095,10 @@ const SHAPE_B_EMOTIONS = {
 
 // 2026-10 re-audit 4: replacements for lines that clash with the rest of the
 // passage (see genShapeB). Each is a new line, so no two passages become one.
+// 2026-10 re-audit 5: sibling facts that some passages half support (see genShapeB).
+const SHAPE_B_EARS_RED = "laughed it off while their ears were still red";
+const SHAPE_B_FACE_WARM = "felt their face go warm after noticing the mistake";
+const SHAPE_B_NODDED = "didn't argue and only nodded";
 const SHAPE_B_LAUGH_LATER = "It was the kind of thing they'd laugh about later — later, not yet.";
 const SHAPE_B_LAUGH_LATER_FIX = "For a moment, it felt as if everyone was looking at them.";
 const SHAPE_B_WISTFUL_CLOSING_FIX = {
@@ -2962,22 +3132,22 @@ function genShapeB() {
     ? "feels embarrassed by a small mistake but soon moves past it" : data.inference;
 
   const otherEmotionKeys = shuf(emotionKeys.filter(k => k !== emotionKey)).slice(0, 3);
-  // All four other openers in drawn order (the same single shuffle as before);
-  // the 2026-09 choices were the first three.
-  const otherOrder = shuf(data.openers.filter((_, i) => i !== openerIdx));
-  const otherOpeners = otherOrder.slice(0, 3);
-  // 2026-10 re-audit 5: a wrong choice must share no half with the passage. An
-  // opener's fact with halfIn is passed over when the passage matches it ("laughed
-  // it off while their ears were still red" next to a blushing opener or a laughing
-  // closing; "didn't argue and only nodded" next to "said nothing more" or "let it
-  // go"; "had already guessed the answer beforehand" next to "had heard the same
-  // explanation before", the mirror of notWith). "felt their face go warm after
-  // noticing the mistake" is never a wrong choice (neverMiss): in every other
-  // opener the character has noticed the slip, and the ears-red one is a blush.
-  // The next one in drawn order takes its place. At most two of the four are
-  // passed over, so two always remain (validateQuestion would stop the build on a
-  // question with fewer than four choices).
-  const missFacts = otherOrder.filter(o => o.fact !== opener.notWith && !o.neverMiss && !(o.halfIn && o.halfIn.test(text))).slice(0, 2);
+  const otherOpeners = shuf(data.openers.filter((_, i) => i !== openerIdx)).slice(0, 3);
+  // 2026-10 re-audit 5 (no random draw changes): a sibling fact that the passage
+  // half supports is never a wrong choice. Ears still red is a blush, laughing it
+  // off is the laughing closing, and "after noticing the mistake" is the
+  // fix-the-error opener; "didn't argue and only nodded" is what "said nothing
+  // more" and "let it go" imply. Facts passed over are replaced by the next one
+  // drawn, then by the one opener left undrawn (see detailWrongs). The heard-
+  // before opener now has a notWith too: the mirror of the guessed one.
+  const supported = new Set([opener.notWith]);
+  if (emotionKey === "embarrassed") {
+    if (/face go warm/.test(opener.s(name)) || /laugh along|joke at their own expense/.test(fixedClosing.s(name))) supported.add(SHAPE_B_EARS_RED);
+    if (/ears were still red|quietly fix the error/.test(opener.s(name))) supported.add(SHAPE_B_FACE_WARM);
+  }
+  if (emotionKey === "resigned" && /said nothing more|let it go/.test(fixedClosing.s(name))) supported.add(SHAPE_B_NODDED);
+  const spare = data.openers.filter((o, i) => i !== openerIdx && !otherOpeners.includes(o));
+  const detailWrongs = otherOpeners.concat(spare).filter(o => !supported.has(o.fact)).slice(0, 2).map(o => o.decoy || o.fact);
 
   const questions = [
     {
@@ -3011,7 +3181,7 @@ function genShapeB() {
       // same explanation before" is partly supported, so that opener's fact is
       // passed over for the third one drawn (notWith); and the key says "guessed"
       // instead of the stronger "knew".
-      wrongs: [opener.miss].concat(missFacts.map(o => o.decoy || o.fact)),
+      wrongs: [opener.miss].concat(detailWrongs),
       oldWrongs: otherOpeners.map(o => o.fact),
       whys: ["rd-contradicts", "rd-not-stated", "rd-not-stated"],
       e: `The passage begins: "${opener.s(name)}" This choice says the same thing in other words. The choice that says ${name} "${opener.miss}" uses the passage's words but says the opposite, and the other two choices describe things the passage never mentions.`,
@@ -3653,9 +3823,9 @@ function genTransition() {
   // predator makes "the plants it feeds on" vanish). Retired; the replacements
   // use fictional species (build-replacements.js).
   if (TRANSITION_TEXTS[rel].indexOf(tpl) === (rel === "contrast" ? 6 : rel === "cause" ? 5 : -1)) q._retire = legacyOnly("false-fact-about-a-real-animal");
-  // 2026-10 re-audit 5: the week-long project (now one plain contrast with no
-  // competing word) is a one-step item: easy.
-  q._difficulty = planned || rel === "sequence" ? "easy" : "medium";
+  // 2026-10 re-audit 5: with the planning sentence gone, the week-long frame is a
+  // one-step contrast (expected a week, took two days), so it is easy.
+  q._difficulty = rel === "example" ? "medium" : rel === "sequence" || planned ? "easy" : "medium";
   q._hint = "transition";
   return q;
 }
@@ -3900,10 +4070,10 @@ const HARD_MATH = {
       const x = (p + m * q) / (m - 1);
       const big = Math.pow(base, m);
       const slip = (p + q) % (m - 1) === 0 ? (p + q) / (m - 1) : null;
-      return hardQ(makeQ(
+      return hardQ(replaceOffByOne(makeQ(
         `If  ${base}^(x + ${p}) = ${big}^(x − ${q}),  what is the value of x?`,
         x, [slip !== null ? why(slip, "exp-pow-dist") : null, x + 1, x - 1, -x].filter(w => w !== null),
-        `Write ${big} as ${base}^${m}: ${big}^(x − ${q}) = ${base}^(${m}x − ${m * q}). The bases match, so x + ${p} = ${m}x − ${m * q}. Then ${p + m * q} = ${m === 2 ? "x" : (m - 1) + "x"}, so x = ${x}.`, "exponents"), "exp-solve");
+        `Write ${big} as ${base}^${m}: ${big}^(x − ${q}) = ${base}^(${m}x − ${m * q}). The bases match, so x + ${p} = ${m}x − ${m * q}. Then ${p + m * q} = ${m === 2 ? "x" : (m - 1) + "x"}, so x = ${x}.`, "exponents"), [why(intOr((p - m * q) / (m - 1)), "exp-sign"), why(p + m * q, "exp-nodiv")]), "exp-solve");
     },
     // Power of a product, times another power.
     () => {
@@ -4400,6 +4570,7 @@ function generateForTopic(section, topic, target, generators) {
     if (!q) continue;
     const fp = fingerprint(q);
     delete q._fpOptions;
+    delete q._fp;
     if (seen.has(fp)) continue;
     seen.add(fp);
     bucket.push(q);
@@ -4629,6 +4800,7 @@ for (const section of ["reading", "math"]) {
 // rejected instead (see LEGACY).
 LEGACY = false;
 const REPL = require("./build-replacements.js")({ ri, choose, shuf, makeQ, why, dec, NAMES, BLANK, Q_CONVENTIONS, Q_PRECISE, Q_TRANSITION, transitionCode, NEG_WC, XT_FRAMES: P2C.XT_FRAMES, XT_PLURAL: P2C.XT_PLURAL });
+const FILL = require("./reading-fill/index.js")({ makeQ, why });
 const replacements = { reading: [], writing: [], math: [] };
 // [section, generator, at most this many]. Questions that differ only in a
 // person's name count as one (so a template can't flood its topic with copies);
@@ -4665,8 +4837,14 @@ const REPLACEMENT_STREAMS = [
   // place of the ones left out because their points curve (P2C.curveGain).
   // Re-audit 4: 18 more, for the old ones left out because they bend in an S
   // (P2C.sCurveGain); this stream's own S-shaped draws are skipped.
-  // Re-audit 5: 4 more, for the old ones left out by the tighter cut (0.08).
-  ["math", P2C.genScatterAssoc, 52, (q) => q.question + "|" + JSON.stringify(q.fig)],
+  ["math", P2C.genScatterAssoc, 48, (q) => q.question + "|" + JSON.stringify(q.fig)],
+  // 2026-11-21 fill (owner's no-easy rule, 2026-11-20): authored questions,
+  // one stream per batch, after everything above (reading-fill/index.js).
+  ["reading", FILL.genFillDetail, FILL.COUNTS.detail],
+  ["reading", FILL.genFillHardA, FILL.COUNTS.hardA],
+  ["reading", FILL.genFillHardB, FILL.COUNTS.hardB],
+  ["writing", FILL.genFillSynthesis, FILL.COUNTS.synthesis],
+  ["reading", FILL.genFillExtra, FILL.COUNTS.extra],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
@@ -4688,6 +4866,55 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
   }
   if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
 });
+
+// ── 2026-11-20 SAT Math quality audit: new families (math-new/) ──
+// The brief in reports/content/2026-11-20-math-quality-audit.md. After every
+// other stream, one seeded stream per family (math-new/index.js), so no
+// earlier question moves or changes ID. Every item carries an "mn-" hint code.
+const MATH_NEW = require("./math-new/index.js")({ ri, choose, shuf, makeQ, makeSpr, why, dec, useStream, rand: () => rand() });
+// Size of each math topic × difficulty cell so far, counted as the data files will
+// have it (retired draws and exact copies left out), so a new template stays under
+// the build guard's 15%-of-a-cell limit.
+const mathCells = new Map();
+{
+  const seenCopy = new Set();
+  const all = [].concat(...Object.entries(output.math).map(([t, arr]) => arr.map(q => ({ ...q, _topic: q._topic || t }))), appendix.math, replacements.math);
+  for (const q0 of all) {
+    const q = q0._before ? { ...q0, ...q0._before } : q0;
+    if (q0._retire) continue;
+    const k = [q.passage || "", q.question, q._spr ? "spr:" + q.answers.slice().sort().join("\u0002") : q.options.slice().sort().join("\u0002"), JSON.stringify(q.fig || null)].join("\u0001");
+    if (seenCopy.has(k)) continue;
+    seenCopy.add(k);
+    const c = q0._topic + "|" + (q0._difficulty || "medium");
+    mathCells.set(c, (mathCells.get(c) || 0) + 1);
+  }
+}
+const mathNew = MATH_NEW.build({ cells: mathCells });
+for (const q of mathNew.questions) replacements.math.push(q);
+if (process.env.MN_DEBUG) console.error("math-new release pass: withheld", mathNew.held.length, JSON.stringify(mathNew.held.reduce((m, h) => { const k = h[1].replace(/: .*$/, "").replace(/ of m\w+$/, ""); m[k] = (m[k] || 0) + 1; return m; }, {})), "relabelled", mathNew.relabelled.length);
+for (const r of mathNew.report) {
+  const short = ["easy", "medium", "hard"].filter(d => r.targets[d] && r.got[d].n < r.targets[d]);
+  if (short.length) console.warn("math-new " + r.name + ": short of target in " + short.map(d => d + " " + r.got[d].n + "/" + r.targets[d]).join(", "));
+}
+
+// ── 2026-11-20 Writing refill (repetition audit fix 5) ──
+// Hand-written items for the cells the repetition fixes left thin
+// (grammar/medium, style/medium, hard Writing), each its own sentence and
+// choice set (build-writing-refill.js). Appended after everything above from
+// their own seeded stream (only the keyed choice's place is drawn), so no
+// earlier question moves.
+const REFILL = require("./build-writing-refill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261120);
+for (const q of REFILL.build()) replacements.writing.push(q);
+
+// ── 2026-11-21 Writing style fill (no easy items served) ──
+// Hand-written hard items for SAT Writing Grammar, Sentence Structure, Word Choice
+// and Punctuation (round 2 dropped the Style concision and redundancy groups)
+// (build-writing-style-fill.js). Appended after everything above from their own
+// seeded stream (only the keyed choice's place is drawn), so no earlier question moves.
+const STYLE_FILL = require("./build-writing-style-fill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261121);
+for (const q of STYLE_FILL.build()) replacements.writing.push(q);
 
 // Report
 let total = 0;
@@ -4762,8 +4989,10 @@ console.log("\nGENERATED TOTAL: " + total);
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
 //   data/legacy/renames.json     ({ oldId: newId }, cumulative; see RENAMES below)
-//   sw.js                        (DATA_VERSION line rewritten to a hash of the data;
-//                                 not with --no-sw, which only prints the value)
+//   packs/sat/manifest.json      (the content manifest: data format, release, path,
+//                                data version and the three files as chunks; also
+//                                copied into packs/sat/pack.js, see MANIFEST below)
+//   sw.js                        (DATA_DIR and DATA_VERSION lines stamped from the manifest)
 //
 // Order inside each section is exactly what the old bank.js merge produced:
 // the hand-written questions.js entries first, then the generated questions
@@ -4787,8 +5016,8 @@ const DATA_FORMAT = 3;
 // old IDs. Old pages then report an error and change nothing; current pages
 // ask the user to reload. Older pages also deleted saved weak spots whose IDs
 // were missing from the data they loaded; with the new path that can't happen.
-// The old paths are removed, never reused. script.js and sw.js have the same
-// DATA_DIR; the build checks that.
+// The old paths are removed, never reused. The page finds the path in the
+// manifest (core/loader.js) and sw.js in its DATA_DIR line; the build writes both.
 // 4 (2026-10 content audit): retired templates and duplicate copies removed,
 //    fixed questions renamed. data/legacy/retired-v4.json (tools/build-retired.js)
 //    lists the release-3 IDs that are gone, so script.js's schema-6 migration
@@ -5047,11 +5276,15 @@ function loadPreviousSection(section) {
   }));
 }
 
-// The page and the service worker must look for the data where it is written.
-for (const f of ["script.js", "sw.js"]) {
-  const src = fs.readFileSync(path.join(__dirname, f), "utf8");
-  if (!src.includes(`const DATA_DIR = "${DATA_DIR_URL}";`)) throw new Error(f + " must declare const DATA_DIR = \"" + DATA_DIR_URL + "\"; (DATA_RELEASE " + DATA_RELEASE + ")");
-}
+// The content manifest (platform E1.3): what the page (core/loader.js, via
+// packs/sat/pack.js) and the service worker (sw.js DATA_DIR / DATA_VERSION) are
+// told about the data, written from what is built here. A section is a chunk,
+// found by its ID letter (ID_PREFIX) and by its topics, which must be the SAT
+// pack's topics for that subject (packs/sat/pack.json syllabus), in its order.
+const PACK_DIR = path.join(__dirname, "packs", "sat");
+const MANIFEST_FILE = path.join(PACK_DIR, "manifest.json");
+const packSubjects = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(PACK_DIR, "pack.json"), "utf8")).syllabus.subjects.map(s => [s.id, s.topics]));
+const manifestChunks = [];
 
 const handWritten = loadHandWritten();
 fs.mkdirSync(LEGACY_DIR, { recursive: true });
@@ -5062,13 +5295,230 @@ const liveIds = new Set();
 let grandTotal = 0;
 // Files are written only after every section has been built and validated, so a
 // failing check never leaves a half-updated data directory.
+// ── SAT Math quality (reports/content/2026-11-20-math-quality-audit.md) ──
+// tools/math-families.json (from the audit's families CSV) per topic|hint:
+//  1. RETIRE families leave the SAT bank ("off-blueprint"), except arithmetic
+//     and numbers, which stay as the unscored Foundations topics
+//     (packs/sat/pack.js: never in full tests, score estimates or Auto sets).
+//  2. Difficulty from the audit's toughness: 1-2 easy, 3 medium, 4-5 hard
+//     (not hashed: no ID changes).
+//  3. fn-linear and fn-solve move from "functions" (Advanced Math) to
+//     "linear-functions" (Algebra), as the SAT domains have them.
+//  6. "fictional" leaves the stems; every minus sign is U+2212 (stems,
+//     choices, explanations).
+//  7. Generated non-easy Math explanations follow one template: method,
+//     worked step (the old explanation), check, common trap (the first named
+//     error among the choices, coach.js RATIONALES).
+// A question whose hashed text or topic changes keeps its saved progress
+// through a rename (_oldId2: its ID before this pass).
+const MATH_FAMILIES = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "tools", "math-families.json"), "utf8")).families; } catch (_) { return {}; } })();
+const FOUNDATIONS = new Set(["arithmetic", "numbers"]);
+const LINEAR_FN_HINTS = new Set(["fn-linear", "fn-solve"]);
+const MQ = { retired: 0, retagged: 0, moved: 0, worded: 0, explained: 0, byNewDiff: {} };
+const COACH_RATIONALES = (() => { try { return require("./coach.js").RATIONALES || {}; } catch (_) { return {}; } })();
+const SKILL_TEXT = {
+  "Linear equations in one variable": ["Undo the operations on x in reverse order, doing the same thing to both sides.", "Substitute your value back into the original equation."],
+  "Linear equations in two variables": ["Use slope = rise ÷ run, and y = mx + b, where b is the value of y when x = 0.", "Put a point from the problem into your equation; it must make it true."],
+  "Linear functions": ["A linear function changes by the same amount for each step in x; put the input in for x.", "Recompute with the function's rule, step by step."],
+  "Linear inequalities": ["Solve as for an equation, but flip the inequality sign when you multiply or divide by a negative number.", "Test a value from your answer in the original inequality."],
+  "Systems of linear equations": ["Eliminate one variable (add or subtract the equations) or substitute, then solve for the other.", "Your values must make both equations true."],
+  "Equivalent expressions": ["Expand or factor one step at a time, combining only like terms.", "Put a simple value such as x = 2 into both expressions; they must give the same number."],
+  "Evaluate expression": ["Substitute the given values, then follow the order of operations.", "Recompute each step, watching the signs."],
+  "Nonlinear functions": ["Put the input into the function's rule, applying exponents before multiplying.", "Recompute the function at your input."],
+  "Nonlinear equations in one variable": ["Find the values that make both sides equal: factor, match the bases, or, on a graph, look for where the curve meets the line.", "Substitute each solution back (or count the crossing points again) and keep only those that work."],
+  "Percentages": ["Write the percent as a decimal: \"of\" means multiply, and a change is measured against the original amount.", "Is the answer a sensible size compared with the starting amount?"],
+  "Ratios, rates and proportions": ["Set up a proportion with matching units, or turn the ratio into parts of the whole.", "Your answer's ratio must match the given ratio."],
+  "One-variable data": ["Use the measure asked for: mean = sum ÷ count; median = the middle of the sorted values.", "Check that you used every value exactly once."],
+  "Two-variable data": ["Read the trend from the line of best fit; predictions come from the line, not from the nearest point.", "Check the units and which axis you read."],
+  "Probability": ["Probability = favorable outcomes ÷ total outcomes in the group the choice is made from.", "A probability is between 0 and 1."],
+  "Conditional probability": ["Restrict to the group after \"given\" (or \"of those\") first: its total is the denominator.", "Make sure the denominator is that group's total, not the grand total."],
+  "Area and volume": ["Use the shape's formula and keep the units consistent.", "Area is in square units and volume in cubic units; is the size sensible?"],
+  "Circles": ["Use the radius (half the diameter) in πr² and 2πr; an arc or sector is its angle's share of 360°.", "A part of the circle must be smaller than the whole."],
+  "Lines, angles and triangles": ["Angles on a straight line add to 180°, the angles of a triangle add to 180°, and parallel lines make equal corresponding angles.", "Add the angles you found to see that they fit."],
+  "Right triangles and trigonometry": ["Use a² + b² = c² for the sides, and SOH-CAH-TOA for the ratios.", "The hypotenuse must be the longest side."],
+  "Scientific notation": ["Multiply the decimal parts and add the powers of 10, then adjust so the decimal part is between 1 and 10.", "Count the places the decimal point moved."],
+};
+const familyOf = (q) => MATH_FAMILIES[(q._topic || "") + "|" + (q._hint || "")] || null;
+function toughnessOf(f, diff) { if (!f) return null; const t = f.toughness; return typeof t === "number" ? t : (t && (t[diff] || t.medium || t.easy || t.hard)) || null; }
+const minusText = (s) => String(s)
+  .replace(/(^|[\s(\[{=,+×÷*/<>≤≥:;|])-(?=[\d.(a-zA-Zπ√|])/g, "$1−")
+  .replace(/ - /g, " − ")
+  .replace(/([\d)])-(?=[\d(])/g, "$1−")
+  .replace(/([a-z)])-(?=\d)/g, "$1−");
+function dropFictional(s) {
+  return String(s)
+    .replace(/\b([Aa])n? fictional ([A-Za-z])/g, (m, a, c) => (/[aeiouAEIOU]/.test(c) ? (a === "A" ? "An " : "an ") : (a === "A" ? "A " : "a ")) + c)
+    .replace(/\bfictional /gi, "");
+}
+function mathQualityPass(merged) {
+  for (const q of merged) {
+    if (q._retire) continue;
+    const f = familyOf(q);
+    // 1. Off-blueprint families: retired, except the Foundations topics.
+    if (f && f.verdict === "RETIRE" && !FOUNDATIONS.has(q._topic)) {
+      q._retire = "off-blueprint";
+      (REP_RETIRED.math = REP_RETIRED.math || []).push(questionId("math", q));
+      MQ.retired++;
+      continue;
+    }
+    // 2. Difficulty from toughness.
+    const t = toughnessOf(f, q._difficulty || "medium");
+    if (t) {
+      const d = t <= 2 ? "easy" : t === 3 ? "medium" : "hard";
+      if (d !== (q._difficulty || "medium")) { q._difficulty = d; MQ.retagged++; }
+    }
+    MQ.byNewDiff[q._difficulty || "medium"] = (MQ.byNewDiff[q._difficulty || "medium"] || 0) + 1;
+    // 3 and 6: topic move and wording, renamed.
+    const before = questionId("math", q);
+    if (q._topic === "functions" && LINEAR_FN_HINTS.has(q._hint)) { q._topic = "linear-functions"; MQ.moved++; }
+    const nq = minusText(dropFictional(q.question));
+    if (nq !== q.question) q.question = nq;
+    if (q.passage) q.passage = minusText(dropFictional(q.passage));
+    // (Typed answers stay as students type them: spr.js accepts "-2" and "−2".)
+    if (!q._spr) q.options = q.options.map(o => minusText(o));
+    // 5. par-count: "Infinitely many" can't be the answer for a parabola and a horizontal line (a free elimination): 3 instead.
+    if (q._hint === "par-count" && !q._spr && q.options.includes("Infinitely many") && !q.options.includes("3")) {
+      const i = q.options.indexOf("Infinitely many");
+      if (i === q.correct) throw new Error("par-count keyed \"Infinitely many\": " + q.question);
+      q.options[i] = "3";
+      if (q._why) q._why[i] = "";
+      MQ.parCount = (MQ.parCount || 0) + 1;
+    }
+    q.explanation = minusText(q.explanation);
+    // (A question revised by reviseChoices, _fp, already renames from its previous ID.)
+    if (questionId("math", q) !== before) { if (!q._fp) q._oldId2 = before; MQ.worded++; }
+    // 7. One explanation template for generated non-easy items. (Not the new
+    // families, math-new/ "mn-" hints: their explanations are already written
+    // as method, work and check, and were solved and audited as they are.)
+    if (!q._hand && (q._difficulty === "medium" || q._difficulty === "hard") && !/^Method: /.test(q.explanation) && !/^mn-/.test(q._hint || "")) {
+      const [method, check] = SKILL_TEXT[f && f.skill] || ["Work out what the question asks for, then solve step by step.", "Substitute your answer back into the question."];
+      let trap = "";
+      if (!q._spr && q._why) {
+        const i = q._why.findIndex((c, k) => k !== q.correct && c && typeof COACH_RATIONALES[c] === "string");
+        if (i >= 0) trap = " Common trap: " + q.options[i] + ". " + COACH_RATIONALES[q._why[i]].replace(/\{opt\}/g, q.options[i]);
+      }
+      q.explanation = "Method: " + method + " Work: " + q.explanation.trim() + " Check: " + check + trap;
+      MQ.explained++;
+    }
+  }
+  console.log("  math quality: retired " + MQ.retired + " (off-blueprint), difficulty retagged " + MQ.retagged + " (now " + JSON.stringify(MQ.byNewDiff) + "), moved to linear-functions " + MQ.moved + ", reworded (renamed) " + MQ.worded + ", explanations templated " + MQ.explained + ", par-count \"Infinitely many\" -> 3: " + (MQ.parCount || 0));
+}
+
+// ── Repetition (2026-11-19 audit) ──
+// Fix 2: a Writing template whose sentence changes only by a name (at least
+//   NAME_SWAP_MIN items, at most NAME_SWAP_VARIANTS sentences once names and
+//   numbers are masked) keeps 3 items per sentence ("name-swap-clone").
+// Fix 4: the audit's low-variety fill-in templates (LOW_VARIETY: one
+//   generator sentence frame with a few swapped words; a family of more than
+//   LOW_VARIETY_MIN items in one difficulty) are capped at TEMPLATE_CAP items
+//   per difficulty (the two medium comma-splice "morning" frames at
+//   TEMPLATE_CAP_SPLICE), retiring the most repeated sentences first, but
+//   only while the topic × difficulty cell keeps at least CELL_FLOOR items
+//   ("template-cap"). Retiring never changes another question's ID; saved
+//   progress on a retired ID is dropped by script.js (reconcileMissing), and
+//   data/legacy/retired-repetition.json lists them (tests/id-stability-check.js).
+// Every question gets _tf, its template's index in this file (row f; core/variety.js).
+// Build guards (tools/repetition-baseline.json, a ratchet): no template above
+//   40 per difficulty, no exact choice set above 10 per bank (format-native: 40),
+//   no template above 15% of a topic × difficulty cell. Counts already over a
+//   limit when the guard came in are recorded and may only go down; a new
+//   breach, or a recorded one growing, fails the build.
+//   node build-bank.js --repetition-baseline   rewrites the baseline (review the diff).
+const REP = require("./tools/repetition-lib.js");
+const NAME_SWAP_MIN = 50, NAME_SWAP_VARIANTS = 5, NAME_SWAP_KEEP = 3;
+const TEMPLATE_CAP = 40, TEMPLATE_CAP_SPLICE = 80, CELL_FLOOR = 300, LOW_VARIETY_MIN = 200;
+// topic/hint of the audit's F2 templates (reports/content/2026-11-19-repetition-audit.md, fault F2).
+const LOW_VARIETY = new Set(["punctuation/punct-apos", "punctuation/punct-appos", "structure/faulty-comp", "structure/combine", "grammar/comparison",
+  "punctuation/punct-splice", "grammar/word-pair", "structure/parallel-form", "structure/modifier", "structure/transition"]);
+const GUARD = { perTemplateCell: 40, perChoiceSet: 10, perChoiceSetNative: 40, cellShare: 0.15 };
+const REP_RETIRED = {};
+const REP_GUARD = {};
+function repetitionPass(section, merged, removed) {
+  const fam = (q) => REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question, passage: q.passage });
+  const diffOf = (q) => q._difficulty || "medium";
+  const retire = (q, why) => { q._repRetire = why; removed[why] = (removed[why] || 0) + 1; (REP_RETIRED[section] = REP_RETIRED[section] || []).push(questionId(section, q)); };
+  // 2026-11-21 release fixes (build-writing-release-fixes.js): retire / relabel / hint by ID,
+  // before the template cap so relabelled items count in their new cell.
+  if (section === "writing") { const RF = require("./build-writing-release-fixes.js"); for (const q of merged) RF.apply(questionId(section, q), q); }
+  if (section === "writing") {
+    // Fix 2
+    const byFam = new Map();
+    for (const q of merged) { const k = fam(q); if (!byFam.has(k)) byFam.set(k, []); byFam.get(k).push(q); }
+    for (const arr of byFam.values()) {
+      if (arr.length < NAME_SWAP_MIN) continue;
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      if (byClone.size > NAME_SWAP_VARIANTS) continue;
+      for (const group of byClone.values()) for (const q of group.slice(NAME_SWAP_KEEP)) retire(q, "name-swap-clone");
+    }
+    // Fix 4
+    const live = merged.filter(q => !q._repRetire);
+    const cellCount = new Map();
+    for (const q of live) { const c = q._topic + "|" + diffOf(q); cellCount.set(c, (cellCount.get(c) || 0) + 1); }
+    const byFamDiff = new Map();
+    for (const q of live) { const k = fam(q) + "\u0001" + diffOf(q); if (!byFamDiff.has(k)) byFamDiff.set(k, []); byFamDiff.get(k).push(q); }
+    // Largest templates first; inside one, the most repeated sentences lose items first, latest first.
+    const capOf = (a) => (a[0]._topic === "punctuation" && a[0]._hint === "punct-splice" && diffOf(a[0]) === "medium" ? TEMPLATE_CAP_SPLICE : TEMPLATE_CAP);
+    const over = [...byFamDiff.values()].filter(a => a.length > LOW_VARIETY_MIN && LOW_VARIETY.has(a[0]._topic + "/" + (a[0]._hint || "")))
+      .sort((a, b) => b.length - a.length);
+    for (const arr of over) {
+      const cap = capOf(arr);
+      const cell = arr[0]._topic + "|" + diffOf(arr[0]);
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      let n = arr.length;
+      while (n > cap && cellCount.get(cell) > CELL_FLOOR) {
+        let biggest = null;
+        for (const g of byClone.values()) if (g.length && (!biggest || g.length > biggest.length)) biggest = g;
+        retire(biggest.pop(), "template-cap");
+        n--;
+        cellCount.set(cell, cellCount.get(cell) - 1);
+      }
+    }
+  }
+  // 2026-11-20 (refill round 7): two easy older agreement templates retired (marked _easyClone by the generator).
+  if (section === "writing") for (const q of merged) if (q._easyClone && !q._repRetire) retire(q, "easy-agreement-clone");
+  // 2026-11-21 (refill revision 11, final content audit): refill items marked _refillRetire
+  // (concision not tested on the digital SAT, plays easy, near-duplicate). They keep their
+  // families' places like the clones above.
+  if (section === "writing") for (const q of merged) if (q._refillRetire && !q._repRetire) { retire(q, (String(q._repl || "").startsWith("style-fill") ? "style-fill-" : "refill-") + q._refillRetire); q._keepFamSlot = true; }
+  // Template ids, in order of first appearance. The retired clones keep their families' places, so
+  // no other template's id moves (the build guard's record is keyed by these ids).
+  const famIndex = new Map();
+  for (const q of merged) if (!q._repRetire || q._repRetire === "easy-agreement-clone" || q._keepFamSlot) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); }
+  const out = merged.filter(q => !q._repRetire);
+  for (const q of out) q._tf = famIndex.get(fam(q));
+  // Guard counts.
+  const g = REP_GUARD[section] = {};
+  const tally = (k) => { g[k] = (g[k] || 0) + 1; };
+  const cells = new Map();
+  // Templates by a hash of their key, not their index, so retiring one template doesn't renumber the others' records.
+  const fh = (q) => crypto.createHash("sha1").update(fam(q)).digest("hex").slice(0, 10);
+  for (const q of out) {
+    tally("template " + section + " " + fh(q) + " " + diffOf(q));
+    if (!q._spr) tally("choices " + section + " " + REP.choiceKey(q.options));
+    const c = q._topic + "|" + diffOf(q);
+    cells.set(c, (cells.get(c) || 0) + 1);
+    tally("share " + section + " " + c + " " + fh(q));
+  }
+  for (const k of Object.keys(g)) {
+    const v = g[k];
+    let bad;
+    if (k.startsWith("template ")) bad = v > GUARD.perTemplateCell;
+    else if (k.startsWith("choices ")) bad = v > (REP.isFormatNative(k.slice(("choices " + section + " ").length)) ? GUARD.perChoiceSetNative : GUARD.perChoiceSet);
+    else { const cell = k.split(" ")[2]; bad = v > GUARD.cellShare * cells.get(cell) && cells.get(cell) >= 20; }
+    if (!bad) delete g[k];
+  }
+  return out;
+}
+
 const pendingWrites = [];
 console.log("\n[DATA FILES]");
 
 for (const section of Object.keys(output)) {
   const hw = (handWritten.questions[section] || []).map((q, i) => {
     const topic = (handWritten.topics[section] || [])[i];
-    return topic ? { ...q, _topic: topic } : { ...q };
+    return topic ? { ...q, _topic: topic, _hand: true } : { ...q, _hand: true };
   });
   const generated = [];
   for (const [topic, arr] of Object.entries(output[section])) {
@@ -5084,6 +5534,10 @@ for (const section of Object.keys(output)) {
     return out;
   });
   if (section === "reading") stampReadingDifficulty(merged);
+
+  // SAT Math quality fixes (2026-11-20 audit; mathQualityPass): before the copies are found.
+  if (section === "math") mathQualityPass(merged);
+  for (const q of merged) delete q._hand;
 
   // Retired questions and exact copies are left out. A copy is the same text,
   // question and set of choices (or accepted answers) and figure, in any order;
@@ -5103,6 +5557,10 @@ for (const section of Object.keys(output)) {
     firstCopy.set(k, q);
     return true;
   });
+  // Repetition fixes (reports/content/2026-11-19-repetition-audit.md, fixes 2
+  // and 4): name-swap clones and low-variety Writing templates retired, a
+  // template id per question (row f), and the build guards. tools/repetition-lib.js.
+  merged = repetitionPass(section, merged, removed);
   console.log(`  ${section}: left out ${Object.entries(removed).map(([k, n]) => k + " " + n).join(", ") || "nothing"}`);
 
   const passages = [];
@@ -5135,10 +5593,17 @@ for (const section of Object.keys(output)) {
     delete q._oldId;
     delete q._shape;
     delete q._fpOptions;
+    delete q._fp;
     delete q._repl;
+    const tf = q._tf, oldId2 = q._oldId2;
+    delete q._tf;
+    delete q._oldId2;
     validateQuestion(q, section + "[" + i + "]", section);
+    q._tf = tf;
     const id = questionId(section, q);
     if (oldId && oldId !== id) addRename(renames, oldId, id);
+    // A question the Math quality pass reworded or moved: its ID in the previous build follows it too.
+    if (oldId2 && oldId2 !== id && oldId2 !== oldId) addRename(renames, oldId2, id);
     if (seenIds.has(id)) {
       throw new Error("ID collision in " + section + ": " + id + " at positions " + seenIds.get(id) + " and " + i);
     }
@@ -5161,6 +5626,9 @@ for (const section of Object.keys(output)) {
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
     if (q.fig) row.fig = q.fig;
+    // The question's template (repetitionPass): an index into this file's
+    // families, the same number for every question of one generator template.
+    if (Number.isInteger(q._tf)) row.f = q._tf;
     if (q._hint || (q._why && q._why.some(Boolean))) {
       row.k = internKit([internCode(q._hint || "")].concat(q._why && q._why.some(Boolean) ? q._why.map(internCode) : []));
     }
@@ -5190,6 +5658,18 @@ for (const section of Object.keys(output)) {
   for (const r of rows) liveIds.add(r.id);
   dataHash.update(json);
   grandTotal += rows.length;
+  if (!packSubjects[section]) throw new Error("packs/sat/pack.json has no subject " + section);
+  const used = new Set(rows.map(r => r.t));
+  const strays = [...used].filter(t => !packSubjects[section].includes(t));
+  if (strays.length) throw new Error(section + ": topics not in packs/sat/pack.json's " + section + " subject: " + strays.join(", "));
+  // levels: questions per topic and difficulty, so the page knows (before any
+  // data file loads) which topics have nothing at or above the difficulty
+  // floor and hides them (script.js HIDDEN_TOPICS).
+  const levels = {};
+  for (const t of packSubjects[section].filter(x => used.has(x))) levels[t] = { easy: 0, medium: 0, hard: 0 };
+  for (const r of rows) { const d = r.d || "medium"; levels[r.t][d] = (levels[r.t][d] || 0) + 1; }
+  manifestChunks.push({ id: section, file: section + ".json", idPrefix: ID_PREFIX[section], topics: packSubjects[section].filter(t => used.has(t)),
+    count: rows.length, sha256: crypto.createHash("sha256").update(json).digest("hex"), levels });
   const gz = require("zlib").gzipSync(json).length;
   console.log(`  ${(section + ".json").padEnd(14)} ${String(rows.length).padStart(6)} questions  ${String(passages.length).padStart(5)} passages  ${String(strings.length).padStart(6)} strings  ` +
     `${(json.length / 1048576).toFixed(2)} MB  (gzip ${(gz / 1048576).toFixed(2)} MB)`);
@@ -5210,11 +5690,55 @@ for (const section of Object.keys(output)) {
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 
+// Older IDs renamed to a question the repetition fixes retired go too (their
+// renames are dropped below): listed with it in retired-repetition.json.
+{
+  const gone = new Set([].concat(...Object.values(REP_RETIRED)));
+  // An older ID renamed to a question retired by an earlier build (already listed in
+  // retired-repetition.json) is retired too, not silently dropped (2026-11-20 refill round 8).
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) gone.add(id); } catch (_) {}
+  const add = [];
+  for (const [from, to] of Object.entries(renames)) if (gone.has(to)) add.push(from);
+  (REP_RETIRED.renamed = REP_RETIRED.renamed || []).push(...add);
+}
 const renamesDropped = foldRenames(renames, liveIds);
 if (renamesDropped) console.log("legacy/renames.json: " + renamesDropped + " earlier renames dropped (their questions were removed)");
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+// Repetition guards (see repetitionPass): compared with the recorded baseline.
+{
+  const BASE_FILE = process.env.REPETITION_BASELINE || path.join(__dirname, "tools", "repetition-baseline.json");   // (env: tests only)
+  const now = {};
+  for (const sec of Object.keys(REP_GUARD)) Object.assign(now, REP_GUARD[sec]);
+  if (process.argv.includes("--repetition-baseline") || !fs.existsSync(BASE_FILE)) {
+    const sorted = {};
+    for (const k of Object.keys(now).sort()) sorted[k] = now[k];
+    fs.writeFileSync(BASE_FILE, JSON.stringify({ format: 1, note: "Repetition limits already exceeded when the build guard came in (2026-11-20); counts may only go down. build-bank.js repetitionPass.", limits: GUARD, over: sorted }, null, 1) + "\n");
+    console.log("tools/repetition-baseline.json: written (" + Object.keys(sorted).length + " recorded breaches)");
+  } else {
+    const base = JSON.parse(fs.readFileSync(BASE_FILE, "utf8")).over || {};
+    const grown = Object.entries(now).filter(([k, v]) => !(k in base) || v > base[k]);
+    const shrunk = Object.keys(base).filter(k => !(k in now) || now[k] < base[k]).length;
+    if (grown.length) {
+      console.error("\nREPETITION GUARD: " + grown.length + " new or larger breach(es):\n  " + grown.slice(0, 20).map(([k, v]) => k.slice(0, 160) + " = " + v + (k in base ? " (was " + base[k] + ")" : " (new)")).join("\n  "));
+      console.error("Fix the generator (cap the template, vary the choices), or, after review, node build-bank.js --repetition-baseline");
+      process.exit(1);
+    }
+    console.log("repetition guard: " + Object.keys(now).length + " recorded breaches, none new or larger" + (shrunk ? "; " + shrunk + " got smaller (node build-bank.js --repetition-baseline to lower the record)" : ""));
+  }
+  // Cumulative, like renames.json: IDs listed by an earlier build stay listed (unless back in the data).
+  const retired = {};
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
+  for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
+  for (const id of require("./build-writing-release-fixes.js").REPLACED) retired[id] = 1;
+  for (const id of liveIds) delete retired[id];
+  // An ID that renames.json maps to a served question is renamed, not retired: list it once (refill revision 11).
+  for (const [from, to] of Object.entries(sortedRenames)) if (liveIds.has(to)) delete retired[from];
+  const ids = Object.keys(retired).sort();
+  pendingWrites.push([path.join(LEGACY_DIR, "retired-repetition.json"), JSON.stringify({ format: 1, note: "Question IDs retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass); script.js drops saved progress on them.", ids })]);
+  console.log("legacy/retired-repetition.json: " + ids.length + " retired IDs");
+}
 fs.mkdirSync(DATA_DIR, { recursive: true });
 for (const [file, json] of pendingWrites) fs.writeFileSync(file, json);
 // Old data paths are removed, never reused (see DATA_RELEASE).
@@ -5228,20 +5752,26 @@ fs.writeFileSync(RENAMES_FILE, renamesJson);
 dataHash.update(renamesJson);
 console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " renamed IDs");
 
-// Stamp the data version into the service worker so a new build makes
-// installed copies fetch fresh data (new cache name) on the next visit.
+// The manifest, then the page's copy of it (packs/sat/pack.js).
 const dataVersion = dataHash.digest("hex").slice(0, 12);
+const manifest = { format: 1, pack: "sat", dataFormat: DATA_FORMAT, release: DATA_RELEASE, dir: DATA_DIR_URL, version: dataVersion, chunks: manifestChunks };
+// (arrays of names on one line each, so the page's copy stays short)
+fs.writeFileSync(MANIFEST_FILE, JSON.stringify(manifest, null, 2).replace(/\[\s*("[^"]*"(?:,\s*"[^"]*")*)\s*\]/g, (_, list) => "[" + list.split(/,\s*/).join(", ") + "]") + "\n");
+console.log("packs/sat/manifest.json: " + manifestChunks.length + " chunks in " + manifest.dir + ", version " + dataVersion);
+console.log("packs/sat/pack.js: " + require("./tools/build-packs.js").update("sat"));
+
+// Stamp the data path and version into the service worker so a new build makes
+// installed copies fetch fresh data (new cache name) on the next visit.
 const swFile = path.join(__dirname, "sw.js");
-// --no-sw: leave sw.js alone (someone else is editing it); stamp the printed
-// version by hand afterwards.
-if (process.argv.includes("--no-sw")) {
-  console.log("sw.js NOT stamped (--no-sw); its DATA_VERSION should be " + dataVersion);
-} else if (fs.existsSync(swFile)) {
-  const sw = fs.readFileSync(swFile, "utf8");
-  const re = /const DATA_VERSION = "[^"]*";/;
-  if (!re.test(sw)) throw new Error("sw.js has no DATA_VERSION line to update");
-  fs.writeFileSync(swFile, sw.replace(re, `const DATA_VERSION = "${dataVersion}";`));
-  console.log("sw.js DATA_VERSION = " + dataVersion);
+if (fs.existsSync(swFile)) {
+  let sw = fs.readFileSync(swFile, "utf8");
+  for (const [name, value] of [["DATA_DIR", manifest.dir], ["DATA_VERSION", manifest.version]]) {
+    const re = new RegExp("const " + name + ' = "[^"]*";');
+    if (!re.test(sw)) throw new Error("sw.js has no " + name + " line to update");
+    sw = sw.replace(re, `const ${name} = "${value}";`);
+  }
+  fs.writeFileSync(swFile, sw);
+  console.log("sw.js DATA_DIR = " + manifest.dir + ", DATA_VERSION = " + dataVersion);
 } else {
-  console.warn("sw.js not found; DATA_VERSION not stamped");
+  console.warn("sw.js not found; DATA_DIR / DATA_VERSION not stamped");
 }

@@ -1,0 +1,1592 @@
+{
+  "id": "jee-main",
+  "version": "2027.1",
+  "status": "beta",
+  "names": {
+    "en": "JEE Main",
+    "long": {
+      "en": "JEE (Main) Paper 1 (B.E./B.Tech.)"
+    }
+  },
+  "description": { "en": "Physics, Chemistry and Mathematics practice for JEE (Main) Paper 1 (B.E./B.Tech.)." },
+  "tagline": { "en": "Crack JEE Main with practice that pushes your limits." },
+  "trademark": {
+    "mark": null,
+    "notice": {
+      "en": "This product is not affiliated with, endorsed by or approved by the National Testing Agency (NTA) or the Ministry of Education, Government of India."
+    }
+  },
+  "languages": {
+    "ui": [
+      "en",
+      "hi"
+    ],
+    "content": [
+      "en",
+      "hi"
+    ],
+    "bilingualToggle": true
+  },
+  "audience": {
+    "typicalAge": [
+      16,
+      19
+    ],
+    "minorsExpected": true,
+    "countries": [
+      "IN"
+    ]
+  },
+  "facts": {
+    "file": "packs/jee-main/facts.md",
+    "verifiedOn": "2026-11-13",
+    "sources": [
+      "jm27-ib",
+      "jm27-syl",
+      "jm27-notice",
+      "jm25-ib"
+    ]
+  },
+  "sources": {
+    "jm27-ib": {
+      "title": "Information Bulletin, JEE (Main) 2027",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf"
+    },
+    "jm27-syl": {
+      "title": "Syllabus for JEE (Main) 2027",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf"
+    },
+    "jm27-notice": {
+      "title": "Public Notice: Inviting Online Application Form for JEE (Main) 2027 (Session 1)",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024390682350.pdf"
+    },
+    "jm25-ib": {
+      "title": "Information Bulletin, JEE (Main) 2025 (dates the 20 + 5 pattern)",
+      "body": "NTA",
+      "date": "2024-10",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2024/10/2024102824.pdf"
+    }
+  },
+  "exam": {
+    "conductingBody": "National Testing Agency (NTA)",
+    "paper": "Paper 1 (B.E./B.Tech.)",
+    "mode": "cbt",
+    "sessions": [
+      {
+        "id": "2027-s1",
+        "dates": [
+          "2027-01-20",
+          "2027-01-21",
+          "2027-01-22",
+          "2027-01-23",
+          "2027-01-24",
+          "2027-01-28"
+        ],
+        "shifts": [
+          "09:00-12:00 IST",
+          "15:00-18:00 IST"
+        ]
+      },
+      {
+        "id": "2027-s2",
+        "dates": [
+          "2027-04-02",
+          "2027-04-03",
+          "2027-04-04",
+          "2027-04-05",
+          "2027-04-06",
+          "2027-04-07"
+        ],
+        "tentative": true
+      }
+    ],
+    "bestOf": "best of the two sessions' Total NTA scores (total, not per subject)",
+    "languages": [
+      "en",
+      "hi",
+      "as",
+      "bn",
+      "gu",
+      "kn",
+      "ml",
+      "mr",
+      "or",
+      "pa",
+      "ta",
+      "te",
+      "ur"
+    ],
+    "languageRule": "Question paper in English plus the medium opted at registration (regional media only at centres in the listed states/UTs; English and Urdu everywhere in India); English prevails on any difference.",
+    "eligibility": {
+      "ageLimit": null,
+      "classXIIYears": [
+        2025,
+        2026,
+        2027
+      ]
+    },
+    "jeeAdvancedGate": "top 2,50,000 successful candidates (all categories) in Paper 1",
+    "source": [
+      "jm27-ib",
+      "jm27-notice"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "onboarding": {
+    "stage": {
+      "options": [
+        "class11",
+        "class12",
+        "dropper"
+      ],
+      "levelPrior": {
+        "class11": "easy",
+        "class12": "medium",
+        "dropper": "medium-hard"
+      }
+    },
+    "examDate": true,
+    "target": {
+      "kind": "percentile",
+      "min": 0,
+      "max": 100
+    }
+  },
+  "variants": [
+    {
+      "id": "2027",
+      "name": "JEE Main 2027 pattern",
+      "default": true,
+      "sectionScale": {
+        "min": -25,
+        "max": 100,
+        "unit": "marks per subject",
+        "derived": true
+      },
+      "source": [
+        "jm27-ib"
+      ],
+      "verifiedOn": "2026-11-13"
+    }
+  ],
+  "syllabus": {
+    "banks": [
+      "math-in",
+      "phy",
+      "chem"
+    ],
+    "bankFiles": {
+      "math-in": "content/math-in/syllabus.json",
+      "phy": "content/phy/syllabus.json",
+      "chem": "content/chem/syllabus.json"
+    },
+    "weighting": {
+      "estimated": true,
+      "official": false,
+      "method": "Not published by the conducting body. Estimated as the chapter's share of this pack's in-syllabus topics within its subject (topics = clauses of the official syllabus, see content/<bank>/syllabus.json); to be replaced by question-count shares once official papers are tagged.",
+      "verifiedOn": "2026-11-13"
+    },
+    "bands": {
+      "meaning": "band = [min, max] item toughness (question schema difficulty.toughness, 1-5) drawn for this pack's chapter; a platform choice, not an exam fact",
+      "default": [
+        1,
+        4
+      ]
+    },
+    "subjects": [
+      {
+        "id": "math",
+        "bank": "math-in",
+        "name": "Mathematics",
+        "topics": [
+          "math-in.sets-relations-functions",
+          "math-in.complex-numbers",
+          "math-in.quadratic-equations",
+          "math-in.matrices-determinants",
+          "math-in.permutations-combinations",
+          "math-in.binomial-theorem",
+          "math-in.sequences-series",
+          "math-in.limits-continuity",
+          "math-in.differentiation",
+          "math-in.applications-of-derivatives",
+          "math-in.indefinite-integrals",
+          "math-in.definite-integrals",
+          "math-in.differential-equations",
+          "math-in.straight-lines",
+          "math-in.circles",
+          "math-in.conic-sections",
+          "math-in.vectors",
+          "math-in.3d-geometry",
+          "math-in.trigonometry",
+          "math-in.inverse-trigonometry",
+          "math-in.statistics",
+          "math-in.probability"
+        ]
+      },
+      {
+        "id": "phy",
+        "bank": "phy",
+        "name": "Physics",
+        "topics": [
+          "phy.units-measurements",
+          "phy.kinematics",
+          "phy.laws-of-motion",
+          "phy.work-energy-power",
+          "phy.rotational-motion",
+          "phy.gravitation",
+          "phy.solids-fluids",
+          "phy.thermal-properties",
+          "phy.thermodynamics",
+          "phy.kinetic-theory",
+          "phy.oscillations",
+          "phy.waves",
+          "phy.electrostatics",
+          "phy.current-electricity",
+          "phy.magnetic-effects",
+          "phy.emi-ac",
+          "phy.em-waves",
+          "phy.ray-optics",
+          "phy.wave-optics",
+          "phy.dual-nature",
+          "phy.atoms-nuclei",
+          "phy.semiconductors",
+          "phy.experimental-skills"
+        ]
+      },
+      {
+        "id": "chem",
+        "bank": "chem",
+        "name": "Chemistry",
+        "topics": [
+          "chem.basic-concepts",
+          "chem.atomic-structure",
+          "chem.chemical-bonding",
+          "chem.thermodynamics",
+          "chem.solutions",
+          "chem.equilibrium",
+          "chem.redox-electrochemistry",
+          "chem.kinetics",
+          "chem.periodicity",
+          "chem.p-block",
+          "chem.d-f-block",
+          "chem.coordination",
+          "chem.purification-characterisation",
+          "chem.goc",
+          "chem.hydrocarbons",
+          "chem.haloalkanes",
+          "chem.oxygen-compounds",
+          "chem.nitrogen-compounds",
+          "chem.biomolecules",
+          "chem.practical"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "id": "math",
+        "name": "Mathematics",
+        "subjects": [
+          "math"
+        ],
+        "domains": [
+          {
+            "id": "math-algebra",
+            "name": "Algebra",
+            "topics": [
+              {
+                "id": "math-in.sets-relations-functions",
+                "subject": "math",
+                "name": "Sets, Relations and Functions",
+                "class": 11,
+                "weight": 0.09,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "math-in.complex-numbers",
+                "subject": "math",
+                "name": "Complex Numbers",
+                "class": 11,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "math-in.quadratic-equations",
+                "subject": "math",
+                "name": "Quadratic Equations",
+                "class": 11,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "math-in.matrices-determinants",
+                "subject": "math",
+                "name": "Matrices and Determinants",
+                "class": 12,
+                "weight": 0.087,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "math-in.permutations-combinations",
+                "subject": "math",
+                "name": "Permutations and Combinations",
+                "class": 11,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "math-in.binomial-theorem",
+                "subject": "math",
+                "name": "Binomial Theorem",
+                "class": 11,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 1,
+                "partial": true
+              },
+              {
+                "id": "math-in.sequences-series",
+                "subject": "math",
+                "name": "Sequences and Series",
+                "class": 11,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "math-calculus",
+            "name": "Calculus",
+            "topics": [
+              {
+                "id": "math-in.limits-continuity",
+                "subject": "math",
+                "name": "Limits and Continuity",
+                "class": 12,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "math-in.differentiation",
+                "subject": "math",
+                "name": "Differentiation",
+                "class": 12,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1
+              },
+              {
+                "id": "math-in.applications-of-derivatives",
+                "subject": "math",
+                "name": "Applications of Derivatives",
+                "class": 12,
+                "weight": 0.065,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "math-in.indefinite-integrals",
+                "subject": "math",
+                "name": "Indefinite Integrals",
+                "class": 12,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "math-in.definite-integrals",
+                "subject": "math",
+                "name": "Definite Integrals and Areas",
+                "class": 12,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "math-in.differential-equations",
+                "subject": "math",
+                "name": "Differential Equations",
+                "class": 12,
+                "weight": 0.065,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "math-coordinate",
+            "name": "Coordinate Geometry",
+            "topics": [
+              {
+                "id": "math-in.straight-lines",
+                "subject": "math",
+                "name": "Straight Lines",
+                "class": 11,
+                "weight": 0.065,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "math-in.circles",
+                "subject": "math",
+                "name": "Circles",
+                "class": 11,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "math-in.conic-sections",
+                "subject": "math",
+                "name": "Conic Sections",
+                "class": 11,
+                "weight": 0.065,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "math-vectors-3d",
+            "name": "Vectors and 3D Geometry",
+            "topics": [
+              {
+                "id": "math-in.vectors",
+                "subject": "math",
+                "name": "Vector Algebra",
+                "class": 12,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "partial": true
+              },
+              {
+                "id": "math-in.3d-geometry",
+                "subject": "math",
+                "name": "Three Dimensional Geometry",
+                "class": 12,
+                "weight": 0.043,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "math-trigonometry",
+            "name": "Trigonometry",
+            "topics": [
+              {
+                "id": "math-in.trigonometry",
+                "subject": "math",
+                "name": "Trigonometry",
+                "class": 11,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "partial": true
+              },
+              {
+                "id": "math-in.inverse-trigonometry",
+                "subject": "math",
+                "name": "Inverse Trigonometric Functions",
+                "class": 12,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1
+              }
+            ]
+          },
+          {
+            "id": "math-stats-prob",
+            "name": "Statistics and Probability",
+            "topics": [
+              {
+                "id": "math-in.statistics",
+                "subject": "math",
+                "name": "Statistics",
+                "class": 11,
+                "weight": 0.022,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1
+              },
+              {
+                "id": "math-in.probability",
+                "subject": "math",
+                "name": "Probability",
+                "class": 12,
+                "weight": 0.065,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phy",
+        "name": "Physics",
+        "subjects": [
+          "phy"
+        ],
+        "domains": [
+          {
+            "id": "phy-mechanics",
+            "name": "Mechanics",
+            "topics": [
+              {
+                "id": "phy.units-measurements",
+                "subject": "phy",
+                "name": "Units and Measurements",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "phy.kinematics",
+                "subject": "phy",
+                "name": "Kinematics",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              },
+              {
+                "id": "phy.laws-of-motion",
+                "subject": "phy",
+                "name": "Laws of Motion",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              },
+              {
+                "id": "phy.work-energy-power",
+                "subject": "phy",
+                "name": "Work, Energy and Power",
+                "class": 11,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.rotational-motion",
+                "subject": "phy",
+                "name": "System of Particles and Rotational Motion",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              },
+              {
+                "id": "phy.gravitation",
+                "subject": "phy",
+                "name": "Gravitation",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-matter-thermal",
+            "name": "Properties of Matter and Thermal Physics",
+            "topics": [
+              {
+                "id": "phy.solids-fluids",
+                "subject": "phy",
+                "name": "Properties of Solids and Liquids",
+                "class": 11,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.thermal-properties",
+                "subject": "phy",
+                "name": "Thermal Properties of Matter",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.thermodynamics",
+                "subject": "phy",
+                "name": "Thermodynamics",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.kinetic-theory",
+                "subject": "phy",
+                "name": "Kinetic Theory of Gases",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-oscillations-waves",
+            "name": "Oscillations and Waves",
+            "topics": [
+              {
+                "id": "phy.oscillations",
+                "subject": "phy",
+                "name": "Oscillations",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.waves",
+                "subject": "phy",
+                "name": "Waves",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "phy-electromagnetism",
+            "name": "Electricity and Magnetism",
+            "topics": [
+              {
+                "id": "phy.electrostatics",
+                "subject": "phy",
+                "name": "Electrostatics",
+                "class": 12,
+                "weight": 0.064,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.current-electricity",
+                "subject": "phy",
+                "name": "Current Electricity",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.magnetic-effects",
+                "subject": "phy",
+                "name": "Magnetic Effects of Current and Magnetism",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.emi-ac",
+                "subject": "phy",
+                "name": "Electromagnetic Induction and Alternating Currents",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6,
+                "partial": true
+              },
+              {
+                "id": "phy.em-waves",
+                "subject": "phy",
+                "name": "Electromagnetic Waves",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              }
+            ]
+          },
+          {
+            "id": "phy-optics",
+            "name": "Optics",
+            "topics": [
+              {
+                "id": "phy.ray-optics",
+                "subject": "phy",
+                "name": "Ray Optics",
+                "class": 12,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.wave-optics",
+                "subject": "phy",
+                "name": "Wave Optics",
+                "class": 12,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-modern",
+            "name": "Modern Physics and Electronics",
+            "topics": [
+              {
+                "id": "phy.dual-nature",
+                "subject": "phy",
+                "name": "Dual Nature of Radiation and Matter",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "phy.atoms-nuclei",
+                "subject": "phy",
+                "name": "Atoms and Nuclei",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.semiconductors",
+                "subject": "phy",
+                "name": "Semiconductor Electronics",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              }
+            ]
+          },
+          {
+            "id": "phy-experimental",
+            "name": "Experimental Skills",
+            "topics": [
+              {
+                "id": "phy.experimental-skills",
+                "subject": "phy",
+                "name": "Experimental Skills",
+                "class": null,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chem",
+        "name": "Chemistry",
+        "subjects": [
+          "chem"
+        ],
+        "domains": [
+          {
+            "id": "chem-physical",
+            "name": "Physical Chemistry",
+            "topics": [
+              {
+                "id": "chem.basic-concepts",
+                "subject": "chem",
+                "name": "Some Basic Concepts of Chemistry",
+                "class": 11,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.atomic-structure",
+                "subject": "chem",
+                "name": "Atomic Structure",
+                "class": 11,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.chemical-bonding",
+                "subject": "chem",
+                "name": "Chemical Bonding and Molecular Structure",
+                "class": 11,
+                "weight": 0.072,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "chem.thermodynamics",
+                "subject": "chem",
+                "name": "Chemical Thermodynamics",
+                "class": 11,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.solutions",
+                "subject": "chem",
+                "name": "Solutions",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.equilibrium",
+                "subject": "chem",
+                "name": "Equilibrium",
+                "class": 11,
+                "weight": 0.088,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 7
+              },
+              {
+                "id": "chem.redox-electrochemistry",
+                "subject": "chem",
+                "name": "Redox Reactions and Electrochemistry",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "partial": true
+              },
+              {
+                "id": "chem.kinetics",
+                "subject": "chem",
+                "name": "Chemical Kinetics",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "chem-inorganic",
+            "name": "Inorganic Chemistry",
+            "topics": [
+              {
+                "id": "chem.periodicity",
+                "subject": "chem",
+                "name": "Classification of Elements and Periodicity",
+                "class": 11,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "chem.p-block",
+                "subject": "chem",
+                "name": "p-Block Elements",
+                "class": 12,
+                "weight": 0.012,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "partial": true
+              },
+              {
+                "id": "chem.d-f-block",
+                "subject": "chem",
+                "name": "d- and f-Block Elements",
+                "class": 12,
+                "weight": 0.036,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "chem.coordination",
+                "subject": "chem",
+                "name": "Coordination Compounds",
+                "class": 12,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "chem-organic",
+            "name": "Organic Chemistry",
+            "topics": [
+              {
+                "id": "chem.purification-characterisation",
+                "subject": "chem",
+                "name": "Purification and Characterisation of Organic Compounds",
+                "class": 11,
+                "weight": 0.036,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "chem.goc",
+                "subject": "chem",
+                "name": "Basic Principles of Organic Chemistry",
+                "class": 11,
+                "weight": 0.072,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6,
+                "partial": true
+              },
+              {
+                "id": "chem.hydrocarbons",
+                "subject": "chem",
+                "name": "Hydrocarbons",
+                "class": 11,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.haloalkanes",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Halogens",
+                "class": 12,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "chem.oxygen-compounds",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Oxygen",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.nitrogen-compounds",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Nitrogen",
+                "class": 12,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "chem.biomolecules",
+                "subject": "chem",
+                "name": "Biomolecules",
+                "class": 12,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.practical",
+                "subject": "chem",
+                "name": "Principles of Practical Chemistry",
+                "class": null,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 5
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "source": [
+      "jm27-syl"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "paper": {
+    "mode": "cbt",
+    "totalMinutes": 180,
+    "pwdMinutes": 240,
+    "breaks": [],
+    "subjectOrder": [
+      "math",
+      "phy",
+      "chem"
+    ],
+    "totalQuestions": 75,
+    "totalMarks": 300,
+    "sections": [
+      {
+        "id": "math-a",
+        "name": "Mathematics Section A",
+        "subject": "math",
+        "count": 20,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 20
+        },
+        "marking": "jee-main-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "math-b",
+        "name": "Mathematics Section B",
+        "subject": "math",
+        "count": 5,
+        "qtype": [
+          "numeric"
+        ],
+        "numeric": {
+          "integer": true,
+          "rounding": "nearest-integer",
+          "entry": "on-screen virtual numeric keypad"
+        },
+        "attemptRule": {
+          "compulsory": 5
+        },
+        "marking": "jee-main-num",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "phy-a",
+        "name": "Physics Section A",
+        "subject": "phy",
+        "count": 20,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 20
+        },
+        "marking": "jee-main-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "phy-b",
+        "name": "Physics Section B",
+        "subject": "phy",
+        "count": 5,
+        "qtype": [
+          "numeric"
+        ],
+        "numeric": {
+          "integer": true,
+          "rounding": "nearest-integer",
+          "entry": "on-screen virtual numeric keypad"
+        },
+        "attemptRule": {
+          "compulsory": 5
+        },
+        "marking": "jee-main-num",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "chem-a",
+        "name": "Chemistry Section A",
+        "subject": "chem",
+        "count": 20,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 20
+        },
+        "marking": "jee-main-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "chem-b",
+        "name": "Chemistry Section B",
+        "subject": "chem",
+        "count": 5,
+        "qtype": [
+          "numeric"
+        ],
+        "numeric": {
+          "integer": true,
+          "rounding": "nearest-integer",
+          "entry": "on-screen virtual numeric keypad"
+        },
+        "attemptRule": {
+          "compulsory": 5
+        },
+        "marking": "jee-main-num",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      }
+    ],
+    "adaptivity": {
+      "kind": "none"
+    },
+    "tools": {
+      "calculator": "none",
+      "referenceSheet": false,
+      "periodicTable": false,
+      "roughSheets": true,
+      "numericKeypad": "on-screen virtual"
+    },
+    "source": [
+      "jm27-ib"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "marking": {
+    "jee-main-mcq": {
+      "correct": 4,
+      "wrong": -1,
+      "blank": 0,
+      "markedForReviewUnanswered": 0,
+      "anomalies": {
+        "multipleCorrect": "+4 to those who marked any correct option",
+        "allCorrect": "+4 to all who attempted",
+        "dropped": "+4 to all candidates of that shift"
+      },
+      "source": [
+        "jm27-ib"
+      ],
+      "verifiedOn": "2026-11-13"
+    },
+    "jee-main-num": {
+      "correct": 4,
+      "wrong": -1,
+      "blank": 0,
+      "answer": {
+        "integer": true,
+        "rounding": "nearest-integer"
+      },
+      "anomalies": {
+        "dropped": "+4 to all candidates of that shift"
+      },
+      "source": [
+        "jm27-ib"
+      ],
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "scoring": {
+    "model": "raw-marks",
+    "scales": [
+      {
+        "id": "total",
+        "min": -75,
+        "max": 300
+      },
+      {
+        "id": "math",
+        "min": -25,
+        "max": 100
+      },
+      {
+        "id": "phy",
+        "min": -25,
+        "max": 100
+      },
+      {
+        "id": "chem",
+        "min": -25,
+        "max": 100
+      }
+    ],
+    "reported": {
+      "kind": "nta-score",
+      "definition": "shift-wise percentile: 100 x (candidates in the shift with raw score <= candidate) / (candidates in the shift)",
+      "decimals": 7,
+      "perSubject": true,
+      "totalIsNotAverageOfSubjects": true
+    },
+    "tieBreak": [
+      "NTA score Mathematics",
+      "NTA score Physics",
+      "NTA score Chemistry",
+      "lower incorrect:correct ratio overall",
+      "lower incorrect:correct ratio Mathematics",
+      "lower incorrect:correct ratio Physics",
+      "lower incorrect:correct ratio Chemistry",
+      "same rank"
+    ],
+    "bands": {
+      "kind": "percentile",
+      "table": null,
+      "label": "estimate",
+      "note": "no official marks-to-percentile table; any band shown must be labelled an estimate"
+    },
+    "qualifying": {
+      "jee-adv": "top 2,50,000 in Paper 1 (category-wise split in packs/jee-adv)"
+    },
+    "source": [
+      "jm27-ib"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "practice": {
+    "setLengths": [
+      5,
+      10,
+      20
+    ],
+    "defaultLength": 10,
+    "difficulties": [
+      "auto",
+      "mixed",
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "mixed": {
+      "id": "mixed",
+      "name": "Mixed"
+    },
+    "qtypeShare": {
+      "numeric": 0.2
+    },
+    "qtypeShareBasis": "official counts: 5 of 25 questions per subject are numeric"
+  },
+  "levels": {
+    "ladder": [
+      "easy",
+      "medium",
+      "medium-hard",
+      "hard"
+    ],
+    "default": "medium"
+  },
+  "dashboard": {
+    "series": [
+      {
+        "key": "phy",
+        "color": "s1"
+      },
+      {
+        "key": "chem",
+        "color": "s2"
+      },
+      {
+        "key": "math",
+        "color": "s3"
+      }
+    ],
+    "chartScale": {
+      "min": 0,
+      "max": 100,
+      "unit": "marks"
+    },
+    "thresholds": [],
+    "estimateCard": {
+      "total": "sum",
+      "showBand": true
+    }
+  },
+  "keys": {
+    "prefix": "xp.jee-main."
+  }
+}

@@ -4,8 +4,8 @@
 // so the real function code is exercised against the real migrations.
 // Covers only what the functions use: from().select/insert/update/delete/upsert
 // with eq, neq, is, not(is), in, lte, gte, order, range, limit, single,
-// maybeSingle; rpc(); auth.getUser(jwt) (the jwt is the user id here) and
-// auth.admin.getUserById / deleteUser / updateUserById.
+// maybeSingle; rpc() (a set-returning function answers with its rows); auth.getUser(jwt) (the jwt is the user id here) and
+// auth.admin.getUserById / createUser / deleteUser / updateUserById; auth.signInWithPassword / signOut (globalThis.__EDGE_PASSWORDS).
 const db = () => globalThis.__EDGE_DB;
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error("bad identifier " + s); return '"' + s + '"'; };
 const cols = (c) => (!c || c === "*" ? "*" : c.split(",").map(x => ident(x.trim())).join(", "));
@@ -46,7 +46,7 @@ class Query {
     if (this.op === "insert") {
       const keys = Object.keys(this.values[0]);
       const rows = this.values.map(v => "(" + keys.map(k => this.p(v[k])).join(", ") + ")").join(", ");
-      const conflict = this.conflict ? ` on conflict (${ident(this.conflict.onConflict)}) do ${this.conflict.ignoreDuplicates ? "nothing" : "update set " + keys.map(k => ident(k) + " = excluded." + ident(k)).join(", ")}` : "";
+      const conflict = this.conflict ? ` on conflict (${String(this.conflict.onConflict).split(",").map(c => ident(c.trim())).join(", ")}) do ${this.conflict.ignoreDuplicates ? "nothing" : "update set " + keys.map(k => ident(k) + " = excluded." + ident(k)).join(", ")}` : "";
       return `insert into ${t} (${keys.map(ident).join(", ")}) values ${rows}${conflict}${ret}`;
     }
     if (this.op === "update") {
@@ -76,7 +76,11 @@ async function rpc(name, args = {}) {
   if (!/^[a-z_]+$/.test(name)) throw new Error("bad function");
   const keys = Object.keys(args);
   try {
-    const res = await db().query(`select public.${name}(${keys.map((k, i) => ident(k) + " => $" + (i + 1)).join(", ")}) as r`, keys.map(k => args[k]));
+    const call = `public.${name}(${keys.map((k, i) => ident(k) + " => $" + (i + 1)).join(", ")})`;
+    // A function returning a table answers with its rows, as PostgREST does.
+    const set = (await db().query("select bool_or(proretset) s from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [name])).rows[0].s;
+    if (set) return { data: (await db().query(`select * from ${call}`, keys.map(k => args[k]))).rows.map(plain), error: null };
+    const res = await db().query(`select ${call} as r`, keys.map(k => args[k]));
     const r = res.rows[0].r;
     return { data: r instanceof Date ? r.toISOString() : r, error: null };
   } catch (e) {
@@ -84,7 +88,9 @@ async function rpc(name, args = {}) {
   }
 }
 
-const userOut = (r) => ({ id: r.id, email: r.email, user_metadata: r.raw_user_meta_data || {}, created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at });
+// A user with an email counts as confirmed (email_confirmed_at), as the hosted project's "Confirm email" makes them before they can sign in.
+const iso = (v) => (v instanceof Date ? v.toISOString() : v);
+const userOut = (r) => ({ id: r.id, email: r.email, user_metadata: r.raw_user_meta_data || {}, created_at: iso(r.created_at), email_confirmed_at: r.email ? iso(r.created_at) : null });
 async function getUser(id) {
   if (!/^[0-9a-f-]{36}$/.test(String(id))) return { data: { user: null }, error: { message: "invalid", status: 401 } };
   const r = (await db().query("select * from auth.users where id = $1", [id])).rows[0];
@@ -97,11 +103,29 @@ export function createClient() {
     rpc,
     auth: {
       getUser,
+      // Passwords live in globalThis.__EDGE_PASSWORDS ({ email: password }), set by the tests.
+      async signInWithPassword({ email, password }) {
+        const pw = (globalThis.__EDGE_PASSWORDS || {})[String(email || "").toLowerCase()];
+        if (!pw || pw !== password) return { data: { user: null, session: null }, error: { message: "Invalid login credentials", status: 400 } };
+        const r = (await db().query("select * from auth.users where lower(email) = lower($1)", [email])).rows[0];
+        return r ? { data: { user: userOut(r), session: { access_token: r.id } }, error: null } : { data: { user: null }, error: { message: "Invalid login credentials" } };
+      },
+      async signOut() { return { error: null }; },
       admin: {
         getUserById: getUser,
+        async createUser(attrs) {
+          try {
+            const r = (await db().query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning *", [attrs.email || null, JSON.stringify(attrs.user_metadata || {})])).rows[0];
+            return { data: { user: userOut(r) }, error: null };
+          } catch (e) { return { data: null, error: { message: e.message } }; }
+        },
         async deleteUser(id) { try { await db().query("delete from auth.users where id = $1", [id]); return { data: {}, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } },
         async updateUserById(id, attrs) {
-          await db().query("update auth.users set raw_user_meta_data = $2 where id = $1", [id, JSON.stringify(attrs.user_metadata || {})]);
+          if (attrs.user_metadata) await db().query("update auth.users set raw_user_meta_data = $2 where id = $1", [id, JSON.stringify(attrs.user_metadata || {})]);
+          if (attrs.password) {
+            const r = (await db().query("select email from auth.users where id = $1", [id])).rows[0];
+            if (r && r.email) (globalThis.__EDGE_PASSWORDS || (globalThis.__EDGE_PASSWORDS = {}))[r.email.toLowerCase()] = attrs.password;
+          }
           return getUser(id);
         },
       },

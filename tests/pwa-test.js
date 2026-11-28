@@ -4,6 +4,10 @@
  * bumped without touching the repo) and starts/stops its own python servers so
  * "offline" means the server is really gone.
  *   node tests/pwa-test.js [root|subpath|update]
+ * "subpath" (platform E1.8): the app served the way render.yaml routes it
+ * (tests/route-server.js), at the root (SAT has no path, compliance F1); it
+ * used to be the app in a sub-folder, which <base href="/"> no longer
+ * supports. A fresh visit to the root may show the exam picker; the flows pick SAT.
  */
 const fs = require("fs");
 const os = require("os");
@@ -23,6 +27,11 @@ fs.symlinkSync(SITE, path.join(PARENT, "site"), L.IS_WIN ? "junction" : undefine
 const OLD_SHELL = /const SHELL_VERSION = "([^"]*)";/.exec(fs.readFileSync(path.join(SITE, "sw.js"), "utf8"))[1];
 const servers = {};
 async function startServer(port, dir) {
+  if (dir === "routes") {
+    const s = await require("./route-server").start({ port, dir: SITE });
+    servers[port] = { routes: s.server };
+    return;
+  }
   const p = L.serveStatic(dir, port);
   servers[port] = p;
   for (let i = 0; i < 50; i++) {
@@ -33,7 +42,9 @@ async function startServer(port, dir) {
 }
 async function stopServer(port) {
   const p = servers[port]; if (!p) return;
-  await L.stopServer(p); delete servers[port];
+  if (p.routes) { p.routes.closeAllConnections(); await new Promise(r => p.routes.close(r)); }
+  else await L.stopServer(p);
+  delete servers[port];
   await sleep(300);
 }
 
@@ -54,18 +65,26 @@ async function waitControlled(page) {
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, { timeout: 20000 });
 }
 
-async function offlineFlow(base, label) {
+// A fresh profile at the root gets the exam picker (E1.8): pick SAT, then skip its goal screen.
+async function enterSat(page) {
+  await page.waitForFunction(() => !document.getElementById("examPicker").hidden || !document.getElementById("onboarding").hidden, { timeout: 30000 });
+  if (await page.evaluate(() => !document.getElementById("examPicker").hidden)) await page.click('.exam-option[data-exam="sat"]');
+  await L.waitScreen(page, "onboarding");
+  await page.click("#onboardSkip");
+}
+
+async function offlineFlow(base, label, appRoot = base) {
   const port = Number(new URL(base).port);
   const { browser } = await L.launch();
   const page = await browser.newPage();
   const log = L.instrument(page);
   await page.goto(base, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await enterSat(page);
   await waitControlled(page);
   let st = await swState(page);
   info(`[${label}] SW: ${JSON.stringify(st)}`);
-  check(st.scope === base, `[${label}] SW scope is the app directory`, st.scope);
-  const outside = log.requests.filter(u => !u.startsWith(base) && !u.startsWith("data:"));
+  check(st.scope === appRoot, `[${label}] SW scope is the app directory`, st.scope);
+  const outside = log.requests.filter(u => !u.startsWith(appRoot) && !u.startsWith("data:"));
   check(outside.length === 0, `[${label}] every request stays under the app path`, outside);
   // open Math → cached
   await page.click(".section-card[data-section=math]");
@@ -106,7 +125,7 @@ async function offlineFlow(base, label) {
   info(`[${label}] error text with navigator.onLine=false: ${await page.$eval("#loadingError", e => e.textContent)}`);
   await page.setOfflineMode(false);
   // Back online → retry works
-  await startServer(port, port === 5604 ? PARENT : SITE);
+  await startServer(port, port === 5604 ? "routes" : SITE);
   await page.click("#loadingRetry");
   await L.waitScreen(page, "quiz", 30000).catch(() => {});
   check((await L.screen(page)).join() === "quiz", `[${label}] retry after reconnect loads Mixed`);
@@ -117,7 +136,9 @@ async function offlineFlow(base, label) {
 
 const scen = {};
 scen.root = async () => { await startServer(5603, SITE); await offlineFlow("http://127.0.0.1:5603/", "root"); await stopServer(5603); };
-scen.subpath = async () => { await startServer(5604, PARENT); await offlineFlow("http://127.0.0.1:5604/site/", "subpath"); await stopServer(5604); };
+// E1.8 (compliance F1): SAT has no path, so this runs the app at the root of a
+// server that applies render.yaml's routes and headers (tests/route-server.js).
+scen.subpath = async () => { await startServer(5604, "routes"); await offlineFlow("http://127.0.0.1:5604/", "subpath"); await stopServer(5604); };
 
 scen.update = async () => {
   await startServer(5603, SITE);
@@ -128,7 +149,7 @@ scen.update = async () => {
   const page = await browser.newPage();
   const log = L.instrument(page);
   await page.goto(base, { waitUntil: "networkidle0" });
-  await page.click("#onboardSkip");
+  await enterSat(page);
   await waitControlled(page);
   check(await page.evaluate(() => document.getElementById("updateBanner").hidden), "no update banner on first install");
   await page.click(".section-card[data-section=math]");

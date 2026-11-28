@@ -7,8 +7,12 @@
  *  - tests/csp-server.js serves the repository with render.yaml's headers
  *    (plus a report-uri). The app (mock backend), a practice set with the
  *    Desmos calculator and the results, Settings, the full-test intro, the
- *    sign-in screen, confirm.html and privacy.html are opened; the browser
+ *    sign-in screen, confirm.html, privacy.html and checkout.html (P7) are opened; the browser
  *    must report no violation and log no CSP error.
+ *  - "Continue with Google" (Google Identity Services): only the app's pages
+ *    allow accounts.google.com/gsi/ (script, style, frame, connect); the
+ *    others keep frame-src 'none'. (tests/adults-first-test.js gis loads the
+ *    pages under this CSP with Google's script stubbed.)
  *  - T1: after sign-in, the dashboard badge, the results title and the
  *    full-test intro carry the marks, and each of those screens shows the
  *    non-affiliation footnote.
@@ -33,8 +37,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   const { server, reports, headers } = await start(PORT, { quiet: false });
   const cspOf = (p) => (headers.find(h => h.name === "Content-Security-Policy" && h.path === p) || {}).value || "";
   const dir = (csp, d) => (new RegExp("(?:^|;\\s*)" + d + " ([^;]+)").exec(csp) || [])[1] || "";
-  const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"] };
-  check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html)", headers.map(h => h.path + " " + h.name));
+  const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"], "checkout.html": ["/checkout.html"] };
+  check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html, /checkout.html)", headers.map(h => h.path + " " + h.name));
   check(cspOf("/") === cspOf("/index.html"), "/ and /index.html get the same policy");
   for (const [f, paths] of Object.entries(PAGES)) {
     const csp = cspOf(paths[0]);
@@ -47,13 +51,36 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       want.push("'sha256-" + crypto.createHash("sha256").update(m[2]).digest("base64") + "'");
     }
     const missing = want.filter(h => !scriptSrc.includes(h));
-    check(want.length > 0 && missing.length === 0, `${f}: every inline script's sha256 is in its script-src (edit one: put the new hash in render.yaml)`, missing);
+    // checkout.html (P7) has no inline script at all: nothing to hash, and its script-src lists none.
+    if (f === "checkout.html") check(want.length === 0 && !/sha256-/.test(scriptSrc), "checkout.html: no inline script, and no hash in its script-src", want);
+    else check(want.length > 0 && missing.length === 0, `${f}: every inline script's sha256 is in its script-src (edit one: put the new hash in render.yaml)`, missing);
     check(!/\son[a-z]+\s*=\s*["']/i.test(html.replace(/<script[\s\S]*?<\/script>/g, "")) && !/javascript:/i.test(html), `${f}: no inline event handlers or javascript: URLs (the CSP would block them)`);
     check(!/'unsafe-inline'|\*(?!\.)/.test(scriptSrc) && /'self'/.test(scriptSrc), `${f}: script-src has no unsafe-inline and no wildcard`, scriptSrc);
     check(/https:\/\/(\*|[a-z0-9-]+)\.supabase\.co/.test(dir(csp, "connect-src")) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp) && /form-action 'self'/.test(csp) && /default-src 'self'/.test(csp),
       `${f}: connect-src allows the Supabase project; framing, plugins, <base> and form targets are locked down`, csp);
     if (f === "index.html") check(/https:\/\/www\.desmos\.com/.test(scriptSrc) && /'unsafe-eval'/.test(scriptSrc), "index.html: Desmos and the 'unsafe-eval' its calculator needs, nothing else from outside", scriptSrc);
     else check(!/desmos|unsafe-eval/.test(csp), `${f}: no Desmos and no unsafe-eval`, csp);
+  }
+  // "Continue with Google" through Google Identity Services (account.js gisMount): the
+  // app's pages (they show the sign-in and sign-up panels, the exam paths too) allow its
+  // script, stylesheet, button frame and calls, at accounts.google.com/gsi/ only; every
+  // other page keeps frame-src 'none' (checkout.html: Razorpay's frames) and no Google.
+  {
+    const cspPaths = [...new Set(headers.filter(h => h.name === "Content-Security-Policy").map(h => h.path))];
+    const appPaths = cspPaths.filter(p => p === "/" || p === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(p));
+    const gisOk = (csp) => dir(csp, "script-src").split(" ").includes("https://accounts.google.com/gsi/client") &&
+      dir(csp, "style-src").split(" ").includes("https://accounts.google.com/gsi/style") &&
+      dir(csp, "connect-src").split(" ").includes("https://accounts.google.com/gsi/") &&
+      dir(csp, "frame-src") === "https://accounts.google.com/gsi/" &&
+      (csp.match(/accounts\.google\.com[^\s;]*/g) || []).every(u => /^accounts\.google\.com\/gsi\/(client|style)?$/.test(u));
+    const badApp = appPaths.filter(p => !gisOk(cspOf(p)));
+    check(appPaths.length === 7 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 5 exam paths) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
+    const others = cspPaths.filter(p => !appPaths.includes(p));
+    const badOther = others.filter(p => /accounts\.google\.com/.test(cspOf(p)) || (p !== "/checkout.html" && dir(cspOf(p), "frame-src") !== "'none'"));
+    check(others.length >= 5 && badOther.length === 0, "GIS: the other pages (confirm, privacy, admin, trademarks, checkout) allow nothing from Google, and keep frame-src 'none' (checkout: Razorpay only)", { others, badOther });
+    const cc = require(path.join(ROOT, "tools", "csp-connect.js"));
+    check(cc.problems().length === 0 && cc.rewrite(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), "https://abcdefgh.supabase.co").match(/connect-src [^;"]+/g).filter(l => l.includes("https://accounts.google.com/gsi/")).length === appPaths.length,
+      "GIS: tools/csp-connect.js keeps accounts.google.com/gsi/ in the app's connect-src when it rewrites the Supabase host", cc.problems());
   }
 
   const { browser } = await L.launch();
@@ -67,24 +94,26 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   };
   try {
     // ── The app, signed in (mock) ──
+    // E1.8: SAT has no path of its own (compliance F1); L.launch's test hook
+    // opens SAT at the root, where a new visitor would otherwise get the picker.
     const { page, log } = await open(BASE);
     // First run: the onboarding screen names the tests (with their marks) and has the footnote.
     await L.waitScreen(page, "onboarding");
     const ob = await page.evaluate(() => ({
       opts: [...document.querySelectorAll("#onboardTest option")].map(o => o.textContent).join("|"),
-      footShown: !!document.querySelector("#onboarding [data-tm-notice]") && document.querySelector("#onboarding [data-tm-notice]").getClientRects().length > 0,
+      footShown: !!document.querySelector("#onboarding [data-tm-short]") && document.querySelector("#onboarding [data-tm-short]").getClientRects().length > 0,
     }));
     check(ob.opts === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®" && ob.footShown, "T1: onboarding names the tests with their marks and shows the footnote", ob);
     await page.click("#onboardSkip");
     await L.waitScreen(page, "landing");
     const land = await page.evaluate(() => ({
       badge: document.getElementById("heroBadge").textContent,
-      foot: !!document.querySelector("#landing [data-tm-notice]") && document.querySelector("#landing [data-tm-notice]").textContent,
+      foot: !!document.querySelector("#landing [data-tm-short]") && document.querySelector("#landing [data-tm-short]").textContent,
       meta: document.querySelector('meta[name="description"]').content,
     }));
-    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /National Merit Scholarship Corporation, which are not affiliated/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
+    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /not affiliated with any exam body\. SAT®.*PSAT\/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation.*this product\. Trademarks and disclaimers →/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
     check(!/SAT|NMSQT|®|™/.test(land.meta), "C2: the meta description names no College Board mark", land.meta);
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await sleep(300);
     const opt = await page.$$eval("#settingsTest option", os => os.map(o => o.textContent));
     check(opt.join("|") === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®", "T1: the test picker names the tests with their marks", opt);
@@ -112,11 +141,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.waitScreen(page, "results");
     const res = await page.evaluate(() => ({
       title: document.getElementById("psatTitle").textContent,
-      foot: (document.querySelector("#results [data-tm-notice]") || {}).textContent || "",
-      footShown: !!document.querySelector("#results [data-tm-notice]") && document.querySelector("#results [data-tm-notice]").getClientRects().length > 0,
+      foot: (document.querySelector("#results [data-tm-short]") || {}).textContent || "",
+      footShown: !!document.querySelector("#results [data-tm-short]") && document.querySelector("#results [data-tm-short]").getClientRects().length > 0,
       how: (document.querySelector("#results .score-how p") || {}).textContent || "",
     }));
-    check(/PSAT™ 8\/9 Math score estimate/.test(res.title) && res.footShown && /does not endorse/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
+    check(/PSAT™ 8\/9 Math score estimate/.test(res.title) && res.footShown && /not affiliated with any exam body/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
     check(/digital SAT®, PSAT\/NMSQT®, PSAT™ 10 and PSAT™ 8\/9 tests are scored/.test(res.how), "T2: \"how scoring works\" names each test in full, as an adjective", res.how);
     await page.click("#menuBtn");
     await L.waitScreen(page, "landing");
@@ -126,7 +155,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.waitScreen(page, "testIntro");
     const ti = await page.evaluate(() => ({
       label: document.getElementById("tiLabel").textContent,
-      footShown: !!document.querySelector("#testIntro [data-tm-notice]") && document.querySelector("#testIntro [data-tm-notice]").getClientRects().length > 0,
+      footShown: !!document.querySelector("#testIntro [data-tm-short]") && document.querySelector("#testIntro [data-tm-short]").getClientRects().length > 0,
     }));
     check(ti.label === "PSAT™ 8/9 practice test" && ti.footShown, "T1: the full-test intro carries the mark and shows the footnote", ti);
     for (const w of [360, 1280]) {
@@ -146,6 +175,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       const log2 = L.instrument(p2);
       p2.on("console", m => { if (/Content Security Policy/i.test(m.text())) cspConsole.push(p2.url() + " :: " + m.text()); });
       await p2.goto(BASE, { waitUntil: "networkidle0" });
+      // With the first-visit flow on (PRODUCTION, launch 2026-11-17) a visitor starts at the exam search; open sign-in from there.
+      await p2.evaluate(() => { if (document.getElementById("authScreen").hidden && window.SATPREP_GUEST && SATPREP_GUEST.signIn) SATPREP_GUEST.signIn(); }).catch(() => {});
       await p2.waitForFunction(() => !document.getElementById("authScreen").hidden, { timeout: 15000 }).catch(() => {});
       check(await p2.evaluate(() => !document.getElementById("authScreen").hidden), "the sign-in screen shows under the CSP");
       check(log2.errors.length === 0, "sign-in: no page errors", log2.errors);
@@ -166,6 +197,9 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       };
       const { page: cp, log: clog } = await open3(BASE + "confirm.html?a=parent&backend=mock");
       const links = await cp.evaluate(async () => {
+        // A consent request needs minor accounts on (adults first: FEATURES.minorAccounts is off by default).
+        // The student-consent path is for accounts made before the family picker: the mock's earlier rules (backend.js legacyMinors).
+        window.SATPREP_TEST_HOOK = { features: { minorAccounts: true }, legacyMinorRules: true };
         const be = SATPREP_BACKEND.create();
         await be.init();
         await be.signInWithGoogle({ email: "csp-kid@example.com" });
@@ -220,8 +254,18 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       await cp.waitForFunction(() => /Check your email/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
       check(/Check your email/.test(await cp.$eval("#cfTitle", e => e.textContent)), "confirm.html?a=parent works under the CSP");
       await cp.goto(BASE + "privacy.html", { waitUntil: "networkidle0" });
-      check(await cp.evaluate(() => document.title.length > 0 && !!document.querySelector("[data-tm-notice]").textContent), "privacy.html works under the CSP (brand and footnote filled in)");
-      check(clog.errors.length === 0, "confirm.html and privacy.html: no page errors", clog.errors);
+      check(await cp.evaluate(() => document.title.length > 0 && !!document.querySelector("[data-tm-short]").textContent), "privacy.html works under the CSP (brand and footnote filled in)");
+      // The full trademark notice's page (owner, 2026-11-17), linked from every footer.
+      await cp.goto(BASE + "trademarks/", { waitUntil: "networkidle0" });
+      const tmp = await cp.evaluate(() => ({ title: document.title, notice: (document.querySelector("[data-tm-notice]") || {}).textContent || "", updated: (document.querySelector("[data-trademarks-updated]") || {}).textContent || "",
+        theme: document.documentElement.getAttribute("data-theme"), back: (document.querySelector("a.back") || {}).getAttribute ? document.querySelector("a.back").getAttribute("href") : "" }));
+      check(/Trademarks and disclaimers/.test(tmp.title) && tmp.notice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product.") &&
+        /National Medical Commission/.test(tmp.notice) && /^\d{4}-\d{2}-\d{2}$/.test(tmp.updated) && !!tmp.theme && tmp.back === "/", "/trademarks/ works under its CSP: the full notice, Last updated, the theme script, a link back", tmp);
+      // P7: checkout.html under its own CSP (signed out here: it asks to sign in; Razorpay isn't loaded locally).
+      await cp.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "networkidle0" });
+      await cp.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !/Loading/.test(document.getElementById("coText").textContent), { timeout: 10000 }).catch(() => {});
+      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-short]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
+      check(clog.errors.length === 0, "confirm.html, privacy.html and checkout.html: no page errors", clog.errors);
       await b3.browser.close();
     }
     await sleep(500);

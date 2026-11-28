@@ -1942,7 +1942,7 @@ module.exports = function replacements(h) {
     ["punctuation", `The recipe calls for only three ${B} flour, butter, and a pinch of salt.`, "ingredients:", ["ingredients;", "ingredients, which", "ingredients. Flour"], `A colon introduces the list that "three ingredients" announces. "Flour, butter, and a pinch of salt." can't stand as a sentence.`, "punct-colon"],
     ["punctuation", `The council members agreed on only one ${B} the old library must not be torn down.`, "point:", [why("point,", "splice"), why("point", "run-on"), "point; and"], `The second part explains the "one point," and a colon introduces that explanation. A comma alone would make a comma splice.`, "punct-colon"],
     ["punctuation", `Each of the three ${B} reports was reviewed by the committee before the vote.`, "researchers'", ["researcher's", "researchers", "researchers's"], `The reports belong to three researchers, so the plural possessive is "researchers'" (an apostrophe after the s).`, "punct-apos"],
-    ["punctuation", `The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`, "its", [why("it's", "its"), "its'", "their"], `The birthday belongs to the library, so the possessive "its" is needed. "It's" means "it is," "its'" isn't a word, and "their" doesn't agree with one library.`, "punct-apos"],
+    ["punctuation", `The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`, "its", [why("it's", "its"), why("they're", "theyre"), why("their", "their-number")], `The birthday belongs to the library, so the possessive "its" is needed. "It's" means "it is," "they're" means "they are," and "their" doesn't agree with one library.`, "punct-apos"],
     // structure: the modifier must name who or what it describes
     ["structure", `Having spent three summers walking every street of the fictional city of Ashby, ${B}`, "Selin Haddad published a map that includes eleven forgotten alleys.", [why("Selin Haddad's new map includes eleven forgotten alleys.", "dangling-subject"), why("a map that includes eleven forgotten alleys was published by Selin Haddad.", "dangling-subject"), why("eleven forgotten alleys appear on Selin Haddad's new map.", "dangling-subject")], `The person who spent three summers walking must come right after the comma. "Selin Haddad's new map" puts the map there (the name is only a possessive), so the map seems to have done the walking.`, "modifier"],
     ["structure", `Built entirely by volunteers in a single summer, ${B}`, "the footbridge has carried walkers across the river for over a century.", [why("volunteers built the footbridge that has carried walkers across the river for over a century.", "dangling-subject"), why("the town's volunteers built a footbridge over the river.", "dangling-subject"), why("walkers have crossed the river on the footbridge for over a century.", "dangling-subject")], `What was "built entirely by volunteers" is the footbridge, so "the footbridge" must come right after the comma.`, "modifier"],
@@ -1984,9 +1984,7 @@ module.exports = function replacements(h) {
     ["word-choice", `The bridge's design is ${B}: its simple shape hides a system of cables so precisely balanced that the deck barely moves in high winds.`, "understated", ["flimsy", "ornate", "old-fashioned"], `A simple surface that hides a precise system is understated. "Ornate" contradicts "simple," and a deck that barely moves isn't flimsy.`, "wc-precise"],
     ["word-choice", `The study's results were ${B}: the effect appeared in some schools but not in others, and the researchers could not explain the difference.`, "inconsistent", ["conclusive", "uniform", "fabricated"], `An effect that appears in some schools and not others, for no known reason, is inconsistent.`, "wc-precise"],
     ["word-choice", `The architect's plans for the library were ${B}; she revised them more than twenty times as the town's needs changed.`, "fluid", ["fixed", "secret", "lavish"], `Plans revised twenty times as needs changed were fluid (open to change), not fixed.`, "wc-precise"],
-    // 2026-10 re-audit 5: "restore" (rather than restoring it as a factory) also
-    // read logically, so it is now "reuse", which the town plainly did.
-    ["word-choice", `Rather than ${B} the old factory, the town turned it into a market hall, keeping its brick walls and iron beams.`, "demolish", ["reuse", "preserve", "repurpose"], `"Rather than" names what the town did not do. It did keep and reuse the building, so what it avoided was demolishing it; the other choices describe what it did.`, "wc-precise"],
+    ["word-choice", `Rather than ${B} the old factory, the town turned it into a market hall, keeping its brick walls and iron beams.`, "demolish", ["convert", "preserve", "repurpose"], `"Rather than" names what the town did not do. It did keep and reuse the building, so what it avoided was demolishing it; the other choices describe what it did.`, "wc-precise"],
     ["word-choice", `The scientist was ${B} about the new findings, noting that the sample was small and that the results had not yet been repeated.`, "circumspect", ["elated", "indifferent", "certain"], `Pointing to a small sample and unrepeated results is being circumspect (cautious). It is the opposite of certain or elated, and noting problems isn't indifference.`, "wc-precise"],
     ["word-choice", `The guide's directions were ${B}: "Turn left at the big tree" was no help in a forest full of big trees.`, "vague", ["precise", "lengthy", "rude"], `Directions that could point to any of many trees are vague.`, "wc-precise"],
   ];
@@ -2021,13 +2019,25 @@ module.exports = function replacements(h) {
   }
   for (const [text, key, wrongs] of STYLE_NEED) if (!text.includes(B) || new Set([key].concat(wrongs)).size !== 4) throw new Error("style item: bad entry " + text.slice(0, 60));
   const Q_FOR = { punctuation: Q_CONVENTIONS, structure: Q_CONVENTIONS, "word-choice": Q_PRECISE };
+  const HARD_WRITING_EASY = new Set([`The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`]);
+  const HARD_WRITING_BEFORE = new Map([
+    [`The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`, ["it's", "its'", "their"]],
+  ]);
   let hardWritingNext = 0;
   function genHardWritingB() {
     if (hardWritingNext < HARD_WRITING_B.length) {
       const [topic, text, key, wrongs, e, hint] = HARD_WRITING_B[hardWritingNext++];
       const q = makeQ(Q_FOR[topic], key, wrongs, e, topic);
       q.passage = text;
-      return tag(q, "hard", hint);
+      // 2026-11 repetition audit (F3): the wrong choices this question had in the
+      // live bank, by position, so the build renames its ID (see makeQ's _before).
+      const was = HARD_WRITING_BEFORE.get(text);
+      if (was) {
+        const now = wrongs.map(w => (w && w.__why ? w.v : w));
+        q._before = { options: q.options.map(o => (o === key ? key : was[now.indexOf(o)])) };
+      }
+      // Review 2026-11-20 (D3): its / it's / their / they're is one recognition step.
+      return tag(q, HARD_WRITING_EASY.has(text) ? "easy" : "hard", hint);
     }
     const k = hardWritingNext++ - HARD_WRITING_B.length;
     if (k >= STYLE_NEED.length) return null;

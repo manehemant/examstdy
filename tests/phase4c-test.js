@@ -29,9 +29,9 @@ const panelOf = (page) => page.evaluate(() => {
   return p ? p.dataset.panel : null;
 });
 const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
-  if (n === "app") return document.getElementById("authScreen").hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
+  if (n === "app") return (document.getElementById("authScreen") || {}).hidden && !(document.getElementById("appMain") || { hidden: true }).hidden && typeof showScreen === "function";
   const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
-  return !document.getElementById("authScreen").hidden && p && !p.hidden;
+  return !(document.getElementById("authScreen") || {}).hidden && p && !p.hidden;
 }, { timeout }, name).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
   for (const [name, v] of Object.entries(values)) {
@@ -85,7 +85,7 @@ async function askParent(page, parentEmail) {
   return waitPanel(page, "consent-sent");
 }
 async function confirmEmail(page, email) {
-  const link = await mailLink(page, email, "Confirm your SAT Prep email");
+  const link = await mailLink(page, email, "Confirm your ExamStdy email");
   if (!link) return false;
   await page.goto(link, { waitUntil: "networkidle0" });
   return true;
@@ -227,7 +227,7 @@ scenarios.desktop = async (vpName = "desktop") => {
   await page.evaluate(() => SATPREP_ACCOUNT.backend.runDailyReport({ force: true }));
   const reports = (await outbox(page)).filter(m => /daily report/.test(m.subject));
   check(reports.length === 1 && reports[0].to === "mum@example.com", `${tag} daily report sent to the confirmed contact only`, reports.map(r => r.to));
-  check(reports[0] && /Questions answered: 8 \(\d+% correct\)/.test(reports[0].text) && /Math: 8 answered/.test(reports[0].text) && /Stop these emails/.test(reports[0].text), `${tag} report has answers, accuracy by section and unsubscribe`, reports[0] && reports[0].text);
+  check(reports[0] && /Questions answered \(all exams\): 8 \(\d+% correct\)/.test(reports[0].text) && /Math: 8 answered/.test(reports[0].text) && /Stop these emails/.test(reports[0].text), `${tag} report has answers, accuracy by section and unsubscribe`, reports[0] && reports[0].text);
   await page.evaluate(() => SATPREP_ACCOUNT.backend.runDailyReport({ force: true }));
   check((await outbox(page)).filter(m => /daily report/.test(m.subject)).length === 1, `${tag} a second run the same day sends nothing new`);
   await page.click("#acctReport");
@@ -313,7 +313,7 @@ scenarios.consent = async () => {
     check(mails.filter(m => m.to !== email).every(m => m.to === parent), `${tag} nobody but the parent is emailed`);
     await page.click('[data-panel="consent-sent"] [data-act="enter"]');
     check(await waitPanel(page, "app"), `${tag} can practise while waiting`);
-    await page.click("#onboardSkip").catch(() => {});
+    await L.skipOnboarding(page).catch(() => {});
     await L.waitScreen(page, "landing");
     check(await page.$eval("#accountBanner", el => !el.hidden && /Waiting for a parent/.test(el.textContent)), `${tag} dashboard banner: waiting for a parent`);
     await L.shot(page, `p4c-${vpName}-pending-dashboard`, false);
@@ -374,7 +374,7 @@ scenarios.consent = async () => {
   await askParent(page, "p2@example.com");
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   await waitPanel(page, "app");
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await playSet(page, "math", 2);
   await sleep(300);
   await page.evaluate(() => showScreen("landing"));
@@ -384,23 +384,21 @@ scenarios.consent = async () => {
   const stash = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("satprep:stash:")).length);
   const progressLeft = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("sat-prep-") && k !== "sat-prep-settings" && k !== "sat-prep-layout"));
   check(stash === 1 && progressLeft.length === 0, "[consent] sign-out while pending: progress set aside for this account, not left for the next person", { stash, progressLeft });
-  // F2 (fix round 5): after an under-age entry this device refuses a sign-up that would skip the parent.
+  // The device keeps no birth-year entry any more (owner, 2026-11-19; it replaced F2 of fix round 5): an older
+  // birth year on the same device goes ahead, and nothing about the earlier entry is in the browser.
   await page.click('[data-panel="signin"] [data-go="signup"]');
   await waitPanel(page, "signup");
   await fill(page, "signup", { email: "older@example.com", password: "correct-horse-1", grade: "9", birthYear: YEAR - 40, country: "GB" });
   await submit(page, "signup");
-  await sleep(500);
-  const f2 = await page.evaluate(() => ({ err: document.querySelector('[data-panel="signup"] [data-error]').textContent, flag: localStorage.getItem("satprep:age-entry") }));
-  check(/already entered on this device/.test(f2.err) && !/consent|parent must|under/i.test(f2.err) && /^\{"y":\d{4},"c":"US"\}$/.test(f2.flag || ""), "[consent] F2: an older birth year on the same device is refused, neutrally; the device keeps only the year and country", f2);
-  await page.click('[data-panel="signup"] [data-go="signin"]');
+  check(await waitPanel(page, "check-email") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "[consent] no device lock: an older birth year on the same device goes ahead; no age entry is kept");
+  await page.evaluate(() => { const b = document.querySelector('[data-panel="check-email"] [data-go="signin"]'); if (b) b.click(); });
   await waitPanel(page, "signin");
   // Someone else signs in on the same device (here: another browser profile, so without the flag): they don't see it.
-  await page.evaluate(() => localStorage.removeItem("satprep:age-entry"));
   await signUp(page, { email: "other@example.com", birthYear: YEAR - 40, country: "GB" });
   await confirmEmail(page, "other@example.com");
   await waitPanel(page, "app");
   check(await page.evaluate(() => loadStats().total === 0), "[consent] another account on the device starts clean");
-  await page.click("#onboardSkip").catch(() => {});
+  await L.skipOnboarding(page).catch(() => {});
   await page.click("#settingsBtn");
   await page.click("#acctSignOut");
   await waitPanel(page, "signin");
@@ -417,7 +415,7 @@ scenarios.recovery = async () => {
   await signUp(page, { email: "forgetful@example.com", birthYear: YEAR - 25, country: "FR" });
   await confirmEmail(page, "forgetful@example.com");
   await waitPanel(page, "app");
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.click("#settingsBtn");
   await page.click("#acctSignOut");
   await waitPanel(page, "signin");
@@ -426,7 +424,7 @@ scenarios.recovery = async () => {
   await submit(page, "forgot");
   await sleep(300);
   check(await page.$eval('[data-panel="forgot"] [data-saved]', el => !el.hidden), "reset: 'link on its way' (same text whether or not the account exists)");
-  const reset = await mailLink(page, "forgetful@example.com", "Reset your SAT Prep password");
+  const reset = await mailLink(page, "forgetful@example.com", "Reset your ExamStdy password");
   await page.goto(reset, { waitUntil: "networkidle0" });
   check(await waitPanel(page, "reset"), "reset link -> choose a new password");
   await fill(page, "reset", { password: "new-password-9", password2: "different-1" });

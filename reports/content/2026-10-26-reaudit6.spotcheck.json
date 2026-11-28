@@ -1,14 +1,18 @@
 {
  "seed": 202610266,
- "method": "2% of passed (ceil), mulberry32 Fisher-Yates over sorted ids",
- "n": 7,
- "ids": [
-  "wedb43573b6",
-  "r552e3e61c7",
-  "wa0f07a6e5e",
-  "r71e212689e",
-  "wb8720ce806",
-  "r63ee95a215",
-  "r42ad6ae4ce"
+ "passed": 555,
+ "drawn": [
+  "r8b891f7cdf",
+  "r149fca5f6f",
+  "wdcb58d46c8",
+  "wd6b03d8ab2",
+  "wb5c9b0269a",
+  "w2580c42296",
+  "w918eeda208",
+  "w203b715ca2",
+  "w820a72aad1",
+  "w88cec912c3",
+  "w3a682e68cd",
+  "w7161fd7c4e"
  ]
 }

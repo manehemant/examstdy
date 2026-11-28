@@ -141,6 +141,79 @@ function renderBuild(dir) {
   return path.join(dir, "public");
 }
 
+// The adults-first switch (ops/launch-adults-first.md L1): config.js
+// FEATURES.minorAccounts and, on the server, app_settings.minor_accounts
+// (supabase/migrations/20261118000001_adults_first.sql), both off by default.
+// SATPREP_MINOR_ACCOUNTS=on|off sets it for a run: tests/route-server.js
+// writes it into the built config.js (unset: config.js as committed), and the
+// SQL and Edge suites written for parent and child accounts and parental
+// consent turn the server setting on after the migrations (minorAccountsOn)
+// unless it is "off". tests/adults-first-test.js covers the switch itself.
+const minorAccountsMode = () => (process.env.SATPREP_MINOR_ACCOUNTS === "on" ? true : process.env.SATPREP_MINOR_ACCOUNTS === "off" ? false : null);
+// db: a PGlite with the migrations run. Resolves to whether it turned them on.
+async function minorAccountsOn(db) {
+  if (minorAccountsMode() === false) return false;
+  await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
+  return true;
+}
+// The family picker (20261125000001_family_picker.sql) ended the student-consent
+// path: under-18s no longer get an account of their own in any switch position,
+// children are added with add_family_child() and child-code sign-in is gone.
+// Suites written for that earlier path (an under-18's own account waiting for a
+// parent's email or card check, child codes) test what accounts made before
+// still go through (consent pages, contacts, withdrawal, reports): legacyMinorRules
+// puts back the earlier definitions of the functions that migration replaced,
+// read from the earlier migrations, in this test database only. The shipped
+// rules are tested in tests/family-sql-test.js and tests/family-picker-test.js.
+const LEGACY_FUNCTIONS = [
+  ["20261118000001_adults_first.sql", ["consent_status_for", "can_sync", "profiles_adults_only", "add_child_profile", "child_signin_check"]],
+  ["20261118000002_reports_skip_held.sql", ["account_held"]],
+  ["20261124000001_minors_phase0.sql", ["handle_new_user"]],
+  ["20261116000001_family.sql", ["child_pin_ok"]],
+];
+function migrationFunction(file, name) {
+  const text = fs.readFileSync(path.join(ROOT, "supabase", "migrations", file), "utf8");
+  const start = text.indexOf("create or replace function public." + name + "(");
+  if (start < 0) throw new Error(name + " not in " + file);
+  const end = text.indexOf("$$;", text.indexOf(" as $$", start) + 6);
+  return text.slice(start, end + 3);
+}
+// Sign-ups in India only (20261207000001_india_signups.sql): suites written
+// before it make accounts in other countries to test other rules; this lifts
+// the country check for them (tests/india-signup-test.js tests the rule).
+async function anySignupCountry(db) {
+  await db.exec("drop trigger if exists profiles_signup_country on public.profiles;");
+}
+async function legacyMinorRules(db) {
+  await anySignupCountry(db);
+  for (const [file, names] of LEGACY_FUNCTIONS) for (const n of names) await db.exec(migrationFunction(file, n));
+  await db.exec(`drop trigger if exists profiles_adults_only on public.profiles;
+    create trigger profiles_adults_only before insert or update of birth_year on public.profiles for each row execute function public.profiles_adults_only();`);
+}
+// The family lock (20261126000001_family_lock.sql): parent actions need a session
+// unlocked with the parent PIN. Tests that drive the parent's functions directly
+// (the session key is "uid:<id>" without a session_id claim) unlock it as the
+// parent PIN would. family-picker-sql-test.js tests the unlock itself.
+async function unlockParent(db, parentId) {
+  await db.query(`insert into public.family_sessions (parent_id, session_key, unlocked_until, active_child) values ($1::uuid, 'uid:' || $1::uuid::text, now() + interval '1 hour', null)
+    on conflict (parent_id, session_key) do update set unlocked_until = excluded.unlocked_until, active_child = null`, [parentId]);
+}
+// config.js text with FEATURES.minorAccounts set to on (true/false) in both profiles.
+function configWithMinorAccounts(text, on) {
+  return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
+}
+// config.js text for a demo deployment (a built copy served under a non-local
+// host name, as the old public demo was): whatever the repo's production
+// profile says, the page ends up with no Supabase address (the in-browser mock,
+// never the live project), DEMO_MODE on and FEATURES.firstVisit and
+// examSwitcher unset (their demo defaults, on). Other FEATURES stay as set.
+function configAsDemo(text) {
+  return text + `
+self.SATPREP_CONFIG = Object.assign({}, self.SATPREP_CONFIG, { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", DEMO_MODE: true,
+  FEATURES: Object.assign({}, self.SATPREP_CONFIG.FEATURES, { firstVisit: null, examSwitcher: null }) });
+`;
+}
+
 // Node 24 has the browser's Web Locks API (navigator.locks); earlier Node has
 // none. sync.js runs a sync under navigator.locks when it exists. The Node
 // suites simulate several devices (one user) in one process, where all of them
@@ -152,6 +225,9 @@ function noWebLocks() {
 }
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
+// The site root. Usually BASE itself; with BASE at an exam path (/sat/, platform
+// E1.8) the page still loads its assets and data from the root (<base href="/">).
+const SITE = new URL("/", BASE).href;
 const SHOTS = path.join(__dirname, "screenshots");
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -187,7 +263,9 @@ async function launch(opts = {}) {
     // which hides the desktop-only UI: ask for a fine, hovering pointer. Touch
     // emulation (hasTouch / page.emulate) still overrides it (coarse, no hover).
     args: ["--no-first-run", "--no-default-browser-check", "--disable-features=Translate",
-      "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2"],
+      "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2",
+      // opts.args: more switches (e.g. --host-resolver-rules for a non-test host name).
+      ...(opts.args || [])],
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
   });
   const hook = opts.autologin === false || AUTOLOGIN === "off" ? null
@@ -200,6 +278,9 @@ async function launch(opts = {}) {
     const page = await newPage(...args);
     clickCountCompat(page.mouse);
     if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
+    // suites written for SAT open SAT there (opts.exam: null keeps the picker).
+    if (opts.exam !== null) await page.evaluateOnNewDocument((x) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: x }); }, opts.exam || "sat");
     return page;
   };
   return { browser, userDataDir };
@@ -245,12 +326,30 @@ async function screen(page) {
   return page.evaluate(() => ["onboarding", "landing", "loading", "quiz", "results"].filter(id => !document.getElementById(id).hidden));
 }
 async function waitScreen(page, name, timeout = 30000) {
-  await page.waitForFunction((n) => !document.getElementById(n).hidden, { timeout }, name);
+  // Null-safe: the page may be between documents (a reload) while this polls.
+  await page.waitForFunction((n) => { const e = document.getElementById(n); return !!e && !e.hidden; }, { timeout }, name);
 }
 async function shot(page, name, full = true) {
   const file = path.join(SHOTS, name + ".png");
   await page.screenshot({ path: file, fullPage: full });
   return file;
+}
+
+// Playwright contexts: the same default as launch() (SAT at the root, no picker).
+function satHook(ctx) {
+  return ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: "sat" }); });
+}
+
+// Skips SAT's goal screen. Platform E1.8: a new account at the site root (where
+// sign-up and email links land) gets the exam picker first, so SAT is picked
+// there. Works with puppeteer and Playwright pages.
+async function skipOnboarding(page) {
+  await page.waitForFunction(() => ["examPicker", "onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
+  if (await page.evaluate(() => { const p = document.getElementById("examPicker"); return !!p && !p.hidden; })) {
+    await page.click('.exam-option[data-exam="sat"]');
+    await page.waitForFunction(() => ["onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
+  }
+  return page.click("#onboardSkip");
 }
 
 // Answers the current question; right=true picks the keyed answer. Typed-answer
@@ -263,6 +362,14 @@ async function answer(page, right, how = "click") {
   if (spr) {
     const v = spr.answers[0];
     let text = v;
+    // A fraction too long for the answer box (5 characters, 6 with a minus sign; e.g. 128/49) is
+    // typed as the box allows it: its decimal, cut to the box (2.612), as the College Board rules accept.
+    const fits = (t) => t.length <= (t.startsWith("-") ? 6 : 5);
+    if (right && !fits(text) && text.includes("/")) {
+      const [n, d] = text.split("/").map(Number);
+      const x = n / d;
+      text = String(x).replace(/^(-?)0\./, "$1.").slice(0, x < 0 ? 6 : 5);
+    }
     if (!right) {
       const [n, d] = v.split("/").map(Number);
       text = d ? String(n + d) + "/" + d : String(Math.round((Number(v) + 1) * 1000) / 1000);
@@ -345,6 +452,17 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS,
+// Clicks the first match of sel that is on screen (web layout: an exam's
+// "Choose another exam" and Settings are in the page on phones and in the
+// sidebar from 1024px, so the same control has a visible copy at each width).
+async function clickVisible(page, sel) {
+  const h = await page.evaluateHandle((s) => [...document.querySelectorAll(s)].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden") || null, sel);
+  const el = h.asElement();
+  if (!el) throw new Error("No visible element matches " + sel);
+  await el.click();
+}
+
+module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
-  gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };
+  gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
+  minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };

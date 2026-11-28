@@ -1,0 +1,757 @@
+{
+  "id": "gre",
+  "version": "2026.11",
+  "status": "soon",
+  "contentHold": {
+    "reason": "Compliance F1 (reports/compliance/2026-11-16-e25-practice-release.md): no originality search recorded for gre-q and gre-v. Remove this field and run node tools/build-content.js once the check is in reports/content/.",
+    "since": "2026-11-16"
+  },
+  "names": {
+    "en": "GRE® General Test"
+  },
+  "description": { "en": "Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test." },
+  "exam": { "conductingBody": "ETS" },
+  "trademark": {
+    "mark": "GRE®",
+    "owner": "ETS",
+    "notice": {
+      "en": "GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS."
+    },
+    "rules": "Use 'GRE®' on first prominent use; never reuse ETS questions, POWERPREP material or the ETS logo.",
+    "source": "ops/platform-plan.md section 6; .claude/agents/xp-exam-pattern-analyst.md; ETS trademark line in ets-interpreting ('ETS, the ETS logo, GRE and E-RATER are registered trademarks of ETS')"
+  },
+  "languages": {
+    "ui": [
+      "en"
+    ],
+    "content": [
+      "en"
+    ],
+    "bilingualToggle": false,
+    "examLanguages": {
+      "value": [
+        "en"
+      ],
+      "source": "ets-bulletin",
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "audience": {
+    "typicalAge": [
+      20,
+      35
+    ],
+    "minorsExpected": false,
+    "countries": []
+  },
+  "facts": {
+    "file": "packs/gre/facts.md",
+    "verifiedOn": "2026-11-13",
+    "sources": {
+      "ets-structure": {
+        "url": "https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html",
+        "title": "GRE General Test Structure (ETS)",
+        "date": "page current on 2026-11-13; format in effect from 2023-09-22"
+      },
+      "ets-bulletin": {
+        "url": "https://www.ets.org/content/dam/ets-org/pdfs/gre/gre-info-bulletin.pdf",
+        "title": "GRE Information Bulletin 2026-27 (policies 2026-07-01 to 2027-06-30)",
+        "date": "2026-07-01"
+      },
+      "ets-verbal": {
+        "url": "https://www.ets.org/gre/test-takers/general-test/prepare/content/verbal-reasoning.html",
+        "title": "GRE General Test Verbal Reasoning Overview (ETS)",
+        "date": "page current on 2026-11-13"
+      },
+      "ets-quant": {
+        "url": "https://www.ets.org/gre/test-takers/general-test/prepare/content/quantitative-reasoning.html",
+        "title": "GRE General Test Quantitative Reasoning Overview (ETS)",
+        "date": "page current on 2026-11-13"
+      },
+      "ets-calc": {
+        "url": "https://www.ets.org/content/dam/ets-org/pdfs/gre/on-screen-calculator-guidelines.pdf",
+        "title": "GRE Guidelines to Using the On-screen Calculator (ETS)",
+        "date": "undated PDF, fetched 2026-11-13"
+      },
+      "ets-scoring": {
+        "url": "https://www.ets.org/gre/score-users/about/general-test/scoring.html",
+        "title": "GRE General Test Scoring & Reporting (ETS)",
+        "date": "page current on 2026-11-13"
+      },
+      "ets-understand": {
+        "url": "https://www.ets.org/gre/test-takers/general-test/scores/understand-scores.html",
+        "title": "Understanding GRE General Test Scores (ETS)",
+        "date": "page current on 2026-11-13"
+      },
+      "ets-interpreting": {
+        "url": "https://www.ets.org/content/dam/ets-india/pdfs/gre/interpreting-gre-scores.pdf",
+        "title": "Interpreting Your GRE Scores: 2026-27 (ETS)",
+        "date": "2026"
+      },
+      "ets-scores-page": {
+        "url": "https://www.ets.org/gre/test-takers/general-test/scores.html",
+        "title": "GRE General Test Scores (ETS): scores available 8-10 days after the test",
+        "date": "page current on 2026-11-13"
+      }
+    }
+  },
+  "onboarding": {
+    "stage": {
+      "options": [
+        "undergrad",
+        "graduate",
+        "working"
+      ],
+      "levelPrior": {
+        "undergrad": "medium",
+        "graduate": "medium",
+        "working": "medium"
+      }
+    },
+    "examDate": true,
+    "target": {
+      "kind": "scaled",
+      "perSection": true,
+      "min": 130,
+      "max": 170,
+      "step": 1
+    }
+  },
+  "syllabus": [
+    {
+      "subject": "verbal",
+      "bank": "gre-v",
+      "paper": "verbal",
+      "name": {
+        "en": "Verbal Reasoning"
+      },
+      "chapters": [
+        {
+          "id": "gre-v.rc",
+          "weight": 0.5,
+          "estimated": false,
+          "method": "gre-v-ets-half",
+          "topics": [
+            {
+              "id": "gre-v.rc.main-idea"
+            },
+            {
+              "id": "gre-v.rc.detail"
+            },
+            {
+              "id": "gre-v.rc.inference"
+            },
+            {
+              "id": "gre-v.rc.word-meaning"
+            },
+            {
+              "id": "gre-v.rc.structure"
+            },
+            {
+              "id": "gre-v.rc.author-perspective"
+            },
+            {
+              "id": "gre-v.rc.argument-evaluation"
+            },
+            {
+              "id": "gre-v.rc.alternative-explanations"
+            },
+            {
+              "id": "gre-v.rc.application"
+            }
+          ]
+        },
+        {
+          "id": "gre-v.tc",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-v-ets-half",
+          "topics": [
+            {
+              "id": "gre-v.tc.one-blank"
+            },
+            {
+              "id": "gre-v.tc.two-blank"
+            },
+            {
+              "id": "gre-v.tc.three-blank"
+            },
+            {
+              "id": "gre-v.tc.multi-sentence"
+            }
+          ]
+        },
+        {
+          "id": "gre-v.se",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-v-ets-half",
+          "topics": [
+            {
+              "id": "gre-v.se.sentence-logic"
+            },
+            {
+              "id": "gre-v.se.equivalent-meaning"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "quant",
+      "bank": "gre-q",
+      "paper": "quant",
+      "name": {
+        "en": "Quantitative Reasoning"
+      },
+      "chapters": [
+        {
+          "id": "gre-q.arithmetic",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-q-even",
+          "topics": [
+            {
+              "id": "gre-q.arithmetic.integers"
+            },
+            {
+              "id": "gre-q.arithmetic.operations"
+            },
+            {
+              "id": "gre-q.arithmetic.estimation"
+            },
+            {
+              "id": "gre-q.arithmetic.percent"
+            },
+            {
+              "id": "gre-q.arithmetic.ratio-rate"
+            },
+            {
+              "id": "gre-q.arithmetic.absolute-value"
+            },
+            {
+              "id": "gre-q.arithmetic.decimals"
+            },
+            {
+              "id": "gre-q.arithmetic.sequences"
+            }
+          ]
+        },
+        {
+          "id": "gre-q.algebra",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-q-even",
+          "topics": [
+            {
+              "id": "gre-q.algebra.exponents"
+            },
+            {
+              "id": "gre-q.algebra.expressions"
+            },
+            {
+              "id": "gre-q.algebra.functions"
+            },
+            {
+              "id": "gre-q.algebra.linear-quadratic"
+            },
+            {
+              "id": "gre-q.algebra.simultaneous"
+            },
+            {
+              "id": "gre-q.algebra.word-problems"
+            },
+            {
+              "id": "gre-q.algebra.coordinate-geometry"
+            }
+          ]
+        },
+        {
+          "id": "gre-q.geometry",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-q-even",
+          "topics": [
+            {
+              "id": "gre-q.geometry.lines-angles"
+            },
+            {
+              "id": "gre-q.geometry.circles"
+            },
+            {
+              "id": "gre-q.geometry.triangles"
+            },
+            {
+              "id": "gre-q.geometry.quadrilaterals-polygons"
+            },
+            {
+              "id": "gre-q.geometry.congruence-similarity"
+            },
+            {
+              "id": "gre-q.geometry.solids"
+            },
+            {
+              "id": "gre-q.geometry.area-perimeter-volume"
+            }
+          ]
+        },
+        {
+          "id": "gre-q.data-analysis",
+          "weight": 0.25,
+          "estimated": true,
+          "method": "gre-q-even",
+          "topics": [
+            {
+              "id": "gre-q.data-analysis.descriptive-stats"
+            },
+            {
+              "id": "gre-q.data-analysis.data-displays"
+            },
+            {
+              "id": "gre-q.data-analysis.probability"
+            },
+            {
+              "id": "gre-q.data-analysis.distributions"
+            },
+            {
+              "id": "gre-q.data-analysis.counting"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "2023-shorter",
+      "name": "GRE General Test (from 22 Sep 2023)",
+      "default": true,
+      "effectiveFrom": {
+        "value": "2023-09-22",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      }
+    }
+  ],
+  "paper": {
+    "mode": "cbt",
+    "source": ["ets-structure"],
+    "marksTile": { "en": "Scaled 130–170 per measure" },
+    "delivery": {
+      "value": [
+        "test-center",
+        "at-home"
+      ],
+      "source": "ets-bulletin",
+      "verifiedOn": "2026-11-13"
+    },
+    "totalMinutes": {
+      "value": 118,
+      "source": "ets-structure",
+      "verifiedOn": "2026-11-13",
+      "note": "'about 1 hour and 58 minutes'; bulletin: 'Total testing time is 1 hour and 58 minutes'"
+    },
+    "breaks": {
+      "value": [],
+      "source": "ets-structure",
+      "verifiedOn": "2026-11-13",
+      "note": "No break is listed for the current format (the pre-2023 format had a 10-minute break after section 3)."
+    },
+    "order": {
+      "value": {
+        "first": "awa",
+        "then": "verbal and quant sections in any order"
+      },
+      "source": "ets-structure",
+      "verifiedOn": "2026-11-13",
+      "note": "'The Analytical Writing section will always be first. The Verbal Reasoning and Quantitative Reasoning sections may appear in any order after the Analytical Writing section.'"
+    },
+    "navigation": {
+      "value": {
+        "withinSection": "free: skip, mark, review, change answers",
+        "acrossSections": "none"
+      },
+      "source": "ets-structure",
+      "verifiedOn": "2026-11-13"
+    },
+    "sections": [
+      {
+        "id": "awa",
+        "subject": "awa",
+        "name": "Analytical Writing",
+        "count": 1,
+        "minutes": 30,
+        "qtype": [
+          "written"
+        ],
+        "task": "Analyze an Issue",
+        "marking": "gre-awa",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      },
+      {
+        "id": "v1",
+        "subject": "verbal",
+        "name": "Verbal Reasoning, section 1",
+        "count": 12,
+        "minutes": 18,
+        "qtype": [
+          "mcq-single",
+          "mcq-multi",
+          "select-sentence",
+          "multi-blank",
+          "select-two",
+          "set"
+        ],
+        "difficulty": "average",
+        "attemptRule": {
+          "compulsory": 12
+        },
+        "marking": "gre-raw",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      },
+      {
+        "id": "v2",
+        "subject": "verbal",
+        "name": "Verbal Reasoning, section 2",
+        "count": 15,
+        "minutes": 23,
+        "qtype": [
+          "mcq-single",
+          "mcq-multi",
+          "select-sentence",
+          "multi-blank",
+          "select-two",
+          "set"
+        ],
+        "difficulty": "routed",
+        "routedFrom": "v1",
+        "attemptRule": {
+          "compulsory": 15
+        },
+        "marking": "gre-raw",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      },
+      {
+        "id": "q1",
+        "subject": "quant",
+        "name": "Quantitative Reasoning, section 1",
+        "count": 12,
+        "minutes": 21,
+        "qtype": [
+          "quant-comparison",
+          "mcq-single",
+          "mcq-multi",
+          "numeric",
+          "set"
+        ],
+        "difficulty": "average",
+        "attemptRule": {
+          "compulsory": 12
+        },
+        "marking": "gre-raw",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      },
+      {
+        "id": "q2",
+        "subject": "quant",
+        "name": "Quantitative Reasoning, section 2",
+        "count": 15,
+        "minutes": 26,
+        "qtype": [
+          "quant-comparison",
+          "mcq-single",
+          "mcq-multi",
+          "numeric",
+          "set"
+        ],
+        "difficulty": "routed",
+        "routedFrom": "q1",
+        "attemptRule": {
+          "compulsory": 15
+        },
+        "marking": "gre-raw",
+        "source": "ets-structure",
+        "verifiedOn": "2026-11-13"
+      }
+    ],
+    "adaptivity": {
+      "kind": "section",
+      "rule": "The first section of each measure is of average difficulty; the second section's difficulty depends on overall performance on the first. Scoring counts correct answers across both sections and the sections' difficulty.",
+      "routes": {
+        "v2": "v1",
+        "q2": "q1"
+      },
+      "source": "ets-structure",
+      "verifiedOn": "2026-11-13"
+    },
+    "tools": {
+      "calculator": "basic",
+      "calculatorRules": {
+        "value": {
+          "sections": [
+            "q1",
+            "q2"
+          ],
+          "orderOfOperations": true,
+          "memory": [
+            "MR",
+            "MC",
+            "M+"
+          ],
+          "transferDisplay": "numeric entry with a single answer box",
+          "maxDigits": 8,
+          "personalCalculator": false
+        },
+        "source": "ets-calc",
+        "verifiedOn": "2026-11-13",
+        "note": "Bulletin: on-screen calculator for the General Test; personal calculators not permitted."
+      },
+      "referenceSheet": false,
+      "periodicTable": false,
+      "scratch": {
+        "value": "test centre: scratch paper; at home: whiteboard with erasable marker or one sheet of paper in a transparent sheet protector",
+        "source": "ets-bulletin",
+        "verifiedOn": "2026-11-13"
+      }
+    },
+    "qtypeRules": {
+      "mcq-single": {
+        "value": {
+          "options": 5,
+          "credit": "1 correct"
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13",
+        "note": "Verbal RC and Quant 'select one answer choice' both use five choices (ets-quant)."
+      },
+      "mcq-multi": {
+        "value": {
+          "verbal": {
+            "options": 3,
+            "correct": [
+              1,
+              3
+            ]
+          },
+          "quant": {
+            "options": "list; may or may not specify how many to select"
+          },
+          "partialCredit": false
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13",
+        "note": "Quant rule from ets-quant. ETS states 'no credit for partially correct answers' for verbal select-one-or-more; for quant the page says select all and only the correct choices."
+      },
+      "select-sentence": {
+        "value": {
+          "select": "one sentence in the passage (or specified paragraphs)",
+          "paperEquivalent": "multiple choice"
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13",
+        "note": "Not in core/qtypes or tools/content-schema.js; see facts.md schema proposal."
+      },
+      "multi-blank": {
+        "value": {
+          "sentences": [
+            1,
+            5
+          ],
+          "blanks": [
+            1,
+            3
+          ],
+          "optionsPerBlank": {
+            "1": 5,
+            "2": 3,
+            "3": 3
+          },
+          "partialCredit": false
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13"
+      },
+      "select-two": {
+        "value": {
+          "options": 6,
+          "select": 2,
+          "partialCredit": false
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13"
+      },
+      "quant-comparison": {
+        "value": {
+          "options": [
+            "Quantity A is greater.",
+            "Quantity B is greater.",
+            "The two quantities are equal.",
+            "The relationship cannot be determined from the information given."
+          ]
+        },
+        "source": "ets-quant",
+        "verifiedOn": "2026-11-13"
+      },
+      "numeric": {
+        "value": {
+          "forms": [
+            "integer or decimal in one box",
+            "fraction in two boxes (numerator, denominator)"
+          ],
+          "rounding": "round as the question instructs"
+        },
+        "source": "ets-quant",
+        "verifiedOn": "2026-11-13",
+        "note": "Whether equivalent unreduced fractions are accepted is not stated on the pages read; see facts.md open questions."
+      },
+      "set": {
+        "value": {
+          "verbal": "reading passage with 1-6 questions",
+          "quant": "Data Interpretation set: questions share one table/graph/data display"
+        },
+        "source": "ets-verbal",
+        "verifiedOn": "2026-11-13"
+      }
+    }
+  },
+  "marking": {
+    "gre-raw": {
+      "display": { "en": "scaled score (130–170 per measure); no negative marking" },
+      "correct": 1,
+      "wrong": 0,
+      "blank": 0,
+      "partial": null,
+      "note": "Raw score = number answered correctly; all questions within a section contribute equally (ets-understand). No penalty for wrong answers follows from 'raw score is the number of questions you answered correctly'.",
+      "source": "ets-understand",
+      "verifiedOn": "2026-11-13"
+    },
+    "gre-awa": {
+      "rubric": "6-point holistic, human reader plus e-rater",
+      "source": "ets-understand",
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "scoring": {
+    "model": "irt-scaled",
+    "scales": [
+      {
+        "id": "verbal",
+        "min": 130,
+        "max": 170,
+        "step": 1
+      },
+      {
+        "id": "quant",
+        "min": 130,
+        "max": 170,
+        "step": 1
+      },
+      {
+        "id": "awa",
+        "min": 0,
+        "max": 6,
+        "step": 0.5
+      }
+    ],
+    "noScore": "NS if no question answered in a measure",
+    "equating": "raw score converted to scaled score by equating, accounting for edition and second-section difficulty",
+    "bands": {
+      "kind": "percentile",
+      "table": null,
+      "label": "estimate",
+      "note": "ETS publishes percentile ranks in 'GRE General Test Interpretive Data' (not yet captured). Test-taker means 2022-07-01..2025-06-30: V 151.39 (SD 8.43), Q 157.62 (SD 9.90), AWA 3.46 (SD 0.85) (ets-interpreting)."
+    },
+    "qualifying": null,
+    "source": "ets-scoring",
+    "verifiedOn": "2026-11-13"
+  },
+  "practice": {
+    "setLengths": [
+      5,
+      10,
+      20
+    ],
+    "defaultLength": 10,
+    "difficulties": [
+      "auto",
+      "mixed",
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "qtypeShare": {
+      "numeric": 0.15
+    },
+    "qtypeShareEstimated": true
+  },
+  "levels": {
+    "ladder": [
+      "easy",
+      "medium",
+      "medium-hard",
+      "hard"
+    ],
+    "default": "medium"
+  },
+  "irt": {
+    "cByQtype": {
+      "mcq-single": 0.2,
+      "quant-comparison": 0.25,
+      "mcq-multi": "auto",
+      "multi-blank": "auto",
+      "select-two": 0.067,
+      "numeric": 0,
+      "select-sentence": "auto"
+    },
+    "note": "Guessing floors are 1/options for single-answer types and 1/15 for select-two (C(6,2)); 'auto' for types whose floor depends on the item. To be set by the psychometrician."
+  },
+  "dashboard": {
+    "series": [
+      {
+        "key": "verbal",
+        "color": "s1"
+      },
+      {
+        "key": "quant",
+        "color": "s2"
+      }
+    ],
+    "chartScale": {
+      "min": 130,
+      "max": 170,
+      "unit": "scaled"
+    },
+    "estimateCard": {
+      "total": "none",
+      "showBand": true
+    }
+  },
+  "keys": {
+    "prefix": "xp.gre."
+  },
+  "retake": {
+    "value": {
+      "minDaysBetween": 21,
+      "maxPerRolling12Months": 5
+    },
+    "source": "ets-bulletin",
+    "verifiedOn": "2026-11-13"
+  },
+  "scoreValidityYears": {
+    "value": 5,
+    "source": "ets-bulletin",
+    "verifiedOn": "2026-11-13"
+  },
+  "scoreReleaseDays": {
+    "value": [
+      8,
+      10
+    ],
+    "source": "ets-scores-page",
+    "verifiedOn": "2026-11-13"
+  }
+}

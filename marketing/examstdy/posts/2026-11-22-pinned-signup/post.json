@@ -1,0 +1,61 @@
+{
+ "slug": "pinned-signup",
+ "date": "2026-11-22",
+ "kind": "pinned",
+ "status": "draft",
+ "image": "image.png",
+ "source_image": "marketing/examstdy/assets/pinned-post-signup-1080x1350.png",
+ "source_render": "INTER_CSS=<inter-embed.css> node marketing/examstdy/assets/render-signup.js (rendered 2026-11-21 with Inter embedded from the session scratchpad font/inter-embed.css, weights 400/600/800)",
+ "source_text": "marketing/examstdy/2026-11-22-signup-first-copy-changes.md (owner decision 2026-11-21: sign up first, no practice without an account; owner 2026-11-20: no easy questions)",
+ "replaces": {
+  "folder": "marketing/examstdy/posts/2026-11-19-pinned-now",
+  "facebook": "1534352046421182_122108243547544918",
+  "instagram": "17976524706184143",
+  "why": "Its image and captions say 'Try 10 questions free, no account needed' / 'without an account', false once the signup-first release ships."
+ },
+ "item_ids": [],
+ "item_ids_note": "No practice question appears in this post, so no audited item ID is needed.",
+ "utm": {
+  "facebook": ["utm_campaign=pinned utm_content=fb-pinned-v2-all (root)", "utm_campaign=pinned utm_content=fb-pinned-v2 (/upsc-pre/)"],
+  "instagram": "no link in the caption; profile links keep utm_campaign=bio (ig-all, ig-upsc)",
+  "note": "New utm_content values so sign-ups from the new pinned post are told apart from the old one (fb-pinned, fb-pinned-all). Both match ^[a-z0-9-]{1,40}$."
+ },
+ "gates_before_publish": [
+  "1. COMPLIANCE: new copy and new creative. Send image.png, both captions, alt-text.txt and the cover (assets/fb-cover-signup-1702x630.png + its alt text in the copy-changes file) to satprep-compliance-reviewer via the coordinator. Do not run approve until it passes; apply any required changes and re-render first.",
+  "2. RELEASE: the signup-first branch (which also carries no-easy) is deployed to production. Check live, signed out: https://examstdy.com/upsc-pre/ and https://examstdy.com/ show no question and a 'Sign up free' card; a new account (India) lands in practice; the first set offers no easy questions. Neither branch is in origin/production as of 2026-11-21 (production 9b31e0e). Publishing before the deploy makes this post false the other way round.",
+  "3. FACTS on publish day: coverage still UPSC 7/17 (modern Indian history, polity, CSAT), JEE Main 7/65, NEET 7/75 in packs/registry.js and the UPSC/MPSC coverageNote; every live item still has a hint and an explanation; no paid tier switched on (the 'free account' claim). If anything changed, edit the render script, re-render, and re-run compliance on the changed lines.",
+  "4. LINT: $PY marketing/examstdy/tools/meta.py lint marketing/examstdy/posts/2026-11-22-pinned-signup"
+ ],
+ "publish_steps": [
+  "PY=marketing/examstdy/.venv/bin/python, from the repo root.",
+  "a. $PY marketing/examstdy/tools/meta.py approve marketing/examstdy/posts/2026-11-22-pinned-signup   (hashes image + captions + alt text; any later edit needs a fresh approve)",
+  "b. $PY marketing/examstdy/tools/meta.py publish marketing/examstdy/posts/2026-11-22-pinned-signup --to both   (run with a generous timeout, e.g. 300 s; Instagram polls up to 2 minutes. If it times out, run `meta.py recent` and read post.json 'published' BEFORE retrying: publish skips a platform already recorded, but a call that timed out after Meta accepted it is not recorded, so check `recent` for a duplicate first)",
+  "c. $PY marketing/examstdy/tools/meta.py recent   (confirm both new posts and note their permalinks)",
+  "d. Pin the new post and unpin the old one on each platform (manual, see pin_steps; meta.py has no pin command).",
+  "e. Retire the old pinned post (see retire_old).",
+  "f. Log in marketing/examstdy/ads/log.md (time, new FB and IG IDs, old IDs unpinned/archived, reason) and update live-profiles.md. Never boost either post."
+ ],
+ "pin_steps": {
+  "why_manual": "meta.py has publish/recent only, no pin, hide or delete. Facebook: the Page Post reference lists is_pinned (and is_hidden) among the POST /{page_post_id} update parameters, but it is undocumented beyond the name and untested on this Page; an app may only update posts it created (both posts were created by our app). Instagram: the Graph API has no pin-to-profile endpoint (pinning is app-only); Meta announced a media-delete API in Dec 2025, but we don't delete. So pin in the apps. A meta.py `pin`/`hide` command for Facebook can be proposed to the coordinator for next time.",
+  "instagram_app": [
+   "1. Open @examstdy in the Instagram app > profile grid. The old pinned post (17976524706184143, 'ExamStdy is open for early practice') shows a pin icon.",
+   "2. Old post first: open it > ... (top right) > Unpin from profile.",
+   "3. Open the new post ('ExamStdy is one place to find your exam...') > ... > Pin to your profile.",
+   "4. Check the grid: the new post is first with the pin icon, the old one is no longer pinned. (Instagram allows 3 pins; we keep exactly 1.)"
+  ],
+  "facebook_web": [
+   "1. facebook.com, switch into the ExamStdy Page (profile picture top right > ExamStdy).",
+   "2. On the Page's Posts, find the old pinned post (marked Pinned / Featured at the top) > ... (top right of the post) > Unpin post (may read 'Remove from Featured').",
+   "3. Find the new post > ... > Pin post (may read 'Feature' / 'Add to Featured').",
+   "4. Reload the Page logged out (private window): the new post shows first as Pinned."
+  ]
+ },
+ "retire_old": {
+  "rule": "The old image says 'no account needed', so it must not stay visible on the grid or timeline once signup-first is live. Archive or hide it; don't delete (keeps the record and its comments for moderation, and is reversible).",
+  "instagram_app": "Open the old post > ... > Archive. (Reversible: Profile > menu > Archive > Posts archive > ... > Show on profile.) Editing the caption alone doesn't help: the image text is the false claim.",
+  "facebook_web": "Open the old post > ... > Move to archive (if the menu offers only 'Hide from Page' or 'Edit audience' > Only me, use that). Don't delete. Editing the caption alone doesn't help: the image text is the false claim.",
+  "after": "Set post.json in posts/2026-11-19-pinned-now to add 'retired': {'at': ..., 'how': 'archived', 'replaced_by': '2026-11-22-pinned-signup'} by hand (meta.py doesn't track this)."
+ },
+ "same_day_profile_changes": "The cover (assets/fb-cover-signup-1702x630.png), its alt text, the FB About paragraph and the Instagram link order change the same day: see marketing/examstdy/2026-11-22-signup-first-copy-changes.md section A. Those are profile edits the owner pastes; the cover also needs the compliance pass.",
+  "notes": "Never boost this post and never use it (or its image) in an ad. No 18+ line on the image or captions (owner removed it from the cover and pinned post). No 'beginner', 'from the basics' or 'any level'. No question counts (UPSC is about 75 after no-easy). No GRE, SAT, PSAT, ETS or College Board anywhere (meta.py lint enforces). Owner stays anonymous."
+}

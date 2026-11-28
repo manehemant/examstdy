@@ -77,7 +77,7 @@ scen.upgrade = async () => {
   const now = await read();
   check(JSON.stringify(now) === JSON.stringify(old), "same level line, plan tasks and chart points", { old, now });
   const ui = await page.evaluate(() => ({ prompt: !document.getElementById("gradePrompt").hidden, title: document.title, diffs: ["rw", "math"].map(s => loadPractice(s).difficulty), level: document.getElementById("skillLevel").textContent }));
-  check(ui.prompt && ui.title === "SAT Prep", "the one-time grade question shows; title is SAT Prep", ui);
+  check(ui.prompt && ui.title === "ExamStdy", "the one-time grade question shows; title is ExamStdy", ui);
   check(ui.diffs.join() === "auto,hard", "the old default Mixed reads Auto; the explicit Hard stays", ui.diffs);
   check(/Medium/.test(ui.level), "no grade: both levels Medium", ui.level);
   await L.shot(page, "p4a-upgrade-landing-1440", false);

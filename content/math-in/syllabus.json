@@ -1,0 +1,1019 @@
+{
+  "bank": "math-in",
+  "schema": 1,
+  "name": {
+    "en": "Mathematics (India)"
+  },
+  "updated": "2026-11-13",
+  "owner": "xp-exam-pattern-analyst",
+  "note": "Mathematics for jee-main and jee-adv (NEET has no Mathematics). Chapters split the NTA units where a unit spans several NCERT chapters (Unit 2, 7, 8, 10, 14). ncert: kemh1 = Class XI, lemh1/lemh2 = Class XII parts 1-2.",
+  "inCodes": {
+    "jee-main": "JEE Main 2027 syllabus (NTA)",
+    "neet": "NEET (UG) 2026 syllabus (NMC)",
+    "jee-adv": "JEE (Advanced) 2026 syllabus (IIT brochure; the 2027 brochure is not out yet)"
+  },
+  "sources": [
+    {
+      "id": "jm27-syl",
+      "title": "Syllabus for JEE (Main) 2027",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf"
+    },
+    {
+      "id": "ja26-ib",
+      "title": "JEE (Advanced) 2026 Information Brochure",
+      "body": "IIT Roorkee (organising institute 2026) for the Joint Admission Board",
+      "date": "2026",
+      "url": "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"
+    }
+  ],
+  "groups": [
+    {
+      "id": "math-algebra",
+      "name": {
+        "en": "Algebra"
+      }
+    },
+    {
+      "id": "math-calculus",
+      "name": {
+        "en": "Calculus"
+      }
+    },
+    {
+      "id": "math-coordinate",
+      "name": {
+        "en": "Coordinate Geometry"
+      }
+    },
+    {
+      "id": "math-vectors-3d",
+      "name": {
+        "en": "Vectors and 3D Geometry"
+      }
+    },
+    {
+      "id": "math-trigonometry",
+      "name": {
+        "en": "Trigonometry"
+      }
+    },
+    {
+      "id": "math-stats-prob",
+      "name": {
+        "en": "Statistics and Probability"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "math-in.sets-relations-functions",
+      "name": {
+        "en": "Sets, Relations and Functions"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch1-2; lemh1 ch1",
+      "refs": {
+        "jee-main": "Unit 1; Unit 7",
+        "jee-adv": "Sets, Relations and Functions"
+      },
+      "topics": [
+        {
+          "id": "math-in.sets-relations-functions.sets",
+          "name": {
+            "en": "Sets, operations, power set"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.sets-relations-functions.relations",
+          "name": {
+            "en": "Relations, equivalence relations"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.sets-relations-functions.functions",
+          "name": {
+            "en": "Functions: one-one, onto, composition, inverse; domain and range"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.sets-relations-functions.real-functions",
+          "name": {
+            "en": "Real-valued and special functions and their graphs"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.complex-numbers",
+      "name": {
+        "en": "Complex Numbers"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch4",
+      "refs": {
+        "jee-main": "Unit 2",
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.complex-numbers.algebra",
+          "name": {
+            "en": "Complex numbers as ordered pairs, a + ib, Argand plane, algebra"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.complex-numbers.modulus-argument",
+          "name": {
+            "en": "Modulus and argument"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.complex-numbers.roots-of-unity-geometry",
+          "name": {
+            "en": "Polar form, cube roots of unity, triangle inequality, geometric interpretation"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.quadratic-equations",
+      "name": {
+        "en": "Quadratic Equations"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch4",
+      "refs": {
+        "jee-main": "Unit 2",
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.quadratic-equations.roots",
+          "name": {
+            "en": "Quadratic equations in real and complex systems; nature of roots"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.quadratic-equations.roots-coefficients",
+          "name": {
+            "en": "Relations between roots and coefficients; forming equations"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.quadratic-equations.symmetric-functions",
+          "name": {
+            "en": "Symmetric functions of roots"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.logarithms",
+      "name": {
+        "en": "Logarithms"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.logarithms.properties",
+          "name": {
+            "en": "Logarithms and their properties"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.matrices-determinants",
+      "name": {
+        "en": "Matrices and Determinants"
+      },
+      "group": "math-algebra",
+      "class": 12,
+      "ncert": "lemh1 ch3-4",
+      "refs": {
+        "jee-main": "Unit 3",
+        "jee-adv": "Matrices"
+      },
+      "topics": [
+        {
+          "id": "math-in.matrices-determinants.matrix-algebra",
+          "name": {
+            "en": "Types and algebra of matrices"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.matrices-determinants.determinants",
+          "name": {
+            "en": "Determinants of order two and three; area of a triangle"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.matrices-determinants.adjoint-inverse",
+          "name": {
+            "en": "Adjoint and inverse"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.matrices-determinants.linear-systems",
+          "name": {
+            "en": "Consistency and solution of linear systems"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.permutations-combinations",
+      "name": {
+        "en": "Permutations and Combinations"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch6",
+      "refs": {
+        "jee-main": "Unit 4",
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.permutations-combinations.counting",
+          "name": {
+            "en": "Fundamental principle of counting"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.permutations-combinations.p-and-c",
+          "name": {
+            "en": "Permutations and combinations, P(n, r), C(n, r)"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.binomial-theorem",
+      "name": {
+        "en": "Binomial Theorem"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch7",
+      "refs": {
+        "jee-main": "Unit 5",
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.binomial-theorem.expansion",
+          "name": {
+            "en": "Binomial theorem for a positive integral index; general and middle terms"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.binomial-theorem.coefficients",
+          "name": {
+            "en": "Properties of binomial coefficients"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.sequences-series",
+      "name": {
+        "en": "Sequences and Series"
+      },
+      "group": "math-algebra",
+      "class": 11,
+      "ncert": "kemh1 ch8",
+      "refs": {
+        "jee-main": "Unit 6",
+        "jee-adv": "Algebra"
+      },
+      "topics": [
+        {
+          "id": "math-in.sequences-series.ap-gp",
+          "name": {
+            "en": "Arithmetic and geometric progressions; means; AM-GM"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.sequences-series.special-sums",
+          "name": {
+            "en": "Infinite GP; sums of n, n squared and n cubed"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.limits-continuity",
+      "name": {
+        "en": "Limits and Continuity"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "kemh1 ch12; lemh1 ch5",
+      "refs": {
+        "jee-main": "Unit 7",
+        "jee-adv": "Differential Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.limits-continuity.limits",
+          "name": {
+            "en": "Limits"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.limits-continuity.continuity-differentiability",
+          "name": {
+            "en": "Continuity and differentiability"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.limits-continuity.lhospital-ivp",
+          "name": {
+            "en": "L'Hospital's rule; intermediate value property"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.differentiation",
+      "name": {
+        "en": "Differentiation"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "lemh1 ch5",
+      "refs": {
+        "jee-main": "Unit 7",
+        "jee-adv": "Differential Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.differentiation.rules",
+          "name": {
+            "en": "Derivatives of sums, products, quotients, composite and implicit functions; second order"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.applications-of-derivatives",
+      "name": {
+        "en": "Applications of Derivatives"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "lemh1 ch6",
+      "refs": {
+        "jee-main": "Unit 7",
+        "jee-adv": "Differential Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.applications-of-derivatives.rate-of-change",
+          "name": {
+            "en": "Rate of change"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.applications-of-derivatives.monotonicity",
+          "name": {
+            "en": "Increasing and decreasing functions"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.applications-of-derivatives.maxima-minima",
+          "name": {
+            "en": "Maxima and minima"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.applications-of-derivatives.tangents-normals",
+          "name": {
+            "en": "Tangents and normals"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.applications-of-derivatives.mean-value-theorems",
+          "name": {
+            "en": "Rolle's and Lagrange's mean value theorems"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.indefinite-integrals",
+      "name": {
+        "en": "Indefinite Integrals"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "lemh2 ch7",
+      "refs": {
+        "jee-main": "Unit 8",
+        "jee-adv": "Integral Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.indefinite-integrals.standard-integrals",
+          "name": {
+            "en": "Integration as anti-derivative; standard integrals"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.indefinite-integrals.methods",
+          "name": {
+            "en": "Substitution, parts, partial fractions, trigonometric identities"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.definite-integrals",
+      "name": {
+        "en": "Definite Integrals and Areas"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "lemh2 ch7-8",
+      "refs": {
+        "jee-main": "Unit 8",
+        "jee-adv": "Integral Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.definite-integrals.properties",
+          "name": {
+            "en": "Fundamental theorem and properties of definite integrals"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.definite-integrals.areas",
+          "name": {
+            "en": "Areas bounded by simple curves"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.definite-integrals.limit-of-sum",
+          "name": {
+            "en": "Definite integral as the limit of a sum"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.differential-equations",
+      "name": {
+        "en": "Differential Equations"
+      },
+      "group": "math-calculus",
+      "class": 12,
+      "ncert": "lemh2 ch9",
+      "refs": {
+        "jee-main": "Unit 9",
+        "jee-adv": "Integral Calculus"
+      },
+      "topics": [
+        {
+          "id": "math-in.differential-equations.order-degree",
+          "name": {
+            "en": "Order and degree"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.differential-equations.separable",
+          "name": {
+            "en": "Separation of variables"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.differential-equations.homogeneous-linear",
+          "name": {
+            "en": "Homogeneous and linear first-order equations"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.differential-equations.formation",
+          "name": {
+            "en": "Formation of differential equations"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.straight-lines",
+      "name": {
+        "en": "Straight Lines"
+      },
+      "group": "math-coordinate",
+      "class": 11,
+      "ncert": "kemh1 ch9",
+      "refs": {
+        "jee-main": "Unit 10",
+        "jee-adv": "Analytical Geometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.straight-lines.coordinates-locus",
+          "name": {
+            "en": "Distance and section formulae; locus"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.straight-lines.line-forms",
+          "name": {
+            "en": "Slope and forms of a line; angle between lines"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.straight-lines.distance-concurrency",
+          "name": {
+            "en": "Distance from a point; concurrency; centroid, orthocentre, circumcentre"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.straight-lines.bisectors-families",
+          "name": {
+            "en": "Angle bisectors, lines through an intersection, incentre, shift of origin"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.circles",
+      "name": {
+        "en": "Circles"
+      },
+      "group": "math-coordinate",
+      "class": 11,
+      "ncert": "kemh1 ch10",
+      "refs": {
+        "jee-main": "Unit 10",
+        "jee-adv": "Analytical Geometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.circles.equations",
+          "name": {
+            "en": "Standard and general equations of a circle"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.circles.line-circle",
+          "name": {
+            "en": "Intersection of a line and a circle"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.circles.tangents-families",
+          "name": {
+            "en": "Tangents, normals, chords, parametric form, families of circles"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.conic-sections",
+      "name": {
+        "en": "Conic Sections"
+      },
+      "group": "math-coordinate",
+      "class": 11,
+      "ncert": "kemh1 ch10",
+      "refs": {
+        "jee-main": "Unit 10",
+        "jee-adv": "Analytical Geometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.conic-sections.parabola",
+          "name": {
+            "en": "Parabola in standard form"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.conic-sections.ellipse",
+          "name": {
+            "en": "Ellipse in standard form"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.conic-sections.hyperbola",
+          "name": {
+            "en": "Hyperbola in standard form"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.conic-sections.tangents-normals",
+          "name": {
+            "en": "Foci, directrices, eccentricity, parametric equations, tangents and normals"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.vectors",
+      "name": {
+        "en": "Vector Algebra"
+      },
+      "group": "math-vectors-3d",
+      "class": 12,
+      "ncert": "lemh2 ch10",
+      "refs": {
+        "jee-main": "Unit 12",
+        "jee-adv": "Vectors"
+      },
+      "topics": [
+        {
+          "id": "math-in.vectors.basics-products",
+          "name": {
+            "en": "Vectors, components, scalar and vector products"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.vectors.triple-products",
+          "name": {
+            "en": "Scalar and vector triple products"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.3d-geometry",
+      "name": {
+        "en": "Three Dimensional Geometry"
+      },
+      "group": "math-vectors-3d",
+      "class": 12,
+      "ncert": "kemh1 ch11; lemh2 ch11",
+      "refs": {
+        "jee-main": "Unit 11",
+        "jee-adv": "Analytical Geometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.3d-geometry.direction-cosines",
+          "name": {
+            "en": "Coordinates, distance, section formula, direction cosines and ratios"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.3d-geometry.lines",
+          "name": {
+            "en": "Equation of a line; skew lines and shortest distance"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.3d-geometry.planes",
+          "name": {
+            "en": "Planes: equation, distance, angles, coplanarity"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.trigonometry",
+      "name": {
+        "en": "Trigonometry"
+      },
+      "group": "math-trigonometry",
+      "class": 11,
+      "ncert": "kemh1 ch3",
+      "refs": {
+        "jee-main": "Unit 14",
+        "jee-adv": "Trigonometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.trigonometry.identities-functions",
+          "name": {
+            "en": "Trigonometric functions and identities"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.trigonometry.equations",
+          "name": {
+            "en": "General solution of trigonometric equations"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.inverse-trigonometry",
+      "name": {
+        "en": "Inverse Trigonometric Functions"
+      },
+      "group": "math-trigonometry",
+      "class": 12,
+      "ncert": "lemh1 ch2",
+      "refs": {
+        "jee-main": "Unit 14",
+        "jee-adv": "Trigonometry"
+      },
+      "topics": [
+        {
+          "id": "math-in.inverse-trigonometry.properties",
+          "name": {
+            "en": "Inverse trigonometric functions and their properties"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.statistics",
+      "name": {
+        "en": "Statistics"
+      },
+      "group": "math-stats-prob",
+      "class": 11,
+      "ncert": "kemh1 ch13",
+      "refs": {
+        "jee-main": "Unit 13",
+        "jee-adv": "Probability and Statistics"
+      },
+      "topics": [
+        {
+          "id": "math-in.statistics.central-tendency-dispersion",
+          "name": {
+            "en": "Mean, median, mode; variance, standard deviation, mean deviation"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-in.probability",
+      "name": {
+        "en": "Probability"
+      },
+      "group": "math-stats-prob",
+      "class": 12,
+      "ncert": "kemh1 ch14; lemh2 ch13",
+      "refs": {
+        "jee-main": "Unit 13",
+        "jee-adv": "Probability and Statistics"
+      },
+      "topics": [
+        {
+          "id": "math-in.probability.basic",
+          "name": {
+            "en": "Probability of events; addition and multiplication theorems"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.probability.conditional-bayes",
+          "name": {
+            "en": "Conditional probability, total probability, Bayes' theorem"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "math-in.probability.random-variables",
+          "name": {
+            "en": "Random variables and probability distributions"
+          },
+          "in": [
+            "jee-main",
+            "jee-adv"
+          ]
+        }
+      ]
+    }
+  ]
+}

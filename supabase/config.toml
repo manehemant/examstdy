@@ -3,12 +3,41 @@
 project_id = "satprep"
 
 [auth]
-site_url = "https://satprep-hd7s.onrender.com"
-additional_redirect_urls = ["https://satprep-hd7s.onrender.com/", "http://localhost:5500/", "http://127.0.0.1:5500/"]
+# No trailing slash: the email templates add /auth/confirm/ to it.
+site_url = "https://examstdy.com"
+additional_redirect_urls = ["https://examstdy.com/", "https://examstdy.com/**", "http://localhost:5500/", "http://127.0.0.1:5500/"]
 minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = true
+
+# Auth's emails (supabase/templates/*.html): branded, plain HTML, links to our
+# own /auth/confirm/ page (token_hash + verifyOtp). The hosted project needs the
+# same in Dashboard > Authentication > Emails, or tools/auth-email-templates.js
+# (supabase/README.md "Auth emails").
+[auth.email.template.confirmation]
+subject = "Confirm your ExamStdy email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your ExamStdy sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your ExamStdy password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new ExamStdy email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.invite]
+subject = "You're invited to ExamStdy"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.reauthentication]
+subject = "Your ExamStdy confirmation code"
+content_path = "./supabase/templates/reauthentication.html"
 
 # The parent's and contact's links and the hourly job have no user JWT.
 [functions.links]
@@ -23,3 +52,26 @@ verify_jwt = false
 
 [functions.account]
 verify_jwt = true
+
+# Child sign-in (code + PIN) runs before anyone is signed in; "add-child"
+# checks the parent's JWT itself (supabase/functions/family/index.ts).
+[functions.family]
+verify_jwt = false
+
+# Plans and payments (P7): the signed-in payer's JWT is verified.
+[functions.payments]
+verify_jwt = true
+
+# Razorpay calls it; it checks the X-Razorpay-Signature header instead.
+[functions.razorpay-webhook]
+verify_jwt = false
+
+# Anonymous visit counts from the pages (track.js; 20261119000001_site_stats.sql):
+# visitors aren't signed in. It drops other sites' pages and bots itself.
+[functions.track]
+verify_jwt = false
+
+# The deployer's issues for the owner (Deploys tab; 20261201000001_ops_issues.sql):
+# a script, not a signed-in user. It checks the OPS_ISSUE_TOKEN secret itself.
+[functions.ops-issue]
+verify_jwt = false

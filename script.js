@@ -37,6 +37,10 @@ const loadingError = document.getElementById("loadingError");
 const loadingRetry = document.getElementById("loadingRetry");
 const loadingBack = document.getElementById("loadingBack");
 const onboarding = document.getElementById("onboarding");
+// The exam picker and the workspace of an exam without runnable practice
+// (platform E1.8, core/workspace.js).
+const examPicker = document.getElementById("examPicker");
+const examHome = document.getElementById("examHome");
 const questionCard = document.getElementById("questionCard");
 const testIntro = document.getElementById("testIntro");
 const testBreak = document.getElementById("testBreak");
@@ -44,13 +48,33 @@ const moduleReview = document.getElementById("moduleReview");
 const testReport = document.getElementById("testReport");
 const testTimerWrap = document.getElementById("testTimerWrap");
 
-const SECTION_LABELS = {
-  rw: "Reading and Writing",
-  reading: "Reading",
-  writing: "Writing",
-  math: "Math",
-  mixed: "Mixed",
-};
+// The exam's facts come from its pack: packs/sat/pack.json, registered by
+// packs/sat/pack.js, with core/exam-packs.js building these views. Each view
+// keeps the name, shape and key order script.js has always used.
+const PACK_VIEWS = EXAM_PACKS.views(EXAM_PACKS.active().id);
+
+// Topics with no question at or above the difficulty floor in this data
+// release (SAT 2026-11-21: Foundations, arithmetic and numbers, all easy since
+// the Math quality retag) are hidden: not in topic lists, the practice dialog,
+// test domains or the study plan; a saved choice or planned set naming one
+// drops it. The counts are the content manifest's (build-bank.js, levels per
+// chunk), so nothing is fetched to know; a topic it gives no counts for shows.
+// Lookups (names, sections, domains of a topic) keep every topic.
+const HIDDEN_TOPICS = (() => {
+  const out = new Set();
+  try {
+    const ok = (window.VARIETY && window.VARIETY.servable) || (d => d !== "easy");
+    for (const c of LOADER.forPack(EXAM_PACKS.active().id).manifest.chunks) {
+      for (const [t, lv] of Object.entries(c.levels || {})) if (!Object.entries(lv || {}).some(([d, n]) => n > 0 && ok(d))) out.add(t);
+    }
+  } catch (_) {}
+  return out;
+})();
+const shownTopic = (t) => !HIDDEN_TOPICS.has(t);
+// A domain list without hidden topics; a domain left with none goes.
+const shownDomains = (list) => list.map(d => ({ ...d, topics: d.topics.filter(shownTopic) })).filter(d => d.topics.length);
+
+const SECTION_LABELS = PACK_VIEWS.sectionLabels; // rw, reading, writing, math, mixed
 // Layout breakpoints (match styles.css): phones scroll one column with the
 // floating Submit bar; from 768px the quiz has fixed top and bottom bars;
 // from 1024px a passage or figure sits beside the question.
@@ -58,7 +82,7 @@ const media = (q) => (window.matchMedia ? window.matchMedia(q) : null);
 const PHONE_QUERY = media("(max-width: 767.98px)");
 const SHELL_QUERY = media("(min-width: 768px)");
 
-const QUESTIONS_PER_SET = 10;
+const QUESTIONS_PER_SET = PACK_VIEWS.practice.questionsPerSet; // 10
 const NEXT_GUARD_MS = 400;
 let nextShownAt = 0; // when the Next button last appeared (see the nextBtn click guard)
 
@@ -73,169 +97,32 @@ const IS_RETURNING_USER = (() => {
 })();
 
 
-const TOPIC_NAMES = {
-  "main-idea":         "Main Idea",
-  "vocabulary":        "Vocabulary in Context",
-  "detail":            "Supporting Details",
-  "inference":         "Inference",
-  "purpose":           "Author's Purpose",
-  "tone":              "Tone & Mood",
-  "grammar":           "Grammar & Usage",
-  "punctuation":       "Punctuation",
-  "word-choice":       "Word Choice",
-  "structure":         "Sentence Structure",
-  "style":             "Style & Concision",
-  "transitions":       "Transitions",
-  "synthesis":         "Rhetorical Synthesis",
-  "cross-text":        "Cross-Text Connections",
-  "evidence-text":     "Command of Evidence: Textual",
-  "evidence-data":     "Command of Evidence: Quantitative",
-  "linear-equations":  "Linear Equations",
-  "geometry":          "Geometry",
-  "percentages":       "Percentages & Rates",
-  "functions":         "Functions",
-  "ratios":            "Ratios & Rates",
-  "algebra":           "Algebraic Expressions",
-  "statistics":        "Data & Statistics",
-  "exponents":         "Exponents & Powers",
-  "arithmetic":        "Arithmetic",
-  "numbers":           "Number Sense",
-  "systems":           "Systems of Equations",
-  "quadratics":        "Quadratics",
-  "probability":       "Probability",
-  "geo-figures":       "Geometry Figures",
-  "line-graphs":       "Graphs of Lines",
-  "parabola-graphs":   "Graphs of Parabolas",
-  "scatterplots":      "Scatterplots & Best Fit",
-  "data-displays":     "Bar Graphs & Histograms",
-  "two-way-tables":    "Two-Way Tables",
-};
-
-const TOPIC_ICONS = {
-  "main-idea":        "🎯",
-  "vocabulary":       "📖",
-  "detail":           "🔍",
-  "inference":        "🧠",
-  "purpose":          "🎬",
-  "tone":             "🎭",
-  "grammar":          "👂",
-  "punctuation":      "✂️",
-  "word-choice":      "💎",
-  "structure":        "🧱",
-  "style":            "🪶",
-  "transitions":      "🔀",
-  "synthesis":        "🗒️",
-  "cross-text":       "🔗",
-  "evidence-text":    "🧾",
-  "evidence-data":    "📉",
-  "linear-equations": "⚡",
-  "geometry":         "📐",
-  "percentages":      "💯",
-  "functions":        "🔁",
-  "ratios":           "⚖️",
-  "algebra":          "➕",
-  "statistics":       "📊",
-  "exponents":        "🔢",
-  "arithmetic":       "🧮",
-  "numbers":          "🔑",
-  "systems":          "🤝",
-  "quadratics":       "📈",
-  "probability":      "🎲",
-  "geo-figures":      "🔺",
-  "line-graphs":      "📏",
-  "parabola-graphs":  "🌙",
-  "scatterplots":     "📍",
-  "data-displays":    "📶",
-  "two-way-tables":   "🔲",
-};
+const TOPIC_NAMES = PACK_VIEWS.topicNames;
+const TOPIC_ICONS = PACK_VIEWS.topicIcons;
 
 // Speed-solving tips per topic — shown in feedback after every question.
-const TOPIC_TIPS = {
-  "main-idea":        "🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm.",
-  "vocabulary":       "📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-  "detail":           "🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out.",
-  "inference":        "🧠 Never pick a choice that isn't backed by the passage. \"Could be true\" is not the same as \"the passage suggests.\"",
-  "purpose":          "🎬 Ask why the author included this part. Look at its job (introduce, contrast, conclude) — not its content.",
-  "tone":             "🎭 Circle emotionally loaded adjectives and verbs. The author's word choice reveals the mood.",
-  "grammar":          "👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches.",
-  "punctuation":      "✂️ Test whether each side of a semicolon can stand alone as a sentence. If not, use a comma or restructure.",
-  "word-choice":      "💎 Pick the shortest correct option. Concise, precise wording is usually the right answer.",
-  "structure":        "🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun.",
-  "style":            "✂️ Cut redundancy: \"two twins\", \"return back\", \"end result\" all repeat themselves. Shorter is usually right.",
-  "transitions":      "🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it.",
-  "synthesis":        "🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true.",
-  "linear-equations": "⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.",
-  "geometry":         "📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.",
-  "percentages":      "💯 Convert percent → decimal (÷100). \"Of\" means multiply. Chained percent changes MULTIPLY, they don't add — 40% up then 20% down ≠ 20% up.",
-  "functions":        "🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first.",
-  "ratios":           "⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out.",
-  "algebra":          "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.",
-  "statistics":       "📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
-  "exponents":        "🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
-  "arithmetic":       "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
-  "numbers":          "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.",
-  "systems":          "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
-  "quadratics":       "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
-  "probability":      "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
-  "cross-text":       "🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part?",
-  "evidence-text":    "🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it.",
-  "evidence-data":    "📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text.",
-  "geo-figures":      "🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
-  "line-graphs":      "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-  "parabola-graphs":  "🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
-  "scatterplots":     "⚬ Predictions come from the line of best fit, not from the nearest dot.",
-  "data-displays":    "📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.",
-  "two-way-tables":   "🔲 Find the group the person is chosen from first. Its total is the denominator.",
-};
+const TOPIC_TIPS = PACK_VIEWS.topicTips;
 
 // Fallback topic-based difficulty for hand-written questions (questions.js) that don't have _difficulty.
-const TOPIC_DIFFICULTY = {
-  "main-idea": "medium", "vocabulary": "medium", "detail": "easy",
-  "inference": "hard", "purpose": "hard", "tone": "medium",
-  "grammar": "medium", "punctuation": "medium", "word-choice": "medium",
-  "structure": "hard", "style": "medium", "transitions": "medium", "synthesis": "medium",
-  "linear-equations": "medium", "geometry": "medium", "percentages": "medium",
-  "functions": "medium", "ratios": "medium", "algebra": "medium",
-  "statistics": "easy", "exponents": "easy", "arithmetic": "easy",
-  "numbers": "easy", "systems": "hard", "quadratics": "hard",
-  "probability": "medium",
-  "cross-text": "hard", "evidence-text": "medium", "evidence-data": "medium",
-  "geo-figures": "medium", "line-graphs": "medium", "parabola-graphs": "hard",
-  "scatterplots": "medium", "data-displays": "easy", "two-way-tables": "medium",
-};
+const TOPIC_DIFFICULTY = PACK_VIEWS.topicDifficulty;
 
-// Which section each topic belongs to (topics never span sections).
-const SECTION_TOPICS = {
-  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
-  writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
-  math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
-         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability",
-         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
-};
-const TOPIC_SECTION = {};
-for (const [section, topics] of Object.entries(SECTION_TOPICS)) {
-  for (const t of topics) TOPIC_SECTION[t] = section;
-}
+// Which section each topic belongs to (topics never span sections): reading,
+// writing, math, as the data files are split.
 // The test has one Reading and Writing section; its questions still live in the
-// reading and writing data files, under the same topic keys as before.
-SECTION_TOPICS.rw = SECTION_TOPICS.reading.concat(SECTION_TOPICS.writing);
+// reading and writing data files, under the same topic keys as before. So
+// SECTION_TOPICS also has rw (reading then writing), and TOPIC_SECTION maps a
+// topic to reading, writing or math, never rw.
+const SECTION_TOPICS = Object.fromEntries(Object.entries(PACK_VIEWS.sectionTopics).map(([k, v]) => [k, v.filter(shownTopic)]));
+const TOPIC_SECTION = PACK_VIEWS.topicSection;
 
 // Content domains of the digital test. Reading and Writing sets and test
 // modules are ordered by domain in this order, as on the real test; in a test
 // module, questions of one type (topic) are grouped in the order listed here.
-const RW_DOMAINS = [
-  { key: "craft", name: "Craft and Structure", topics: ["vocabulary", "word-choice", "purpose", "tone", "cross-text"] },
-  { key: "info", name: "Information and Ideas", topics: ["main-idea", "detail", "evidence-text", "evidence-data", "inference"] },
-  { key: "conventions", name: "Standard English Conventions", topics: ["grammar", "punctuation", "structure"] },
-  { key: "expression", name: "Expression of Ideas", topics: ["transitions", "synthesis", "style"] },
-];
-const MATH_DOMAINS = [
-  { key: "algebra", name: "Algebra", topics: ["linear-equations", "systems", "algebra", "line-graphs"] },
-  { key: "advanced", name: "Advanced Math", topics: ["functions", "quadratics", "exponents", "parabola-graphs"] },
-  { key: "psda", name: "Problem-Solving and Data Analysis", topics: ["percentages", "ratios", "statistics", "probability", "arithmetic", "numbers", "scatterplots", "data-displays", "two-way-tables"] },
-  { key: "geometry", name: "Geometry and Trigonometry", topics: ["geometry", "geo-figures"] },
-];
-const TOPIC_DOMAIN = {};
+// Each is { key, name, topics }; TOPIC_DOMAIN maps a topic to its domain object.
+const RW_DOMAINS = shownDomains(PACK_VIEWS.domains.rw);     // craft, info, conventions, expression
+const MATH_DOMAINS = shownDomains(PACK_VIEWS.domains.math); // algebra, advanced, psda, geometry
+// (A hidden topic still maps to its pack domain.)
+const TOPIC_DOMAIN = { ...PACK_VIEWS.topicDomain };
 for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
 const RW_DOMAIN_ORDER = Object.fromEntries(RW_DOMAINS.map((d, i) => [d.key, i]));
 
@@ -250,7 +137,10 @@ function domainRank(q) {
   return d && RW_DOMAIN_ORDER[d.key] !== undefined ? RW_DOMAIN_ORDER[d.key] : 99;
 }
 
-function isSpr(q) { return !!(q && q._spr); }
+// How a question is answered (core/qtypes.js): its qtype when it has one,
+// else typed (_spr, numeric) or a single choice (mcq-single).
+function qtypeOf(q) { return QTYPES.of(q); }
+function isSpr(q) { return qtypeOf(q).name === "numeric"; }
 
 function difficultyFor(q) {
   if (!q) return "medium";
@@ -263,121 +153,125 @@ function difficultyLabel(d) {
   return d === "easy" ? "Easy" : d === "hard" ? "Hard" : "Medium";
 }
 
+// The difficulty floor (core/variety.js, owner 2026-11-20): no question below
+// medium is served in any mode. The data keeps its easy questions; every pool
+// below asks servable(q), and every difficulty asked for goes through floor.
+const DIFF_FLOOR = window.VARIETY || {
+  servable: d => d !== "easy", floor: d => (d === "easy" ? "medium" : d), choices: l => l.filter(d => d !== "easy"),
+  floorMix: m => { const o = { ...m }; o.medium = (o.medium || 0) + (o.easy || 0); delete o.easy; return o; },
+};
+function servable(q) { return DIFF_FLOOR.servable(difficultyFor(q)); }
+// A loaded list's servable questions, worked out once per list (a section's byTopic lists don't change once loaded).
+const servableLists = new WeakMap();
+function servableOf(list) {
+  let s = servableLists.get(list);
+  if (!s) { s = list.filter(servable); servableLists.set(list, s); }
+  return s;
+}
+// Levels of weak spots noted on this device (noteWeakSpotLevels): device
+// only, never synced, nothing about the student (question IDs and their
+// level); shared with core/runner.js (pack IDs: { pack: level }). Kept apart
+// from the weak spots themselves so that opening the app rewrites no saved
+// progress (tests/exam-routing-test.js "byte for byte").
+const WEAK_LEVELS_KEY = "satprep:weak-levels";
+// Noted for a weak spot whose question left the bank in a content release
+// (not in the loaded data, not renamed): never due; the next review drops it.
+const RETIRED_LEVEL = "retired";
+// The SAT levels are noted against one data release: WEAK_LEVELS_VERSION_KEY
+// holds the data version (sw.js DATA_VERSION) they were read from. A content
+// release can change a question's level (the 2026-11-21 Math retag made 6,814
+// medium or hard questions easy) or rename or retire it, so levels noted
+// against another version are not used, and are noted again once the
+// questions load (checkWeakSpotLevels). Pack entries ({ pack: level },
+// core/runner.js) are kept as they are.
+const WEAK_LEVELS_VERSION_KEY = "_v";
+let weakLevelsCache = null;
+function weakLevelsRaw() {
+  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { return {}; }
+}
+// SAT levels noted against the data now loaded ({} when noted against another).
+function weakLevels() {
+  if (weakLevelsCache) return weakLevelsCache;
+  const raw = weakLevelsRaw();
+  weakLevelsCache = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version ? raw : {};
+  return weakLevelsCache;
+}
+// The level of a weak spot's question in the loaded data: the question itself,
+// or the question it was renamed to (renames.json, once fetched); null when
+// neither is loaded.
+function loadedLevel(id) {
+  let q = questionById(id);
+  if (!q && renameMapNow && Object.prototype.hasOwnProperty.call(renameMapNow, id)) q = questionById(renameMapNow[id]);
+  return q ? difficultyFor(q) : null;
+}
+// A weak spot below the floor. The loaded question (or its rename target)
+// decides when there is one; else the level noted on this device against this
+// data version; else lv saved with the miss (it may be from older data); an
+// unknown one isn't counted as below. x: the saved entry or an ID.
+function knownBelowFloor(x) {
+  const id = typeof x === "string" ? x : x && x.id;
+  const now = loadedLevel(id);
+  if (now) return !DIFF_FLOOR.servable(now);
+  const noted = weakLevels()[id];
+  if (noted === RETIRED_LEVEL) return true;   // its question left the bank: nothing to review
+  if (typeof noted === "string") return !DIFF_FLOOR.servable(noted);
+  if (x && typeof x === "object" && typeof x.lv === "string") return !DIFF_FLOOR.servable(x.lv);
+  return false;
+}
+
 function topicFor(q) {
   return (q && q._topic) || null;
 }
 
 // ── Question data (lazy-loaded per section) ──
-// `node build-bank.js` writes data/<section>.json. Nothing is downloaded until a
-// section is started; the service worker then keeps a copy for offline use.
-// Every question carries a stable content-hash ID ("m3fa9c01b2d"): the first
-// letter is the section, so an ID alone tells us which file to load.
+// `node build-bank.js` writes data/v4/<section>.json and the pack's content
+// manifest (packs/sat/manifest.json, embedded in packs/sat/pack.js), which
+// core/loader.js loads them from. Nothing is downloaded until a section is
+// started; the service worker then keeps a copy for offline use. Every
+// question carries a stable content-hash ID ("m3fa9c01b2d"): the first letter
+// is the section, so an ID alone tells us which file to load. The names below
+// are the ones script.js (and the tests) have always used, now read from the
+// loader: a section is one of the manifest's chunks.
+const CONTENT = LOADER.forPack(EXAM_PACKS.active().id);
 
-const SECTIONS = ["reading", "writing", "math"];
-// 2: typed-answer (SPR) math rows. Phase 3 only added optional fields (hint and
-// rationale codes), which older pages ignore, so it stayed 2.
-// 3 (Phase 2C): rows may carry a figure or data display (fig, see figures.js).
-// An older page would show those questions without their figure, so it must
-// not read these files: it sees format 3 and asks to reload. See build-bank.js.
-const DATA_FORMAT = 3;
+const SECTIONS = CONTENT.chunkIds(); // reading, writing, math
+// The data format this page reads (see DATA_FORMAT in build-bank.js and the
+// decoder in core/loader.js): 3 (Phase 2C) rows may carry a figure or data
+// display (fig, see figures.js), so an older page must not read these files.
+const DATA_FORMAT = CONTENT.dataFormat;
 // The data's release, which is also in its path (data/v4/…). Raised whenever
 // question IDs change, so pages from different releases never read each
 // other's files (see DATA_RELEASE in build-bank.js; sw.js has the same DATA_DIR).
 // 4: the 2026-10 content audit removed and renamed questions (schema 6 below).
-const DATA_RELEASE = 4;
-const DATA_DIR = "data/v4/";
-const ID_SECTION = { r: "reading", w: "writing", m: "math" };
+const DATA_RELEASE = CONTENT.release;
+const DATA_DIR = CONTENT.dir;
+const ID_SECTION = CONTENT.idChunks(); // { r: "reading", w: "writing", m: "math" }
 
-// The server has data this page can't read: the page is an older (or newer)
-// release than the files being served, e.g. a tab left open during a deploy.
-// Unlike a network error, trying again can't help; reloading the app can.
-class DataVersionError extends Error {}
+// The server has data this page can't read (see core/loader.js): reloading the
+// app helps, trying again doesn't.
+const DataVersionError = LOADER.DataVersionError;
 
-const sectionData = {};   // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
-const sectionLoads = {};  // section -> in-flight Promise
+const sectionData = CONTENT.data; // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
 
 function sectionOfId(id) {
-  return (typeof id === "string" && ID_SECTION[id.charAt(0)]) || null;
+  return CONTENT.chunkOfId(id);
 }
 
 function fetchJson(url) {
-  return fetch(url).then(res => {
-    if (!res.ok) {
-      const err = new Error("HTTP " + res.status + " for " + url);
-      err.status = res.status;
-      throw err;
-    }
-    return res.json();
-  });
+  return LOADER.fetchJson(url);
 }
 
 function loadSection(section) {
-  if (sectionData[section]) return Promise.resolve(sectionData[section]);
-  if (!sectionLoads[section]) {
-    sectionLoads[section] = fetchJson(DATA_DIR + section + ".json")
-      .catch(err => {
-        // A data file that no longer exists means the app was updated on the server.
-        if (err && err.status === 404) throw new DataVersionError(DATA_DIR + section + ".json is gone (404)");
-        throw err;
-      })
-      .then(raw => {
-        if (!raw || typeof raw !== "object" || raw.format !== DATA_FORMAT || !Array.isArray(raw.questions) || !Array.isArray(raw.strings)) {
-          throw new DataVersionError(DATA_DIR + section + ".json has format " + (raw && raw.format) + "; this page reads format " + DATA_FORMAT);
-        }
-        sectionData[section] = expandSection(section, raw);
-        return sectionData[section];
-      })
-      .finally(() => { delete sectionLoads[section]; });
-  }
-  return sectionLoads[section];
+  return CONTENT.loadChunk(section);
 }
 
 function loadSections(sections) {
-  return Promise.all(sections.map(loadSection));
+  return CONTENT.loadChunks(sections);
 }
 
 // Turns the compact build format back into the question objects the UI uses.
-// _hint and _why are code names (see coach.js); kits/codes are optional, so
-// files without them simply have no question-specific hints or notes.
 function expandSection(section, raw) {
-  const S = raw.strings;
-  const codes = Array.isArray(raw.codes) ? raw.codes : [];
-  const kits = Array.isArray(raw.kits) ? raw.kits : [];
-  const questions = raw.questions.map(r => {
-    const q = {
-      question: S[r.q],
-      explanation: S[r.e],
-      _topic: r.t || null,
-      _section: section,
-      _id: r.id,
-    };
-    if (Array.isArray(r.a)) {
-      // Typed answer: no choices, one or more exact accepted answers (see spr.js).
-      q._spr = true;
-      q.answers = r.a;
-      if (typeof r.tol === "number") q.tolerance = r.tol;
-    } else {
-      q.options = r.o.map(i => S[i]);
-      q.correct = r.c;
-    }
-    if (r.p !== undefined) q.passage = raw.passages[r.p];
-    if (r.d) q._difficulty = r.d;
-    if (r.tip) q.tip = r.tip;
-    if (r.fig && typeof r.fig === "object") q.fig = r.fig;
-    const kit = r.k !== undefined ? kits[r.k] : null;
-    if (Array.isArray(kit)) {
-      if (codes[kit[0]]) q._hint = codes[kit[0]];
-      if (kit.length > 1 && q.options && kit.length - 1 === q.options.length) q._why = kit.slice(1).map(c => codes[c] || "");
-    }
-    return q;
-  });
-  const byId = new Map();
-  const byTopic = {};
-  for (const q of questions) {
-    byId.set(q._id, q);
-    if (q._topic) (byTopic[q._topic] = byTopic[q._topic] || []).push(q);
-  }
-  return { questions, byId, byTopic };
+  return CONTENT.expand(section, raw);
 }
 
 // Shows the loading screen until every section is in memory. Resolves true when
@@ -386,7 +280,7 @@ function expandSection(section, raw) {
 let loadToken = 0;
 
 function ensureSections(sections) {
-  const missing = sections.filter(s => !sectionData[s]);
+  const missing = CONTENT.missing(sections);
   if (missing.length === 0) return Promise.resolve(true);
   const token = ++loadToken;
   return new Promise(resolve => {
@@ -396,7 +290,7 @@ function ensureSections(sections) {
       const names = (both ? ["Reading and Writing"].concat(missing.filter(s => s === "math").map(s => SECTION_LABELS[s]))
         : missing.map(s => SECTION_LABELS[s])).join(", ");
       showLoading("Loading " + names + " questions…");
-      loadSections(missing)
+      CONTENT.ensureChunks(missing)
         .then(() => resolve(token === loadToken))
         .catch(err => {
           if (token !== loadToken) return resolve(false);
@@ -800,6 +694,10 @@ function showScreen(name) {
   results.hidden = name !== "results";
   loading.hidden = name !== "loading";
   onboarding.hidden = name !== "onboarding";
+  if (examPicker) examPicker.hidden = name !== "examPicker";
+  if (examHome) examHome.hidden = name !== "examHome";
+  // Platform practice screens (core/runner.js, E2.5): pfQuiz, pfResults.
+  document.querySelectorAll("main .screen[data-pf-screen]").forEach(s => { s.hidden = s.id !== name; });
   testIntro.hidden = name !== "testIntro";
   testBreak.hidden = name !== "testBreak";
   moduleReview.hidden = name !== "moduleReview";
@@ -863,14 +761,17 @@ function renderLanding() {
 // hard were always explicit choices and stay as they are.
 
 const PRACTICE_KEY = "sat-prep-practice";
-const SET_LENGTHS = [5, 10, 20];
-const DIFFICULTIES = ["auto", "mixed", "easy", "medium", "hard"];
+const SET_LENGTHS = PACK_VIEWS.practice.setLengths;   // [5, 10, 20]
+// The pack's choices without those below the difficulty floor: ["auto", "mixed", "medium", "hard"].
+const DIFFICULTIES = DIFF_FLOOR.choices(PACK_VIEWS.practice.difficulties);
 
 function loadPractice(section) {
   const all = parseStoredObject(PRACTICE_KEY);
   const o = all[section] && typeof all[section] === "object" ? all[section] : {};
   const allowed = SECTION_TOPICS[section] || [];
-  let difficulty = DIFFICULTIES.includes(o.difficulty) ? o.difficulty : "auto";
+  // A saved "easy" (from before the difficulty floor) reads as medium.
+  const saved = DIFF_FLOOR.floor(o.difficulty);
+  let difficulty = DIFFICULTIES.includes(saved) ? saved : "auto";
   if (difficulty === "mixed" && o.v !== 2) difficulty = "auto";
   return {
     topics: Array.isArray(o.topics) ? [...new Set(o.topics.filter(t => allowed.includes(t)))] : [],
@@ -900,12 +801,32 @@ function practicePool(section, opts) {
   const pool = [];
   for (const s of sectionsFor(section, opts)) {
     const data = sectionData[s];
-    const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : data.questions;
+    // Only questions at or above the difficulty floor; no topic chosen: every
+    // scored topic (the unscored Foundations topics only when chosen).
+    const unscored = unscoredTopics(activePack());
+    const source = opts.topics.length ? opts.topics.flatMap(t => (data.byTopic[t] ? servableOf(data.byTopic[t]) : [])) : servableOf(unscored.size ? data.questions.filter(q => !unscored.has(q._topic)) : data.questions);
     for (const q of source) {
       if (opts.difficulty === "mixed" || opts.difficulty === "auto" || difficultyFor(q) === opts.difficulty) pool.push(q);
     }
   }
   return pool;
+}
+
+// Thin cells (repetition audit fix 7): a topic and difficulty choice with
+// fewer than THIN_CELL questions not seen recently isn't offered (the dialog
+// greys it out), and a set asked for it (the study plan, saved options) moves
+// to the next difficulty or to all difficulties instead of repeating.
+const THIN_CELL = 60;
+const unseenIn = (pool) => pool.reduce((n, q) => n + (seenIds[q._section] && seenIds[q._section].has(q._id) ? 0 : 1), 0);
+function thinDifficulty(section, opts, d) {
+  return ["medium", "hard"].includes(d) && unseenIn(practicePool(section, { ...opts, difficulty: d })) < THIN_CELL;
+}
+// The options to use for a set: opts, or, at a thin difficulty, the next one with enough new questions, else all difficulties.
+function widenThin(section, opts) {
+  if (!thinDifficulty(section, opts, opts.difficulty)) return { opts, widened: null };
+  const next = { hard: ["medium"], medium: [] }[opts.difficulty] || [];
+  for (const d of next) if (!thinDifficulty(section, opts, d)) return { opts: { ...opts, difficulty: d }, widened: d };
+  return { opts: { ...opts, difficulty: opts.difficulty === "auto" ? "auto" : "mixed" }, widened: "mixed" };
 }
 
 function isDefaultPractice(opts) {
@@ -948,9 +869,16 @@ function renderSetupSummaries() {
 // A set from the study plan passes its own options and label (the saved
 // practice options stay as they are), plus the plan task it completes.
 function startSection(section, { allowShort = false, opts: planOpts = null, label: planLabel = null, planTask = null } = {}) {
-  const opts = planOpts || loadPractice(section);
+  if (signedOut()) return; // sign up first: nothing starts without an account
+  let opts = planOpts || loadPractice(section);
+  // A plan task from before the difficulty floor may still ask for easy.
+  if (planOpts) opts = { ...opts, difficulty: DIFF_FLOOR.floor(opts.difficulty) };
   ensureSections(sectionsFor(section, opts)).then(ready => {
     if (!ready) return;
+    const asked = opts.difficulty;
+    const wide = widenThin(section, opts);
+    opts = wide.opts;
+    if (wide.widened && planLabel) planLabel = planLabel.replace(", " + asked, ", " + (wide.widened === "mixed" ? "all difficulties" : wide.widened)) + " (few new " + asked + " questions left)";
     let pool = practicePool(section, opts);
     // A planned set never stops for options: with nothing at that difficulty, any difficulty will do.
     if (planOpts && pool.length === 0) pool = practicePool(section, { ...opts, difficulty: "mixed" });
@@ -1040,7 +968,7 @@ function syncPracticeLevelNote(opts) {
     : practiceSection === "mixed" ? "Reading and Writing: " + lv.rw.label + ", Math: " + lv.math.label
     : "Reading and Writing: " + lv.rw.label;
   document.getElementById("practiceLevelNote").textContent = opts.difficulty === "auto"
-    ? "Auto mixes difficulties around your level (" + names + ") and adapts as your results change."
+    ? "Auto mixes medium and hard questions around your level (" + names + ") and adapts as your results change."
     : "This difficulty stays as you set it. Choose Auto to follow your level (" + names + ").";
 }
 
@@ -1061,6 +989,19 @@ function updatePracticeAvail(loadFailed) {
     if (!loadFailed) loadForPracticeCount();
     return;
   }
+  // Thin cells: greyed out; one already chosen moves to Auto.
+  let thinNote = "";
+  for (const input of practiceForm.querySelectorAll('input[name="difficulty"]')) {
+    const thin = thinDifficulty(practiceSection, opts, input.value);
+    input.disabled = thin;
+    input.closest("label").classList.toggle("is-thin", thin);
+    input.closest("label").title = thin ? "Fewer than " + THIN_CELL + " new questions here right now" : "";
+    if (thin && input.checked) {
+      thinNote = "Few new " + input.value + " questions are left in " + (opts.topics.length ? "these topics" : "this section") + ", so Auto mixes difficulties instead. ";
+      practiceForm.elements.difficulty.value = "auto";
+      opts.difficulty = "auto";
+    }
+  }
   const n = practicePool(practiceSection, opts).length;
   if (n === 0) {
     practiceAvail.textContent = "No questions match these choices. Try another difficulty or add topics.";
@@ -1074,6 +1015,7 @@ function updatePracticeAvail(loadFailed) {
   } else {
     practiceAvail.textContent = n.toLocaleString() + " questions match.";
   }
+  if (thinNote) practiceAvail.textContent = thinNote + practiceAvail.textContent;
 }
 
 // "All topics" and specific topics are mutually exclusive; no topic ticked means all.
@@ -1104,7 +1046,17 @@ document.getElementById("practiceCancel").addEventListener("click", closePractic
 practiceDialog.addEventListener("click", (e) => { if (e.target === practiceDialog) closePractice(); });
 
 // Resets the per-set state and shows the first question of currentQuestions.
+// Sign up first (owner, 2026-11-21): no question shows without a signed-in
+// account. account.js guest mode never opens SAT practice (core/workspace.js
+// gives a visitor SAT's sign-up card); this is the backstop for any other way in.
+// The owner's preview link (branch preview-link, core/preview.js): while
+// window.EXAMSTDY_PREVIEW() says true, the sign-up-first gate lets practice
+// through (tracking is off there). Works whether or not preview.js is loaded.
+const inPreview = () => { try { return typeof window.EXAMSTDY_PREVIEW === "function" && window.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+const signedOut = () => !!(window.SATPREP_GUEST || window.SATPREP_DEVICE_GUEST) && !inPreview();
+
 function beginSet(label) {
+  if (signedOut()) return;
   currentIndex = 0;
   selectedIdx = null;
   stats = { correct: 0, wrong: 0 };
@@ -1123,7 +1075,7 @@ function beginSet(label) {
 // selected: chosen option index; response: typed answer (SPR questions);
 // hinted: the hint was shown before answering (recorded, never scored).
 function newQState(q) {
-  return { selected: null, response: "", struck: isSpr(q) ? [] : q.options.map(() => false), flagged: false, answer: null, hinted: false };
+  return { selected: null, response: "", struck: qtypeOf(q).newStruck(q), flagged: false, answer: null, hinted: false };
 }
 
 // Puts keyboard focus on the question so Enter / letter keys act on the quiz;
@@ -1141,16 +1093,25 @@ const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)"
 // n questions from the pool, preferring ones not seen recently. When the pool
 // runs out of unseen questions, only this pool's questions are forgotten, so a
 // filtered set (one topic, one difficulty) doesn't reset the rest of the section.
-function pickRandomQuestions(pool, n) {
+// ctx: the set's variety rules (core/variety.js: one per template and per
+// choice set, skills spread, nothing from the last sets' templates), shared
+// by the parts of one set; a new one when not given.
+// strict: keep one per template and per choice set even if that leaves the
+// set short (pickByLevel then fills the rest from the other difficulties).
+function pickRandomQuestions(pool, n, ctx, strict) {
+  const V = window.VARIETY;
+  const set = ctx || (V ? V.newSet(n, pool) : null);
   const isSeen = q => seenIds[q._section].has(q._id);
   const unseen = pool.filter(q => !isSeen(q));
+  const draw = (list, k) => (V ? V.take(shuffle(list), k, set, strict ? 2 : 4) : sampleN(list, k));
   let picked;
   if (unseen.length >= n) {
-    picked = sampleN(unseen, n);
+    picked = draw(unseen, n);
   } else {
     const rest = pool.filter(isSeen);
     for (const q of pool) seenIds[q._section].delete(q._id);
-    picked = shuffle(unseen.concat(sampleN(rest, Math.min(n - unseen.length, rest.length))));
+    const first = draw(unseen, unseen.length);
+    picked = shuffle(first.concat(draw(rest, Math.min(n - first.length, rest.length))));
   }
   picked = picked.map(q => ({ ...q }));
   picked.forEach(q => { seenIds[q._section].add(q._id); });
@@ -1161,13 +1122,15 @@ function pickRandomQuestions(pool, n) {
 // About a quarter of real math questions are typed answers, so a math set gets
 // that share of SPR questions whatever the pool's mix (when the pool has both).
 // Reading and Writing sets are ordered by content domain, as on the test.
-const SPR_SHARE = 0.25;
+const SPR_SHARE = PACK_VIEWS.practice.sprShare; // 0.25
 
 // byLevel: an "auto" set, whose difficulty mix follows the skill level of each
 // question's section (pickByLevel); otherwise questions come as the pool has them.
 function pickPracticeSet(pool, n, section, byLevel) {
   let picked;
-  const pick = byLevel ? pickByLevel : pickRandomQuestions;
+  const V = window.VARIETY;
+  const ctx = V ? V.newSet(n, pool) : null;
+  const pick = (p, k) => (byLevel ? pickByLevel(p, k, ctx) : pickRandomQuestions(p, k, ctx));
   const spr = pool.filter(isSpr);
   if (spr.length > 0 && spr.length < pool.length && pool.every(q => q._section === "math")) {
     const choices = pool.filter(q => !isSpr(q));
@@ -1177,6 +1140,7 @@ function pickPracticeSet(pool, n, section, byLevel) {
   } else {
     picked = pick(pool, n);
   }
+  if (V) V.remember(picked);
   return section === "rw" || section === "reading" || section === "writing" ? orderByDomain(picked) : picked;
 }
 
@@ -1185,7 +1149,7 @@ function pickPracticeSet(pool, n, section, byLevel) {
 // each section keeps its share of the pool (so a Mixed set stays as mixed as
 // before) and splits it by its level's mix. A part with too few questions
 // passes what it can't fill to the others.
-function pickByLevel(pool, n) {
+function pickByLevel(pool, n, ctx) {
   if (n <= 0 || pool.length === 0) return [];
   const levels = skillLevels();
   const parts = {};
@@ -1199,7 +1163,7 @@ function pickByLevel(pool, n) {
   const want = {};
   for (const key of Object.keys(parts)) {
     const [sec, diff] = key.split(":");
-    const mix = levels[sec].mix;
+    const mix = DIFF_FLOOR.floorMix(levels[sec].mix);
     // Present difficulties of the section share its part of the set.
     const present = Object.keys(mix).filter(d => parts[sec + ":" + d]);
     const total = present.reduce((a, d) => a + mix[d], 0);
@@ -1216,7 +1180,21 @@ function pickByLevel(pool, n) {
     counts[room[0]]++;
     short--;
   }
-  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
+  const set = ctx || (window.VARIETY ? window.VARIETY.newSet(n, pool) : null);
+  if (!set) return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
+  // Variety first (Math quality audit 2026-11-20: a small hard pool from one
+  // template must not fill a quarter of every set with copies): each part keeps
+  // one per template and choice set; what a part can't fill comes from the
+  // other difficulties the same way, and only then are the rules relaxed.
+  const got = Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set, true) : []));
+  const total = Math.min(n, pool.length);
+  if (got.length < total) {
+    const have = new Set(got.map(q => q._id));
+    const rest = pool.filter(q => !have.has(q._id));
+    got.push(...pickRandomQuestions(rest, total - got.length, set, true));
+    if (got.length < total) { const have2 = new Set(got.map(q => q._id)); got.push(...pickRandomQuestions(pool.filter(q => !have2.has(q._id)), total - got.length, set)); }
+  }
+  return shuffle(got);
 }
 
 // n random items without replacement, without shuffling the whole (large) pool.
@@ -1241,7 +1219,7 @@ function shuffle(arr) {
 function isAnsweredState(st, q) {
   if (!st) return false;
   if (!testMode) return !!st.answer;
-  return isSpr(q) ? SPR.preview(st.response).valid : st.selected !== null;
+  return qtypeOf(q).complete(st);
 }
 
 function answeredCount() {
@@ -1273,7 +1251,9 @@ function renderQuestion() {
   updateProgress();
 
   if (q.passage) {
-    passageBox.textContent = q.passage;
+    // A platform set's stimulus (core/qtypes.js set): paragraphs and maths.
+    if (q._set) passageBox.innerHTML = QTYPES.get("set").stimulusHtml(q);
+    else passageBox.textContent = q.passage;
     passageBox.hidden = false;
   } else {
     passageBox.hidden = true;
@@ -1291,11 +1271,10 @@ function renderQuestion() {
   if (changed) for (const el of [questionCard, stimulusPane, itemPane]) el.scrollTop = 0;
   fitPanes();
 
-  questionText.innerHTML = mathHtml(q.question);
+  questionText.innerHTML = QTYPES.stemHtml(q); // SAT: mathHtml(q.question)
   renderHint(q, st);
 
-  if (isSpr(q)) renderSprEntry(q, st);
-  else renderChoices(q);
+  qtypeOf(q).render(optionsEl, q, st);
 
   selectedIdx = st.answer ? null : st.selected;
   feedback.hidden = true;
@@ -1311,71 +1290,26 @@ function renderQuestion() {
   renderNavigator();
 }
 
+// Answer choices (mcq-single in core/qtypes.js): a button per choice with its
+// letter, and a cross-out button beside it.
 function renderChoices(q) {
-  optionsEl.setAttribute("aria-label", "Answer choices");
-  optionsEl.innerHTML = "";
-  q.options.forEach((opt, i) => {
-    const letter = String.fromCharCode(65 + i);
-    const row = document.createElement("div");
-    row.className = "option-row";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "option";
-    btn.setAttribute("data-idx", i);
-    btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = `<span class="option-letter" title="Press ${letter} or ${i + 1}">${letter}</span><span class="option-text">${mathHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
-    btn.addEventListener("click", () => selectOption(i));
-    const strike = document.createElement("button");
-    strike.type = "button";
-    strike.className = "strike-btn";
-    strike.setAttribute("data-idx", i);
-    strike.addEventListener("click", () => toggleStrike(i));
-    row.append(btn, strike);
-    optionsEl.appendChild(row);
-  });
+  QTYPES.get("mcq-single").render(optionsEl, q);
 }
 
 // ── Typed answers (student-produced response) ──
 // A text box instead of choices, with a live preview of exactly what will be
-// submitted. The rules (spr.js) follow the College Board's: fractions or
-// decimals, up to 5 characters (6 for a negative), no mixed numbers or symbols.
+// submitted (numeric in core/qtypes.js). The rules (spr.js) follow the College
+// Board's: fractions or decimals, up to 5 characters (6 for a negative), no
+// mixed numbers or symbols.
 
 function renderSprEntry(q, st) {
-  optionsEl.setAttribute("aria-label", "Your answer");
-  optionsEl.innerHTML = `
-    <div class="spr">
-      <label class="spr-label" for="sprInput">Your answer</label>
-      <input id="sprInput" class="spr-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-        spellcheck="false" enterkeyhint="${testMode ? "next" : "done"}" aria-describedby="sprPreview" />
-      <div id="sprPreview" class="spr-preview" aria-live="polite"></div>
-      <details class="spr-help">
-        <summary>How to enter your answer</summary>
-        <ul>
-          <li>Type a whole number, a decimal or a fraction, such as 12, 3.5 or 7/2. Start a negative answer with a minus sign.</li>
-          <li>You can use up to 5 characters, or 6 for a negative answer.</li>
-          <li>Fractions don't need to be reduced. If a fraction doesn't fit, enter its decimal instead.</li>
-          <li>If a decimal has more digits than fit, round or cut it off, but fill every space: 2/3 is .6666 or .6667, not .67.</li>
-          <li>Mixed numbers aren't accepted: enter 3 1/2 as 7/2 or 3.5.</li>
-          <li>Leave out symbols such as $, % and commas.</li>
-        </ul>
-      </details>
-    </div>`;
-  const input = document.getElementById("sprInput");
-  input.value = st.answer ? st.answer.response : st.response;
-  input.addEventListener("input", () => onSprInput(input));
-  updateSprPreview(input.value, false);
+  QTYPES.get("numeric").render(optionsEl, q, st);
 }
 
 function onSprInput(input) {
   const st = qStates[currentIndex];
   if (!st || st.answer) return;
-  const cleaned = SPR.clean(input.value);
-  if (cleaned.text !== input.value) {
-    input.value = cleaned.text;
-    input.setSelectionRange(cleaned.text.length, cleaned.text.length);
-  }
-  st.response = cleaned.text;
-  updateSprPreview(st.response, cleaned.dropped);
+  qtypeOf(currentQuestions[currentIndex]).input(input, st);
   syncOptions();
   if (testMode) {
     updateProgress();
@@ -1384,37 +1318,15 @@ function onSprInput(input) {
   }
 }
 
-function updateSprPreview(text, dropped) {
-  const el = document.getElementById("sprPreview");
-  if (!el) return;
-  const p = SPR.preview(text);
-  let html = `<span class="spr-preview-label">Answer preview:</span> `;
-  if (p.empty) html += `<span class="spr-preview-empty">nothing entered yet</span>`;
-  else if (p.valid) html += `<span class="spr-preview-value">${sprValueHtml(p)}</span>`;
-  else html += `<span class="spr-preview-bad">${escapeHtml(p.message)}</span>`;
-  if (dropped) html += `<span class="spr-note">Only digits, a decimal point, a fraction bar (/) and a minus sign can be entered.</span>`;
-  el.innerHTML = html;
-}
+function updateSprPreview(text, dropped) { QTYPES.get("numeric").updatePreview(document, text, dropped); }
 
 // A parsed answer as it would print: −7/4 as a stacked fraction, decimals as typed.
-function sprValueHtml(p) {
-  const sign = p.sign < 0 && p.num !== 0 ? "−" : "";
-  if (p.kind === "fraction") {
-    return `${sign}<span class="frac"><span>${p.num}</span><span class="sr-only"> over </span><span>${p.den}</span></span>`;
-  }
-  return escapeHtml(sign + SPR.sanitize(p.text).text.replace(/^-/, ""));
-}
+function sprValueHtml(p) { return QTYPES.get("numeric").valueHtml(p); }
 
-function displayNumber(t) { return String(t).replace(/^-/, "−"); }
+function displayNumber(t) { return QTYPES.get("numeric").displayNumber(t); }
 
 // "7/4 (or 1.75)", and "4 or −4" when several values are right.
-function sprAnswerSummary(answers) {
-  return (answers || []).map(a => {
-    const forms = SPR.typedForms(a);
-    const list = forms.length ? forms : [a];
-    return displayNumber(list[0]) + (list.length > 1 ? " (or " + list.slice(1).map(displayNumber).join(", ") + ")" : "");
-  }).join(" or ");
-}
+function sprAnswerSummary(answers) { return QTYPES.get("numeric").answerSummary(answers); }
 
 // ── Floating action button (phones) ──
 // While the Submit / Next row is scrolled off the screen, a copy of its main
@@ -1470,39 +1382,25 @@ function syncOptions() {
   const st = qStates[currentIndex];
   const q = currentQuestions[currentIndex];
   const answered = !!st.answer;
-  if (isSpr(q)) {
-    const input = document.getElementById("sprInput");
-    if (input) input.disabled = answered;
-    submitBtn.disabled = answered || !SPR.preview(st.response).valid;
-    syncFloatAction();
-    return;
-  }
-  optionsEl.querySelectorAll(".option-row").forEach((row, i) => {
-    const btn = row.querySelector(".option");
-    const strike = row.querySelector(".strike-btn");
-    const letter = String.fromCharCode(65 + i);
-    const struck = st.struck[i];
-    const selected = !answered && i === selectedIdx;
-    btn.classList.toggle("selected", selected);
-    btn.setAttribute("aria-pressed", selected ? "true" : "false");
-    btn.classList.toggle("struck", struck && !btn.classList.contains("correct"));
-    strike.hidden = answered;
-    strike.setAttribute("aria-pressed", struck ? "true" : "false");
-    strike.setAttribute("aria-label", struck ? "Undo cross out of choice " + letter : "Cross out choice " + letter);
-    strike.title = (struck ? "Undo cross out" : "Cross out " + letter) + " (Shift+" + letter + ")";
-    strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${letter}</span>`;
-  });
-  submitBtn.disabled = answered || selectedIdx === null;
+  const ready = qtypeOf(q).sync(optionsEl, q, st, { answered, selected: selectedIdx });
+  submitBtn.disabled = answered || !ready;
   syncFloatAction();
 }
 
 function selectOption(idx) {
   const st = qStates[currentIndex];
-  if (!st || st.answer || isSpr(currentQuestions[currentIndex])) return;
-  // Like Bluebook: choosing a crossed-out answer restores it.
-  if (st.struck[idx]) st.struck[idx] = false;
-  st.selected = idx;
-  selectedIdx = idx;
+  const qt = qtypeOf(currentQuestions[currentIndex]);
+  if (!st || st.answer || qt.typed) return;
+  if (qt.choose) {
+    // Several answers, or one per blank (core/qtypes.js): the type keeps them.
+    qt.choose(st, idx, currentQuestions[currentIndex]);
+    selectedIdx = st.selected;
+  } else {
+    // Like Bluebook: choosing a crossed-out answer restores it.
+    if (st.struck[idx]) st.struck[idx] = false;
+    st.selected = idx;
+    selectedIdx = idx;
+  }
   syncOptions();
   if (testMode) {
     updateProgress();
@@ -1543,12 +1441,12 @@ function toggleFlag() {
 // question, from coach.js, that doesn't give the answer away. Using one is
 // recorded with the answer but doesn't change the score.
 
-function hintFor(q) { return COACH.hintText(q && q._hint, topicFor(q)); }
+function hintFor(q) { return (q && q._bank && q.hint) || COACH.hintText(q && q._hint, topicFor(q)); }
 
 function renderHint(q, st) {
   const show = !testMode && !!(st && st.hinted);
   hintBox.hidden = !show;
-  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${mathHtml(hintFor(q))}` : "";
+  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${QTYPES.textHtml(q, hintFor(q))}` : "";
 }
 
 function showHint() {
@@ -1583,7 +1481,7 @@ function syncTools() {
   flagBtn.setAttribute("aria-label", flagged ? "Marked for review" : "Mark for review");
   flagBtn.title = flagged ? "Marked for review (F)" : "Mark for review (F)";
   const q = currentQuestions[currentIndex];
-  const typed = isSpr(q);
+  const typed = !qtypeOf(q).strikeable;
   strikeModeBtn.hidden = typed;
   strikeModeBtn.setAttribute("aria-pressed", strikeMode ? "true" : "false");
   optionsEl.classList.toggle("strike-mode", strikeMode && !typed);
@@ -1640,16 +1538,11 @@ function handleSubmit() {
   const st = qStates[currentIndex];
   const q = currentQuestions[currentIndex];
   if (!st || st.answer) return;
-  let isCorrect, picked = null, response = null;
-  if (isSpr(q)) {
-    if (!SPR.preview(st.response).valid) return;
-    response = SPR.sanitize(st.response).text;
-    isCorrect = SPR.check(response, q.answers, q.tolerance);
-  } else {
-    if (selectedIdx === null || st.struck[selectedIdx]) return;
-    picked = selectedIdx;
-    isCorrect = picked === q.correct;
-  }
+  const qt = qtypeOf(q);
+  const resp = qt.response(st, selectedIdx);
+  if (!resp) return;
+  const { picked, response } = resp;
+  const isCorrect = qt.score(q, resp);
 
   if (isCorrect) stats.correct++;
   else stats.wrong++;
@@ -1665,6 +1558,8 @@ function handleSubmit() {
   rec.hinted = !!st.hinted;
   answerHistory.push(rec);
   recordAnswers([{ topic, isCorrect, hinted: !!st.hinted }]);
+  // The visit counts (track.js): the tab's first answered question.
+  if (self.TRACK) self.TRACK.once("first_question", { exam: "sat" });
 
   // Update session stats immediately
   sessionStats.totalAnswered++;
@@ -1674,7 +1569,8 @@ function handleSubmit() {
     secBucket.answered++;
     if (isCorrect) secBucket.correct++;
   }
-  sessionStats.responses[q._section === "math" ? "math" : "rw"].push({ ...IRT.itemParams(q), u: isCorrect ? 1 : 0 });
+  const group = scoreGroupOf(activePack(), q._topic, q._section); // SAT: math, else rw
+  if (group !== null && group !== undefined) (sessionStats.responses[group] = sessionStats.responses[group] || []).push({ ...IRT.itemParams(q), u: isCorrect ? 1 : 0 });
   if (topic) {
     if (!sessionStats.byTopic[topic]) sessionStats.byTopic[topic] = { answered: 0, correct: 0 };
     sessionStats.byTopic[topic].answered++;
@@ -1822,14 +1718,14 @@ function revealFeedback() {
 // One answered question as the results review and the score report show it.
 function historyRecord(q, index, picked, response, isCorrect) {
   const topic = topicFor(q);
-  return {
+  const rec = {
     index,
     id: q._id,
     question: q.question,
     passage: q.passage || null,
     fig: q.fig || null,
     options: q.options || null,
-    correct: isSpr(q) ? null : q.correct,
+    correct: qtypeOf(q).key(q),
     picked,
     response,
     answers: q.answers || null,
@@ -1842,6 +1738,9 @@ function historyRecord(q, index, picked, response, isCorrect) {
     difficulty: difficultyFor(q),
     why: q._why || null,
   };
+  // Platform items (core/qtypes.js recordExtra): qtype, bank, structured parts; SAT: none.
+  const extra = QTYPES.recordExtra(q);
+  return extra ? Object.assign(rec, extra) : rec;
 }
 
 // ── Exponents ──
@@ -1881,44 +1780,31 @@ function filledTextHtml(passage, choice) {
 
 // ── Why the wrong choices are wrong ──
 // Only choices whose distractor the build knows how it was made carry a code
-// (see coach.js); the others get no note rather than a guess.
-function choiceNotes(options, why, picked) {
-  if (!Array.isArray(why) || !Array.isArray(options)) return [];
-  const notes = [];
-  options.forEach((opt, i) => {
-    const text = why[i] ? COACH.rationaleText(why[i], opt) : "";
-    if (text) notes.push({ i, letter: String.fromCharCode(65 + i), text, picked: i === picked });
-  });
-  // The student's own wrong choice first.
-  return notes.sort((a, b) => (b.picked ? 1 : 0) - (a.picked ? 1 : 0) || a.i - b.i);
-}
+// (see coach.js); the others get no note rather than a guess (mcq-single in
+// core/qtypes.js; the student's own wrong choice first).
+function choiceNotes(options, why, picked) { return QTYPES.get("mcq-single").notes(options, why, picked); }
 
-function choiceNotesHtml(options, why, picked, topic) {
-  const notes = choiceNotes(options, why, picked);
-  const guide = TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : "";
-  if (!notes.length && !guide) return "";
-  return `<div class="feedback-why"><div class="why-title">Why the other choices are wrong</div>` +
-    (notes.length ? `<ul class="why-list">${notes.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${n.letter}</b> <span>${mathHtml(n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("")}</ul>` : "") +
-    (guide ? `<p class="why-guide">${escapeHtml(guide)}</p>` : "") + `</div>`;
-}
+function choiceNotesHtml(options, why, picked, topic) { return QTYPES.get("mcq-single").notesHtml(options, why, picked, topic); }
+
+// What the question types (core/qtypes.js) draw with: the page's helpers and
+// the answer handlers.
+QTYPES.ui({
+  mathHtml, escapeHtml, filledTextHtml, BLANK,
+  rationaleText: (code, opt) => COACH.rationaleText(code, opt),
+  guideFor: (topic) => (TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : ""),
+  testMode: () => testMode,
+  select: (i) => selectOption(i),
+  strike: (i) => toggleStrike(i),
+  input: (el) => onSprInput(el),
+  enter: () => enterAction(),
+});
 
 // The reviewed state of an answered question: marked options, feedback, Next.
 function showAnswered(q, st) {
   const { picked, isCorrect } = st.answer;
   const topic = topicFor(q);
-  if (isSpr(q)) {
-    const input = document.getElementById("sprInput");
-    if (input) { input.disabled = true; input.value = st.answer.response; }
-    const box = optionsEl.querySelector(".spr");
-    if (box) { box.classList.toggle("correct", isCorrect); box.classList.toggle("wrong", !isCorrect); }
-  } else {
-    optionsEl.querySelectorAll(".option").forEach((b, i) => {
-      b.disabled = true;
-      b.classList.remove("selected");
-      b.classList.toggle("correct", i === q.correct);
-      b.classList.toggle("wrong", i === picked && !isCorrect);
-    });
-  }
+  const qt = qtypeOf(q);
+  qt.markAnswered(optionsEl, q, st.answer);
 
   feedback.hidden = false;
   feedback.classList.remove("correct", "wrong");
@@ -1928,13 +1814,10 @@ function showAnswered(q, st) {
   feedbackTitle.innerHTML = (isCorrect ? "Correct!" : "Not quite.") +
     `<span class="difficulty-badge diff-${diff}" title="Question difficulty">${difficultyLabel(diff)}</span>`;
   const tipText = q.tip || (topic && TOPIC_TIPS[topic]) || "";
-  const answerLine = isSpr(q)
-    ? `<div class="feedback-answer">${q.answers.length > 1 ? "Correct answers" : "Correct answer"}: <b>${escapeHtml(sprAnswerSummary(q.answers))}</b></div>`
-    : "";
-  const filled = !isSpr(q) && q.passage && q.passage.includes(BLANK)
-    ? `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${filledTextHtml(q.passage, q.options[q.correct])}</div>` : "";
-  feedbackExpl.innerHTML = answerLine + filled + `<div class="feedback-explanation">${mathHtml(q.explanation)}</div>` +
-    (isSpr(q) ? "" : choiceNotesHtml(q.options, q._why, picked, topic)) +
+  // The type's part: the right answer or the completed text, then why the other choices are wrong.
+  const parts = qt.feedback(q, picked, topic);
+  feedbackExpl.innerHTML = parts.lead + `<div class="feedback-explanation">${QTYPES.textHtml(q, q.explanation)}</div>` +
+    parts.notes +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
   submitBtn.hidden = true;
@@ -1961,32 +1844,21 @@ function nextQuestion() {
 // One question in an answer review (practice results and the test report).
 // a: a historyRecord(); an unanswered test question has picked and response null.
 function reviewItemHtml(a, flagged) {
+  const qt = QTYPES.ofRecord(a);
   const omitted = a.picked === null && (a.response === null || a.response === "");
-  const yourAns = omitted ? "No answer" : a.spr ? displayNumber(a.response) : a.options[a.picked];
-  const rightAns = a.spr ? sprAnswerSummary(a.answers) : a.options[a.correct];
+  const yourAns = omitted ? "No answer" : qt.yourAnswer(a);
+  const rightAns = qt.rightAnswer(a);
   // Digital-style questions share one stem ("Which choice completes the text…"),
   // so the text with its blank says more about which question this was.
   const title = a.passage && a.passage.includes("______") ? a.passage : a.question;
   // (A cut inside an exponent group drops the unfinished group.)
   const qShort = title.length > 120 ? title.slice(0, 117).replace(/\^\([^)]*$/, "") + "…" : title;
 
-  const optionsHtml = a.spr
-    ? `<div class="detail-option correct"><span class="detail-letter">✓</span><span>${escapeHtml(rightAns)}<span class="detail-tag"> · correct answer</span></span></div>` +
-      (omitted ? "" : `<div class="detail-option${a.isCorrect ? "" : " wrong"}"><span class="detail-letter">✎</span><span>${escapeHtml(yourAns)}<span class="detail-tag"> · your answer</span></span></div>`)
-    : a.options.map((opt, i) => {
-      let cls = "detail-option";
-      let tag = "";
-      if (i === a.correct) { cls += " correct"; tag = " · correct answer"; }
-      if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
-      else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
-      const letter = String.fromCharCode(65 + i);
-      const note = a.why && a.why[i] ? COACH.rationaleText(a.why[i], opt) : "";
-      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${mathHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
-        `${note ? '<span class="detail-why">' + mathHtml(note) + '</span>' : ''}</span></div>`;
-    }).join("");
+  const optionsHtml = qt.reviewOptionsHtml(a, omitted, yourAns, rightAns);
+  const rt = (s) => QTYPES.textHtml(a, s); // SAT: mathHtml
 
-  const passageHtml = (a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
-    (!a.spr && a.passage.includes(BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${filledTextHtml(a.passage, a.options[a.correct])}</div>` : "") : "") +
+  const passageHtml = (a.passage ? `<div class="detail-passage">${a.set ? QTYPES.get("set").stimulusHtml(a) : escapeHtml(a.passage)}</div>` +
+    qt.reviewFilledHtml(a) : "") +
     (a.fig ? FIGURES.render(a.fig) : "");
   const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
   const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
@@ -1994,25 +1866,34 @@ function reviewItemHtml(a, flagged) {
   const flagHtml = flagged ? `<span class="review-flag">Marked for review</span>` : "";
   const pretestHtml = a.pretest ? `<span class="review-pretest" title="Like the real test, each module had 2 questions that don't count toward the score. Missing one still adds it to your weak spots.">Unscored (pretest)</span>` : "";
   return `
-      <div class="review-q">${mathHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
+      <div class="review-q">${rt(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
       <div class="review-a">
         ${a.isCorrect
-          ? `Your answer: <b>${mathHtml(yourAns)}</b> ✓`
-          : `Your answer: <i>${mathHtml(yourAns)}</i> · Correct: <b>${mathHtml(rightAns)}</b>`}
+          ? `Your answer: <b>${rt(yourAns)}</b> ✓`
+          : `Your answer: <i>${rt(yourAns)}</i> · Correct: <b>${rt(rightAns)}</b>`}
       </div>
       <details class="review-inline-details">
         <summary>Show detailed explanation</summary>
         <div class="detail-body${passageHtml ? " has-stim" : ""}">
           ${passageHtml ? `<div class="detail-stim">${passageHtml}</div>` : ""}
           <div class="detail-main">
-            <div class="detail-question">${mathHtml(a.question)}</div>
+            <div class="detail-question">${rt(a.question)}</div>
             <div class="detail-options">${optionsHtml}</div>
-            <div class="detail-explanation"><b>Explanation.</b> ${mathHtml(a.explanation || "")}</div>
+            <div class="detail-explanation"><b>Explanation.</b> ${rt(a.explanation || "")}</div>
             ${tipHtml}
+            ${reportLinkHtml(a)}
           </div>
         </div>
       </details>
     `;
+}
+
+// "Report a problem" on a reviewed question (core/report.js, P8): its stable
+// ID and revision, and the exam pack on show.
+function reportLinkHtml(a) {
+  if (!window.REPORT || !a || !a.id) return "";
+  const q = questionById(a.id);
+  return REPORT.linkHtml({ id: a.id, rev: (q && q._rev) || 1, pack: EXAM_PACKS.active().id });
 }
 
 function showResults() {
@@ -2033,6 +1914,7 @@ function showResults() {
   recordDailyScores();
   recordLevelSets();
   recordSetFinished();
+  if (self.TRACK) self.TRACK.event("set_completed", { exam: "sat", value: total });
   renderPsatScores();
   renderSessionProgress();
   renderInsights();
@@ -2058,12 +1940,10 @@ function showResults() {
 // the score scale and labels. Section scores (EBRW, Math) are estimates from
 // item response theory (irt.js), placed on the scale as min + f × (max − min)
 // with f from 0 to 1; the total is their sum.
-const TESTS = {
-  psat89: { name: "PSAT 8/9", min: 120, max: 720 },
-  psat:   { name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 },
-  sat:    { name: "SAT", min: 200, max: 800 },
-};
-const DEFAULT_TEST = "psat89";
+// (pack variants: psat89 PSAT 8/9 120–720, psat PSAT/NMSQT & PSAT 10 160–760,
+// sat SAT 200–800, each as { name, min, max }).
+const TESTS = PACK_VIEWS.tests;
+const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat89"
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -2082,6 +1962,180 @@ function currentTest() {
 }
 function sectionScore(fraction, t) {
   return Math.round(t.min + Math.min(1, Math.max(0, fraction)) * (t.max - t.min));
+}
+
+// ── The dashboard's exam pack (platform E1.6) ──
+// The progress chart, the estimate card, score history, skill levels and the
+// plan read their series, colours, scale and storage keys from an exam pack
+// (pack.dashboard in packs/<id>/pack.json), the active one unless a pack is
+// passed. For SAT every value is what these functions used before: series rw
+// (Reading and Writing, colour slot s1 = --chart-rw) and math (Math, s2 =
+// --chart-math), each half the target, on the chosen test's section scale,
+// stored under the sat-prep-* keys. Only the SAT pack is active until the
+// pack switcher (E1.8); tests/dashboard-pack-test.js renders a synthetic one.
+function activePack() { return EXAM_PACKS.active(); }
+// A pack passed in, or the active one (these functions are also called with no
+// argument, or with an event, from older call sites).
+function packOr(pack) { return pack && pack.json && typeof pack.id === "string" ? pack : activePack(); }
+
+// The pack's key of a kind (profile, scores, level, plan, ...): SAT keeps its
+// legacy sat-prep-* names, new packs use xp.<pack>.<kind> (core/storage-keys.js).
+function packStoreKey(pack, kind) {
+  const K = self.STORAGE_KEYS;
+  return K ? K.packKey(pack.id, kind) : pack.json.keys.prefix + kind;
+}
+
+// The pack's syllabus as { subjects, sections } (core/exam-packs.js model:
+// SAT's pack.json syllabus itself; plan-shaped syllabi, GRE, UPSC, MPSC,
+// turned into the same shape, E1.8).
+function packSyllabus(pack) { return pack.model || pack.json.syllabus; }
+
+// Names a pack writes as plain strings or as { en: ... }.
+function packText(v) { return v && typeof v === "object" ? v.en : v; }
+
+// The score series, in pack order: [{ key, label, color, cls, oldKeys, weight,
+// inTotal }]. label: the series' own, else its syllabus section's name. cls:
+// the CSS suffix of its marks and legend dot (chart-<cls>, legend-<cls>; SAT
+// keeps rw and math, others use the colour slot: chart-s3). oldKeys: day
+// fields holding the pre-IRT fraction-correct values (SAT's rw line includes
+// the pre-2B reading and writing sets). inTotal: whether the estimate card's
+// total counts it (dashboard.estimateCard.total: "sum" every series, a series
+// key only that one, e.g. UPSC's gs1 without the qualifying CSAT, "none" no
+// total). weight: share of the target, equal over the series in the total
+// (over all of them when there is none) unless the series gives one.
+function dashSeries(pack) {
+  const J = pack.json, D = J.dashboard || {};
+  const secName = {};
+  for (const sec of packSyllabus(pack).sections) secName[sec.id] = packText(sec.name);
+  const list = D.series || packSyllabus(pack).sections.map((sec, i) => ({ key: sec.id, color: "s" + (i % 4 + 1) }));
+  const total = (D.estimateCard || {}).total;
+  const inTotal = (x) => total === undefined || total === "sum" ? true : total === "none" ? false : x.key === total;
+  const counted = list.filter(inTotal).length;
+  return list.map(x => ({
+    key: x.key,
+    label: packText(x.label) || secName[x.key] || x.key,
+    color: x.color,
+    cls: x.classKey || x.color,
+    oldKeys: Array.isArray(x.oldKeys) ? x.oldKeys : [x.key],
+    weight: typeof x.weight === "number" ? x.weight : counted ? (inTotal(x) ? 1 / counted : 0) : 1 / list.length,
+    inTotal: inTotal(x),
+  }));
+}
+function seriesKeys(pack) { return dashSeries(pack).map(x => x.key); }
+function seriesNames(pack) {
+  const out = {};
+  for (const x of dashSeries(pack)) out[x.key] = x.label;
+  return out;
+}
+// Topics of each series (its syllabus section's subjects' topics, in subject order).
+// Topics in an unscored domain (SAT: "Foundations", arithmetic and numbers;
+// Math quality audit 2026-11-20): practice only when chosen, never in Auto or
+// Mixed sets, full tests, score estimates or the study plan.
+function unscoredTopics(pack) {
+  const out = new Set();
+  try { for (const sec of packSyllabus(pack).sections) for (const d of sec.domains || []) if (d.unscored) for (const t of d.topics) out.add(t.id || t); } catch (_) {}
+  return out;
+}
+function seriesTopics(pack) {
+  const syl = packSyllabus(pack);
+  const bySubject = Object.fromEntries(syl.subjects.map(x => [x.id, x.topics]));
+  const out = {};
+  for (const key of seriesKeys(pack)) {
+    const sec = syl.sections.find(x => x.id === key);
+    out[key] = sec ? [].concat(...sec.subjects.map(x => bySubject[x] || [])) : [];
+    if (pack === activePack()) out[key] = out[key].filter(shownTopic);
+  }
+  return out;
+}
+function packTopicNames(pack) {
+  if (pack === activePack()) return TOPIC_NAMES;
+  const out = {};
+  for (const sec of packSyllabus(pack).sections) for (const d of sec.domains) for (const t of d.topics) out[t.id] = packText(t.name);
+  return out;
+}
+
+// The series an answer counts towards, or null: the pack's scoreGroupOf hook
+// (SAT: math, everything else rw), else the syllabus section holding its
+// subject or topic.
+function scoreGroupOf(pack, topic, subject) {
+  if (unscoredTopics(pack).has(topic)) return null;
+  if (pack.hooks.scoreGroupOf) return pack.hooks.scoreGroupOf(topic, subject);
+  const keys = seriesKeys(pack);
+  for (const sec of packSyllabus(pack).sections) {
+    if (!keys.includes(sec.id)) continue;
+    if (sec.subjects.includes(subject) || sec.domains.some(d => d.topics.some(t => t.id === topic))) return sec.id;
+  }
+  return null;
+}
+
+// The scale a series score is shown on, as { name, min, max, round }: the
+// pack's dashboard.chartScale when it gives min and max (marks, with its own
+// rounding step, default 1), else the active variant's section scale (SAT: the
+// test chosen in the profile, exactly currentTest(), rounded to 10).
+function dashScale(pack) {
+  const cs = (pack.json.dashboard || {}).chartScale;
+  if (cs && typeof cs === "object" && Number.isFinite(cs.min) && Number.isFinite(cs.max)) {
+    return { name: packText(cs.name) || packText(pack.json.names), min: cs.min, max: cs.max, unit: cs.unit || "", round: Number.isFinite(cs.round) ? cs.round : 1 };
+  }
+  if (pack === activePack()) return currentTest();
+  const v = pack.json.variants.find(x => x.default);
+  return { name: packText(v.name) || packText(pack.json.names), min: v.sectionScale.min, max: v.sectionScale.max };
+}
+function scaleStep(scale) { return Number.isFinite(scale.round) ? scale.round : 10; }
+// Whether the scale is the variant's default (SAT: PSAT 8/9, whose notes don't repeat the name).
+function isDefaultScale(pack, scale) {
+  return pack === activePack() ? scale === TESTS[DEFAULT_TEST] : false;
+}
+
+// Full practice tests (the 4-module runner) are SAT's until the pack-driven
+// runner (E2.2): its history and the test in progress count only for a pack
+// whose hooks say so.
+function packTests(pack) { return pack.hooks.legacyFullTests ? loadTestHistory() : []; }
+// What the progress chart draws as diamonds: SAT's full tests, or the other
+// packs' full mock tests (core/mock.js, P5) as { date, mock: true, sections:
+// { series: { f } } }. A mock may score only some series (UPSC's GS Paper I
+// mock has no CSAT score). Only the chart reads mocks: the estimate and the
+// plan stay on practice sets.
+function packChartTests(pack) {
+  if (pack.hooks.legacyFullTests) return loadTestHistory();
+  return self.MOCK && MOCK.chartTests ? MOCK.chartTests(pack) : [];
+}
+// Whether the pack's chart shows full-test diamonds (SAT) or mock-test ones.
+function packHasMocks(pack) { return !pack.hooks.legacyFullTests && !!(self.MOCK && MOCK.available && MOCK.available(pack)); }
+
+// The pack's profile: SAT's own (loadProfile), else xp.<pack>.profile read
+// leniently: { testDate, targetScore, stage }.
+function packProfile(pack) {
+  const key = packStoreKey(pack, "profile");
+  if (key === PROFILE_KEY) return loadProfile();
+  const p = parseStoredObject(key);
+  return {
+    testDate: parseLocalDate(p.testDate) ? p.testDate : null,
+    targetScore: Number.isFinite(p.targetScore) && p.targetScore >= 0 ? p.targetScore : null,
+    stage: p.stage === undefined ? null : p.stage,
+  };
+}
+// The level prior from onboarding ({ options, levels } for coach.js, and the
+// profile field it reads: SAT's grade, the plan's stage), or null.
+function levelPrior(pack) {
+  const ob = pack.json.onboarding || {};
+  const src = ob.stage && ob.stage.levelPrior ? { field: "stage", def: ob.stage } : ob.grade && ob.grade.levelPrior ? { field: "grade", def: ob.grade } : null;
+  if (!src) return null;
+  return { field: src.field, options: src.def.options || Object.keys(src.def.levelPrior), levels: src.def.levelPrior };
+}
+function packStage(pack) {
+  const prior = levelPrior(pack);
+  return prior ? packProfile(pack)[prior.field] : null;
+}
+
+// Dates on the chart, in the pack's locale (dashboard.locale; en-US: "Nov 13"
+// in titles and the table, "11/13" under the axis).
+function dashDates(pack) {
+  const locale = (pack.json.dashboard || {}).locale || "en-US";
+  const long = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+  const short = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit" });
+  const at = (date) => new Date(date + "T12:00:00");
+  return { day: (date) => long.format(at(date)), axis: (date) => short.format(at(date)) };
 }
 
 // ── Score history (localStorage) for daily progress ──
@@ -2301,10 +2355,11 @@ function restoreMistakesFromCopy() {
 // one (rel). An entry saved by a newer release (this tab has older data) or met
 // while the rename map can't be loaded is kept for later.
 let renamesLoad = null;
+let renameMapNow = null;   // the map once fetched (loadedLevel reads it synchronously)
 function loadRenameMap() {
   if (!renamesLoad) {
     renamesLoad = fetchJson("data/legacy/renames.json")
-      .then(r => (r && r.ids && typeof r.ids === "object" ? r.ids : {}))
+      .then(r => (renameMapNow = (r && r.ids && typeof r.ids === "object" ? r.ids : {})))
       .catch(err => { renamesLoad = null; throw err; });
   }
   return renamesLoad;
@@ -2367,21 +2422,100 @@ function updateReview(id, topic, isCorrect) {
     if (next) list[i] = next === list[i] ? next : { ...next, rel: DATA_RELEASE }; else list.splice(i, 1);
   } else {
     const item = { ...COACH.srsMiss(i >= 0 ? COACH.srsFromLegacy(list[i], today) : { id, timesMissed: 0 }, today), rel: DATA_RELEASE };
+    const q = questionById(id);
+    if (q) item.lv = difficultyFor(q);
     if (i >= 0) list[i] = item; else list.push(item);
   }
   if (list.length) m[topic] = list; else delete m[topic];
   saveMistakes(m);
+  // Its level is noted against this data now, so the next page load needn't fetch its section to know it.
+  if (!isCorrect && questionById(id)) noteWeakSpotLevels();
 }
 
-// Weak spots due today (or overdue), oldest due date first.
-function dueItems(m) {
+// Weak spots due today (or overdue), oldest due date first. Not those whose
+// question is loaded and below the difficulty floor (they stay saved, never
+// served), unless all: every due one.
+function dueItems(m, all) {
   const today = localDateString();
   const out = [];
   for (const [topic, arr] of Object.entries(m || loadMistakes())) {
-    for (const item of arr) if (COACH.isDue(item, today)) out.push({ ...item, topic });
+    if (!all && !shownTopic(topic)) continue;   // a hidden topic (nothing servable): not offered
+    for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item))) out.push({ ...item, topic });
   }
   const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
   return out.sort((a, b) => dueKey(a).localeCompare(dueKey(b)) || (b.timesMissed || 0) - (a.timesMissed || 0));
+}
+
+// A topic's weak spots without those known to be below the difficulty floor.
+function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
+
+// Each weak spot's level is noted (WEAK_LEVELS_KEY) once its question is
+// loaded on this device, so the due counts leave out those below the floor
+// from then on, before any section loads (tester, 2026-11-21: old easy weak
+// spots kept showing as "N due today" and a plan review after every reload).
+// Returns whether anything was noted.
+// ren (renames.json's map, when loaded): a weak spot saved under an ID that a
+// content release renamed gets its new question's level, and one whose
+// question is confirmed gone (as reconcileMissing would drop it) RETIRED_LEVEL;
+// the saved weak spots themselves are only rewritten by a review.
+// A level noted against this data version, or a loaded question, counts as
+// known (lv saved with a miss doesn't: it may be from older data).
+const levelKnown = (x) => typeof weakLevels()[x.id] === "string";
+// Notes (or, for a stale record, notes again) every weak spot whose question
+// or rename target is loaded, and marks RETIRED_LEVEL those confirmed gone.
+function noteWeakSpotLevels(ren) {
+  ren = ren || renameMapNow;
+  const raw = weakLevelsRaw();
+  const fresh = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version;
+  // A record from other data: its SAT levels go (pack entries stay).
+  const lv = {};
+  for (const [k, v] of Object.entries(raw)) if (fresh || (v && typeof v === "object")) lv[k] = v;
+  // (Nothing is written for a student with no SAT levels to note or drop.)
+  let changed = !fresh && Object.entries(raw).some(([k, v]) => k !== WEAK_LEVELS_VERSION_KEY && typeof v === "string");
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (!x || typeof x.id !== "string") continue;
+    let q = questionById(x.id);
+    if (!q && ren) {
+      const to = Object.prototype.hasOwnProperty.call(ren, x.id) ? ren[x.id] : null;
+      q = to ? questionById(to) : null;
+      if (!q && sectionData[sectionOfId(x.id)] && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) {
+        if (lv[x.id] !== RETIRED_LEVEL) { lv[x.id] = RETIRED_LEVEL; changed = true; }
+        continue;
+      }
+    }
+    if (!q) continue;
+    const d = difficultyFor(q);
+    if (lv[x.id] !== d) { lv[x.id] = d; changed = true; }
+  }
+  if (changed) {
+    lv[WEAK_LEVELS_VERSION_KEY] = CONTENT.version;
+    weakLevelsCache = lv;
+    try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {}
+  }
+  return changed;
+}
+// On the dashboard: weak spots whose level isn't known yet (saved before the
+// floor) load their sections quietly, once per page, then the counts and the
+// plan are drawn again.
+let weakSpotLevelsAsked = false;
+function checkWeakSpotLevels() {
+  if (weakSpotLevelsAsked) return;
+  weakSpotLevelsAsked = true;
+  const need = new Set();
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (levelKnown(x)) continue;
+    const s = sectionOfId(x.id);
+    if (s && !sectionData[s]) need.add(s);
+  }
+  const redraw = () => {
+    const done = (ren) => { if (noteWeakSpotLevels(ren) && !landing.hidden) renderLanding(); };
+    // Weak spots still not in the data after loading: follow renames.json (fetched only then).
+    const missing = Object.values(loadMistakes()).some(arr => arr.some(x => !levelKnown(x) && sectionData[sectionOfId(x.id)] && !questionById(x.id)));
+    if (!missing) { done(null); return; }
+    loadRenameMap().then(done, () => done(null));
+  };
+  if (!need.size) { redraw(); return; }
+  loadSections([...need]).then(redraw).catch(() => { weakSpotLevelsAsked = false; });
 }
 
 function renderMistakeBank() {
@@ -2392,8 +2526,10 @@ function renderMistakeBank() {
   if (!listEl || !wrap) return;
 
   restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
+  checkWeakSpotLevels();
   const m = loadMistakes();
-  const entries = Object.entries(m).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+  // (Not hidden topics: nothing in them can be served.)
+  const entries = Object.entries(m).filter(([topic]) => shownTopic(topic)).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
   const today = localDateString();
   const dueTotal = dueItems(m).length;
 
@@ -2404,7 +2540,8 @@ function renderMistakeBank() {
   if (dueTotal) document.getElementById("mbReviewDue").addEventListener("click", () => startDueReview());
 
   if (entries.length === 0) {
-    listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.</div>`;
+    listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.` +
+      `<br><button type="button" class="link-btn empty-action" data-empty-start>Start today's practice</button></div>`;
     if (note) note.textContent = "";
     syncMbMore();
     return;
@@ -2468,6 +2605,7 @@ function escapeHtmlAttr(s) {
 const DUE_REVIEW_MAX = 10;
 
 function startBankReview(topic) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const initial = loadMistakes()[topic];
   if (!Array.isArray(initial) || initial.length === 0) return;
 
@@ -2496,8 +2634,10 @@ function startBankReview(topic) {
 
 function runBankReview(topic, items) {
   currentPlanTask = null;
-  // Entries without a question here were reconciled before (see reconcileMissing).
-  items = items.filter(x => questionById(x.id));
+  // Entries without a question here were reconciled before (see reconcileMissing);
+  // those below the difficulty floor stay saved but aren't served.
+  noteWeakSpotLevels();
+  items = items.filter(x => questionById(x.id) && !knownBelowFloor(x));
   if (items.length === 0) { nothingToReview(topic); return; }
   const missedIds = new Set(items.map(x => x.id));
   // Due ones first (oldest first), then the rest by when they come due.
@@ -2516,7 +2656,7 @@ function runBankReview(topic, items) {
   // Layer 2: additional questions in the same topic you have NOT missed yet.
   // Topics live in a single section, so only that section's data is needed.
   const sameTopic = (sectionData[TOPIC_SECTION[topic]] || { byTopic: {} }).byTopic[topic] || [];
-  const additionalQuestions = sameTopic.filter(q => !missedIds.has(q._id));
+  const additionalQuestions = sameTopic.filter(q => !missedIds.has(q._id) && servable(q));
 
   // Mix: missed ones first (due before not yet due), then fill up to 10 with fresh same-topic questions
   const target = 10;
@@ -2546,11 +2686,25 @@ function runBankReview(topic, items) {
 // they were removed from the bank (and so from the weak spots), or they belong
 // to a newer version of the app than this page. Back to the menu, saying which.
 function nothingToReview(topic) {
-  const left = topic === null ? dueItems().length > 0 : (loadMistakes()[topic] || []).length > 0;
+  const pool = topic === null ? dueItems(null, true) : (loadMistakes()[topic] || []);
+  // Not in this page's data and not renamed to a loaded question: kept for a
+  // newer version (saved by a newer release than this page's data), or not
+  // checked (the rename map couldn't be fetched). Only these get a "kept" message;
+  // one below the floor or in a hidden topic is set aside.
+  const missing = (x) => !loadedLevel(x.id) && weakLevels()[x.id] !== RETIRED_LEVEL;
+  const left = pool.some(x => missing(x) && (Number.isInteger(x.rel) ? x.rel : 0) > DATA_RELEASE);
+  const unchecked = !left && renameMapNow === null && pool.some(missing);
+  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x) || !shownTopic(x.topic)) : (!shownTopic(topic) || pool.some(x => knownBelowFloor(x)));
   const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
   showScreen("landing");
-  if (left) {
+  if (floored && !left) {
+    celebrate("🎯", topicName ? "Nothing to review in " + topicName : "Nothing due to review",
+      "The questions you missed " + (topicName ? "here " : "") + "are easy ones, and practice now starts at medium, so they're set aside. New misses will show up here again.");
+    renderMistakeBank();
+  } else if (left) {
     celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
+  } else if (unchecked) {
+    celebrate("📶", "Couldn't open these weak spots", "Check your connection and try again; they're kept until then.");
   } else {
     celebrate("🗂️", topicName ? "Nothing left to review in " + topicName : "Nothing due to review",
       "The questions you missed " + (topicName ? "here " : "") + "were retired in a question-bank update, so they were taken off your weak spots. New misses will show up here again.");
@@ -2559,6 +2713,7 @@ function nothingToReview(topic) {
 
 // Every weak spot due today, across topics (up to DUE_REVIEW_MAX, oldest first).
 function startDueReview(planTaskId) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   if (dueItems().length === 0) { renderMistakeBank(); return; }
   const token = ++loadToken;
   if (loadSchemaVersion() < SCHEMA_VERSION) showLoading("Updating your saved progress…");
@@ -2573,9 +2728,12 @@ function startDueReview(planTaskId) {
         const now = loadToken; // ensureSections took a new token; still current unless the user left
         return reconcileMissing(items).then(found => {
         if (now !== loadToken) return;
-        const qs = found.map(x => questionById(x.id)).filter(Boolean).map(q => ({ ...q, _fromBank: true }));
-        // All of these were removed from the bank: try the next ones that are due.
-        if (!qs.length && countItems(loadMistakes()) < stored && dueItems().length > 0) { startDueReview(planTaskId); return; }
+        const qs = found.map(x => questionById(x.id)).filter(q => q && servable(q)).map(q => ({ ...q, _fromBank: true }));
+        // All of these were removed from the bank, or are below the difficulty floor
+        // (dueItems leaves those out now that their section is loaded): try the next ones that are due.
+        noteWeakSpotLevels();
+        const floored = found.some(x => knownBelowFloor(x.id));
+        if (!qs.length && (countItems(loadMistakes()) < stored || floored) && dueItems().length > 0) { startDueReview(planTaskId); return; }
         if (!qs.length) { nothingToReview(null); return; }
         currentSection = "due";
         currentQuestions = qs;
@@ -2593,28 +2751,37 @@ function startDueReview(planTaskId) {
 
 const roundFraction = (f) => Math.round(f * 10000) / 10000;
 
-// Keeps only well-formed days: arrays of fractions in 0–1 per section.
-function loadScores() {
-  const raw = parseStoredObject(SCORES_KEY);
+// Keeps only well-formed days: arrays of fractions in 0–1 per section. A pack
+// other than SAT keeps its own history (xp.<pack>.scores) in the same shape:
+// its subjects' and series' old fraction lists, and irt: { series: [f…] }.
+function loadScores(pack) {
+  pack = packOr(pack);
+  const raw = parseStoredObject(packStoreKey(pack, "scores"));
+  const subjects = packSyllabus(pack).subjects.map(x => x.id); // SAT: reading, writing, math (= SECTIONS)
+  const series = dashSeries(pack);
   const out = {};
   const keep = (arr) => arr.filter(f => typeof f === "number" && f >= 0 && f <= 1);
   for (const [day, rec] of Object.entries(raw)) {
     if (!rec || typeof rec !== "object" || Array.isArray(rec)) continue;
     const clean = {};
-    for (const s of SECTIONS) {
+    for (const s of subjects) {
       clean[s] = Array.isArray(rec[s]) ? keep(rec[s]) : [];
     }
-    if (Array.isArray(rec.rw)) clean.rw = keep(rec.rw);
+    // Older fields of a series (SAT: rw, from Phase 2B until 2C).
+    for (const x of series) for (const k of x.oldKeys) if (!(k in clean) && Array.isArray(rec[k])) clean[k] = keep(rec[k]);
     // Since Phase 2C, sets scored with IRT are kept apart from the older
     // fraction-correct values: { irt: { rw: [f…], math: [f…] } }.
-    if (rec.irt && typeof rec.irt === "object") clean.irt = { rw: Array.isArray(rec.irt.rw) ? keep(rec.irt.rw) : [], math: Array.isArray(rec.irt.math) ? keep(rec.irt.math) : [] };
+    if (rec.irt && typeof rec.irt === "object") {
+      clean.irt = {};
+      for (const x of series) clean.irt[x.key] = Array.isArray(rec.irt[x.key]) ? keep(rec.irt[x.key]) : [];
+    }
     out[day] = clean;
   }
   return out;
 }
 
-function saveScores(h) {
-  try { localStorage.setItem(SCORES_KEY, JSON.stringify(h)); return true; } catch (_) { return false; }
+function saveScores(h, pack) {
+  try { localStorage.setItem(packStoreKey(packOr(pack), "scores"), JSON.stringify(h)); return true; } catch (_) { return false; }
 }
 
 // One-time conversion of the old PSAT 8/9 scaled history (120–720) to fractions.
@@ -2647,43 +2814,97 @@ function migrateHistory() {
 // scale (0–1, IRT.practiceEstimate), stored under day.irt so it is never mixed
 // up with the older fraction-correct values (day.rw / reading / writing / math),
 // which stay as they were and are drawn as "old scoring" (see the chart).
-// This set's answers as IRT responses per test section: { rw: [...], math: [...] }.
-function setResponses() {
+// This set's answers as IRT responses per test section: { rw: [...], math: [...] }
+// (per score series of the pack: scoreGroupOf).
+function setResponses(pack) {
+  pack = packOr(pack);
   const bySection = {};
   for (const a of answerHistory) {
-    const key = a.section === "math" ? "math" : "rw";
+    const key = scoreGroupOf(pack, a.topic, a.section);
+    if (key === null || key === undefined) continue;
     const q = questionById(a.id) || { _id: a.id, _topic: a.topic, _section: a.section, _difficulty: a.difficulty, _spr: a.spr };
     (bySection[key] = bySection[key] || []).push({ ...IRT.itemParams(q), u: a.isCorrect ? 1 : 0 });
   }
   return bySection;
 }
 
-function recordDailyScores() {
-  const bySection = setResponses();
-  const scores = loadScores();
-  const today = localDateString();
-  if (!scores[today]) scores[today] = { reading: [], writing: [], math: [] };
-  for (const key of ["rw", "math"]) {
-    const list = bySection[key];
-    if (!list || list.length === 0) continue;
-    if (!scores[today].irt) scores[today].irt = { rw: [], math: [] };
-    scores[today].irt[key].push(roundFraction(IRT.practiceEstimate(list).f));
-  }
-  saveScores(scores);
+// A new day in the score history: the subjects' old lists, empty (SAT:
+// { reading: [], writing: [], math: [] }, as since Phase 2).
+function emptyScoreDay(pack) {
+  const day = {};
+  for (const x of packSyllabus(pack).subjects) day[x.id] = [];
+  return day;
 }
 
-// Series colours come from the theme (--chart-rw / --chart-math in styles.css),
-// through the classes chart-rw and chart-math.
+function recordDailyScores(pack) {
+  pack = packOr(pack);
+  const bySection = setResponses(pack);
+  const scores = loadScores(pack);
+  const today = localDateString();
+  if (!scores[today]) scores[today] = emptyScoreDay(pack);
+  const keys = seriesKeys(pack);
+  for (const key of keys) {
+    const list = bySection[key];
+    if (!list || list.length === 0) continue;
+    if (!scores[today].irt) scores[today].irt = Object.fromEntries(keys.map(k => [k, []]));
+    scores[today].irt[key].push(roundFraction(IRT.practiceEstimate(list).f));
+  }
+  saveScores(scores, pack);
+}
 
-function renderProgressChart() {
+// Series colours come from the theme: colour slots --chart-s1..s4 in styles.css
+// (s1 = --chart-rw, s2 = --chart-math), through the classes chart-<cls> on the
+// marks and legend-<cls> on the legend dots (SAT: chart-rw, chart-math).
+
+// The legend under the chart, from the pack: a dot per series, the full-test
+// diamond when the pack has full tests, and the "old scoring" key (hidden
+// until a chart shows such a point). For SAT the markup index.html used to have
+// (index.html leaves .chart-legend empty). Rebuilt only when the pack changes.
+let chartLegendPack = null;
+function renderChartLegend(pack) {
+  pack = packOr(pack);
+  const el = document.querySelector("#progressChart .chart-legend");
+  if (!el || chartLegendPack === pack.id) return;
+  const items = dashSeries(pack).map(x => `<span class="legend-item"><span class="legend-dot legend-${escapeHtmlAttr(x.cls)}"></span> ${escapeHtml(x.label)}</span>`);
+  if (pack.hooks.legacyFullTests) items.push(`<span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>`);
+  else if (packHasMocks(pack)) items.push(`<span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Mock test</span>`);
+  items.push(`<span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>`);
+  el.innerHTML = "\n              " + items.join("\n              ") + "\n            ";
+  chartLegendPack = pack.id;
+}
+
+function renderProgressChart(pack) {
+  pack = packOr(pack);
   const svg = document.getElementById("progressSvg");
   const chartBlock = document.getElementById("progressChart");
   const emptyMsg = document.getElementById("chartEmpty");
   if (!svg || !chartBlock) return;
+  renderChartLegend(pack);
 
-  const history = loadScores();
-  const tests = loadTestHistory();
-  const dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
+  let history = loadScores(pack);
+  let tests = packChartTests(pack);
+  let dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
+  // A demo deployment (no real server yet) shows a week of made-up scores,
+  // labelled as a sample, until the visitor finishes a set of their own: one
+  // made-up line per series of the pack (SAT: rw and math, as before E1.6).
+  // Only for a pack whose practice is ready: a coming-soon exam can't finish a
+  // set, so it keeps its empty text (compliance F6, E1.8).
+  let sample = false;
+  const practiceReady = !self.EXAM_ROUTER || (EXAM_ROUTER.entry(pack.id) || {}).practice === "ready";
+  if (dates.length === 0 && practiceReady && self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo()) {
+    const lines = [[0.38, 0.41, 0.40, 0.46, 0.49, 0.52, 0.55], [0.33, 0.37, 0.42, 0.41, 0.47, 0.50, 0.54]];
+    const keys = seriesKeys(pack);
+    history = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - (7 - i));
+      const irt = {};
+      keys.forEach((k, j) => { irt[k] = [lines[j % lines.length][i]]; });
+      history[d.toISOString().slice(0, 10)] = { irt };
+    }
+    tests = [];
+    dates = Object.keys(history).sort();
+    sample = true;
+  }
   const tableEl = document.getElementById("chartTable");
   // A fresh profile gets a one-line card (styles.css: .is-empty), not an empty chart.
   chartBlock.classList.toggle("is-empty", dates.length === 0);
@@ -2702,7 +2923,7 @@ function renderProgressChart() {
   const W = 500, H = 200, padL = 42, padR = 12, padT = 12, padB = 28;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-  const test = currentTest();
+  const test = dashScale(pack);
   const yMin = test.min, yMax = test.max;
   const yFor = (v) => padT + (H - padT - padB) * (1 - (v - yMin) / (yMax - yMin));
   const xStep = shown.length > 1 ? (W - padL - padR) / (shown.length - 1) : 0;
@@ -2716,6 +2937,16 @@ function renderProgressChart() {
     const y = yFor(s);
     markup += `<line class="chart-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke-width="1" />`;
     markup += `<text class="chart-axis" x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" font-family="system-ui, sans-serif">${s}</text>`;
+  }
+
+  // Optional dashed lines at fixed scores (dashboard.thresholds: [{ value,
+  // label }], e.g. a cut-off), labelled at the right end. SAT has none.
+  for (const th of (pack.json.dashboard || {}).thresholds || []) {
+    if (!th || !Number.isFinite(th.value) || th.value < yMin || th.value > yMax) continue;
+    const y = yFor(th.value).toFixed(1);
+    const label = packText(th.label) || String(th.value);
+    markup += `<line class="chart-threshold" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke-width="1" stroke-dasharray="4 3"><title>${escapeHtml(label)}: ${th.value}</title></line>`;
+    markup += `<text class="chart-axis chart-threshold-label" x="${W - padR}" y="${(Number(y) - 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="system-ui, sans-serif">${escapeHtml(label)}</text>`;
   }
 
   // Two kinds of practice point (Phase 2C). Sets since the update are IRT
@@ -2736,12 +2967,17 @@ function renderProgressChart() {
     return list.length ? sectionScore(Math.max(...list), test) : null;
   };
 
-  const sections = [
-    { key: "rw", keys: ["rw", "reading", "writing"] },
-    { key: "math", keys: ["math"] },
-  ];
-  const dayLabel = (date) => new Date(date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const rows = shown.map(date => ({ date, rw: null, math: null, rwOld: false, mathOld: false, test: null }));
+  const sections = dashSeries(pack);
+  const label = (key) => sections.find(x => x.key === key).label;
+  const fmt = dashDates(pack);
+  const dayLabel = fmt.day;
+  const rows = shown.map(date => {
+    const row = { date };
+    for (const sec of sections) row[sec.key] = null;
+    for (const sec of sections) row[sec.key + "Old"] = false;
+    row.test = null;
+    return row;
+  });
 
   let anyOld = false;
   for (const sec of sections) {
@@ -2749,101 +2985,192 @@ function renderProgressChart() {
     shown.forEach((date, i) => {
       const now = bestIrt(sec.key, date);
       if (now !== null) { points.push([xFor(i), yFor(now), now, date]); rows[i][sec.key] = now; return; }
-      const before = bestOf(sec.keys, date);
+      const before = bestOf(sec.oldKeys, date);
       if (before !== null) { old.push([xFor(i), yFor(before), before]); rows[i][sec.key] = before; rows[i][sec.key + "Old"] = true; }
     });
-    const name = SECTION_LABELS[sec.key];
+    const name = sec.label;
     if (points.length > 1) {
       const path = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-      markup += `<path class="chart-line chart-${sec.key}" d="${path}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
+      markup += `<path class="chart-line chart-${sec.cls}" d="${path}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
     }
     for (const p of points) {
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="chart-dot chart-${sec.key}" stroke-width="1.5"><title>${escapeHtml(name)}, ${escapeHtml(dayLabel(p[3]))}: ${p[2]}</title></circle>`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="chart-dot chart-${sec.cls}" stroke-width="1.5"><title>${escapeHtml(name)}, ${escapeHtml(dayLabel(p[3]))}: ${p[2]}</title></circle>`;
     }
     for (const p of old) {
       anyOld = true;
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill-opacity="0" class="chart-dot-old chart-${sec.key}" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill-opacity="0" class="chart-dot-old chart-${sec.cls}" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
     }
   }
 
   // Full practice tests: a diamond per section score (best test of the day),
   // so they stand apart from the practice-set dots. Tests scored the old way are hollow too.
+  // A mock test (other packs) is drawn the same way, on the pack's own scale.
+  const testWord = pack.hooks.legacyFullTests ? "Full test" : "Mock test";
+  const scaled = (t, key) => (t.mock ? sectionScore(t.sections[key].f, test) : testSectionScaled(t, key, test));
   shown.forEach((date, i) => {
-    const day = tests.filter(t => t.date === date);
-    if (!day.length) return;
-    for (const key of ["rw", "math"]) {
-      const best = day.reduce((b, t) => (b === null || testSectionScaled(t, key, test) > testSectionScaled(b, key, test) ? t : b), null);
-      const score = testSectionScaled(best, key, test);
-      const isOld = !isIrtScored(best);
+    const all = tests.filter(t => t.date === date);
+    if (!all.length) return;
+    for (const sec of sections) {
+      const key = sec.key;
+      const day = all.filter(t => t.sections && t.sections[key]);
+      if (!day.length) continue;
+      const best = day.reduce((b, t) => (b === null || scaled(t, key) > scaled(b, key) ? t : b), null);
+      const score = scaled(best, key);
+      const isOld = !best.mock && !isIrtScored(best);
       if (isOld) anyOld = true;
       const x = xFor(i), y = yFor(score), r = 5.5;
-      markup += `<path class="chart-test chart-${key}${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
-      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + SECTION_LABELS[key] + " " + score + (isOld ? " (old scoring)" : "");
+      markup += `<path class="chart-test chart-${sec.cls}${isOld ? " chart-test-old" : ""}${best.mock ? " chart-mock" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>${testWord} ${escapeHtml(label(key))}: ${score}${isOld ? " (old scoring)" : ""}${best.mock && best.mini ? " (mini mock)" : ""}</title></path>`;
+      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + label(key) + " " + score + (isOld ? " (old scoring)" : "") + (best.mock && best.mini ? " (mini mock)" : "");
     }
   });
   const legendOld = document.getElementById("legendOld");
   if (legendOld) legendOld.hidden = !anyOld;
 
+  if (sample) markup += `<text class="chart-axis" x="${W - padR}" y="${padT + 8}" text-anchor="end" font-size="10" font-weight="600" font-family="system-ui, sans-serif">Sample data: finish a set to see yours</text>`;
+
   // X labels
   shown.forEach((date, i) => {
-    const label = date.slice(5).replace("-", "/");
-    markup += `<text class="chart-axis" x="${xFor(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" font-family="system-ui, sans-serif">${label}</text>`;
+    markup += `<text class="chart-axis" x="${xFor(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" font-family="system-ui, sans-serif">${escapeHtml(fmt.axis(date))}</text>`;
   });
 
   // Text alternative: a summary (the chart's description) and the numbers as a table for screen readers.
   const latest = (key) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] !== null) return rows[i]; return null; };
-  const summary = ["rw", "math"].map(key => {
-    const r = latest(key);
-    return r ? `${SECTION_LABELS[key]} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${SECTION_LABELS[key]} scores yet`;
+  const summary = sections.map(sec => {
+    const key = sec.key, r = latest(key);
+    return r ? `${sec.label} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${sec.label} scores yet`;
   });
-  const desc = `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
+  // Screen readers hear that a sample is a sample (compliance F6).
+  const desc = (sample ? "Sample data, not your scores. " : "") + `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
   svg.innerHTML = `<desc id="chartDesc">${escapeHtml(desc)}</desc>` + markup;
   if (tableEl) {
     const cell = (r, key) => (r[key] === null ? "—" : r[key] + (r[key + "Old"] ? " (old scoring)" : ""));
-    tableEl.innerHTML = `<table><caption>Daily progress, ${escapeHtml(test.name)} score estimates</caption>` +
-      `<thead><tr><th scope="col">Day</th><th scope="col">${escapeHtml(SECTION_LABELS.rw)}</th><th scope="col">${escapeHtml(SECTION_LABELS.math)}</th><th scope="col">Full test</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th><td>${cell(r, "rw")}</td><td>${cell(r, "math")}</td><td>${r.test ? escapeHtml(r.test) : "—"}</td></tr>`).join("") +
+    const testCol = tests.length || pack.hooks.legacyFullTests || packHasMocks(pack);
+    tableEl.innerHTML = `<table><caption>${sample ? "Sample data, not your scores: d" : "D"}aily progress, ${escapeHtml(test.name)} score estimates</caption>` +
+      `<thead><tr><th scope="col">Day</th>${sections.map(sec => `<th scope="col">${escapeHtml(sec.label)}</th>`).join("")}${testCol ? `<th scope="col">${testWord}</th>` : ""}</tr></thead><tbody>` +
+      rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th>${sections.map(sec => `<td>${cell(r, sec.key)}</td>`).join("")}${testCol ? `<td>${r.test ? escapeHtml(r.test) : "—"}</td>` : ""}</tr>`).join("") +
       `</tbody></table>`;
   }
 }
 
 // Score estimate of the session's answers (irt.js), per test section, with a
 // ±1 standard-error range: wide after a short set, narrower as answers add up.
-function renderPsatScores() {
+// The card follows the pack (dashboard.estimateCard, the plan's shape):
+//   total     "sum" (SAT) the series' scores and their total; a series key: that
+//             series is the total (the others are shown but not added); "none":
+//             each series on its own, no total
+//   showBand  with band: [[marks, percentile], ...] (ascending), a percentile
+//             band for the likely range, labelled an estimate (until E2.3's
+//             yearly tables)
+//   passChip  a series key: a chip saying whether its estimate reaches the
+//             qualifying mark, the dashboard threshold for that series
+// "marks estimate" on a marks scale (chartScale.unit "marks"), else "score
+// estimate". SAT keeps its element IDs (psatEbrw, psatMath, their ranges) and text.
+const ESTIMATE_PART_IDS = { rw: "psatEbrw", math: "psatMath" };
+function estimatePartId(key) { return ESTIMATE_PART_IDS[key] || "psatPart-" + key; }
+
+// The card's per-series boxes, from the pack (SAT: the markup index.html had;
+// index.html leaves .psat-breakdown empty). Rebuilt only when the pack changes.
+let estimatePartsPack = null;
+function renderEstimateParts(pack) {
+  pack = packOr(pack);
+  const box = document.querySelector("#psatBlock .psat-breakdown");
+  if (!box || estimatePartsPack === pack.id) return;
+  const cs = (pack.json.dashboard || {}).chartScale;
+  const max = cs && Number.isFinite(cs.max) ? cs.max : pack.json.variants.find(v => v.default).sectionScale.max;
+  box.innerHTML = dashSeries(pack).map(x => {
+    const id = estimatePartId(x.key);
+    return `
+            <div class="psat-part">
+              <div class="psat-part-label">${escapeHtml(x.label)}</div>
+              <div class="psat-part-score"><span id="${escapeHtmlAttr(id)}">—</span><span class="psat-part-range" data-section-range>/${max}</span></div>
+              <div id="${escapeHtmlAttr(id)}Range" class="psat-part-band"></div>
+            </div>`;
+  }).join("") + "\n          ";
+  estimatePartsPack = pack.id;
+}
+
+// Percentile at a marks value, by straight lines between the table's points.
+function bandPercentile(table, marks) {
+  if (!Array.isArray(table) || !table.length) return null;
+  if (marks <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    const [m0, p0] = table[i - 1], [m1, p1] = table[i];
+    if (marks <= m1) return m1 === m0 ? p1 : p0 + (p1 - p0) * (marks - m0) / (m1 - m0);
+  }
+  return table[table.length - 1][1];
+}
+
+function renderEstimateCard(pack, responses) {
+  pack = packOr(pack);
+  const resp = responses || sessionStats.responses;
   const block = document.getElementById("psatBlock");
   if (!block) return;
-  const resp = sessionStats.responses;
-  if (resp.rw.length === 0 && resp.math.length === 0) { block.hidden = true; return; }
+  const series = dashSeries(pack);
+  const list = (key) => resp[key] || [];
+  if (series.every(x => list(x.key).length === 0)) { block.hidden = true; return; }
   block.hidden = false;
+  renderEstimateParts(pack);
 
-  const test = currentTest();
-  const rwEst = resp.rw.length ? IRT.practiceEstimate(resp.rw, test) : null;
-  const mathEst = resp.math.length ? IRT.practiceEstimate(resp.math, test) : null;
+  const D = pack.json.dashboard || {};
+  const card = D.estimateCard || {};
+  const test = dashScale(pack);
+  const est = {};
+  for (const x of series) est[x.key] = list(x.key).length ? IRT.practiceEstimate(list(x.key), test) : null;
+  const practised = series.filter(x => est[x.key]);
   // Only one section practiced so far: that section's score on its own scale,
-  // not a "total" out of the whole test.
-  const single = !rwEst || !mathEst;
-  const one = rwEst || mathEst;
-  const total = single ? one.score : rwEst.score + mathEst.score;
-  const low = single ? one.low : rwEst.low + mathEst.low;
-  const high = single ? one.high : rwEst.high + mathEst.high;
-  const name = single ? (rwEst ? "Reading and Writing" : "Math") + " " : "";
-  document.getElementById("psatTitle").textContent = "📋 " + markedName(test) + " " + name + "score estimate";
-  document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * 2);
-  block.querySelector(".psat-breakdown").hidden = single;
+  // not a "total" out of the whole test. With more than two series, those
+  // practised so far are added up. No total at all: the first practised one
+  // heads the card, the boxes show them all.
+  const done = series.filter(x => x.inTotal && est[x.key]);
+  const noTotal = card.total === "none";
+  const single = done.length <= 1;
+  const head = done.length ? done[0] : practised[0];
+  const sum = (f) => done.reduce((a, x) => a + est[x.key][f], 0);
+  const total = single ? est[head.key].score : sum("score");
+  const low = single ? est[head.key].low : sum("low");
+  const high = single ? est[head.key].high : sum("high");
+  const name = single ? head.label + " " : "";
+  const what = test.unit === "marks" ? "marks estimate" : "score estimate";
+  document.getElementById("psatTitle").textContent = "📋 " + markedName(test) + " " + name + what;
+  document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * done.length);
+  block.querySelector(".psat-breakdown").hidden = single && !(noTotal && practised.length > 1);
   block.querySelectorAll("[data-section-range]").forEach(el => { el.textContent = "/" + test.max; });
-  const answered = resp.rw.length + resp.math.length;
-  const cappedHigh = [rwEst, mathEst].some(e => e && e.capped === "high");
+  const answered = series.reduce((a, x) => a + list(x.key).length, 0);
+  const cappedHigh = series.some(x => est[x.key] && est[x.key].capped === "high");
+  let band = "";
+  if (card.showBand && Array.isArray(card.band)) {
+    const lo = bandPercentile(card.band, low), hi = bandPercentile(card.band, high);
+    if (lo !== null && hi !== null) band = " About the " + Math.round(lo) + "–" + Math.round(hi) + " percentile band (estimate).";
+  }
   document.getElementById("psatRangeNote").textContent = "Likely range " + low + "–" + high +
     (answered < 30 ? ". " + plural(answered, "answer") + " can only narrow it down so far; more practice, or a full test, gives a tighter range." : ".") +
-    (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "");
+    (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "") + band;
   document.getElementById("psatNote").textContent = "An estimate from this session's answers, weighted by question difficulty. Not an official " +
-    (test === TESTS.psat89 ? "" : test.name + " ") + "score.";
+    (isDefaultScale(pack, test) ? "" : test.name + " ") + "score.";
   document.getElementById("psatTotal").textContent = total;
-  document.getElementById("psatEbrw").textContent = rwEst ? rwEst.score : "—";
-  document.getElementById("psatMath").textContent = mathEst ? mathEst.score : "—";
-  document.getElementById("psatEbrwRange").textContent = rwEst ? rwEst.low + "–" + rwEst.high : "";
-  document.getElementById("psatMathRange").textContent = mathEst ? mathEst.low + "–" + mathEst.high : "";
+  for (const x of series) {
+    const e = est[x.key], id = estimatePartId(x.key);
+    const scoreEl = document.getElementById(id), rangeEl = document.getElementById(id + "Range");
+    if (scoreEl) scoreEl.textContent = e ? e.score : "—";
+    if (rangeEl) rangeEl.textContent = e ? e.low + "–" + e.high : "";
+  }
+
+  // Qualifying chip (a paper that only has to be passed, e.g. UPSC's CSAT).
+  let chip = document.getElementById("psatChip");
+  const mark = card.passChip ? (D.thresholds || []).find(t => t && t.series === card.passChip && Number.isFinite(t.value)) : null;
+  const qe = mark ? est[card.passChip] : null;
+  if (!qe) { if (chip) chip.remove(); return; }
+  if (!chip) {
+    chip = document.createElement("p");
+    chip.id = "psatChip";
+    document.getElementById("psatRangeNote").before(chip);
+  }
+  const pass = qe.score >= mark.value;
+  chip.className = "psat-chip " + (pass ? "psat-chip-ok" : "psat-chip-low");
+  chip.textContent = (packText(mark.label) || "Qualifying mark " + mark.value) + ": " + (pass ? "likely to qualify" : "below the qualifying mark") + " (about " + qe.score + ")";
 }
+// The old name (results screen): the active pack's card for this session.
+function renderPsatScores() { renderEstimateCard(activePack()); }
 
 function renderSessionProgress() {
   const total = sessionStats.totalAnswered;
@@ -2959,9 +3286,12 @@ const TEST_MODULES = [
 ];
 const BREAK_MS = 10 * 60 * 1000;
 const WARNING_MS = 5 * 60 * 1000;
-// Difficulty mix of each kind of module (see irt.js).
-const TIER_MIX = IRT.CONFIG.tierMix;
-const TIER_LABELS = { standard: "Mixed difficulty", harder: "Harder", easier: "Easier" };
+// Difficulty mix of each kind of module (see irt.js), with every easy slot
+// made medium by the difficulty floor (core/variety.js): Module 1 is 2/3
+// medium and 1/3 hard, the harder Module 2 30% medium and 70% hard, the
+// other Module 2 90% medium and 10% hard. The route names say so.
+const TIER_MIX = Object.fromEntries(Object.entries(IRT.CONFIG.tierMix).map(([k, m]) => [k, DIFF_FLOOR.floorMix(m)]));
+const TIER_LABELS = { standard: "Medium and hard", harder: "Harder", easier: "Medium" };
 
 let fullTest = loadFullTest();   // the test in progress, or null
 let testMode = false;            // a module is on screen (quiz or its review page)
@@ -3095,7 +3425,7 @@ const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
 
 function buildModule(mod, testKey, usedIds, usedPassages) {
   const isMath = mod.section === "math";
-  const domains = isMath ? MATH_DOMAINS : RW_DOMAINS;
+  const domains = (isMath ? MATH_DOMAINS : RW_DOMAINS).filter(d => !d.unscored);   // Foundations: never in a test
   const counts = IRT.domainCounts(mod.section, testKey, mod.n);
   // Pretest questions go to domains at random, weighted by the operational counts.
   const pretestPer = {};
@@ -3108,12 +3438,16 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   const slots = {};
   for (const d of domains) slots[d.key] = (counts[d.key] || 0) + (pretestPer[d.key] || 0);
   const total = Object.values(slots).reduce((a, b) => a + b, 0);
+  // Variety (core/variety.js): one per template and choice set across the module (a mixed set), relaxed only when needed.
+  const variety = window.VARIETY ? window.VARIETY.newSet(total, [{ _topic: "a" }, { _topic: "b" }]) : null;
   const sprPlan = isMath ? apportion(slots, IRT.CONFIG.sprPerModule[mod.n - 1] || 0) : {};
   // The difficulty mix is set for the whole module, then dealt out across domains.
   const mix = TIER_MIX[mod.tier] || TIER_MIX.standard;
   const diffs = shuffle(Object.entries(apportion(mix, total)).flatMap(([diff, k]) => Array(k).fill(diff)));
   let dealt = 0;
   const picked = [];
+  // Slots the bank couldn't fill at the planned difficulty (filled at the nearest one instead).
+  const asked = {}, short = {};
   for (const d of domains) {
     const n = slots[d.key];
     const domainDiffs = diffs.slice(dealt, dealt + n);
@@ -3121,8 +3455,10 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
     const got = [];
     domainDiffs.forEach((diff, k) => {
       const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
-      const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages);
+      const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages, variety);
       if (!q) return;
+      asked[diff] = (asked[diff] || 0) + 1;
+      if (difficultyFor(q) !== diff) short[diff] = (short[diff] || 0) + 1;
       usedIds.add(q._id);
       if (q.passage) usedPassages.add(q.passage);
       got.push(q);
@@ -3139,6 +3475,9 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   }
   const out = ranked.map(x => x.q);
   out.pretest = ranked.map((x, i) => (x.pretest ? i : -1)).filter(i => i >= 0);
+  // The module's difficulty plan as met: { hard: [asked, short] } where some slots had to move (shown in the report).
+  const miss = Object.keys(short).filter(d => short[d] > 0);
+  if (miss.length) out.mixShort = Object.fromEntries(miss.map(d => [d, [asked[d], short[d]]]));
   return out;
 }
 
@@ -3150,25 +3489,40 @@ function typeRank(q) {
 
 // One question from a domain: a random topic with candidates, then a random
 // question, relaxing (unseen → seen, difficulty, typed/choice) only as needed.
-function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages) {
+// variety: the module's rules (core/variety.js), tried strictest first inside each tier.
+function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages, variety) {
+  diff = DIFF_FLOOR.floor(diff);
+  // Only questions at or above the difficulty floor, whichever tier finds one.
   const all = (t) => {
     const data = sectionData[TOPIC_SECTION[t]];
-    return (data && data.byTopic[t]) || [];
+    return data && data.byTopic[t] ? servableOf(data.byTopic[t]) : [];
   };
+  // Short of the asked difficulty (Math hard is thin since the 2026-11-20 retag):
+  // the nearest difficulty first (hard -> medium, easy -> medium, medium -> hard,
+  // then easy), before any difficulty at all.
+  const near = { hard: ["medium", "easy"], easy: ["medium", "hard"], medium: ["hard", "easy"] }[diff] || [];
   const tiers = [
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr) && !seenIds[q._section].has(q._id),
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr),
+    ...near.map(d => (q) => difficultyFor(q) === d && (wantSpr === null || isSpr(q) === wantSpr)),
     (q) => wantSpr === null || isSpr(q) === wantSpr,
     () => true,
   ];
-  for (const ok of tiers) {
-    const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q)))
-      .filter(list => list.length > 0);
-    if (options.length) {
-      const list = options[0];
-      const q = list[Math.floor(Math.random() * list.length)];
-      seenIds[q._section].add(q._id);
-      return q;
+  const V = window.VARIETY;
+  // Variety before difficulty: a question at the nearest difficulty from a new
+  // template beats another copy of a template already in the module.
+  const passes = V && variety ? [[1, 2], [3, 4]] : [[4]];
+  for (const levels of passes) for (const ok of tiers) {
+    for (const level of levels) {
+      const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q) && (level >= 4 || V.allows(variety, q, level))))
+        .filter(list => list.length > 0);
+      if (options.length) {
+        const list = options[0];
+        const q = list[Math.floor(Math.random() * list.length)];
+        seenIds[q._section].add(q._id);
+        if (V && variety) V.add(variety, q);
+        return q;
+      }
     }
   }
   return null;
@@ -3242,6 +3596,7 @@ ftHistory.addEventListener("click", (e) => {
 });
 
 function startFullTest() {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const test = loadProfile().test;
   fullTest = {
     v: 1, test, startedAt: Date.now(), stage: "intro", mod: 0, note: "",
@@ -3253,6 +3608,7 @@ function startFullTest() {
 }
 
 function resumeFullTest() {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   if (!fullTest) return;
   if (fullTest.stage === "break") showTestBreak();
   else showTestIntro();
@@ -3325,10 +3681,11 @@ function beginModule() {
       mod.ids = qs.map(q => q._id);
       mod.topics = qs.map(q => q._topic);
       mod.pretest = qs.pretest || [];
+      if (qs.mixShort) mod.mixShort = qs.mixShort;
       mod.params = qs.map(compactParams);
       mod.answers = qs.map(() => null);
       mod.flagged = qs.map(() => false);
-      mod.struck = qs.map(q => (isSpr(q) ? [] : [false, false, false, false]));
+      mod.struck = qs.map(q => qtypeOf(q).newStruck(q));
       mod.index = 0;
     }
     fullTest.stage = "module";
@@ -3346,7 +3703,17 @@ function beginModule() {
 // routing work as for any module. Returns how many were replaced, or -1 if one
 // couldn't be (nothing is changed then).
 function replaceMissingTestQuestions(mod) {
-  const missing = mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0);
+  return swapTestQuestions(mod, mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0));
+}
+// The difficulty floor: a test started before it (tester, 2026-11-21: 9 of
+// 27 easy in a resumed Module 1) has its questions below the floor in the
+// module on screen swapped the same way, for a medium or hard one (an easy
+// slot is drawn as medium). Their answers, if any, are dropped: the module
+// isn't submitted yet. Returns how many were swapped, or -1 (nothing changed).
+function replaceBelowFloorTestQuestions(mod) {
+  return swapTestQuestions(mod, mod.ids.map((id, i) => { const q = questionById(id); return q && !servable(q) ? i : -1; }).filter(i => i >= 0));
+}
+function swapTestQuestions(mod, missing) {
   if (!missing.length) return 0;
   const used = new Set(), passages = new Set();
   for (const m of fullTest.modules) for (const id of m.ids) {
@@ -3375,7 +3742,7 @@ function replaceMissingTestQuestions(mod) {
     if (Array.isArray(mod.params)) mod.params[i] = compactParams(q);
     mod.answers[i] = null;
     mod.flagged[i] = false;
-    mod.struck[i] = isSpr(q) ? [] : [false, false, false, false];
+    mod.struck[i] = qtypeOf(q).newStruck(q);
   }
   if (Array.isArray(mod.gone)) delete mod.gone;
   saveSeen();
@@ -3385,10 +3752,12 @@ function replaceMissingTestQuestions(mod) {
 
 // Puts the current module on the quiz screen, restoring answers, marks and cross-outs.
 function enterModule() {
+  if (signedOut()) return;
   const mod = fullTest.modules[fullTest.mod];
   const replaced = replaceMissingTestQuestions(mod);
+  const floored = replaced < 0 ? 0 : replaceBelowFloorTestQuestions(mod);
   const qs = mod.ids.map(questionById);
-  if (replaced < 0 || qs.some(q => !q)) {
+  if (replaced < 0 || floored < 0 || qs.some(q => !q)) {
     // A question vanished and nothing could stand in for it: the module can't be shown.
     window.alert("This test's questions are no longer available after an update, so it has to be discarded.");
     fullTest = null;
@@ -3401,6 +3770,11 @@ function enterModule() {
       plural(replaced, "question") + " in this module " + (replaced === 1 ? "was" : "were") + " retired from the question bank and replaced with " +
       (replaced === 1 ? "a similar one" : "similar ones") + ". " + (replaced === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
   }
+  if (floored > 0) {
+    celebrate("🔄", "Your test was updated",
+      plural(floored, "easy question") + " in this module " + (floored === 1 ? "was" : "were") + " replaced with " + (floored === 1 ? "a medium or hard one" : "medium or hard ones") +
+      ", because practice now starts at medium. " + (floored === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
+  }
   testMode = true;
   currentSection = "test";
   currentQuestions = qs.map(q => ({ ...q }));
@@ -3408,11 +3782,8 @@ function enterModule() {
   stats = { correct: 0, wrong: 0 };
   qStates = currentQuestions.map((q, i) => {
     const st = newQState(q);
-    const a = mod.answers[i];
-    if (isSpr(q)) st.response = typeof a === "string" ? a : "";
-    else st.selected = Number.isInteger(a) ? a : null;
+    qtypeOf(q).restore(st, mod.answers[i], mod.struck[i]);
     st.flagged = !!mod.flagged[i];
-    if (!isSpr(q) && Array.isArray(mod.struck[i])) st.struck = mod.struck[i].map(Boolean).slice(0, 4);
     return st;
   });
   currentIndex = Math.min(Math.max(0, mod.index || 0), currentQuestions.length - 1);
@@ -3435,9 +3806,10 @@ function saveTestProgress() {
   const mod = fullTest.modules[fullTest.mod];
   qStates.forEach((st, i) => {
     const q = currentQuestions[i];
-    mod.answers[i] = isSpr(q) ? (st.response || null) : st.selected;
+    const qt = qtypeOf(q);
+    mod.answers[i] = qt.save(st);
     mod.flagged[i] = !!st.flagged;
-    if (!isSpr(q)) mod.struck[i] = st.struck.slice();
+    if (qt.strikeable) mod.struck[i] = st.struck.slice();
   });
   mod.index = currentIndex;
   saveFullTest();
@@ -3624,7 +3996,7 @@ function submitModule(timeUp) {
     const q = questionById(id);
     const a = mod.answers[i];
     if (!q || a === null || a === undefined || a === "") return 0;
-    return (isSpr(q) ? SPR.check(String(a), q.answers, q.tolerance) : a === q.correct) ? 1 : 0;
+    return qtypeOf(q).scoreSaved(q, a) ? 1 : 0;
   });
   if (!Array.isArray(mod.params) || mod.params.length !== mod.ids.length) {
     mod.params = mod.ids.map((id, i) => { const q = questionById(id); return q ? compactParams(q) : null; });
@@ -3709,7 +4081,7 @@ function finishFullTest() {
     modules: t.modules.map(m => ({
       section: m.section, n: m.n, tier: m.tier, ids: m.ids, topics: m.topics, answers: m.answers,
       flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
-      pretest: m.pretest || [], params: m.params || [], theta: m.theta,
+      pretest: m.pretest || [], params: m.params || [], theta: m.theta, ...(m.mixShort ? { mixShort: m.mixShort } : {}),
     })),
   };
   // Every missed or unanswered question goes to spaced review; a right answer
@@ -3730,6 +4102,8 @@ function finishFullTest() {
   entry.missed = missed;
   const list = loadTestHistory();
   list.push(entry);
+  // The visit counts (track.js): a full test finished.
+  if (self.TRACK) self.TRACK.event("mock_completed", { exam: "sat", value: answered.length });
   saveTestHistory(list);
   fullTest = null;
   saveFullTest();
@@ -3755,10 +4129,14 @@ function showTestReport(entry) {
   const trRange = document.getElementById("trRange");
   trRange.textContent = rr && mr ? "Likely range " + (rr[0] + mr[0]) + "–" + (rr[1] + mr[1]) + " (about ±1 standard error of each section estimate)" : "";
   trRange.hidden = !(rr && mr);
-  document.getElementById("trNote").textContent = irt
+  // A module the bank couldn't build at its planned difficulty (buildModule mixShort): said plainly.
+  const shortMods = (entry.modules || []).filter(m => m.mixShort && m.mixShort.hard && m.mixShort.hard[1] > 0);
+  const shortNote = shortMods.length ? " " + shortMods.map(m => SECTION_LABELS[m.section] + " Module " + m.n + (m.tier === "harder" ? " (Harder)" : "") + " had " + m.mixShort.hard[1] + " of its " + m.mixShort.hard[0] + " hard questions replaced by easier ones").join("; ") +
+    ": our bank has few hard questions there for now, so that part was easier than the real test and the estimate is less precise." : "";
+  document.getElementById("trNote").textContent = (irt
     ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
-      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.";
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.") + shortNote;
   document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];
@@ -3774,7 +4152,7 @@ function showTestReport(entry) {
   document.getElementById("trSections").innerHTML = sectionHtml("rw", rw) + sectionHtml("math", math);
 
   // Per-domain performance across both modules of each section (scored questions only).
-  const domainRows = (domains, key) => domains.map(d => {
+  const domainRows = (domains, key) => domains.filter(d => !d.unscored).map(d => {
     let right = 0, total = 0;
     entry.modules.filter(m => m.section === key).forEach(m => m.topics.forEach((topic, i) => {
       if (!d.topics.includes(topic) || (m.pretest || []).includes(i)) return;
@@ -3824,8 +4202,8 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
       const q = questionById(id);
       if (!q) return retiredReviewItemHtml(m, i);
       const a = m.answers[i];
-      const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
-        isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
+      const saved = qtypeOf(q).fromSaved(a);
+      const rec = historyRecord(q, i, saved.picked, saved.response, !!m.results[i]);
       rec.pretest = (m.pretest || []).includes(i);
       const flagged = !!(m.flagged && m.flagged[i]);
       return `<li class="${m.results[i] ? "correct" : "wrong"}${rec.pretest ? " pretest" : ""}${flagged ? " flagged" : ""}">${reviewItemHtml(rec, flagged)}</li>`;
@@ -3886,7 +4264,17 @@ document.querySelectorAll(".review-filter").forEach(group => {
 // On a typed-answer question the letter/number shortcuts are off: typing goes
 // into the answer box, and Enter in the box submits.
 
-const OPTION_KEYS = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+// Shortcut keys of 4 choices (SAT): a–d and 1–4. A question with k choices
+// gets QTYPES.optionKeys(k) (core/qtypes.js); a typed answer has none.
+const OPTION_KEYS = QTYPES.optionKeys(4);
+const optionKeysByCount = { 4: OPTION_KEYS };
+function optionKeysFor(q) {
+  if (!q) return OPTION_KEYS;
+  const qt = qtypeOf(q);
+  if (qt.typed) return {};
+  const k = qt.choices(q);
+  return optionKeysByCount[k] || (optionKeysByCount[k] = QTYPES.optionKeys(k));
+}
 
 function isTypingTarget(el) {
   if (!el || !el.tagName) return false;
@@ -3903,7 +4291,7 @@ function enterAction() {
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const inSpr = !!(e.target && e.target.id === "sprInput");
-  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open || goalDialog.open || badgesDialog.open) return;
+  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open || goalDialog.open || badgesDialog.open || (document.getElementById("reportDialog") || {}).open) return;
   const key = e.key;
   // Keys pressed inside the calculator or reference sheet belong to them.
   const inPanel = !!(e.target && e.target.closest && e.target.closest(".tool-panel"));
@@ -3941,7 +4329,8 @@ document.addEventListener("keydown", (e) => {
     return; // everything else is typing
   }
 
-  const typed = isSpr(currentQuestions[currentIndex]);
+  const q = currentQuestions[currentIndex];
+  const typed = qtypeOf(q).typed;
   const lower = key.length === 1 ? key.toLowerCase() : key;
   if (typed && /^[0-9.\/-]$/.test(key)) {
     // Typing an answer anywhere in the quiz goes to the answer box (focus moves
@@ -3961,13 +4350,13 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  const optionIdx = OPTION_KEYS[lower];
+  const optionIdx = optionKeysFor(q)[lower];
   if (optionIdx !== undefined) {
     const btn = typed ? null : optionsEl.querySelectorAll(".option")[optionIdx];
     if (btn && !btn.disabled) {
       e.preventDefault();
       // Shift+letter crosses out (Shift+digit types a symbol, so it never gets here).
-      if (e.shiftKey && /^[a-d]$/.test(lower)) toggleStrike(optionIdx);
+      if (e.shiftKey && /^[a-z]$/.test(lower)) toggleStrike(optionIdx);
       else selectOption(optionIdx);
     }
     return;
@@ -4403,7 +4792,9 @@ function isValidTarget(n, test) {
 // Users from before the test choice existed stay on PSAT 8/9. Since Phase 4a
 // the profile may also hold the student's grade (8–12) and gradeAsked (the
 // one-time dashboard question about it was answered or dismissed); profiles
-// without them load as before.
+// without them load as before. Since E1.8, tourSeen is the version of the
+// first-time tour last shown (core/tour.js); it's only written once set, so
+// profiles that never saw a tour stay byte-for-byte as before.
 function loadProfile() {
   const p = parseStoredObject(PROFILE_KEY);
   const test = TESTS[p.test] ? p.test : DEFAULT_TEST;
@@ -4414,6 +4805,7 @@ function loadProfile() {
     onboarded: p.onboarded === true,
     grade: COACH.isGrade(p.grade) ? p.grade : null,
     gradeAsked: p.gradeAsked === true,
+    ...(Number.isInteger(p.tourSeen) && p.tourSeen > 0 ? { tourSeen: p.tourSeen } : {}),
   };
 }
 function saveProfile(p) {
@@ -4482,7 +4874,7 @@ function syncTestFields(form) {
 // The grade sets the starting skill level (coach.js) and suggests a test
 // scale. The scale only follows it on its own in onboarding, until the test
 // is picked by hand; anywhere else a different grade offers the switch.
-const GRADE_TEST = { 8: "psat89", 9: "psat89", 10: "psat", 11: "sat", 12: "sat" };
+const GRADE_TEST = PACK_VIEWS.gradeTest; // 8, 9: psat89; 10: psat; 11, 12: sat
 
 function readGrade(select) {
   const g = Number(select.value);
@@ -4644,6 +5036,7 @@ onboardForm.addEventListener("submit", (e) => {
   if (!goal) return;
   saveProfile({ ...loadProfile(), ...goal, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
+  maybeStartTour();
 });
 
 const onboardGrade = document.getElementById("onboardGrade");
@@ -4661,6 +5054,7 @@ document.getElementById("onboardSkip").addEventListener("click", () => {
   const test = onboardTest.value;
   saveProfile({ ...loadProfile(), test: TESTS[test] ? test : DEFAULT_TEST, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
+  maybeStartTour();
 });
 
 // ── Progress: daily goal, streak, badges and the study plan ──
@@ -4887,14 +5281,21 @@ function nextToast() {
 // so a grade entered or changed later moves a level that results haven't
 // moved yet. Written only when a practice set finishes.
 
+// Per exam pack (E1.6): one record per score series of the pack, under its
+// level key (SAT: sat-prep-level, rw and math), starting from the pack's level
+// prior (onboarding levelPrior: SAT's grade 8 easy ... 11–12 hard).
 const LEVEL_KEY = "sat-prep-level";
-const LEVEL_SECTIONS = ["rw", "math"];
+const LEVEL_SECTIONS = seriesKeys(activePack()); // ["rw", "math"]
 
-function skillLevels() {
-  const raw = parseStoredObject(LEVEL_KEY);
-  const grade = loadProfile().grade;
+function skillLevels(pack) {
+  pack = packOr(pack);
+  const raw = parseStoredObject(packStoreKey(pack, "level"));
+  const grade = packStage(pack);
+  const prior = levelPrior(pack);
   const today = localDateString();
-  return { rw: COACH.levelState(raw.rw, grade, today), math: COACH.levelState(raw.math, grade, today) };
+  const out = {};
+  for (const key of seriesKeys(pack)) out[key] = COACH.levelState(raw[key], grade, today, prior);
+  return out;
 }
 
 // Practice sets (from the cards, Options or the plan) move the level; reviews of
@@ -4903,43 +5304,51 @@ function countsForLevel(section) {
   return !!section && section !== "due" && section !== "test" && !String(section).startsWith("bank:");
 }
 
-function recordLevelSets() {
+function recordLevelSets(pack) {
+  pack = packOr(pack);
   if (!countsForLevel(currentSection)) return;
-  const bySection = setResponses();
-  const raw = parseStoredObject(LEVEL_KEY);
-  const grade = loadProfile().grade;
+  const bySection = setResponses(pack);
+  const levelKey = packStoreKey(pack, "level");
+  const raw = parseStoredObject(levelKey);
+  const grade = packStage(pack);
+  const prior = levelPrior(pack);
+  const names = seriesNames(pack);
   const today = localDateString();
   let changed = false;
-  for (const key of LEVEL_SECTIONS) {
+  for (const key of seriesKeys(pack)) {
     const list = bySection[key];
     if (!list || list.length < COACH.LEVEL_RULES.minAnswers) continue;
-    const res = COACH.recordLevelSet(raw[key], grade, { n: list.length, c: list.filter(r => r.u).length, th: IRT.practiceEstimate(list).theta }, today);
+    const res = COACH.recordLevelSet(raw[key], grade, { n: list.length, c: list.filter(r => r.u).length, th: IRT.practiceEstimate(list).theta }, today, prior);
     raw[key] = res.rec;
     changed = true;
     if (res.moved) {
       const to = COACH.LEVELS[COACH.levelIndex(res.to)].label;
-      if (res.moved === "up") celebrate("📈", PLAN_SECTION_NAMES[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
-      else celebrate("🧭", PLAN_SECTION_NAMES[key] + " level: " + to, "Auto sets ease off a little for now, so you can build back up.");
+      if (res.moved === "up") celebrate("📈", names[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
+      else celebrate("🧭", names[key] + " level: " + to, "Auto sets have more medium questions for now, so you can build back up.");
     }
   }
-  if (changed) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(raw)); } catch (_) {} }
+  if (changed) { try { localStorage.setItem(levelKey, JSON.stringify(raw)); } catch (_) {} }
 }
 
 const LEVEL_TREND_TEXT = { rising: "rising", falling: "easing", steady: "steady", top: "top level for now", new: "starting point" };
 
 // The dashboard's level line: "Math level: Medium → rising".
-function renderSkillLevel() {
+function renderSkillLevel(pack) {
+  pack = packOr(pack);
   const el = document.getElementById("skillLevel");
   if (!el) return;
-  const lv = skillLevels();
+  const lv = skillLevels(pack);
+  const names = seriesNames(pack);
+  const prior = levelPrior(pack);
+  const fromWhat = prior && prior.field === "stage" ? "starting point from your stage" : "starting point from your grade";
   const arrow = { rising: "↗", falling: "↘" };
   const item = (key) => {
     const l = lv[key];
-    const why = l.trend === "new" ? (l.from === "grade" ? "starting point from your grade" : "starting point") : LEVEL_TREND_TEXT[l.trend];
-    return `<span class="skill-item skill-${l.trend}"><span class="skill-name">${PLAN_SECTION_NAMES[key]} level:</span> <b>${escapeHtml(l.label)}</b> ` +
+    const why = l.trend === "new" ? (l.from === "grade" ? fromWhat : "starting point") : LEVEL_TREND_TEXT[l.trend];
+    return `<span class="skill-item skill-${l.trend}"><span class="skill-name">${escapeHtml(names[key])} level:</span> <b>${escapeHtml(l.label)}</b> ` +
       `<span class="skill-trend">${arrow[l.trend] ? '<span aria-hidden="true">' + arrow[l.trend] + "</span> " : "· "}${escapeHtml(why)}</span></span>`;
   };
-  el.innerHTML = item("rw") + item("math");
+  el.innerHTML = seriesKeys(pack).map(item).join("");
   el.title = "Auto sets and the study plan follow these levels. A level moves after about " + COACH.LEVEL_RULES.window +
     " questions of consistently strong (or weak) practice; reviews and full tests don't move it.";
 }
@@ -4971,68 +5380,73 @@ function savePlanStore(p) {
 
 // Estimated section scores on the chosen test's scale: the last 10 practice
 // sets of the past 2 weeks, averaged with the latest full test of the past 30
-// days when there is one.
-function levelEstimate() {
-  const t = currentTest();
+// days when there is one. Per series of the pack ({ rw, math, total } for SAT),
+// rounded to the scale's step (10 on SAT's scales); total when every series in
+// the total has one.
+function levelEstimate(pack) {
+  pack = packOr(pack);
+  const t = dashScale(pack);
   const today = localDateString();
-  const scores = loadScores();
+  const scores = loadScores(pack);
+  const series = dashSeries(pack);
   const days = Object.keys(scores).filter(d => COACH.isDay(d) && COACH.dayDiff(d, today) <= 14).sort();
-  const fr = { rw: [], math: [] };
+  const fr = {};
   // Practice sets scored with IRT (day.irt) when there are any in the window;
   // otherwise the older fraction-correct values.
-  const irt = { rw: [], math: [] };
+  const irt = {};
+  for (const x of series) { fr[x.key] = []; irt[x.key] = []; }
   for (const d of days) {
-    for (const k of ["rw", "reading", "writing"]) fr.rw.push(...(scores[d][k] || []));
-    fr.math.push(...(scores[d].math || []));
-    if (scores[d].irt) { irt.rw.push(...scores[d].irt.rw); irt.math.push(...scores[d].irt.math); }
+    for (const x of series) {
+      for (const k of x.oldKeys) fr[x.key].push(...(scores[d][k] || []));
+      if (scores[d].irt) irt[x.key].push(...scores[d].irt[x.key]);
+    }
   }
-  for (const k of ["rw", "math"]) if (irt[k].length) fr[k] = irt[k];
-  const tests = loadTestHistory().filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
+  for (const x of series) if (irt[x.key].length) fr[x.key] = irt[x.key];
+  const tests = packTests(pack).filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
   const lastTest = tests.length ? tests[tests.length - 1] : null;
-  const out = { rw: null, math: null, total: null };
-  for (const k of ["rw", "math"]) {
+  const step = scaleStep(t);
+  const out = {};
+  for (const x of series) {
+    const k = x.key;
     const last = fr[k].slice(-10);
     const fromSets = last.length ? sectionScore(last.reduce((a, b) => a + b, 0) / last.length, t) : null;
     const fromTest = lastTest ? testSectionScaled(lastTest, k, t) : null;
     const v = fromSets !== null && fromTest !== null ? (fromSets + fromTest) / 2 : fromSets !== null ? fromSets : fromTest;
-    out[k] = v === null ? null : Math.round(v / 10) * 10;
+    out[k] = v === null ? null : Math.round(v / step) * step;
   }
-  if (out.rw !== null && out.math !== null) out.total = out.rw + out.math;
+  const counted = series.filter(x => x.inTotal);
+  out.total = counted.length && counted.every(x => out[x.key] !== null) ? counted.reduce((a, x) => a + out[x.key], 0) : null;
   return out;
 }
 
-const PLAN_SECTION_NAMES = { rw: "Reading and Writing", math: "Math" };
+// Series names for the plan (SAT: { rw: "Reading and Writing", math: "Math" }).
+const PLAN_SECTION_NAMES = seriesNames(activePack());
 
-// Everything coach.js needs to plan today.
-function planState() {
+// Everything coach.js needs to plan today. The gap series is the one furthest
+// below its share of the target (target × series weight; SAT: half each), or
+// the lowest when there is no target (COACH.seriesGap).
+function planState(pack) {
+  pack = packOr(pack);
   const today = localDateString();
-  const p = loadProfile();
+  const p = packProfile(pack);
   const goal = loadGoal();
   const stats = loadStats();
   let daysLeft = p.testDate ? COACH.dayDiff(today, p.testDate) : null;
   if (daysLeft !== null && daysLeft < 0) daysLeft = null; // a test date in the past: plan as if none
-  const dates = loadTestHistory().map(e => e.date).filter(COACH.isDay).sort();
+  const dates = packTests(pack).map(e => e.date).filter(COACH.isDay).sort();
   const topics = {};
   for (const [t, v] of Object.entries(stats.topics)) topics[t] = { n: v.r.length, c: v.r.split("").filter(x => x === "1").length };
-  const level = levelEstimate();
-  // The section furthest below its share of the target (or the lower one) goes first.
-  let gapSection = null, gapWhy = "";
-  if (level.rw !== null && level.math !== null) {
-    const half = p.targetScore !== null ? p.targetScore / 2 : null;
-    const gap = (k) => (half !== null ? half - level[k] : -level[k]);
-    gapSection = gap("math") > gap("rw") ? "math" : gap("rw") > gap("math") ? "rw" : null;
-    if (gapSection) {
-      gapWhy = half !== null
-        ? PLAN_SECTION_NAMES[gapSection] + " is furthest below your target (about " + level[gapSection] + " of " + Math.round(half / 10) * 10 + ")."
-        : PLAN_SECTION_NAMES[gapSection] + " is your lower section right now (about " + level[gapSection] + ").";
-    }
-  }
+  const level = levelEstimate(pack);
+  const names = pack === activePack() ? PLAN_SECTION_NAMES : seriesNames(pack);
+  const all = dashSeries(pack), counted = all.filter(x => x.inTotal); // no total ("none"): every series
+  const series = (counted.length ? counted : all).map(x => ({ key: x.key, name: names[x.key], weight: x.weight }));
+  const { gapSection, gapWhy } = COACH.seriesGap(level, p.targetScore, series, scaleStep(dashScale(pack)));
   return {
     today, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore,
     schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
-    testInProgress: !!fullTest, setsTotal: stats.sets, topics,
-    sectionTopics: { rw: SECTION_TOPICS.rw, math: SECTION_TOPICS.math }, sectionNames: PLAN_SECTION_NAMES, topicNames: TOPIC_NAMES,
-    gapSection, gapWhy, level, skill: skillLevels(),
+    testInProgress: !!(pack.hooks.legacyFullTests && fullTest), setsTotal: stats.sets, topics,
+    sectionTopics: ((st, un) => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, v.filter(t => !un.has(t))])))(seriesTopics(pack), unscoredTopics(pack)), sectionNames: names, topicNames: packTopicNames(pack),
+    gapSection, gapWhy, level, skill: skillLevels(pack),
   };
 }
 
@@ -5043,7 +5457,8 @@ function planState() {
 function planSig(st) {
   const sig = [loadProfile().test, st.goal.type, st.goal.amount, COACH.studyDaysOn(st.schedule, st.today).join(""), st.testDate || "", st.targetScore || ""];
   const lv = st.skill;
-  if (lv && (lv.rw.id !== COACH.DEFAULT_LEVEL || lv.math.id !== COACH.DEFAULT_LEVEL)) sig.push("lv:" + lv.rw.id + "," + lv.math.id);
+  const keys = lv ? Object.keys(lv) : [];
+  if (keys.some(k => lv[k].id !== COACH.DEFAULT_LEVEL)) sig.push("lv:" + keys.map(k => lv[k].id).join(","));
   return sig.join("|");
 }
 
@@ -5067,8 +5482,23 @@ function currentPlan() {
     store.sig = sig;
   }
   const testedToday = loadTestHistory().some(e => e.date === st.today);
+  // Weak spots are due but all below the difficulty floor (saved before it):
+  // a review task not started yet goes (it could never be done), rather than reading "done".
+  if (st.due === 0 && dueItems(null, true).length > 0) store.tasks = store.tasks.filter(t => t.kind !== "review" || store.done.includes(t.id));
+  // A set planned on topics that are now hidden (nothing servable): the hidden
+  // topics leave it, and a set left with none goes (it could never be done).
+  store.tasks = store.tasks.filter(t => {
+    if (t.kind !== "set" || store.done.includes(t.id) || !Array.isArray(t.topics) || !t.topics.some(x => !shownTopic(x))) return true;
+    t.topics = t.topics.filter(shownTopic);
+    return t.topics.length > 0;
+  });
   for (const t of store.tasks) {
     if (store.done.includes(t.id)) continue;
+    // A set planned before the difficulty floor: medium now (its id stays, so it still checks off).
+    if (t.kind === "set" && DIFF_FLOOR.floor(t.difficulty) !== t.difficulty) {
+      t.difficulty = DIFF_FLOOR.floor(t.difficulty);
+      if (typeof t.label === "string") t.label = t.label.replace(/, easy$/, ", " + t.difficulty);
+    }
     if ((t.kind === "review" && st.due === 0) || (t.kind === "test" && testedToday)) store.done.push(t.id);
     else if (t.kind === "review" && st.due < t.count) {
       t.count = st.due;
@@ -5087,17 +5517,35 @@ function markPlanTaskDone(id) {
 }
 
 function startPlanTask(id) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const { store } = currentPlan();
   const t = store.tasks.find(x => x.id === id);
   if (!t) return;
   if (t.kind === "set") {
-    const label = "Plan · " + (t.section === "mixed" ? "Mixed" : (t.topics || []).map(x => TOPIC_NAMES[x] || x).join(", ")) + " · " + difficultyLabel(t.difficulty);
+    const label = "Plan · " + (t.section === "mixed" ? "Mixed" : (t.topics || []).map(x => TOPIC_NAMES[x] || x).join(", ")) + " · " + difficultyLabel(DIFF_FLOOR.floor(t.difficulty));
     startSection(t.section, { allowShort: true, opts: { topics: t.topics || [], difficulty: t.difficulty, length: t.length }, label, planTask: t.id });
   } else if (t.kind === "review") {
     startDueReview(t.id);
   } else if (t.kind === "test") {
     if (fullTest) resumeFullTest(); else startFullTest();
   }
+}
+
+// The plan card's level line: "Estimated level 1010/1440 · target 1200 · 30
+// days to go", over the pack's series (the total is out of every series' maximum).
+function planLevelHtml(state, pack) {
+  pack = packOr(pack);
+  const lv = state.level;
+  const t = dashScale(pack);
+  const series = dashSeries(pack);
+  const counted = series.filter(x => x.inTotal);
+  const first = series.find(x => lv[x.key] !== null);
+  const parts = [];
+  if (lv.total !== null) parts.push("Estimated level <b>" + lv.total + "</b>/" + t.max * counted.length);
+  else if (first) parts.push("Estimated " + escapeHtml(first.label) + " <b>" + lv[first.key] + "</b>/" + t.max);
+  if (state.targetScore !== null) parts.push("target <b>" + state.targetScore + "</b>");
+  if (state.daysLeft !== null) parts.push(state.daysLeft === 0 ? "test day" : "<b>" + state.daysLeft + "</b> day" + (state.daysLeft === 1 ? "" : "s") + " to go");
+  return parts.length ? parts.join(" · ") : "Finish a set or a full test and your estimated level shows here.";
 }
 
 // ── Landing: today's card ──
@@ -5121,28 +5569,22 @@ function renderToday() {
   ring.style.opacity = prog.fraction > 0 ? "1" : "0"; // a round cap would draw a dot at 0
   document.getElementById("goalRing").classList.toggle("met", prog.met);
   document.getElementById("goalRingText").textContent = prog.met ? "✓" : Math.round(prog.fraction * 100) + "%";
-  document.getElementById("goalRing").setAttribute("aria-label", "Daily goal: " + prog.done + " of " + prog.target + " " + unit + (prog.met ? ", met" : ""));
-  document.getElementById("goalText").textContent = prog.done + " of " + prog.target + " " + unit + " today";
+  // One daily goal and streak for every exam (E2.5): the text says so.
+  document.getElementById("goalRing").setAttribute("aria-label", "Daily goal across all your exams: " + prog.done + " of " + prog.target + " " + unit + (prog.met ? ", met" : ""));
+  document.getElementById("goalText").textContent = "Today across all your exams: " + prog.done + " of " + prog.target + " " + unit;
 
   const info = streakNow();
   const bits = [info.current > 0 ? "🔥 " + info.current + "-day streak" : "🔥 No streak yet"];
   if (info.freezes > 0) bits.push("❄️ " + plural(info.freezes, "freeze"));
   if (info.restToday) bits.push("☾ Rest day");
   document.getElementById("streakText").textContent = bits.join(" · ");
-  document.getElementById("streakText").title = "Streak: days in a row you met your daily goal (rest days don't break it). Best: " + Math.max(info.best, loadStats().bestStreak) + " days. You earn a streak freeze for every 7 days in a row (2 at most); it covers a missed study day.";
+  document.getElementById("streakText").title = "Streak: days in a row you met your daily goal, counting practice in all your exams (rest days don't break it). Best: " + Math.max(info.best, loadStats().bestStreak) + " days. You earn a streak freeze for every 7 days in a row (2 at most); it covers a missed study day.";
   document.getElementById("badgesCount").textContent = Object.keys(loadBadges()).length;
 
   // Plan
   const { store, state } = currentPlan();
-  const lv = state.level;
-  const t = currentTest();
-  const parts = [];
-  if (lv.total !== null) parts.push("Estimated level <b>" + lv.total + "</b>/" + t.max * 2);
-  else if (lv.rw !== null || lv.math !== null) parts.push("Estimated " + (lv.rw !== null ? "Reading and Writing <b>" + lv.rw + "</b>" : "Math <b>" + lv.math + "</b>") + "/" + t.max);
-  if (state.targetScore !== null) parts.push("target <b>" + state.targetScore + "</b>");
-  if (state.daysLeft !== null) parts.push(state.daysLeft === 0 ? "test day" : "<b>" + state.daysLeft + "</b> day" + (state.daysLeft === 1 ? "" : "s") + " to go");
   const levelEl = document.getElementById("planLevel");
-  levelEl.innerHTML = parts.length ? parts.join(" · ") : "Finish a set or a full test and your estimated level shows here.";
+  levelEl.innerHTML = planLevelHtml(state);
 
   const tasksEl = document.getElementById("planTasks");
   tasksEl.innerHTML = store.tasks.map(task => {
@@ -5337,7 +5779,8 @@ let lastUpdateCheck = 0;
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js").then(reg => {
+  // From the site root: exam paths (/neet/, ...) serve this page too (E1.8).
+  navigator.serviceWorker.register("/sw.js").then(reg => {
     // Only offer a reload when replacing an existing version, not on first install.
     const offer = (worker) => { if (worker && navigator.serviceWorker.controller) showUpdateBanner(worker); };
     if (reg.waiting) offer(reg.waiting);
@@ -5377,7 +5820,8 @@ function showUpdateBanner(worker) {
 function syncUpdateBanner() {
   const banner = document.getElementById("updateBanner");
   const safeScreen = !document.getElementById("landing").hidden || !document.getElementById("results").hidden ||
-    !document.getElementById("onboarding").hidden || !testReport.hidden;
+    !document.getElementById("onboarding").hidden || !testReport.hidden ||
+    (examPicker && !examPicker.hidden) || (examHome && !examHome.hidden);
   banner.hidden = !(pendingWorker && !updateDismissed && safeScreen);
   document.body.classList.toggle("has-update-banner", !banner.hidden);
 }
@@ -5407,7 +5851,65 @@ window.addEventListener("satprep:progress-updated", (e) => {
   else if (!landing.hidden) renderLanding();
 });
 
+// ── First-time guidance (core/tour.js) ──
+// The dashboard tour runs once: right after the onboarding screen, or on a
+// demo visitor's first dashboard (demo skips onboarding). Someone who already
+// has scores or practice tests counts as having seen the first tour, so only
+// steps added in a later TOUR.VERSION would show to them. Settings has "Take
+// the tour" and "Where do I find…?". Off under ?notour=1 and in automated
+// runs (TOUR.enabled).
+const TOUR_ON = typeof TOUR === "object" && TOUR.enabled();
+
+// Today's plan: its first task not done yet (the Today card's Start button),
+// else its first task, else a mixed set.
+function startTodaysPractice() {
+  const { store } = currentPlan();
+  const task = store.tasks.find(x => !store.done.includes(x.id)) || store.tasks[0];
+  if (task) startPlanTask(task.id); else startSection("mixed");
+}
+
+function tourSeenVersion() {
+  const seen = loadProfile().tourSeen || 0;
+  if (seen) return seen;
+  return Object.keys(loadScores()).length > 0 || loadTestHistory().length > 0 ? 1 : 0;
+}
+
+function maybeStartTour() {
+  if (!TOUR_ON || landing.hidden) return;
+  const seen = tourSeenVersion();
+  if (seen >= TOUR.VERSION) return;
+  // Marked at the start: a reload or a closed tab doesn't bring it back.
+  saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
+  // After the dashboard has drawn (and showScreen's scroll to the top began).
+  requestAnimationFrame(() => { if (!landing.hidden) TOUR.start({ since: seen, fallback: ['#settingsBtn, #appNav [data-nav="settings"]'] }); });
+}
+
+if (TOUR_ON) {
+  TOUR.configure({
+    vars: () => ({ exam: currentTest().name }),
+    goTo: (where) => {
+      if (where === "settings") { if (!settingsDialog.open) openSettings(); return; }
+      if (settingsDialog.open) closeSettings();
+      if (landing.hidden) showScreen("landing");
+    },
+    action: (name) => { if (name === "startPractice") startTodaysPractice(); },
+  });
+  document.getElementById("settingsHelp").hidden = false;
+  document.getElementById("helpTour").addEventListener("click", () => {
+    closeSettings();
+    if (landing.hidden) showScreen("landing");
+    if ((loadProfile().tourSeen || 0) < TOUR.VERSION) saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
+    requestAnimationFrame(() => TOUR.start({ fallback: ['#settingsBtn, #appNav [data-nav="settings"]'] }));
+  });
+  document.getElementById("helpFind").addEventListener("click", () => TOUR.openFind());
+}
+
+// Empty dashboard cards (progress chart, weak spots) offer today's practice.
+landing.addEventListener("click", (e) => { if (e.target.closest("[data-empty-start]")) startTodaysPractice(); });
+
 // ── Start-up ──
+renderChartLegend();
+renderEstimateParts();
 restoreMistakesFromCopy();
 migrateHistory();
 migrateProgress();
@@ -5416,8 +5918,29 @@ syncTestFields(onboardForm);
 if (loadProfile().grade) onboardGrade.value = String(loadProfile().grade);
 applySettings();
 registerServiceWorker();
-if (!IS_RETURNING_USER && !loadProfile().onboarded) showScreen("onboarding");
-else showScreen("landing");
+// A demo deployment (no real server yet) lands on the dashboard; the goal
+// questions stay available in Settings.
+const DEMO_LANDING = !!(self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo());
+// The SAT workspace: the goal screen the first time, else the dashboard (also
+// when the student picks SAT on the exam picker, core/workspace.js).
+function startSatWorkspace() {
+  if (!IS_RETURNING_USER && !loadProfile().onboarded && !DEMO_LANDING) showScreen("onboarding");
+  else showScreen("landing");
+  if (DEMO_LANDING && !landing.hidden) maybeStartTour();
+}
+// Someone who used the SAT app before exams had their own workspaces (E1.8):
+// SAT progress, a finished goal screen, or practice tests. A bare visit to the
+// site's root opens SAT for them; anyone else gets the exam picker.
+function isSatUser() {
+  if (IS_RETURNING_USER || loadProfile().onboarded) return true;
+  try {
+    return ["sat-prep-history", "sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"]
+      .some(k => localStorage.getItem(k) !== null);
+  } catch (_) { return false; }
+}
+// Which exam opens (core/exam-router.js): the path (/neet/, /jee-main/, ...), the
+// stored active exam, SAT for an existing SAT user, else the picker.
+if (typeof WORKSPACE !== "object" || WORKSPACE.start({ satUser: isSatUser() }) === "sat") startSatWorkspace();
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
 // Nothing saved yet: mark the schema current right away, so a set started in

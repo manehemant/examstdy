@@ -43,6 +43,50 @@ export function adminClient(): SupabaseClient {
   });
 }
 
+// The session behind the request's JWT, as family_session_key() reads it in the
+// database: its session_id claim (Supabase sets one per sign-in), else
+// "uid:<user id>". The token itself was checked by userFromRequest().
+export function sessionKeyOf(req: Request, user: User): string {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  try {
+    const part = jwt.split(".")[1];
+    if (part) {
+      const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+      if (claims && typeof claims.session_id === "string" && claims.session_id) return claims.session_id;
+    }
+  } catch (_) { /* not a JWT: the user id */ }
+  return "uid:" + user.id;
+}
+
+// The request JWT's claims (the token itself was checked by userFromRequest()), or {}.
+export function jwtClaims(req: Request): Record<string, unknown> {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  try {
+    const part = jwt.split(".")[1];
+    if (!part) return {};
+    return JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="))) || {};
+  } catch (_) { return {}; }
+}
+
+// The family lock (20261126000001_family_lock.sql): a parent's action from the
+// pages needs their session unlocked with the parent PIN (not in a child's
+// practice). True when the request must be refused: a parent account, minor
+// accounts on, and the session not unlocked. Any error reading it refuses.
+// ownAccount (the parent's own account actions only: delete-account,
+// change-password, cancelling a plan): a parent with no parent PIN and no
+// children yet counts as unlocked (tester B1, 20261129000002); never for a
+// child action.
+export async function parentLocked(req: Request, admin: SupabaseClient, user: User, opts: { ownAccount?: boolean } = {}): Promise<boolean> {
+  const { data: prof, error: pErr } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (pErr) return true;
+  if (!prof || prof.role !== "parent") return false;
+  const { data: on, error: oErr } = await admin.rpc("minor_accounts_enabled");
+  if (oErr) return true;
+  if (on !== true) return false;
+  const { data: ok, error } = await admin.rpc(opts.ownAccount ? "parent_account_unlocked_for" : "parent_unlocked_for", { p_parent: user.id, p_session: sessionKeyOf(req, user) });
+  return !!error || ok !== true;
+}
+
 // The signed-in user behind the request's Authorization header, or null.
 export async function userFromRequest(req: Request, admin: SupabaseClient): Promise<User | null> {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -80,7 +124,7 @@ export async function hmacHex(data: string): Promise<string> {
 // button; loading the page only checks it, link_state()); unsubscribe links are
 // reusable and only stop or restart reports. Call it while building the
 // email; `contactId` is the parent_contacts row the link acts for.
-export type LinkPurpose = "manage" | "revoke" | "approve" | "contact" | "unsubscribe";
+export type LinkPurpose = "manage" | "revoke" | "approve" | "remove" | "contact" | "unsubscribe";
 export async function mintLink(admin: SupabaseClient, purpose: LinkPurpose, contactId: string): Promise<string> {
   const token = randomToken();
   const days = LINK_TTL_DAYS[purpose];

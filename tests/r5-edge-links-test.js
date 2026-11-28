@@ -81,7 +81,7 @@ const chk = (token, purpose, extra = {}) => links({ action: "check", token, purp
   const { pgcrypto } = await import(pathToFileURL(path.join(PG, "dist", "contrib", "pgcrypto.js")).href);
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort())
+  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort())
     await db.exec(fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   globalThis.__EDGE_DB = db;
   for (const n of ["account", "links", "daily-report", "stripe-webhook"]) await load(n);

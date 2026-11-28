@@ -10,8 +10,9 @@
  * ("satprep:account"); when the backend can't be reached and the saved session
  * belongs to that account, the app starts offline with it and syncs later.
  *
- * Consent (decided by the owner, see consent.js): a student who may be under
- * their country's consent age can use the app at once, but their progress
+ * Consent, for accounts made before the family picker (20261125000001; no
+ * new ones: under-18s no longer get accounts of their own): a student who may
+ * be under their country's consent age could use the app at once, but their progress
  * stays on this device (no sync, no reports) until a parent confirms through
  * the emailed link (a card check for US students, email plus elsewhere; see
  * confirm.html). Their parent becomes their first report contact and can't be
@@ -26,12 +27,91 @@
  * is noticed on the next load: its progress on this device is cleared, not set
  * aside (forgetDeletedAccount).
  *
+ * First-visit flow (platform P2, ops/backlog.md E1.9; FEATURES.firstVisit,
+ * on by default only in a demo deployment): a visitor with no account and no
+ * progress on this device doesn't get the sign-in screen first. The app's
+ * scripts load as a guest (startGuest: SATPREP_GUEST is set, body[data-guest],
+ * and the sync write guard drops every progress-key write, so nothing of
+ * theirs lands in localStorage's progress keys and nothing can leak into
+ * another account's data on a shared computer); the exam search shows
+ * (core/workspace.js) and each exam's overview, pattern and syllabus, with a
+ * sign-up card where its practice would be: sign up first (owner, 2026-11-21,
+ * "just like Khan Academy"): no question is shown without a signed-in
+ * account (core/runner.js signedOut; the 10-question trial of before is gone,
+ * its answers in satprep:guest still move into the account). "Sign up"
+ * asks for the birth year first ("age" panel); 18 or over continues to the
+ * student's own sign-up. Under 18 (any country, consent.js isUnder18): in
+ * India aged 13 to 17 with FEATURES.minorAccounts on, "Ask a parent or guardian": the parent
+ * signs up with their own email ("parent-signup"), sets a parent PIN and adds
+ * children on their parent page (parent.js, P4), each a name and a 4-digit PIN;
+ * a child practises on a device where the parent is signed in, from "Who's
+ * practising?" (the family picker, see enterFamily; no child email, phone or
+ * code). An Indian under-13 gets the adult-only panel (nothing is collected).
+ * Sign-ups are in India only (owner, 2026-11-21; consent.js SIGNUP_COUNTRIES,
+ * the database's signup_countries()): any other country chosen at the age
+ * step, the sign-up form or after a Google or email-link sign-in gets the
+ * "region" panel (accounts open to students in India for now; keep
+ * browsing; change the country), before the age is looked at; a sign-in
+ * started that way is deleted. The time zone only prompts "Is your country
+ * right?" once (countryLooksWrong). Accounts made before keep working
+ * wherever they are. Signing in from guest mode reloads the page, so the account
+ * starts cleanly; the guest's answers and chosen exam then move into a
+ * student's or child's account (never a parent's: they wait on the device
+ * for the child who signs in here). A parent account never loads the app: it
+ * gets the parent dashboard (#parentMain, parent.js). With the flag off,
+ * everything is as before: a visitor gets the sign-in screen.
+ *
  * Signing out: progress already on the server is removed from the device
  * (it comes back on the next sign-in), so the next person on a shared
  * computer starts clean. Progress that isn't on the server yet (offline, or
  * waiting for consent) is set aside under that account's own key
  * ("satprep:stash:<id>") and put back only when the same account signs in
  * here again. Theme and pane layout stay (sync.KEEP_ON_SIGN_OUT).
+ *
+ * Adults first (FEATURES.minorAccounts off, the default; owner 2026-11-16,
+ * ops/launch-adults-first.md): students under 18 have no account of their
+ * own (consent.js isUnder18). Everything above about parents,
+ * child profiles and consent requests applies only with the flag on.
+ *   - An under-18 birth year (the age panel, the sign-up form, finishing a
+ *     Google or email-link sign-up) never makes an account: the "adult-only"
+ *     panel says so kindly (since sign up first there is no practising
+ *     without one). A sign-in started with Google or an email link is
+ *     deleted first. No parent, no email, no plans.
+ *   - (Until sign up first, 2026-11-21: keep practising as a device-only
+ *     guest, startDeviceGuest; it no longer starts. The app ran
+ *     for them as for a student, with every practice set and mock, no
+ *     question cap and no plan offers, but there is no account and no sync
+ *     engine: progress is written to this browser only, under the owner tag
+ *     DEVICE_OWNER, and never leaves it. An account that later signs in here
+ *     sets that progress aside ("satprep:stash:~device") instead of taking it,
+ *     so it never reaches our servers; it comes back when the device guest
+ *     does. "satprep:device-guest" brings them back on their next visit.
+ *   - Parent sign-up, the parent page, child code + PIN sign-in and the
+ *     consent request are hidden ([data-minor-only]) and refused (the panels
+ *     can't be opened; the backend and the server refuse the calls too).
+ *   - Signing in to an under-18 account, a child profile or a parent account
+ *     made before shows the "hold" panel: read only, with the data export,
+ *     deletion and (not for a parent) practising without an account.
+ *
+ * Preview mode (core/preview.js, owner 2026-11-21): with EXAMSTDY_PREVIEW()
+ * on, boot() never calls the backend: the app starts as for practising
+ * without an account (startDeviceGuest(true)), under the owner tag
+ * PREVIEW_OWNER instead of DEVICE_OWNER, with no "device-guest" flag and the
+ * guest's free answers and exam left alone. Opening the sign-in, sign-up or
+ * age panel ends preview and reloads to that panel (leavePreview); a page
+ * that starts with preview off puts preview's progress aside
+ * ("satprep:stash:~preview") so it never reaches an account.
+ *
+ * Sign-in intent (core/intent.js, owner-approved 2026-11-21): every sign-in
+ * or sign-up button ([data-guest-act]) saves what the visitor was doing (the
+ * button's data-intent, else the exam on show, else nothing), as does
+ * leavePreview; the "check your email" panel ties a copy to that address;
+ * enterApp takes it once and applies it (applyIntent): an exam opens and
+ * becomes the active exam, a request goes to core/workspace.js
+ * (SATPREP_AFTER_AUTH), and so does a question link's question (its exam
+ * opens and becomes active, core/qlink.js shows the question answered). With no intent, an account whose only SAT "choice"
+ * is the old silent default (no SAT answers or tests) gets the picker, once
+ * per account on this device (checkSatDefault).
  */
 (function () {
   "use strict";
@@ -42,10 +122,66 @@
   const BRAND = self.SATPREP_BRAND || { name: "The app", apply() {} };
   BRAND.apply(document); // before any panel shows (brand.js also does it on DOMContentLoaded)
   const backend = B.create();
+  // "Continue with Google" shows only when the Supabase project has the Google
+  // provider on (GET /auth/v1/settings, external.google), so the button never
+  // leads to Supabase's "provider is not enabled" page (live, 2026-11-17).
+  // Hidden until the answer comes; the mock backend keeps it (tests use it).
+  // It appears by itself once Google is set up in Supabase Auth. With
+  // GOOGLE_CLIENT_ID set (config.js), Google's own button takes its place on
+  // the sign-in and sign-up panels (Google Identity Services, see gisMount).
+  let googleOn = false;
+  (function googleButtons() {
+    if (backend.isMock) return;
+    const ready = document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve();
+    ready.then(() => googleUi());
+    const c = self.SATPREP_CONFIG || {};
+    if (backend.kind !== "supabase" || !c.SUPABASE_URL) return;
+    // Preview mode (core/preview.js) asks nothing of Supabase.
+    const PV = self.EXAMSTDY_PREVIEW;
+    Promise.resolve(PV && PV.ready).then(() => ((() => { try { return !!(PV && PV()); } catch (_) { return false; } })() ? { ok: false } : fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st) => ready.then(() => {
+        googleOn = !!(st && st.external && st.external.google);
+        googleUi();
+        // A sign-in or sign-up panel already open gets Google's button now.
+        const open = authScreen && !authScreen.hidden && panels.find((p) => !p.hidden);
+        if (open) gisMount(open.dataset.panel);
+      }))
+      .catch(() => {});
+  })();
   self.SATPREP_ACCOUNT = { backend };
 
   const authScreen = document.getElementById("authScreen");
   const appMain = document.getElementById("appMain");
+  const parentMain = document.getElementById("parentMain");
+  const FAM = self.FAMILY_CORE;
+  const firstVisitOn = () => !!(B.firstVisit && B.firstVisit());
+  // Adults first (see the top): accounts for under-18s only with the flag on.
+  const minorOn = () => !!(B.minorAccounts && B.minorAccounts());
+  // A birth year too young for an account of their own: under 18 anywhere,
+  // flag on or off (C.isUnder18; the family picker, owner 2026-11-19). With
+  // the flag on, an under-18 in India aged 13 to 17 practises in a parent's
+  // account (the parent signs up, "parent-needed"); anyone else under 18, as a
+  // guest on this device.
+  const PARENT_COUNTRY = "IN";
+  // A parent adds children aged 13 to 17 (the owner's India rule): by the
+  // birth year alone, (this year - birth year) of 13 or more. Younger (12 or
+  // less) practises on this device without an account, in India too (B2,
+  // coordinator 2026-11-19). Without a birth year: the parent route.
+  const PARENT_MIN_AGE = 13;
+  const parentAgeOk = (birthYear) => !Number.isInteger(birthYear) || new Date().getFullYear() - birthYear >= PARENT_MIN_AGE;
+  const parentRoute = (country, birthYear) => minorOn() && country === PARENT_COUNTRY && parentAgeOk(birthYear);
+  // Panels of the parked family flows (and the student-consent panels, kept
+  // for accounts made before).
+  const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);
+  // The owner tag of a device-only guest's progress (see the top).
+  const DEVICE_OWNER = "~device";
+  // Preview mode's (core/preview.js; see the top): the one place account.js asks it.
+  const PREVIEW_OWNER = "~preview";
+  const previewOn = () => { try { return !!(self.EXAMSTDY_PREVIEW && self.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
+  // The panels that lead to an account: opened in preview, they end it first.
+  const PREVIEW_EXIT_PANELS = new Set(["signin", "signup", "age"]);
+  const PREVIEW_PANEL_KEY = "examstdy.preview-panel"; // sessionStorage: the panel to show after leaving
   const panels = [...authScreen.querySelectorAll("[data-panel]")];
   const panel = (name) => authScreen.querySelector(`[data-panel="${name}"]`);
 
@@ -69,8 +205,22 @@
   let consentPoll = null;
   let entered = false;      // this tab has opened the app for `user`
   let locked = false;       // another tab changed the account: this tab stopped
+  let guestBooted = false;  // the app runs for a visitor without an account (P2)
+  let parentBooted = false; // the parent dashboard is on show (P4)
+  let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
+  let deviceGuest = false;  // the app runs for an under-18 without an account, on this device only (adults first)
+  let localOwner = DEVICE_OWNER; // that progress's owner tag: PREVIEW_OWNER in preview mode
+  let afterPreview = null;  // the panel asked for when preview ended (leavePreview), shown once
 
-  const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus);
+  // Held read-only with minor accounts off (see the top): a parent account, a
+  // child profile, or an account whose birth year may be under 18.
+  const held = (u) => !!u && !minorOn() && (u.role === "parent" || u.role === "child" ||
+    (!!u.profile && Number.isInteger(u.profile.birthYear) && C.isUnder18(u.profile.birthYear)));
+  const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus) && !held(user);
+  // Plans and payments (P7, core/plans.js): who is signed in (role, birth year).
+  self.SATPREP_ACCOUNT.user = () => user;
+  // Tests read the messages the page shows for each error code.
+  self.SATPREP_ACCOUNT.errorText = (e) => errorText(e);
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 
   // ── Whose progress is in localStorage ──
@@ -97,17 +247,26 @@
 
   let loadingTimer = null;
   function showPanel(name, { focus = true } = {}) {
+    if (previewOn() && PREVIEW_EXIT_PANELS.has(name)) return leavePreview(name);
     clearTimeout(loadingTimer);
     for (const p of panels) p.hidden = p.dataset.panel !== name;
     authScreen.hidden = false;
     appMain.hidden = true;
+    if (parentMain) parentMain.hidden = true;
     document.body.dataset.screen = "auth";
+    // A guest (P2) can always go back to the exams; the first-visit links show with the flag.
+    const back = authScreen.querySelector("[data-act=guest-back]");
+    if (back) back.hidden = !(guestBooted || deviceGuest) || name === "loading";
+    for (const el of authScreen.querySelectorAll("[data-first-visit-only]")) el.hidden = !firstVisitOn();
+    // The parked family links (child code sign-in) show only with minor accounts on.
+    for (const el of authScreen.querySelectorAll("[data-minor-only]")) el.hidden = !minorOn() || (el.hasAttribute("data-first-visit-only") && !firstVisitOn());
     const p = panel(name);
     const err = p.querySelector("[data-error]");
     if (err) err.hidden = true;
     const saved = p.querySelector("[data-saved]");
     if (saved) saved.hidden = true;
     window.scrollTo(0, 0);
+    gisMount(name);
     if (focus) {
       // Desktop: straight into the first field. Touch: the heading, so no keyboard pops up.
       const field = [...p.querySelectorAll("input, select")].find(el => el.getClientRects().length > 0 && !el.disabled);
@@ -134,6 +293,202 @@
     el.hidden = false;
   }
 
+  // ── "Continue with Google" through Google Identity Services (GIS) ──
+  // Google's own button, so Google's dialog names our site (examstdy.com), not
+  // the Supabase project. Only with the Supabase backend, Google on in the
+  // project (googleButtons above) and config.js GOOGLE_CLIENT_ID set; Google's
+  // script (accounts.google.com/gsi/client) is loaded only when the sign-in or
+  // sign-up panel shows, never on the exam search or in the app. Each time one
+  // of them shows, GIS is set up again with a fresh nonce (Google puts its
+  // SHA-256 in the ID token; Supabase checks it against the raw one) and the
+  // button is drawn in that panel. A popup, no One Tap (no prompt()). The ID
+  // token goes to Supabase (backend.signInWithIdToken); then the page reloads,
+  // so boot() takes the new session as it does after the OAuth redirect (the
+  // "complete" panel and its birth year, adults first, for a new account). If
+  // the script can't load (blocked, offline) or GIS fails, our own button
+  // stays: the OAuth redirect through Supabase, as before.
+  const GIS_SRC = "https://accounts.google.com/gsi/client";
+  const GIS_PANELS = new Set(["signin", "signup"]);
+  const GIS_LOAD_MS = 10000;
+  let gisLoad = null;    // Promise of google.accounts.id, or null if it can't load
+  let gisFailed = false; // fall back to our own button for the rest of this page
+  let gisNonce = "";     // the raw nonce of the last initialize()
+  let gisMountSeq = 0;
+
+  const gisClientId = () => String((self.SATPREP_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim();
+  // A visitor this device knows is under 18 (practising without an account,
+  // an under-18 birth year entered in this tab, or a child who signed in
+  // here with their code, KNOWN_MINOR_KEY) never gets Google's script:
+  // nothing from accounts.google.com loads for a known minor (compliance,
+  // 2026-11-17), even after the child signs out. Our own button stays;
+  // Google is reached only if they click it.
+  const KNOWN_MINOR_KEY = "known-minor";
+  // Compliance C3 (2026-11-20): an under-18 birth year entered on this device
+  // sets satprep:minor-seen = "1" (no year, no country). It only switches
+  // tracking off on this browser (no Google script here, no full visit events;
+  // track.js reads it too); it never blocks the age step or a sign-up. An
+  // adult account signing in here clears it (adultSignedIn).
+  const MINOR_SEEN_KEY = "minor-seen";
+  function adultSignedIn(u) {
+    const adult = !!u && !u.childMode && (u.role === "parent" || (u.role !== "child" && !!u.profile && Number.isInteger(u.profile.birthYear) && !C.isUnder18(u.profile.birthYear)));
+    if (adult) device.remove(MINOR_SEEN_KEY);
+  }
+  const knownMinor = () => device.get("device-guest") === "1" || device.get(KNOWN_MINOR_KEY) === "1" || device.get(MINOR_SEEN_KEY) === "1" ||
+    !!(ageStep && C.isUnder18(ageStep.birthYear));
+  // The visit counts (track.js) send nothing for a known minor: the above,
+  // practising without an account in this tab, or an under-18 or child
+  // account signed in (held with minor accounts off).
+  self.SATPREP_ACCOUNT.minorHere = () => knownMinor() || deviceGuest ||
+    (!!user && (user.role === "child" || (!!user.profile && Number.isInteger(user.profile.birthYear) && C.isUnder18(user.profile.birthYear))));
+  // Until an adult is known in this tab, the visit counts are bare counts only
+  // (no session id, no time on site, no funnel beyond the first steps): an
+  // adult account signed in, or an adult birth year entered at sign-up (the
+  // age step, the sign-up form, finishing a Google or email-link sign-up).
+  let adultEntered = false;
+  self.SATPREP_ACCOUNT.adultHere = () => !self.SATPREP_ACCOUNT.minorHere() && (adultEntered ||
+    (!!ageStep && Number.isInteger(ageStep.birthYear) && !C.isUnder18(ageStep.birthYear)) ||
+    (!!user && user.role !== "child" && !!user.profile && Number.isInteger(user.profile.birthYear) && !C.isUnder18(user.profile.birthYear)));
+  // A team account signed in (staff, on the admin's team list, or an
+  // @examstdy.com address): track.js tags its full events as our own, like the
+  // admin page's own-browser flag. The address is enough for @examstdy.com;
+  // otherwise the server says (my_is_team(), asked once per account).
+  let teamOf = { id: null, team: false };
+  self.SATPREP_ACCOUNT.teamHere = () => {
+    if (!user) return false;
+    if (/@examstdy\.com$/i.test(user.email || "")) return true;
+    if (teamOf.id !== user.id) {
+      teamOf = { id: user.id, team: false };
+      const id = user.id;
+      if (backend.myIsTeam) backend.myIsTeam().then((t) => { if (teamOf.id === id) teamOf.team = t === true; }, () => {});
+    }
+    return teamOf.team;
+  };
+  // One visit-count event (track.js; it checks the rules above again). value:
+  // how the sign-in or sign-up went (1 email and password, 2 Google or an
+  // email link).
+  const track = (type, opts) => { try { if (self.TRACK) self.TRACK.event(type, opts); } catch (_) {} };
+  // Who may ask to be emailed when a requested exam is ready (the exam
+  // builder, core/workspace.js): only a signed-in adult whose account may sync
+  // (not held: no parent, child or under-18 account) on a device that doesn't
+  // know of an under-18 (knownMinor). "minor": nothing about email at all;
+  // "held": a signed-in account that can't be emailed; "guest": not signed in.
+  self.SATPREP_ACCOUNT.examRequester = () => {
+    if (deviceGuest || knownMinor()) return { kind: "minor" };
+    if (!user) return { kind: "guest" };
+    const p = user.profile || {};
+    if (!canSync() || (user.role && user.role !== "student") || !Number.isInteger(p.birthYear) || C.isUnder18(p.birthYear) || !user.email) return { kind: "held" };
+    return { kind: "adult", email: C.maskEmail(user.email) };
+  };
+  const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
+    !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
+
+  // Shows Google's button or ours (and the "or" line under them) on every panel that has one.
+  function googleUi() {
+    if (backend.isMock) return;
+    const gis = gisWanted();
+    document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
+      b.hidden = !googleOn || gis;
+      const box = b.parentNode.querySelector("[data-gis]");
+      if (box) box.hidden = !gis;
+      const or = b.nextElementSibling;
+      if (or && or.classList.contains("auth-or")) or.hidden = !googleOn;
+    });
+  }
+  function gisFail() {
+    gisFailed = true;
+    googleUi();
+  }
+  function loadGis() {
+    if (gisLoad) return gisLoad;
+    gisLoad = new Promise((res) => {
+      const api = () => (self.google && google.accounts && google.accounts.id) || null;
+      if (api()) { res(api()); return; }
+      const s = document.createElement("script");
+      s.src = GIS_SRC;
+      s.async = true;
+      const t = setTimeout(() => res(null), GIS_LOAD_MS);
+      s.onload = () => { clearTimeout(t); res(api()); };
+      s.onerror = () => { clearTimeout(t); res(null); };
+      document.head.appendChild(s);
+    });
+    return gisLoad;
+  }
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  async function freshNonce() {
+    const raw = hex(crypto.getRandomValues(new Uint8Array(32)));
+    return { raw, hashed: hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))) };
+  }
+  // Draws Google's button in a sign-in or sign-up panel (name), if it should be there.
+  async function gisMount(name) {
+    if (!GIS_PANELS.has(name) || !gisWanted()) return;
+    const p = panel(name);
+    const ours = p && p.querySelector('[data-act="google"]');
+    if (!ours) return;
+    let box = p.querySelector("[data-gis]");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "gis-btn";
+      box.dataset.gis = "";
+      ours.before(box);
+    }
+    googleUi();
+    const seq = ++gisMountSeq;
+    try {
+      const id = await loadGis();
+      if (!id) throw new Error("gis-unavailable");
+      const nonce = await freshNonce();
+      // Another panel showed meanwhile: that one's mount draws the button.
+      if (seq !== gisMountSeq || p.hidden || authScreen.hidden) return;
+      id.initialize({
+        client_id: gisClientId(), callback: gisCallback, nonce: nonce.hashed,
+        ux_mode: "popup", use_fedcm_for_button: true, auto_select: false, cancel_on_tap_outside: true, context: "signin",
+      });
+      gisNonce = nonce.raw;
+      gisDraw(id, box);
+    } catch (_) {
+      gisFail();
+    }
+  }
+  // The button, as wide as the panel's own buttons (Google allows 200 to 400
+  // px); drawn again when that width changes (a phone turned, a window resized).
+  let gisDrawn = null;
+  function gisDraw(id, box) {
+    const width = Math.max(200, Math.min(400, Math.round(box.getBoundingClientRect().width || 320)));
+    box.textContent = "";
+    id.renderButton(box, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "rectangular", width });
+    gisDrawn = { id, box, width };
+  }
+  let gisResizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(gisResizeTimer);
+    gisResizeTimer = setTimeout(() => {
+      const d = gisDrawn;
+      if (!d || gisFailed || !d.box.isConnected || d.box.closest("[hidden]") || authScreen.hidden) return;
+      const w = Math.max(200, Math.min(400, Math.round(d.box.getBoundingClientRect().width)));
+      if (w !== d.width) { try { gisDraw(d.id, d.box); } catch (_) { gisFail(); } }
+    }, 200);
+  });
+  // Google's answer: its ID token, signed in with the raw nonce of this setup.
+  async function gisCallback(response) {
+    const open = panels.find((p) => !p.hidden);
+    const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
+    const nonce = gisNonce;
+    if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
+    try {
+      await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
+      track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
+    } catch (e) {
+      const code = e && e.code;
+      showError(name, code === "network" || code === "rate-limited" || code === "adults-only" || code === "region-closed"
+        ? errorText(e) : "Google sign-in didn't work. Please try again, or use your email.");
+      // A nonce is good for one try: set GIS up again with a new one.
+      gisMount(name);
+      return;
+    }
+    showPanel("loading", { focus: false });
+    location.reload();
+  }
+
   function errorText(e) {
     const code = e && e.code;
     if (code === "network") return "You're offline or the server can't be reached. Check your connection and try again.";
@@ -141,8 +496,17 @@
     if (code === "email-not-confirmed") return "Confirm your email first: open the link we sent you.";
     if (code === "weak-password") return "Use a password of at least 8 characters.";
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
+    // The server couldn't send an email (the account function's "email-failed"; E2E B1).
+    if (code === "email-failed") return "We couldn't send the email just now. Try again later.";
+    if (code === "busy") return "That's still being processed. Check again in a moment.";
+    // Adults first (see the top).
+    if (code === "adults-only") return "Students under 18 join through a parent or guardian's account.";
+    if (code === "region-closed") return `${BRAND.name} accounts are open to students in India for now. We'll open other countries soon.`;
+    if (code === "feature-off") return "Parent and child accounts aren't available at the moment.";
     if (code === "consent-required") return "This is available once a parent has confirmed your account.";
     if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
+    if (code === "locked") return "Too many tries, so this profile is locked" + (e.minutes ? " for " + e.minutes + (e.minutes === 1 ? " minute" : " minutes") : " for now") + ". Your parent or guardian can set a new PIN, which unlocks it.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
   }
@@ -177,7 +541,7 @@
 
   const tpl = document.getElementById("profileFieldsTpl");
   const countryList = C.countryOptions(navigator.language);
-  const guessed = C.guessCountry(navigator.languages || [navigator.language]);
+  const guessed = C.guessCountry(navigator.languages || [navigator.language], B.browserTimeZone());
   for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
     holder.appendChild(tpl.content.cloneNode(true));
     const year = new Date().getFullYear();
@@ -188,6 +552,20 @@
     co.add(new Option("Choose…", ""));
     for (const c of countryList) co.add(new Option(c.name, c.code));
     co.value = guessed;
+  }
+
+  // The first-visit panels' own birth year and country lists (P2).
+  {
+    const year = new Date().getFullYear();
+    for (const by of authScreen.querySelectorAll("[data-year-select]")) {
+      by.add(new Option("Choose…", ""));
+      for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) by.add(new Option(String(y), String(y)));
+    }
+    for (const co of authScreen.querySelectorAll("[data-country-select]")) {
+      co.add(new Option("Choose…", ""));
+      for (const c of countryList) co.add(new Option(c.name, c.code));
+      co.value = guessed;
+    }
   }
 
   function countryName(code) {
@@ -207,32 +585,99 @@
     return { birthYear, country, grade: g >= 1 && g <= 12 ? g : null, parentEmail: null };
   }
 
-  // The age screen remembers an under-age entry on this device (compliance
-  // F2; the FTC's COPPA FAQ on age screening): once a birth year and country
-  // that need a parent's consent were saved here, a later sign-up on this
-  // device can't use an older birth year, or an entry that would skip the
-  // parent. Only the year and the country are kept (no email, no account), and
-  // they stay after sign-out and deletion. The message doesn't say why.
-  const AGE_KEY = "age-entry";
-  function rememberAgeEntry(prof) {
-    if (!C.needsConsent(prof.birthYear, prof.country)) return;
-    const had = readJson(AGE_KEY);
-    if (had && had.y >= prof.birthYear) return;
-    device.set(AGE_KEY, JSON.stringify({ y: prof.birthYear, c: prof.country }));
+  // The age screen keeps nothing on the device (owner, 2026-11-19): any birth
+  // year and country can be entered each time, and the routing decides
+  // (18+: sign-up; India 13 to 17: ask a parent; India 12 or under and
+  // elsewhere under 18: practise without an account). The device lock of
+  // before ("age-entry": the year and country of an under-age entry) is
+  // removed from this browser on load and never written again.
+  device.remove("age-entry");
+
+  // Adults first: an under-18 birth year never reaches sign-up (see the top).
+  // Sign up first (2026-11-21): practice needs an account, so an under-18 who
+  // can't have one can't practise yet; the message says so kindly and asks
+  // for nothing. started: a Google or email-link sign-in was begun (and has
+  // been deleted). young: an under-13 in India (flag on): from 13 a parent
+  // can add them. kept: practised here without an account before; that
+  // progress stays on this device.
+  // Sign-ups are in India only (owner, 2026-11-21), so this panel is for
+  // India: an under-13 (young), or 13 to 17 while family accounts are off.
+  // No adults-only framing anywhere (owner).
+  const ADULT_ONLY_SUB = () => `We can't open an account of their own for students under 18 yet. We haven't kept your birth year.`;
+  const YOUNG_SUB = () => `Students under 13 can't practise on ${BRAND.name} yet. From 13, a parent or guardian in India can add you to their own account. We haven't kept your birth year.`;
+  const KEPT_SUB = () => `Practice on ${BRAND.name} now needs an account.`;
+  // A former device guest may sign up (an adult or a parent on this browser now), so its title doesn't say no.
+  const ADULT_ONLY_TITLE = "We can't set up an account for you yet", KEPT_TITLE = "Practice now needs an account";
+  function showAdultOnly({ started = false, young = false, kept = false } = {}) {
+    const p = panel("adult-only");
+    p.querySelector("[data-adult-only-started]").hidden = !started;
+    // kept: the remove button and a way to sign up (an adult or a parent on this browser now), only for a former device guest.
+    for (const el of p.querySelectorAll("[data-adult-only-kept]")) el.hidden = !kept;
+    const title = p.querySelector("[data-adult-only-title]");
+    if (title) title.textContent = kept ? KEPT_TITLE : ADULT_ONLY_TITLE;
+    const sub = p.querySelector(".auth-sub");
+    if (sub) sub.textContent = kept ? KEPT_SUB() : young ? YOUNG_SUB() : ADULT_ONLY_SUB();
+    showPanel("adult-only");
   }
-  function ageEntryRefused(prof) {
-    const had = readJson(AGE_KEY);
-    if (!had || !C.isBirthYear(had.y) || !C.isCountry(had.c)) return false;
-    return prof.birthYear < had.y || (C.needsConsent(had.y, had.c) && !C.needsConsent(prof.birthYear, prof.country));
+
+  // ── Where sign-up is open (consent.js SIGNUP_COUNTRIES; India for now) ──
+  // A country where new accounts can't be made yet gets the "region" panel:
+  // a kind line, keep browsing, change the country. Nothing is kept (no birth
+  // year, no country), and the age isn't looked at, so nothing about age is said.
+  function showRegionClosed({ started = false } = {}) {
+    const p = panel("region");
+    const st = p.querySelector("[data-region-started]");
+    if (st) st.hidden = !started;
+    showPanel("region");
   }
-  const AGE_REFUSED = "A birth year was already entered on this device. To use a different one, sign in to the account that was set up here, or ask a parent or guardian for help.";
+  // The device's time zone as a hint only: when it points to India and
+  // another country is chosen (or the other way round), the form asks once
+  // "Is your country right?" and goes on at the next press of its button.
+  let countryAsked = "";
+  function countryLooksWrong(name, country) {
+    let tz = "";
+    try { tz = C.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) || ""; } catch (_) { tz = ""; }
+    // Asked once per country in this tab (the age step's answer carries to the sign-up form).
+    if (!tz || (tz === "IN") === (country === "IN") || countryAsked === country) return false;
+    countryAsked = country;
+    showError(name, tz === "IN"
+      ? "Is your country right? Your device's time zone is in India. Check it, then press the button again."
+      : "Is your country right? Your device's time zone is outside India. Check it, then press the button again.");
+    return true;
+  }
+  // An under-18 birth year: India (flag on), 13 to 17 by the birth year: ask a
+  // parent to sign up; India, 12 or under, and anywhere else: the adult-only
+  // message (no practice without an account).
+  function showUnderage(country, { started = false, birthYear = null } = {}) {
+    device.set(MINOR_SEEN_KEY, "1");
+    if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
+    panel("parent-needed").querySelector("[data-parent-why]").textContent = started
+      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
+      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account.`;
+    showPanel("parent-needed");
+  }
 
   // ── Forms ──
 
   authScreen.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (go) {
-      const to = go.dataset.go;
+      let to = go.dataset.go;
+      // Sign-in intent (core/intent.js): the former device guest's panel shows
+      // before the app (no exam on show), so its "Create an account" and
+      // "Sign in" save the exam in the address, unless this tab saved one.
+      if ((to === "signup" || to === "signin") && go.closest('[data-panel="adult-only"]') && INTENT && !INTENT.peek()) {
+        const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+        if (seg && seg !== "index.html") INTENT.save({ kind: "exam", id: seg });
+      }
+      // First-visit flow (P2): "Create an account" starts with the birth year.
+      // An under-18 entry earlier in this tab doesn't stick: the age step again (owner, 2026-11-19).
+      if (to === "signup" && firstVisitOn() && (!ageStep || C.isUnder18(ageStep.birthYear))) to = "age";
+      // Adults first: the parked family and consent panels don't open.
+      if (MINOR_PANELS.has(to) && !minorOn()) { if (user && held(user)) showHold(user); else showPanel("signin"); return; }
+      if (to === "parent-signup") prefillParentSignup();
+      if (to === "signin") panel("signin").querySelector("[data-note]").textContent = SIGNIN_NOTE;
+      if (to === "signup") applyAgeStep();
       // Carry the typed email between sign-in, sign-up and reset.
       const from = go.closest("[data-panel]");
       const email = from && from.querySelector("[name=email]") ? from.querySelector("[name=email]").value : "";
@@ -255,6 +700,7 @@
         showPanel("google-mock");
         return;
       }
+      track(from === "signup" ? "signup_started" : "sign_in", { value: 2 });
       try { await busy(panel(from), () => backend.signInWithGoogle()); } catch (e) { showError(from, errorText(e)); }
     },
     magic: async () => {
@@ -266,7 +712,51 @@
         checkEmail(email, `We sent a sign-in link to ${email}. Open it on this device to sign in. If you're new, you'll set up your account next.`, false);
       } catch (e) { showError("signin", errorText(e)); }
     },
-    signout: () => signOut(),
+    // From "Who's practising?" (a child may be at the keyboard) signing out needs the parent PIN.
+    signout: async () => {
+      if (pickerOf && !panel("picker").hidden) {
+        const ok = await askParentPin("Signing out of this family's account needs your parent PIN.");
+        if (!ok) return;
+      }
+      return signOut();
+    },
+    // Back from the sign-in screens to the exams (guest mode, P2).
+    "guest-back": () => { if (guestBooted || deviceGuest) hideAuth(); },
+    // The hold on an existing account (see the top).
+    "hold-export": () => exportData(panel("hold").querySelector("[data-error]")).then(() => showSaved("hold", "Your data is downloading as a file.")),
+    "hold-delete": () => openDelete(),
+    "pin-forgot": () => openPinReset(),
+    "pin-reset-back": () => (pickerOf ? showPicker(pickerOf.u, pickerOf.kids) : (user && user.childMode ? hideAuth() : resolve())),
+    "pin-reset-email": async () => {
+      const p = panel("pin-reset");
+      try {
+        await busy(p, () => backend.parentPinResetEmail());
+        const par = parentOf() || {};
+        showSaved("pin-reset", "We sent a link to " + (par.email ? C.maskEmail(par.email) : "your email") + ". It works once, for 30 minutes.");
+      } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
+    },
+    "age-change": () => { ageStep = null; showPanel(firstVisitOn() ? "age" : "signup"); },
+    // From the "region" panel: back to the exams (guest mode), or start again
+    // as a visitor (a page whose Google or email-link sign-in was just deleted).
+    "region-browse": () => { if (guestBooted) hideAuth(); else location.replace(location.pathname + keptTags()); },
+    // From the former device guest's panel: the exams as a visitor (overviews,
+    // patterns, syllabi and the sign-up cards; no question). Visitor mode
+    // writes no progress key, so the device's kept practice stays as it is.
+    "kept-browse": () => (guestBooted ? hideAuth() : startGuest()),
+    // A former device guest's progress (practised without an account before
+    // sign up first), removed from this browser on the adult-only panel
+    // (compliance F3): their progress keys if this browser's data is theirs,
+    // its set-aside copy, the note and the working lists. The browser stays
+    // known as an under-18's for the visit counts (satprep:minor-seen).
+    "device-remove": () => {
+      if (!window.confirm("Remove the practice saved on this device without an account? This can't be undone.")) return;
+      if (ownerTag() === DEVICE_OWNER) { clearProgress(); device.remove("owner"); }
+      device.remove("stash:" + DEVICE_OWNER);
+      device.remove("device-guest");
+      device.set(MINOR_SEEN_KEY, "1");
+      forgetPersonLists();
+      location.replace(location.pathname + keptTags());
+    },
     enter: () => user && enterApp(user),
     "practice-now": () => user && enterApp(user),
     "resend-consent": async () => {
@@ -288,6 +778,7 @@
 
   function checkEmail(email, text, canResend) {
     checkEmailFor = email;
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.forEmail(email);
     const p = panel("check-email");
     p.querySelector("[data-check-text]").textContent = text;
     p.querySelector("[data-act=resend-verify]").hidden = !canResend;
@@ -304,10 +795,130 @@
       await busy(f, () => backend.signInWithPassword({ email, password }));
       f.elements.password.value = "";
       await resolve();
+      track("sign_in", { value: 1 });
     } catch (err) {
       if (err.code === "email-not-confirmed") checkEmail(email, `Confirm your email to finish signing up: open the link we sent to ${email}.`, true);
       else showError("signin", errorText(err));
     }
+  });
+
+  // ── First-visit flow (P2): birth year first, then the student's own sign-up
+  // (18 or over) or a parent's (under it), and the child's code + PIN sign-in ──
+
+  // A sign-up for an email that already has an account (Supabase Auth's own
+  // answer, backend signUpAnswer): no second account is made; the sign-in
+  // form, with the email filled in, says so and offers "Forgot password?".
+  const SIGNIN_NOTE = "Sign in to pick up where you left off.";
+  function showExistingAccount(email) {
+    const p = panel("signin");
+    p.querySelector("[data-note]").textContent = "You already have an account with this email. Sign in, or choose \u201cForgot password?\u201d to set a new password.";
+    p.elements.email.value = email;
+    p.elements.password.value = "";
+    showPanel("signin");
+  }
+
+  // The signup form after the "age" panel: its birth year and country are the
+  // ones given there (shown, locked: "Change" goes back to the age panel).
+  function applyAgeStep() {
+    const f = panel("signup");
+    const line = f.querySelector("[data-age-line]");
+    const by = f.elements.birthYear, co = f.elements.country;
+    const lock = !!(ageStep && firstVisitOn());
+    for (const el of [by, co]) { const l = el.closest(".field"); if (l) l.hidden = lock; }
+    line.hidden = !lock;
+    if (!lock) return;
+    by.value = String(ageStep.birthYear);
+    co.value = ageStep.country;
+    line.innerHTML = "";
+    line.append("Born " + ageStep.birthYear + " · " + countryName(ageStep.country) + " ");
+    const ch = document.createElement("button");
+    ch.type = "button";
+    ch.className = "link-btn";
+    ch.dataset.act = "age-change";
+    ch.textContent = "Change";
+    line.append(ch);
+  }
+
+  panel("age").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const birthYear = parseInt(f.elements.birthYear.value, 10);
+    const country = f.elements.country.value;
+    if (!C.isBirthYear(birthYear)) { showError("age", "Choose your birth year."); return; }
+    if (!C.isCountry(country)) { showError("age", "Choose your country."); return; }
+    if (countryLooksWrong("age", country)) return;
+    // Sign-up isn't open in this country yet: nothing is kept, the age isn't looked at.
+    if (!C.signupOpen(country)) { ageStep = null; showRegionClosed(); return; }
+    const prof = { birthYear, country };
+    ageStep = prof;
+    // Under 18: no account of their own (see showUnderage).
+    if (C.isUnder18(birthYear)) { showUnderage(country, { birthYear }); return; }
+    applyAgeStep();
+    showPanel("signup");
+  });
+
+  // The consent notice for children (templates.js familyConsentNotice), shown
+  // on the parent's sign-up; the parent page (parent.js) shows it again for
+  // each child added.
+  let templatesLoad = null;
+  function loadTemplates() {
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=10", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    return templatesLoad;
+  }
+  function renderFamilyNotice(box, country) {
+    if (!box) return Promise.resolve();
+    return loadTemplates().then((t) => {
+      const items = t.familyConsentNotice({ countryName: country ? countryName(country) : "", consentAge: country ? C.consentAge(country) : null, privacyUrl: new URL("privacy.html", document.baseURI).href });
+      box.innerHTML = "";
+      for (const n of items) {
+        const p = document.createElement("p");
+        p.className = "auth-notice-item";
+        const b = document.createElement("b");
+        b.textContent = n.title + ". ";
+        p.append(b, n.text);
+        box.appendChild(p);
+      }
+    }).catch(() => { box.textContent = "The notice couldn't load. Check your connection; the privacy notice has the same information."; });
+  }
+  self.SATPREP_ACCOUNT.renderFamilyNotice = renderFamilyNotice;
+  // Only the country carries over (compliance P2 F8): the parent's own birth
+  // year is never prefilled, and nothing records that a child's entry came first.
+  function prefillParentSignup() {
+    const f = panel("parent-signup");
+    if (ageStep && C.isCountry(ageStep.country)) f.elements.country.value = ageStep.country;
+    for (const v of f.querySelectorAll("[data-notice-version]")) v.textContent = C.CONSENT_NOTICE_VERSION;
+    renderFamilyNotice(f.querySelector("[data-family-notice-body]"), f.elements.country.value);
+  }
+  panel("parent-signup").addEventListener("change", (e) => {
+    if (e.target.name === "country") renderFamilyNotice(panel("parent-signup").querySelector("[data-family-notice-body]"), e.target.value);
+  });
+
+  panel("parent-signup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
+    const birthYear = parseInt(f.elements.birthYear.value, 10), country = f.elements.country.value;
+    if (!C.isEmail(email)) { showError("parent-signup", "Enter a valid email."); return; }
+    if (password.length < 8) { showError("parent-signup", "Use a password of at least 8 characters."); return; }
+    if (!C.isBirthYear(birthYear)) { showError("parent-signup", "Choose your birth year."); return; }
+    if (!C.isCountry(country)) { showError("parent-signup", "Choose your country."); return; }
+    if (C.isUnder18(birthYear)) { showError("parent-signup", `A parent or guardian signing up must be 18 or older (born in ${new Date().getFullYear() - 19} or earlier).`); return; }
+    if (country !== PARENT_COUNTRY) { showError("parent-signup", "Parent accounts are for parents and guardians in India for now."); return; }
+    if (!f.elements.agree.checked) { showError("parent-signup", "Tick the box to confirm you're the parent or guardian and have read the notice."); return; }
+    // India only: a device whose time zone isn't India's is flagged once (not refused).
+    const tz = B.browserTimeZone();
+    if (tz && !/^Asia\/(Kolkata|Calcutta)$/.test(tz) && f.dataset.tzWarned !== "1") {
+      f.dataset.tzWarned = "1";
+      showError("parent-signup", "This device's time zone isn't India's. Parent accounts are for families living in India. If you live in India, press Create parent account again.");
+      return;
+    }
+    try {
+      const res = await busy(f, () => backend.signUpParent({ email, password, birthYear, country }));
+      f.elements.password.value = "";
+      if (res.alreadyRegistered) return showExistingAccount(email);
+      if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email; then you can add your children.`, true);
+      else await resolve();
+    } catch (err) { showError("parent-signup", errorText(err)); }
   });
 
   panel("signup").addEventListener("submit", async (e) => {
@@ -318,27 +929,84 @@
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
     const prof = readProfileFields(f, "signup");
     if (!prof) return;
-    if (ageEntryRefused(prof)) { showError("signup", AGE_REFUSED); return; }
+    if (countryLooksWrong("signup", prof.country)) return;
+    if (!C.signupOpen(prof.country)) { ageStep = null; showRegionClosed(); return; }
+    // An under-18 birth year never reaches the server (see showUnderage).
+    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
+    adultEntered = !C.isUnder18(prof.birthYear);
+    track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
-      rememberAgeEntry(prof);
+      f.elements.password.value = "";
+      if (res.alreadyRegistered) return showExistingAccount(email);
+      track("signup_completed", { value: 1 });
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
-      f.elements.password.value = "";
       if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
       else await resolve();
     } catch (err) { showError("signup", errorText(err)); }
   });
+
+  // Deletes the sign-in an under-18 started with Google or an email link (it
+  // holds only an email so far). Three tries, a second and then two apart; if
+  // all fail it is signed out here, and the server deletes the unfinished
+  // sign-up after a day (purge_unfinished_signups(), run hourly by the
+  // daily-report function; supabase/migrations/20261118000003). Tests read
+  // SATPREP_ACCOUNT.lastDropTries.
+  async function dropUnfinished(f) {
+    let tries = 0;
+    const ok = await busy(f, async () => {
+      for (;;) {
+        tries++;
+        try { await backend.deleteMyAccount(); return true; } catch (_) {
+          if (tries >= 3) return false;
+          await new Promise(r => setTimeout(r, 1000 * tries));
+        }
+      }
+    });
+    self.SATPREP_ACCOUNT.lastDropTries = { tries, deleted: ok };
+    if (!ok) await backend.signOut().catch(() => {});
+    return ok;
+  }
 
   panel("complete").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
     const prof = readProfileFields(f, "complete");
     if (!prof) return;
-    if (ageEntryRefused(prof)) { showError("complete", AGE_REFUSED); return; }
+    if (countryLooksWrong("complete", prof.country)) return;
+    // Sign-up isn't open in this country yet: the Google or email-link sign-in
+    // just made (an email only) is deleted, as for an under-18 below.
+    if (!C.signupOpen(prof.country)) {
+      ageStep = null;
+      await dropUnfinished(f);
+      device.remove("account");
+      user = null;
+      showRegionClosed({ started: true });
+      return;
+    }
+    // Adults first: an under-18 who started with Google or an email link
+    // doesn't keep that account (it holds only an email so far): it is
+    // deleted, whatever the first-visit flag (see the top).
+    // An under-18 who signed up with Google or an email link doesn't keep that
+    // account (it holds only an email so far): it is deleted; in India a parent
+    // or guardian sets one up instead, elsewhere they practise without one.
+    if (C.isUnder18(prof.birthYear)) {
+      ageStep = { birthYear: prof.birthYear, country: prof.country };
+      await dropUnfinished(f);
+      device.remove("account");
+      user = null;
+      showUnderage(prof.country, { started: true, birthYear: prof.birthYear });
+      return;
+    }
     try {
       await busy(f, () => backend.completeProfile(prof));
-      rememberAgeEntry(prof);
+      adultEntered = !C.isUnder18(prof.birthYear);
+      track("signup_completed", { value: 2 });
+      // M0: where this new adult came from (our link's tags in the address;
+      // the server checks the age again and keeps only our own values). An
+      // under-18 never gets here (above). Never holds up the sign-up.
+      if (adultEntered) backend.recordAcquisition().catch(() => {});
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
       await resolve();
@@ -458,6 +1126,10 @@
           signingOut = true; // the app's writes stop without locking the tab
           forgetDeletedAccount(e.userId);
         });
+        // A parent's page shows their children's progress from the server: nothing to open offline.
+        if (cached.role === "parent") return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to see your children's progress.", primary: "Try again", onPrimary: () => resolve() });
+        // Adults first: a held account (see the top) doesn't open, offline either.
+        if (held(cached)) return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to see this account.", primary: "Try again", onPrimary: () => resolve() });
         return enterApp(cached, { offline: true });
       }
       return notice({
@@ -474,12 +1146,222 @@
       panel("signin").querySelector("[data-note]").textContent = "You were signed out. Sign in again to keep your progress syncing.";
       if (user.email) panel("signin").elements.email.value = user.email;
     }
+    // First-visit flow (P2): a new visitor on a device with nobody's progress
+    // gets the exam search and free questions first.
+    if (guestBooted || deviceGuest) return showPanel("signin");
+    // Left preview mode from a sign-in or sign-up button (leavePreview): that panel.
+    if (!appBooted && !parentBooted && PREVIEW_EXIT_PANELS.has(afterPreview)) { const name = afterPreview; afterPreview = null; return showPanel(name); }
+    // An under-18 who practised here without an account (before sign up first):
+    // the same kind message; their progress stays on this device, untouched.
+    if (!appBooted && !parentBooted && device.get("device-guest") === "1" && !readJson("account")) return showAdultOnly({ kept: true });
+    if (!appBooted && !parentBooted && firstVisitOn() && deviceIsFresh()) return startGuest();
     showPanel("signin");
+  }
+
+  // Nobody's progress is on this device: no remembered account, no owner
+  // (or one who signed out), and no progress keys beyond the theme and layout.
+  // Anything else (an account from before, a device from before accounts with
+  // SAT progress) keeps the sign-in screen, so no one's data shows to a guest.
+  function deviceIsFresh() {
+    if (readJson("account")) return false;
+    const owner = ownerTag();
+    if (owner && owner !== SIGNED_OUT) return false;
+    // A guest's own "Report a problem" queue doesn't make the device someone's.
+    return S.progressKeys(localStorage, true).filter(k => k !== "xp.pf.reports").length === 0;
+  }
+
+  // The app for a visitor without an account (P2): every progress-key write
+  // is dropped (they have no account to keep it for), the free questions keep
+  // their answers in satprep:guest, and the "Sign up" / "Sign in" buttons on
+  // the exam pages come here.
+  async function startGuest() {
+    guestBooted = true;
+    self.SATPREP_GUEST = {
+      signUp: () => {
+        // The age step each time an under-18 year was entered (nothing sticks; owner, 2026-11-19).
+        if (!ageStep || C.isUnder18(ageStep.birthYear)) return showPanel("age");
+        applyAgeStep();
+        showPanel("signup");
+      },
+      signIn: () => showPanel("signin"),
+    };
+    document.body.dataset.guest = "1";
+    for (const el of document.querySelectorAll("[data-guest-only]")) el.hidden = false;
+    // Only the "Report a problem" queue (xp.pf.reports, device only, nothing
+    // about who sent it) may be written: a guest can report a question too.
+    S.setWriteGuard((k) => k === "xp.pf.reports");
+    hideAuth();
+    try {
+      await loadAppScripts();
+    } catch (e) {
+      notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest && e.target.closest("[data-guest-act]");
+    if (!g || !self.SATPREP_GUEST) return;
+    const act = { signup: "signUp", signin: "signIn" }[g.dataset.guestAct];
+    if (act) { saveIntent(g); self.SATPREP_GUEST[act](); }
+  });
+
+  // ── Practising without an account (adults first; removed by sign up first) ──
+  // Until 2026-11-21 an under-18 who couldn't have an account practised here
+  // as a device-only guest (progress under the owner tag DEVICE_OWNER, never
+  // synced). Sign up first ends that: nobody practises without an account, so
+  // this only shows the adult-only message. Progress such a guest left on this
+  // device stays as it is (an account signing in here sets it aside, as before).
+  // Preview mode (core/preview.js; see the top) still runs the app on this
+  // device without an account, under PREVIEW_OWNER: nothing of it is synced,
+  // the write guard keeps its progress keys only while the owner tag is
+  // PREVIEW_OWNER.
+  async function startDeviceGuest(preview) {
+    if (!preview) return showAdultOnly({ kept: device.get("device-guest") === "1" });
+    // From the visitor mode (its write guard drops progress) or another screen
+    // with the app's scripts loaded: start again, in preview.
+    if (guestBooted || appBooted || parentBooted || deviceGuest) { location.replace(location.pathname + location.hash); return; }
+    deviceGuest = true;
+    localOwner = PREVIEW_OWNER;
+    user = null;
+    const owner = ownerTag();
+    if (owner === SIGNED_OUT) clearProgress();                    // left by a stale tab: no one's
+    else if (owner && owner !== localOwner) putAside(owner);      // an account's (or a former device guest's): kept for it
+    restoreStash(localOwner);
+    device.set("owner", localOwner);
+    S.setWriteGuard(() => {
+      if (!locked && ownerTag() === localOwner) return true;
+      deviceGuestLost();
+      return false;
+    });
+    self.SATPREP_DEVICE_GUEST = { signIn: () => showPanel("signin"), preview: true };
+    document.body.dataset.deviceGuest = "1";
+    hideAuth();
+    try {
+      await loadAppScripts();
+    } catch (e) {
+      notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+    }
+  }
+  // Preview mode (see the top): a panel that leads to an account ends preview
+  // first; the page reloads without it and opens that panel (resolve).
+  function leavePreview(name) {
+    try { self.EXAMSTDY_PREVIEW.exit(); } catch (_) {}
+    try { sessionStorage.setItem(PREVIEW_PANEL_KEY, name); } catch (_) {}
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    saveIntent(null);
+    locked = true; // the page's last writes before it reloads are dropped
+    location.replace(location.pathname);
+  }
+  // ── Sign-in intent (core/intent.js; see the top) ──
+  const INTENT = self.EXAMSTDY_INTENT || null;
+  // What a sign-in or sign-up button (or leaving preview) was for: the
+  // button's data-intent, else a question link's question on show (core/qlink.js:
+  // the header's buttons too), else the exam on show, else none (the home page).
+  function saveIntent(btn) {
+    if (!INTENT) return;
+    let x = null;
+    try { x = btn && btn.dataset.intent ? JSON.parse(btn.dataset.intent) : null; } catch (_) { x = null; }
+    if (!x && btn) { try { x = self.QLINK ? self.QLINK.intent() : null; } catch (_) { x = null; } }
+    if (!x) {
+      let id = null;
+      try { id = self.WORKSPACE && self.WORKSPACE.current(); } catch (_) {}
+      if (id) x = { kind: "exam", id };
+    }
+    if (x) INTENT.save(x); else INTENT.clear();
+  }
+  // The exam's own address: SAT and GRE live at the root (core/exam-router.js NO_PATH).
+  const examPath = (id) => (id === "sat" || id === "gre" ? "/" : "/" + id + "/");
+  // Applies the intent taken at sign-in, before the app's scripts load.
+  function applyIntent(intent) {
+    self.SATPREP_AFTER_AUTH = null;
+    if (!intent || !self.STORAGE_KEYS) return;
+    const K = self.STORAGE_KEYS;
+    if (intent.kind === "exam" || intent.kind === "question") {
+      // A question link's question (core/qlink.js): its exam, as an exam intent, then the question.
+      const id = intent.kind === "question" ? intent.exam : intent.id;
+      try { K.writeActiveExam(localStorage, id); K.addMyExam(localStorage, id); } catch (_) { return; }
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      const want = examPath(id);
+      const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+      if ((want === "/" && seg && seg !== "index.html") || (want !== "/" && seg !== id)) {
+        try { history.replaceState(history.state, "", want + location.search + location.hash); } catch (_) {}
+      }
+      if (intent.mode === "mock" || intent.kind === "question") self.SATPREP_AFTER_AUTH = intent;
+      return;
+    }
+    if (intent.kind === "request") {
+      // No enrolment: the exam a guest may have opened before isn't taken either.
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      if (location.pathname !== "/") { try { history.replaceState(history.state, "", "/" + location.search + location.hash); } catch (_) {} }
+      self.SATPREP_AFTER_AUTH = intent;
+    }
+  }
+  // An account whose active exam is SAT only from the old silent default (no
+  // SAT answers, tests or mocks) gets the picker, once per account on this
+  // device; one with SAT activity keeps SAT. Not for the test autologin.
+  const SAT_ACTIVITY = ["sat-prep-history", "sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"];
+  function checkSatDefault(u) {
+    self.SATPREP_NO_SAT_DEFAULT = false;
+    if (backend.autologin || !self.STORAGE_KEYS || device.get("sat-default-checked:" + u.id) === "1") return;
+    device.set("sat-default-checked:" + u.id, "1");
+    const K = self.STORAGE_KEYS;
+    const active = K.readActiveExam(localStorage);
+    if (active && active !== "sat") return;
+    const used = SAT_ACTIVITY.some((k) => {
+      const v = readLocal(k);
+      return v != null && (Array.isArray(v) ? v.length > 0 : typeof v === "object" ? Object.keys(v).length > 0 : true);
+    });
+    if (used) return;
+    if (active === "sat") {
+      try {
+        const enrol = readLocal(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol") || {};
+        delete enrol.activeExam;
+        localStorage.setItem(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol", JSON.stringify(enrol));
+      } catch (_) {}
+    }
+    self.SATPREP_NO_SAT_DEFAULT = true;
+  }
+  // Someone signed in to an account in another tab (the owner tag changed):
+  // this tab stops writing at once and asks for a reload.
+  function deviceGuestLost() {
+    if (locked) return;
+    locked = true;
+    document.body.dataset.locked = "1";
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    notice({
+      icon: "🔒", title: "Signed in in another tab",
+      text: `Someone signed in to ${BRAND.name} in another tab, so this tab has stopped saving. Reload to continue.`,
+      primary: "Reload", onPrimary: () => location.replace(location.pathname),
+    });
+  }
+
+  // ── An account on hold (adults first; see the top) ──
+  function showHold(u) {
+    user = u;
+    const parent = u.role === "parent";
+    const p = panel("hold");
+    p.querySelector("[data-hold-why]").textContent = parent
+      ? "Parent and child accounts are switched off for now, so this account is on hold and nothing new is saved to it. You can download your data or delete the account, which also deletes your children's profiles and progress."
+      : "This account is on hold because of your age, and nothing new is saved to it. You can download your data or delete the account.";
+    showPanel("hold");
+  }
+
+  // M0: the address's utm_ tags, and nothing else of its query (the other
+  // parameters are one-time: ?deleted=1, mock links, test switches), as a
+  // query for a restart after signing in, so a sign-up that began on one of
+  // our links still has them when the birth year is given (backend.js reads
+  // them there and checks the opt-outs).
+  function keptTags() {
+    try {
+      const q = new URLSearchParams(location.search), out = new URLSearchParams();
+      for (const [k, v] of q) if (/^utm_[a-z]+$/.test(k)) out.append(k, v);
+      const s = out.toString();
+      return s ? "?" + s : "";
+    } catch (_) { return ""; }
   }
 
   async function route(u) {
     if (locked) return;
-    if (appBooted && user && u.id !== user.id) {
+    if (appBooted && user && u.id !== user.id && !(user.childMode && u.id === user.parentId)) {
       // Another tab put someone else on the device: stop, touch nothing.
       if (!ownsData()) return lockTab();
       // Signed out here (session expired) and someone else signed in on this
@@ -488,10 +1370,20 @@
       if (engine) engine.stop();
       putAside(user.id);
       cacheAccount(u);
-      location.replace(location.pathname);
+      location.replace(location.pathname + keptTags());
       return;
     }
+    // Signed in from guest mode (P2): start again with the account, so the
+    // app boots with its progress, its write guard and its sync.
+    // (Or from practising without an account: their progress is set aside, see the top.)
+    // The ad tags stay in the address (keptTags), for the birth-year step after a Google sign-up.
+    if (guestBooted || deviceGuest) { cacheAccount(u); location.replace(location.pathname + keptTags() + location.hash); return; }
     user = u;
+    // Adults first: an under-18's, a child's or a parent's account is held (see the top).
+    if (held(u)) return showHold(u);
+    // A parent account (P4): the "Who's practising?" picker, a child's
+    // practice, or their dashboard; never the app as themselves.
+    if (u.role === "parent") return enterFamily(u);
     const status = u.profile.consentStatus;
     if (status === "incomplete") {
       const f = panel("complete");
@@ -525,13 +1417,299 @@
   }
 
   function cacheAccount(u) {
-    device.set("account", JSON.stringify({ id: u.id, email: u.email, provider: u.provider, profile: u.profile, consent: u.consent, contacts: u.contacts, at: new Date().toISOString() }));
+    device.set("account", JSON.stringify({ id: u.id, email: u.email, provider: u.provider, profile: u.profile, consent: u.consent, contacts: u.contacts,
+      role: u.role || "student", displayName: u.displayName || null, at: new Date().toISOString() }));
   }
+
+  // ── The family picker (owner, 2026-11-19; 20261125000001_family_picker.sql) ──
+  // A parent account opens "Who's practising?" once it has children and a
+  // parent PIN: each child's name and the parent. A child taps their name and
+  // enters their PIN: child mode, on the parent's session. Which screen opens
+  // is the server's answer (familySessionState(): the family lock,
+  // 20261126000001), never this browser's storage: the session is either in
+  // child mode for one child, unlocked for the parent (the parent PIN, 30
+  // minutes, renewed by parent actions), or locked (the picker). ACTIVE_KEY
+  // only lets a child carry on practising offline. The child's
+  // progress syncs to their own profile on the server (childSyncBackend), so
+  // they pick up where they left off on any device their parent signs in on;
+  // on this device it is kept per profile like any account's (the owner tag
+  // is the child's id; another profile's unsynced keys are set aside).
+  // Child mode is locked: no parent page, plans, settings of the account,
+  // deletion, sign-out or another child without the parent PIN (leaveChild).
+  // It never counts visits, loads Google's script or sends ad tags (the device
+  // is a known minor's from the first child sign-in, KNOWN_MINOR_KEY).
+  // The parent's own tile needs the parent PIN too, and so does signing out
+  // from the picker. The server refuses every parent action from a session
+  // that isn't unlocked (and from child mode).
+  const ACTIVE_KEY = "active-profile";
+  let pickerOf = null; // { u, kids, pick } while the picker shows
+
+  async function enterFamily(u) {
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.clear();
+    user = u;
+    cacheAccount(u);
+    const active = readJson(ACTIVE_KEY);
+    const mine = active && active.parent === u.id ? active : null;
+    if (active && !mine) device.remove(ACTIVE_KEY);
+    let kids, pinSet, st;
+    try {
+      [kids, pinSet, st] = await Promise.all([backend.listChildren(), backend.parentPinSet(), backend.familySessionState()]);
+    } catch (e) {
+      // Offline in child mode: the child keeps practising; sync waits (the server checks the session again then).
+      if (mine && e && e.code === "network") return enterChild(u, mine, { offline: true });
+      return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to see your family's profiles.", primary: "Try again", onPrimary: () => resolve() });
+    }
+    // Child mode, as the server has it for this session.
+    if (st.child) return enterChild(u, st.child);
+    device.remove(ACTIVE_KEY);
+    // No parent PIN yet (a new parent): their page, where the first child sets it.
+    if (st.unlocked || !pinSet) return enterParent(u);
+    return showPicker(u, kids);
+  }
+
+  function showPicker(u, kids) {
+    pickerOf = { u, kids, pick: null };
+    const p = panel("picker");
+    const list = p.querySelector("[data-picker-list]");
+    list.innerHTML = "";
+    const tile = (label, sub, value) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "picker-tile";
+      b.dataset.pick = value;
+      const n = document.createElement("span"); n.className = "picker-name"; n.textContent = label;
+      b.appendChild(n);
+      if (sub) { const m = document.createElement("span"); m.className = "picker-tile-sub"; m.textContent = sub; b.appendChild(m); }
+      li.appendChild(b);
+      list.appendChild(li);
+    };
+    for (const k of kids) tile(k.name, k.lockedUntil ? "Locked for now: your parent can set a new PIN" : "", k.id);
+    tile("Parent or guardian", u.email || "", "parent");
+    p.querySelector("[data-picker-pin]").hidden = true;
+    p.querySelector("[data-error]").hidden = true;
+    showPanel("picker");
+  }
+  authScreen.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-pick]");
+    if (!b || !pickerOf) return;
+    const kid = pickerOf.kids.find(k => k.id === b.dataset.pick) || null;
+    pickerOf.pick = kid ? { kind: "child", kid } : { kind: "parent" };
+    const f = panel("picker").querySelector("[data-picker-pin]");
+    f.querySelector("[data-picker-pin-label]").textContent = kid ? kid.name + "'s PIN" : "Parent PIN";
+    f.querySelector("[data-picker-forgot]").hidden = !!kid;
+    f.elements.pin.value = "";
+    panel("picker").querySelector("[data-error]").hidden = true;
+    f.hidden = false;
+    f.elements.pin.focus();
+  });
+  panel("picker").querySelector("[data-picker-pin]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    if (!pickerOf || !pickerOf.pick) return;
+    const pin = f.elements.pin.value.trim();
+    if (!/^[0-9]{4}$/.test(pin)) { showError("picker", "Enter the 4-digit PIN."); return; }
+    const { u, pick } = pickerOf;
+    try {
+      if (pick.kind === "parent") {
+        await busy(f, () => backend.checkParentPin(pin)); // unlocks this session on the server
+        pickerOf = null;
+        return enterParent(u);
+      }
+      const c = await busy(f, () => backend.checkChildPin({ id: pick.kid.id, pin }));
+      device.set(KNOWN_MINOR_KEY, "1");
+      device.set(ACTIVE_KEY, JSON.stringify({ parent: u.id, id: c.id, userId: c.userId, name: c.name, exams: c.exams || [] }));
+      // The server now has this session in child mode. A clean start for the child (the parent page may be loaded in this tab).
+      location.replace(location.pathname);
+    } catch (err) {
+      f.elements.pin.value = "";
+      showError("picker", pinErrorText(err, pick.kind === "parent"));
+    }
+  });
+  function pinErrorText(err, parent) {
+    if (err && err.code === "invalid-credentials") return "That PIN isn't right.";
+    if (err && err.code === "parent-locked") return "Another child's practice is open on this device: the parent PIN ends it first.";
+    if (err && err.code === "locked") return "Too many wrong PINs, so " + (parent ? "the parent PIN" : "this profile") + " is locked for " + (err.minutes || 15) + (err.minutes === 1 ? " minute" : " minutes") + "." + (parent ? "" : " Your parent or guardian can set a new PIN, which unlocks it.");
+    return errorText(err);
+  }
+
+  // Child mode: the app as the child, on the parent's session.
+  function enterChild(u, c, { offline = false } = {}) {
+    device.set(KNOWN_MINOR_KEY, "1");
+    device.set(ACTIVE_KEY, JSON.stringify({ parent: u.id, id: c.id, userId: c.userId, name: c.name, exams: c.exams || [] }));
+    document.body.dataset.childMode = "1";
+    try { if (self.TRACK && self.TRACK.render) self.TRACK.render(); } catch (_) {}
+    const cu = {
+      id: c.userId, childId: c.id, parentId: u.id, childMode: true, role: "child", email: null, provider: "child",
+      displayName: c.name, exams: Array.isArray(c.exams) ? c.exams : [], consent: null, contacts: [],
+      profile: { birthYear: null, country: u.profile.country, grade: null, timezone: u.profile.timezone, consentStatus: "confirmed" },
+    };
+    return enterApp(cu, { offline });
+  }
+  // The sync engine's backend in child mode: the child's rows through the parent's session.
+  function childSyncBackend(cu) {
+    return {
+      storedUserId: () => (backend.storedUserId && backend.storedUserId() === cu.parentId ? cu.id : null),
+      loadProgress: (o) => backend.childLoadProgress({ ...(o || {}), userId: cu.id }),
+      saveProgress: (o) => backend.childSaveProgress({ ...o, id: cu.childId }),
+    };
+  }
+  // Leaving child mode needs the parent PIN (the server ends child mode with
+  // it); then "Who's practising?" opens, locked again.
+  async function leaveChild() {
+    if (!user || !user.childMode) return;
+    const ok = await askParentPin(`Leaving ${user.displayName || "this child"}'s practice needs your parent PIN.`);
+    if (!ok) return;
+    signingOut = true;
+    await releaseData();
+    forgetPersonLists(); // one child's recent templates and weak-spot levels don't stay for a sibling (compliance F4)
+    device.remove(ACTIVE_KEY);
+    await backend.lockFamilySession().catch(() => {});
+    location.replace(location.pathname);
+  }
+  self.SATPREP_ACCOUNT.leaveChild = () => leaveChild();
+  // The parent PIN dialog (#pinDialog). Resolves true once the PIN is right; false if cancelled.
+  function askParentPin(text) {
+    const d = $("pinDialog"), f = $("pinDialogForm"), input = $("pinDialogInput"), err = $("pinDialogError");
+    $("pinDialogText").textContent = text;
+    input.value = "";
+    err.hidden = true;
+    return new Promise((res) => {
+      const done = (v) => { f.removeEventListener("submit", onSubmit); $("pinDialogCancel").removeEventListener("click", onCancel); $("pinDialogForgot").removeEventListener("click", onForgot); d.removeEventListener("cancel", onCancel); if (d.open) d.close(); res(v); };
+      const onCancel = (e) => { if (e) e.preventDefault(); done(false); };
+      const onForgot = () => { done(false); openPinReset(); };
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        const pin = input.value.trim();
+        if (!/^[0-9]{4}$/.test(pin)) { err.textContent = "Enter the 4-digit parent PIN."; err.hidden = false; return; }
+        try { await busy(f, () => backend.checkParentPin(pin)); done(true); }
+        catch (x) { input.value = ""; err.textContent = pinErrorText(x, true); err.hidden = false; }
+      };
+      f.addEventListener("submit", onSubmit);
+      $("pinDialogCancel").addEventListener("click", onCancel);
+      $("pinDialogForgot").addEventListener("click", onForgot);
+      d.addEventListener("cancel", onCancel);
+      if (!d.open) d.showModal();
+      input.focus();
+    });
+  }
+  // ── "Forgot PIN?" for the parent PIN (20261127000001_parent_pin_reset.sql) ──
+  // From the picker's parent tile, leaving a child's practice, or the picker's
+  // Sign out: (a) the account password again (not for a Google-only account),
+  // or (b) a one-time link emailed to the parent's confirmed address. Either
+  // sets a new parent PIN (never a child's) and unlocks this session on the
+  // server, which also ends a child's practice here. A child can't finish it
+  // without the parent's password or mailbox.
+  let pinResetToken = null; // the emailed link's token, read from the address (#pinreset=)
+  function parentOf() { return user && user.childMode ? { id: user.parentId, email: readJson("account") && readJson("account").email, provider: readJson("account") && readJson("account").provider } : user; }
+  self.SATPREP_ACCOUNT.openPinReset = () => openPinReset();
+  function openPinReset() {
+    // Settings (a modal dialog) may be open over the child's practice: the panel shows on top of the page.
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    const p = panel("pin-reset"), par = parentOf() || {};
+    const google = par.provider === "google";
+    p.querySelector("[data-pin-reset-password]").hidden = google;
+    p.querySelector("[data-pin-reset-submit]").hidden = google;
+    p.querySelector("[data-pin-reset-sub]").textContent = google
+      ? "Your account signs in with Google, so we'll email you a link to set a new parent PIN."
+      : "Enter your account password, then choose a new parent PIN. Or we can email you a link.";
+    for (const el of p.querySelectorAll("input")) el.value = "";
+    p.querySelector("[data-saved]").hidden = true;
+    showPanel("pin-reset");
+  }
+  const newPinOf = (f) => {
+    const pin = f.elements.pin.value.trim(), pin2 = f.elements.pin2.value.trim();
+    const bad = FAM.pinProblem(pin);
+    if (bad) return { error: bad };
+    if (pin !== pin2) return { error: "The two PINs don't match." };
+    return { pin };
+  };
+  async function afterPinReset() {
+    // The server unlocked this session and ended any child's practice here.
+    if (user && user.childMode) { signingOut = true; await releaseData(); }
+    device.remove(ACTIVE_KEY);
+    location.replace(location.pathname);
+  }
+  panel("pin-reset").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const np = newPinOf(f);
+    if (np.error) { showError("pin-reset", np.error); return; }
+    if (!f.elements.password.value) { showError("pin-reset", "Enter your account password, or ask for a link by email."); return; }
+    try {
+      await busy(f, () => backend.parentPinResetWithPassword({ password: f.elements.password.value, pin: np.pin }));
+      f.elements.password.value = "";
+      await afterPinReset();
+    } catch (err) {
+      f.elements.password.value = "";
+      showError("pin-reset", err.code === "invalid-credentials" ? "That password isn't right." : err.code === "rate-limited" ? "Too many tries. Wait an hour, or ask for a link by email." : errorText(err));
+    }
+  });
+  panel("pin-reset-link").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const np = newPinOf(f);
+    if (np.error) { showError("pin-reset-link", np.error); return; }
+    try {
+      const r = await busy(f, () => backend.parentPinResetRedeem({ token: pinResetToken, pin: np.pin }));
+      pinResetToken = null;
+      if (r.signedIn) return afterPinReset();
+      panel("signin").querySelector("[data-note]").textContent = "Your new parent PIN is set. Sign in to continue.";
+      showPanel("signin");
+    } catch (err) {
+      showError("pin-reset-link", err.code === "link-expired" ? "This link has expired or was already used. Ask for a new one from \"Forgot PIN?\"." : errorText(err));
+    }
+  });
+
+  // The parent page's "Who's practising?" (parent.js): locks this session again (server-side).
+  self.SATPREP_ACCOUNT.showPicker = async () => {
+    if (!user || user.role !== "parent") return;
+    await backend.lockFamilySession().catch(() => {});
+    location.replace(location.pathname);
+  };
+  // The parent page after a "parent-locked" answer (the unlock ran out): the picker.
+  self.SATPREP_ACCOUNT.parentLockedAgain = () => location.replace(location.pathname);
+
+  // ── The parent dashboard (P4) ──
+  // A parent has no progress of their own: nothing is synced or stashed for
+  // them, and the app's scripts never load. parent.js renders #parentMain.
+  async function enterParent(u) {
+    user = u;
+    adultSignedIn(u);
+    cacheAccount(u);
+    clearTimeout(loadingTimer);
+    authScreen.hidden = true;
+    appMain.hidden = true;
+    parentMain.hidden = false;
+    document.body.dataset.screen = "parent";
+    document.getElementById("parentEmail").textContent = u.email || "";
+    if (!parentBooted) {
+      parentBooted = true;
+      const src = (document.querySelector("script[data-parent-src]") || {}).dataset;
+      try {
+        await new Promise((res, rej) => {
+          const s = document.createElement("script");
+          s.src = src.parentSrc;
+          s.onload = res;
+          s.onerror = () => rej(new Error("Couldn't load " + src.parentSrc));
+          document.body.appendChild(s);
+        });
+      } catch (e) {
+        parentBooted = false;
+        notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+        return;
+      }
+    }
+    if (self.PARENT_HOME) self.PARENT_HOME.start({ backend, user: u, brand: BRAND, mockInbox: () => self.SATPREP_ACCOUNT.openInbox && self.SATPREP_ACCOUNT.openInbox() });
+  }
+  document.getElementById("parentSignOut").addEventListener("click", () => signOut());
+  document.getElementById("parentPicker").addEventListener("click", () => self.SATPREP_ACCOUNT.showPicker());
 
   // ── Starting the app ──
 
   async function enterApp(u, { offline = false } = {}) {
     user = u;
+    adultSignedIn(u);
     offlineStart = offline;
     if (appBooted) {
       hideAuth();
@@ -547,11 +1725,12 @@
     device.set("owner", u.id);
     entered = true;
     guardWrites();
-    cacheAccount(u);
+    // Child mode: the device remembers the parent's account (the session's), not the child's.
+    if (!u.childMode) cacheAccount(u);
     applyGrade(u);
 
     engine = S.createEngine({
-      backend, userId: u.id, storage: localStorage, stateStore: device,
+      backend: u.childMode ? childSyncBackend(u) : backend, userId: u.id, storage: localStorage, stateStore: device,
       canSync, onStatus: renderSyncStatus, onApplied, ownsData, onForeign: () => lockTab(),
       digest: () => (appBooted && self.COACH ? S.buildDigest(readLocal, {
         coach: self.COACH,
@@ -568,6 +1747,25 @@
       if (first || restored) showPanel("loading", { focus: false });
       await withTimeout(engine.syncNow(), first ? 10000 : 4000);
     }
+    // Sign-in intent (see the top): what they were doing before signing in wins;
+    // without one, the old silent SAT default gives way to the picker.
+    const intent = INTENT && !u.childMode && u.role !== "child" ? INTENT.take(u.email) : null;
+    if (INTENT && !intent) INTENT.clear();
+    applyIntent(intent);
+    if (!intent || (intent.kind !== "exam" && intent.kind !== "question")) applyGuestExam();
+    if (!intent && !offline) checkSatDefault(u); else self.SATPREP_NO_SAT_DEFAULT = false;
+    // An account opens the app here: practising without an account (adults
+    // first) doesn't come back by itself; its progress stays set aside.
+    device.remove("device-guest");
+    // A child's exams, as their parent chose them (P3), are their "My exams";
+    // the first opens when nothing else is chosen yet.
+    if (u.role === "child" && Array.isArray(u.exams) && u.exams.length && self.STORAGE_KEYS) {
+      try {
+        const K = self.STORAGE_KEYS;
+        K.writeMyExams(localStorage, K.readMyExams(localStorage).concat(u.exams.filter(x => !K.readMyExams(localStorage).includes(x))));
+        if (!K.readActiveExam(localStorage)) K.writeActiveExam(localStorage, u.exams[0]);
+      } catch (_) {}
+    }
     hideAuth();
     try {
       await loadAppScripts();
@@ -578,15 +1776,46 @@
     appBooted = true;
     engine.start();
     renderAccount();
+    carryGuestAnswers();
     if (offline) renderSyncStatus({ state: "offline", pending: engine.pending() });
     else engine.syncNow(); // the digest needs the app's scripts; also catches a timed-out first sync
     watchConsent();
     const tz = B.browserTimeZone();
-    if (!offline && !backend.autologin && tz && u.profile.timezone !== tz) backend.setTimezone(tz).catch(() => {});
+    if (!offline && !backend.autologin && !u.childMode && tz && u.profile.timezone !== tz) backend.setTimezone(tz).catch(() => {});
+  }
+
+  // The exam a guest picked on this device (P2) opens for the account (or the
+  // device-only guest), unless it has one already.
+  function applyGuestExam() {
+    const guestExam = readLocalString("satprep:guest-exam");
+    if (!guestExam || !self.STORAGE_KEYS) return;
+    try {
+      if (!self.STORAGE_KEYS.readActiveExam(localStorage)) self.STORAGE_KEYS.writeActiveExam(localStorage, guestExam);
+      self.STORAGE_KEYS.addMyExam(localStorage, guestExam);
+    } catch (_) {}
+    try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
   }
 
   function readLocal(key) {
     try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; }
+  }
+  function readLocalString(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+
+  // The free questions answered before signing up (P2, core/runner.js
+  // satprep:guest) go into this account's progress, once; the workspace on
+  // show is redrawn so they appear at once.
+  function carryGuestAnswers() {
+    const R = self.RUNNER;
+    if (!R || !R.importGuest || !R.guestAnswers().length) return;
+    R.importGuest().then((n) => {
+      if (!n) return;
+      const W = self.WORKSPACE;
+      const cur = W && W.current();
+      if (cur && cur !== "sat" && document.getElementById("examHome") && !document.getElementById("examHome").hidden) W.openExam(cur);
+      toast("✅", "Your answers are saved", (n === 1 ? "The question" : "The " + n + " questions") + " you tried before signing up now count toward your progress.");
+    }).catch((err) => console.warn("Guest answers weren't carried over: " + (err && err.message || err)));
   }
 
   // The grade given at sign-up goes into the app's profile (once, if it has none).
@@ -604,14 +1833,35 @@
     if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
     const srcs = [...document.querySelectorAll("script[data-app-src]")].map(s => s.dataset.appSrc);
     if (!srcs.length) throw new Error("No app scripts listed");
-    return Promise.all(srcs.map(src => new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = false; // run in document order
-      s.onload = res;
-      s.onerror = () => rej(new Error("Couldn't load " + src));
-      document.body.appendChild(s);
-    })));
+    // A tap on a practice card or its Options while these are still loading (a
+    // slow first load shows the page before they run) is kept and replayed once
+    // they have run, instead of being lost (tester, 2026-11-21).
+    let pending = null;
+    const hold = (e) => {
+      const b = e.target && e.target.closest && e.target.closest(".section-card, [data-options-for]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (pending) pending.removeAttribute("aria-busy");
+      pending = b;
+      b.setAttribute("aria-busy", "true");
+    };
+    document.addEventListener("click", hold, true);
+    try {
+      await Promise.all(srcs.map(src => new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = false; // run in document order
+        s.onload = res;
+        s.onerror = () => rej(new Error("Couldn't load " + src));
+        document.body.appendChild(s);
+      })));
+    } finally {
+      document.removeEventListener("click", hold, true);
+      if (pending) pending.removeAttribute("aria-busy");
+    }
+    const tap = pending;
+    if (tap) setTimeout(() => { if (tap.isConnected && !tap.closest("[hidden]")) tap.click(); }, 0);
   }
 
   function onApplied(keys) {
@@ -656,6 +1906,13 @@
   function clearProgress() {
     for (const k of S.progressKeys(localStorage, true)) { try { localStorage.removeItem(k); } catch (_) {} }
   }
+  // The browser-only working lists that belong to whoever practised last: the
+  // recent templates (core/variety.js) and the weak-spot levels (the
+  // difficulty floor). They go with that person's data (sign-out, deletion, a
+  // child's practice ending, data set aside for another account).
+  function forgetPersonLists() {
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
+  }
   // Keeps an account's device progress for when it signs in here again. Only
   // ever stashes data tagged as that account's: anything else is left alone.
   function putAside(uid) {
@@ -663,6 +1920,7 @@
     const snap = progressSnapshot();
     if (Object.keys(snap).some(k => !S.KEEP_ON_SIGN_OUT.has(k))) device.set("stash:" + uid, JSON.stringify({ at: new Date().toISOString(), keys: snap }));
     clearProgress();
+    forgetPersonLists();
     device.set("owner", SIGNED_OUT);
     return true;
   }
@@ -689,6 +1947,8 @@
     });
   }
   function checkTabOwner() {
+    // Practising without an account: another tab signed an account in here.
+    if (deviceGuest) { if (!locked && !signingOut && ownerTag() !== localOwner) deviceGuestLost(); return; }
     if (!entered || locked || signingOut || backend.ephemeral) return;
     const sid = backend.storedUserId ? backend.storedUserId() : user.id;
     if (ownerTag() !== user.id || sid !== user.id) lockTab();
@@ -718,6 +1978,8 @@
     if (uid && ownerTag() === uid) {
       clearProgress();
       try { localStorage.removeItem("sat-prep-settings"); localStorage.removeItem("sat-prep-layout"); } catch (_) {}
+      // Its browser-only working lists go too, as at sign-out (recent templates; weak-spot levels, the difficulty floor).
+      try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
       device.set("owner", SIGNED_OUT);
     }
     if (uid) {
@@ -740,9 +2002,26 @@
   async function signOut() {
     if (locked) return;
     signingOut = true;
+    await releaseData();
+    device.remove("account");
+    device.remove(ACTIVE_KEY);
+    // The across-sets window of recent templates (core/variety.js, always in localStorage) is this person's: it goes too (compliance V1).
+    // So do the levels noted for their weak spots (satprep:weak-levels, the difficulty floor; script.js and core/runner.js).
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
+    await backend.signOut().catch(() => {});
+    location.replace(location.pathname);
+  }
+  // What signing out does to this device's progress: synced first; what is
+  // on the server is wiped here, anything else set aside for this profile.
+  async function releaseData() {
     if (user && engine && canSync() && ownsData()) await withTimeout(engine.syncNow(), 5000);
     if (user && ownsData()) {
-      const unsynced = !engine || !canSync() || engine.pending() > 0;
+      // Device-only xp keys (full mock tests, xp.<pack>.mocks; any pack not in
+      // the sync allowlist) are set aside for this account too, never wiped,
+      // so a family sharing a computer (P3) loses nothing when one child signs
+      // out. (xp.pf.reports, the problem-report queue, is wiped as before.)
+      const deviceOnly = S.progressKeys(localStorage, true).some(k => k.startsWith("xp.") && k !== "xp.pf.schema" && k !== "xp.pf.reports" && !S.strategyFor(k));
+      const unsynced = !engine || !canSync() || engine.pending() > 0 || deviceOnly;
       if (unsynced) putAside(user.id);
       else {
         clearProgress(); engine.forget(); device.set("owner", SIGNED_OUT);
@@ -753,9 +2032,6 @@
       }
     }
     if (engine) engine.stop();
-    device.remove("account");
-    await backend.signOut().catch(() => {});
-    location.replace(location.pathname);
   }
 
   // ── Settings: the Account section ──
@@ -768,11 +2044,71 @@
   };
   const PROVIDERS = { google: "Signed in with Google", email: "Signed in with email" };
 
+  // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
+  // account (student or parent) changes its own birth year, to another adult
+  // year only; the server refuses an under-18 year (backend minor-year: email
+  // privacy@). Not for a child profile, child mode or an unfinished profile.
+  const birth = { box: $("acctBirth"), year: $("acctBirthYear"), edit: $("acctBirthEdit"), form: $("acctBirthForm"), select: $("acctBirthSelect"),
+    cancel: $("acctBirthCancel"), error: $("acctBirthError"), saved: $("acctBirthSaved") };
+  {
+    const year = new Date().getFullYear();
+    for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) birth.select.add(new Option(String(y), String(y)));
+  }
+  function renderBirthYear() {
+    const p = user && user.profile;
+    const show = !!user && user.role !== "child" && !user.childMode && !!p && Number.isInteger(p.birthYear) && !C.isUnder18(p.birthYear) && !!backend.updateMyBirthYear;
+    birth.box.hidden = !show;
+    if (!show) return;
+    birth.year.textContent = String(p.birthYear);
+  }
+  birth.edit.addEventListener("click", () => {
+    birth.select.value = String(user.profile.birthYear);
+    birth.form.hidden = false; birth.edit.hidden = true; birth.error.hidden = true; birth.saved.hidden = true;
+    birth.select.focus();
+  });
+  birth.cancel.addEventListener("click", () => { birth.form.hidden = true; birth.edit.hidden = false; birth.error.hidden = true; birth.edit.focus(); });
+  birth.form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const y = parseInt(birth.select.value, 10);
+    birth.error.hidden = true; birth.saved.hidden = true;
+    // The same rule as the server, said before asking it.
+    if (C.isUnder18(y)) { birth.error.textContent = "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; birth.error.hidden = false; return; }
+    const btn = birth.form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const r = await backend.updateMyBirthYear(y);
+      user.profile.birthYear = r.birthYear;
+      cacheAccount(user);
+      birth.form.hidden = true; birth.edit.hidden = false; birth.saved.hidden = false;
+      renderAccount();
+    } catch (err) {
+      birth.error.textContent = err && (err.code === "minor-year" || err.code === "rate-limited") ? err.message : errorText(err);
+      birth.error.hidden = false;
+    } finally { btn.disabled = false; }
+  });
+
   function renderAccount() {
+    if (deviceGuest) return renderDeviceGuest();
     if (!user) return;
     const p = user.profile;
-    acct.email.textContent = user.email;
-    acct.meta.textContent = [PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    const child = user.role === "child";
+    acct.email.textContent = child ? (user.displayName || "Child profile") : user.email;
+    acct.meta.textContent = [user.childMode ? "Practising on a parent's account" : child ? "Signed in with a child code" : PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    renderBirthYear();
+    // Child mode: leaving needs the parent PIN; the data export is the parent's (their parent page).
+    $("acctSignOut").textContent = user.childMode ? "Leave " + (user.displayName || "this") + "'s practice" : "Sign out";
+    $("acctExport").hidden = !!user.childMode;
+    // A child profile (P3): their parent manages reports and removes the
+    // profile from the parent page; no contacts or deletion here.
+    $("acctDelete").hidden = child;
+    acct.addForm.parentElement.hidden = child;
+    if (child) {
+      acct.error.hidden = true;
+      renderSyncStatus(engine ? engine.status() : null);
+      renderBanner();
+      renderReportSign();
+      return;
+    }
     const allowed = canSync();
     const list = user.contacts || [];
     acct.contacts.innerHTML = "";
@@ -823,13 +2159,64 @@
     renderSyncStatus(engine ? engine.status() : null);
     renderBanner();
     renderReportSign();
+    renderExamRequests();
   }
+
+  // "Exams you asked for" (the exam builder, 20261118000004_exam_builder.sql
+  // my_exam_requests()): each exam this account asked to be emailed about,
+  // with its status, and "Stop emails for this" (stop_exam_request()). Hidden
+  // when there are none, or when the list can't be read (offline).
+  const EXAM_STATUS = { queued: "Requested", checking: "Checking it's a public exam", building: "Practice being written",
+    review: "Practice being reviewed", live: "Ready: we'll email you shortly", rejected: "We can't build practice for it" };
+  let examReqSeq = 0;
+  async function renderExamRequests() {
+    const box = $("acctExamRequests"), ul = $("acctExamReqList"), err = $("acctExamReqError");
+    if (!box || !ul) return;
+    const seq = ++examReqSeq;
+    if (!user || user.role === "child" || typeof backend.myExamRequests !== "function") { box.hidden = true; return; }
+    let list;
+    try { list = await backend.myExamRequests(); } catch (_) { list = null; }
+    if (seq !== examReqSeq) return;
+    if (!Array.isArray(list)) { box.hidden = true; return; }
+    box.hidden = list.length === 0;
+    if (err) err.hidden = true;
+    ul.innerHTML = "";
+    for (const r of list) {
+      const li = document.createElement("li");
+      li.className = "acct-contact acct-exam-req";
+      li.innerHTML = `<span class="acct-contact-email"></span><span class="acct-contact-status"></span><button type="button" class="link-btn">Stop emails for this</button>`;
+      li.querySelector(".acct-contact-email").textContent = r.name;
+      li.querySelector(".acct-contact-status").textContent = (EXAM_STATUS[r.status] || EXAM_STATUS.queued) + (r.status === "rejected" && r.reason ? ": " + r.reason : "");
+      const stop = li.querySelector("button");
+      stop.setAttribute("aria-label", "Stop emails for " + r.name);
+      stop.addEventListener("click", async () => {
+        stop.disabled = true;
+        try {
+          await backend.stopExamRequest(r.id);
+          await renderExamRequests();
+          const h = $("acctExamReqTitle");
+          if (h && !box.hidden) h.focus(); else if ($("accountTitle")) $("accountTitle").focus();
+        } catch (e) {
+          stop.disabled = false;
+          if (err) { err.textContent = errorText(e); err.hidden = false; }
+        }
+      });
+      ul.appendChild(li);
+    }
+  }
+  self.SATPREP_ACCOUNT.renderExamRequests = () => renderExamRequests();
 
   // On the dashboard: who gets this student's daily report, so they always
   // know their progress is being shared (UK Children's Code, monitoring).
   function renderReportSign() {
     const el = $("reportSign");
     if (!el || !user) return;
+    if (user.role === "child") {
+      // A child profile (P3): their parent sees their progress and may get report emails.
+      el.hidden = false;
+      el.textContent = "📨 Your parent or guardian can see your progress on their parent page, and may get a progress email.";
+      return;
+    }
     const p = user.profile;
     const on = p.reportEnabled !== false;
     const gets = canSync() ? (user.contacts || []).filter(c => c.status === "active" && (c.kind === "parent" || on)) : [];
@@ -931,13 +2318,15 @@
   async function exportData(errEl) {
     errEl.hidden = true;
     const out = { exported_at: new Date().toISOString(), app: BRAND.name, note: "server: what our servers hold. device: what this browser holds." };
-    try { out.server = await backend.exportMyData(); } catch (e) { out.server = null; out.server_error = errorText(e); }
+    // Practising without an account (adults first): our servers hold nothing.
+    if (deviceGuest) { out.note = "No account: our servers hold nothing about you. device: what this browser holds."; out.server = null; }
+    else try { out.server = await backend.exportMyData(); } catch (e) { out.server = null; out.server_error = errorText(e); }
     out.device = {};
     for (const [k, v] of Object.entries(progressSnapshot())) { const p = S.parse(v); out.device[k] = p.ok ? p.v : v; }
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "satprep-my-data-" + S.localDay() + ".json";
+    a.download = String(BRAND.name).toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-my-data-" + S.localDay() + ".json";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -946,17 +2335,46 @@
     return out;
   }
   $("acctExport").addEventListener("click", () => exportData(acct.error));
-  $("acctSignOut").addEventListener("click", () => busy($("accountSettings"), () => signOut()));
+  $("acctSignOut").addEventListener("click", () => (user && user.childMode ? leaveChild() : busy($("accountSettings"), () => signOut())));
 
   const deleteDialog = $("deleteDialog");
   const deleteSure = $("deleteSure");
   const deleteConfirm = $("deleteConfirm");
   const closeDelete = () => { if (typeof deleteDialog.close === "function") deleteDialog.close(); else deleteDialog.removeAttribute("open"); };
-  $("acctDelete").addEventListener("click", () => {
+  function openDelete() {
     deleteSure.checked = false;
     deleteConfirm.disabled = true;
     $("deleteError").hidden = true;
     if (typeof deleteDialog.showModal === "function") deleteDialog.showModal(); else deleteDialog.setAttribute("open", "");
+  }
+  $("acctDelete").addEventListener("click", openDelete);
+
+  // Settings, then Account, while practising without an account (adults first):
+  // what's kept where, the download, removing it from this browser, and
+  // signing in (for an adult on the same device).
+  function renderDeviceGuest() {
+    for (const el of document.querySelectorAll("#accountSettings [data-account-only]")) el.hidden = true;
+    $("acctDeviceGuest").hidden = false;
+    if (localOwner === PREVIEW_OWNER) {
+      const box = $("acctDeviceGuest");
+      box.querySelector(".acct-email").textContent = "Preview mode";
+      box.querySelector(".field-note").textContent = "Not signed in, not counted. Progress made in preview is saved in this browser only. Signing in ends preview first.";
+    }
+    $("dgError").hidden = true;
+  }
+  $("dgExport").addEventListener("click", () => exportData($("dgError")));
+  $("dgSignIn").addEventListener("click", () => {
+    const dlg = $("dgSignIn").closest("dialog");
+    if (dlg && dlg.open) dlg.close();
+    showPanel("signin");
+  });
+  $("dgClear").addEventListener("click", () => {
+    if (!deviceGuest || locked) return;
+    if (!window.confirm("Remove all your progress from this browser? This can't be undone.")) return;
+    clearProgress();
+    device.remove("stash:" + localOwner);
+    locked = true; // the page's last writes before it reloads are dropped
+    location.replace(location.pathname);
   });
   $("deleteClose").addEventListener("click", closeDelete);
   deleteDialog.addEventListener("click", (e) => { if (e.target === deleteDialog) closeDelete(); });
@@ -983,6 +2401,7 @@
     device.remove("owner:sat-prep-settings");
     device.remove("stash:" + user.id);
     device.remove("account");
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
     location.replace(location.pathname + "?deleted=1");
   });
 
@@ -992,7 +2411,9 @@
     if (event === "PASSWORD_RECOVERY") { showPanel("reset"); return; }
     if (locked || signingOut) return;
     // supabase-js passes other tabs' sign-ins and sign-outs on.
-    if (entered && user && (ownerTag() !== user.id || (event === "SIGNED_IN" && uid && uid !== user.id && authScreen.hidden))) { lockTab(); return; }
+    // Child mode (the family picker): the session is the parent's.
+    const sessionId = user && user.childMode ? user.parentId : user && user.id;
+    if (entered && user && (ownerTag() !== user.id || (event === "SIGNED_IN" && uid && uid !== sessionId && authScreen.hidden))) { lockTab(); return; }
     if (event === "SIGNED_OUT" && appBooted) {
       if (engine) engine.stop();
       resolve();
@@ -1105,7 +2526,23 @@
 
   // ── Start ──
 
+  // M0 (compliance C10): Meta adds fbclid to every ad click. Our code never
+  // reads or keeps it; it is taken out of the address bar (the host's access
+  // logs still have it, as privacy.html says). The other parameters stay.
+  function dropFbclid() {
+    try {
+      const u = new URL(location.href);
+      if (!u.searchParams.has("fbclid")) return;
+      u.searchParams.delete("fbclid");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (_) {}
+  }
+
   async function boot() {
+    dropFbclid();
+    // "Forgot PIN?" link (#pinreset=…): the token leaves the address bar at once.
+    const pr = /(?:^#|&)pinreset=([0-9a-f]{96})/.exec(location.hash || "");
+    if (pr) { pinResetToken = pr[1]; try { history.replaceState(history.state, "", location.pathname + location.search); } catch (_) {} }
     // A deployed copy with an empty config.js: no fake server outside local pages.
     if (backend.kind === "unconfigured") {
       return notice({
@@ -1114,11 +2551,21 @@
         primary: "Reload", onPrimary: () => location.reload(),
       });
     }
+    // Preview mode (see the top): no backend at all. Once it has ended, the
+    // progress made in it is set aside before anyone's account opens.
+    if (self.EXAMSTDY_PREVIEW) await self.EXAMSTDY_PREVIEW.ready;
+    if (previewOn()) {
+      if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+      return startDeviceGuest(true);
+    }
+    if (ownerTag() === PREVIEW_OWNER) putAside(PREVIEW_OWNER);
+    try { afterPreview = sessionStorage.getItem(PREVIEW_PANEL_KEY); sessionStorage.removeItem(PREVIEW_PANEL_KEY); } catch (_) {}
     // A slow start shows a spinner; a quick one shows nothing before the app.
     loadingTimer = setTimeout(() => showPanel("loading", { focus: false }), 400);
     // The service worker (sw.js) also serves the sign-in screen and supabase-js
     // offline; script.js registers it again later for its update banner.
-    if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    // From the site root: exam paths (/neet/, ...) serve this page too (E1.8).
+    if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     mockInbox();
     try {
       await backend.init();
@@ -1137,6 +2584,7 @@
       return notice({ icon: "👋", title: "Your account was deleted", text: "Your account and progress are gone from our servers and this device.", primary: "Create a new account", onPrimary: () => showPanel("signup"), secondary: "Sign in", onSecondary: () => showPanel("signin") });
     }
     if (backend.isMock && params.get("mocklink")) return handleMockLink(params);
+    if (pinResetToken) { clearTimeout(loadingTimer); return showPanel("pin-reset-link"); }
     if (backend.recovery) {
       await refreshUser().catch(() => {});
       return showPanel("reset");

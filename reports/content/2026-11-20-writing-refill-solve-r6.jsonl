@@ -1,0 +1,72 @@
+{"id": "w7165036891", "cell": "grammar/medium", "group": "revised", "mine": "visited", "key": "visited", "verdict": "level-mismatch", "reason": "Plays easy: \"until her death in 2019\" alone rules out will visit / has visited / has been visiting."}
+{"id": "we74bd4dcae", "cell": "grammar/hard", "group": "revised", "mine": "had been revised", "key": "had been revised", "verdict": "agree", "reason": ""}
+{"id": "wd433e4e932", "cell": "grammar/hard", "group": "revised", "mine": "have described", "key": "have described", "verdict": "ambiguous", "reason": "\"described\" is also defensible: \"a place she described in nearly every book she has published since\" is natural English. The simple past is attached to each publication, and nothing forces the perfect."}
+{"id": "wc2e70cb8ac", "cell": "grammar/medium", "group": "revised", "mine": "dried", "key": "dried", "verdict": "level-mismatch", "reason": "Plays easy: \"about five thousand years ago\" alone decides it; the \"now think\" lure is weak. The key is also the strict shortest option."}
+{"id": "w54918e5b09", "cell": "structure/hard", "group": "revised", "mine": "reduces feelings of anxiety.", "key": "reduces feelings of anxiety.", "verdict": "agree", "reason": ""}
+{"id": "w895edf7686", "cell": "structure/hard", "group": "revised", "mine": "cut funding for schools.", "key": "cut funding for schools.", "verdict": "level-mismatch", "reason": "Hard plays medium: there is no phrase between \"neither raise\" and \"nor ___\" (the interruption comes before \"should\"), so the parallel form is immediate."}
+{"id": "w77dee24667", "cell": "structure/hard", "group": "revised", "mine": "has carried", "key": "has carried", "verdict": "agree", "reason": ""}
+{"id": "w4b71355d10", "cell": "structure/hard", "group": "revised", "mine": "drawing on", "key": "drawing on", "verdict": "level-mismatch", "reason": "Hard plays medium: \"... and comparing it\" right after the blank gives away the -ing form."}
+{"id": "wb924e11ba0", "cell": "structure/hard", "group": "revised", "mine": "have given", "key": "have given", "verdict": "agree", "reason": ""}
+{"id": "wa3db79a67c", "cell": "structure/hard", "group": "revised", "mine": "had killed", "key": "had killed", "verdict": "agree", "reason": ""}
+{"id": "wf15fcda75d", "cell": "structure/hard", "group": "revised", "mine": "a woman who grew up", "key": "a woman who grew up", "verdict": "agree", "reason": ""}
+{"id": "we20ab6d224", "cell": "structure/hard", "group": "revised", "mine": "flying", "key": "flying", "verdict": "agree", "reason": ""}
+{"id": "w90abcc3581", "cell": "structure/hard", "group": "revised", "mine": "approved", "key": "approved", "verdict": "agree", "reason": ""}
+{"id": "wc164705aec", "cell": "structure/hard", "group": "revised", "mine": "which was found", "key": "which was found", "verdict": "agree", "reason": ""}
+{"id": "w3b5170a05c", "cell": "structure/hard", "group": "revised", "mine": "having built", "key": "having built", "verdict": "agree", "reason": ""}
+{"id": "wbfdd3ba0d4", "cell": "structure/hard", "group": "revised", "mine": "has played", "key": "has played", "verdict": "agree", "reason": ""}
+{"id": "wd55e2c689a", "cell": "structure/hard", "group": "revised", "mine": "which was confirmed", "key": "which was confirmed", "verdict": "agree", "reason": ""}
+{"id": "w442351073e", "cell": "structure/hard", "group": "revised", "mine": "studying", "key": "studying", "verdict": "agree", "reason": ""}
+{"id": "w58d55f3065", "cell": "structure/hard", "group": "revised", "mine": "held", "key": "held", "verdict": "agree", "reason": ""}
+{"id": "w79d1682561", "cell": "structure/hard", "group": "revised", "mine": "discovered", "key": "discovered", "verdict": "agree", "reason": ""}
+{"id": "we1b27aa8b0", "cell": "structure/hard", "group": "revised", "mine": "crossing", "key": "crossing", "verdict": "agree", "reason": ""}
+{"id": "wa018d2b407", "cell": "structure/hard", "group": "revised", "mine": "opened", "key": "opened", "verdict": "agree", "reason": ""}
+{"id": "wcaad9c6ec0", "cell": "structure/hard", "group": "revised", "mine": "having waited", "key": "having waited", "verdict": "agree", "reason": ""}
+{"id": "w0c6d40f987", "cell": "structure/hard", "group": "revised", "mine": "has long been", "key": "has long been", "verdict": "agree", "reason": ""}
+{"id": "w17e206905e", "cell": "structure/hard", "group": "revised", "mine": "having searched", "key": "having searched", "verdict": "agree", "reason": ""}
+{"id": "wc32e1b3280", "cell": "grammar/hard", "group": "revised", "mine": "was lined up", "key": "was lined up", "verdict": "agree", "reason": ""}
+{"id": "wb218ef3fd8", "cell": "structure/hard", "group": "revised", "mine": "have made", "key": "have made", "verdict": "agree", "reason": ""}
+{"id": "w6ab05c03b2", "cell": "structure/hard", "group": "revised", "mine": "now shed", "key": "now shed", "verdict": "agree", "reason": ""}
+{"id": "wf34df0db1f", "cell": "structure/hard", "group": "revised", "mine": "gave way", "key": "gave way", "verdict": "agree", "reason": ""}
+{"id": "w1e7381bf52", "cell": "structure/hard", "group": "revised", "mine": "still remain", "key": "still remain", "verdict": "agree", "reason": ""}
+{"id": "w52ad376052", "cell": "structure/hard", "group": "revised", "mine": "were published", "key": "were published", "verdict": "agree", "reason": ""}
+{"id": "w7a213faaaa", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was the only record", "key": "was the only record", "verdict": "ambiguous", "reason": "\"is the only record\" is defensible. \"when she died in 1931\" sits in the relative clause (left), and the plates can still be the only record of the pre-fire harbor today. The main clause has no past anchor."}
+{"id": "w3dcdc4a008", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "show", "key": "show", "verdict": "agree", "reason": ""}
+{"id": "w11fcc0998b", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "is now", "key": "is now", "verdict": "agree", "reason": ""}
+{"id": "wce39972b4f", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was found", "key": "was found", "verdict": "agree", "reason": ""}
+{"id": "wa6aa40fc6f", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "has voted", "key": "has voted", "verdict": "agree", "reason": ""}
+{"id": "w334418d5e2", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "need", "key": "need", "verdict": "agree", "reason": ""}
+{"id": "w66f9652d29", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "carries", "key": "carries", "verdict": "agree", "reason": ""}
+{"id": "w2b4c0a711b", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was so large", "key": "was so large", "verdict": "agree", "reason": ""}
+{"id": "w1032c6586c", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "is tucked", "key": "was tucked", "verdict": "ambiguous", "reason": "\"is tucked\" is defensible. \"before she retired\" modifies \"donated\", and the papers are presumably still at the university. Mine: is tucked; key: was tucked."}
+{"id": "wc0dbf359bd", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "has risen", "key": "has risen", "verdict": "agree", "reason": ""}
+{"id": "w4b3ec21cf7", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "is singing", "key": "is singing", "verdict": "agree", "reason": ""}
+{"id": "w564e473d82", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was enough to push back", "key": "was enough to push back", "verdict": "ambiguous", "reason": "\"is enough to push back\" is defensible. \"during last summer's dig\" modifies \"found\", and the finding can push back the age now (a present evaluation)."}
+{"id": "w7760a217df", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "address", "key": "address", "verdict": "agree", "reason": ""}
+{"id": "waae723d6a9", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "lie", "key": "lie", "verdict": "agree", "reason": ""}
+{"id": "w8e9a734e02", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "were recovered", "key": "were recovered", "verdict": "agree", "reason": ""}
+{"id": "w1e401b94ce", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "shows", "key": "shows", "verdict": "agree", "reason": ""}
+{"id": "w534929aafd", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "cleans", "key": "cleans", "verdict": "ambiguous", "reason": "\"The staff ... clean the exhibits\" (staff as individual members doing a distributed task) is accepted usage, and Merriam-Webster allows a plural \"staff\". The singular key is the AmE default, but the item relies on it."}
+{"id": "w887af077c6", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "sit", "key": "sit", "verdict": "agree", "reason": ""}
+{"id": "w9a0a9dce9d", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was rebuilt", "key": "was rebuilt", "verdict": "agree", "reason": ""}
+{"id": "w431187d139", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was honored", "key": "was honored", "verdict": "agree", "reason": ""}
+{"id": "w9b39b8f7e4", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "are being digitized", "key": "are being digitized", "verdict": "style", "reason": "\"this spring\" lets \"were being digitized\" stand if the sentence is read after spring. Use \"now\" or \"this year\" so the present is the only reading."}
+{"id": "wfa56e8786a", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "shows", "key": "shows", "verdict": "agree", "reason": ""}
+{"id": "w6e8772e955", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "are presenting", "key": "are presenting", "verdict": "agree", "reason": ""}
+{"id": "w9a28cf6a0d", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "has risen", "key": "has risen", "verdict": "agree", "reason": ""}
+{"id": "wd050a8b195", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "were producing", "key": "were producing", "verdict": "agree", "reason": ""}
+{"id": "w1fea7a6159", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "is expected", "key": "is expected", "verdict": "agree", "reason": ""}
+{"id": "w12f42ac119", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "were", "key": "were", "verdict": "agree", "reason": ""}
+{"id": "w0a9cf74496", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "plan", "key": "plan", "verdict": "agree", "reason": ""}
+{"id": "w18013864e6", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was", "key": "was", "verdict": "agree", "reason": ""}
+{"id": "w228958b3fc", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "moves", "key": "moves", "verdict": "agree", "reason": ""}
+{"id": "w1fbad444c5", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "use", "key": "use", "verdict": "agree", "reason": ""}
+{"id": "w38f0c6897b", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "has grown", "key": "has grown", "verdict": "agree", "reason": ""}
+{"id": "w19a32ccfae", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "have reported", "key": "have reported", "verdict": "agree", "reason": ""}
+{"id": "wc100ac6986", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "stand", "key": "stand", "verdict": "agree", "reason": ""}
+{"id": "wb224ec76f3", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was forcing", "key": "was forcing", "verdict": "style", "reason": "Unnatural key: \"A series of storms ... during the winter of 1953 was forcing several villages to be abandoned\". The natural verb, \"forced\", is not offered."}
+{"id": "w2316065a78", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "is", "key": "is", "verdict": "agree", "reason": ""}
+{"id": "w0e486287e4", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "are collecting", "key": "are collecting", "verdict": "agree", "reason": ""}
+{"id": "w24e366105e", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was covering", "key": "was covering", "verdict": "style", "reason": "Unnatural key: \"was covering the council's vote when it took place in 1912\". \"covered\" is the natural verb, and the progressive is chosen only to fill the grid."}
+{"id": "wf66cba3a83", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "plans", "key": "plans", "verdict": "agree", "reason": ""}
+{"id": "w0c0a57a2fe", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "show", "key": "show", "verdict": "agree", "reason": ""}
+{"id": "wf8fb4f370b", "cell": "grammar/medium", "group": "sv-medium-r7", "mine": "was", "key": "was", "verdict": "agree", "reason": ""}

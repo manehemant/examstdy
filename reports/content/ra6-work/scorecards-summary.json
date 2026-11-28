@@ -1,0 +1,168 @@
+{
+ "blind": {
+  "pass1": {
+   "graded": 555,
+   "agree": 555
+  },
+  "pass2": {
+   "graded": 555,
+   "agree": 555
+  },
+  "slips": [],
+  "unresolved": []
+ },
+ "sum": {
+  "writing": {
+   "n": 274,
+   "pass": 274,
+   "flag": 0,
+   "fail": 0
+  },
+  "all": {
+   "n": 555,
+   "pass": 555,
+   "flag": 0,
+   "fail": 0
+  },
+  "change": {
+   "n": 555,
+   "pass": 555,
+   "flag": 0,
+   "fail": 0
+  },
+  "reading": {
+   "n": 249,
+   "pass": 249,
+   "flag": 0,
+   "fail": 0
+  },
+  "math": {
+   "n": 32,
+   "pass": 32,
+   "flag": 0,
+   "fail": 0
+  }
+ },
+ "cells": {
+  "writing:easy:change": 273,
+  "reading:easy:change": 222,
+  "reading:medium:change": 21,
+  "math:hard:change": 32,
+  "writing:hard:change": 1,
+  "reading:hard:change": 6
+ },
+ "toughnessByTest": {
+  "PSAT 8/9": {
+   "1": 494,
+   "2": 55
+  },
+  "PSAT/NMSQT": {
+   "3": 6
+  }
+ },
+ "toughnessByTag": {
+  "writing:easy": {
+   "1": 273
+  },
+  "reading:easy": {
+   "1": 221,
+   "2": 1
+  },
+  "reading:medium": {
+   "2": 21
+  },
+  "math:hard": {
+   "2": 32
+  },
+  "writing:hard": {
+   "3": 1
+  },
+  "reading:hard": {
+   "2": 1,
+   "3": 5
+  }
+ },
+ "byChange": {
+  "changed:W.trip": {
+   "n": 220,
+   "pass": 220,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "easy:1": 220
+   }
+  },
+  "changed:R.shapeB-detail": {
+   "n": 201,
+   "pass": 201,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "easy:1": 201
+   }
+  },
+  "changed:R.score-title": {
+   "n": 46,
+   "pass": 46,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "easy:1": 20,
+    "medium:2": 19,
+    "hard:2": 1,
+    "hard:3": 5,
+    "easy:2": 1
+   }
+  },
+  "changed:M.scatter-extrapolation": {
+   "n": 32,
+   "pass": 32,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "hard:2": 32
+   }
+  },
+  "retag:retag": {
+   "n": 51,
+   "pass": 51,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "easy:1": 49,
+    "medium:2": 2
+   }
+  },
+  "changed:W.its": {
+   "n": 4,
+   "pass": 4,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "easy:1": 4
+   }
+  },
+  "changed:W.rather-than": {
+   "n": 1,
+   "pass": 1,
+   "flag": 0,
+   "fail": 0,
+   "tough": {
+    "hard:3": 1
+   }
+  }
+ },
+ "spot": 12,
+ "allFaultsInSample": {
+  "r.evidence-score-title-split minor": 46,
+  "w.trip-mostly-indoor minor": 34,
+  "r.shapeB-guessed-notsurprising-near-fit minor": 2,
+  "r.shapeB-heard-repetition-near-fit minor": 8,
+  "level minor": 33,
+  "tr.week-frame-in-contrast-key minor": 13,
+  "m.scatter-lemonade-implausible-temp minor": 2,
+  "choices minor": 1,
+  "r.evidence-score-distractor-over-scale minor": 2,
+  "r.shapeB-facewarm-small-mistake-halftrue minor": 3
+ }
+}

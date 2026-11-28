@@ -76,7 +76,7 @@ async function mkUser(page, email, birthYear, country, parentEmail) {
 async function enter(page) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   const ok = await waitPanel(page, "app", 20000);
-  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await page.click("#onboardSkip"); await sleep(300); }
+  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await L.skipOnboarding(page); await sleep(300); }
   return ok;
 }
 // The lock a tab shows once another tab signed out or signed someone else in.
@@ -132,7 +132,7 @@ scenarios.devices = async () => {
   const A = await openProfile();
   const B = await openProfile();
   const email = "twin@example.com";
-  await mkUser(A.page, email, YEAR - 30, "US");
+  await mkUser(A.page, email, YEAR - 30, "IN");
   check(await enter(A.page), "[devices] A: signed in, app open");
   await playSet(A.page, "math", 4);
   await syncNow(A.page);
@@ -141,7 +141,11 @@ scenarios.devices = async () => {
   info("A after 4 math answers: total " + aStats1.total + ", weak spots " + ids(aMist1).length);
 
   // B had been used before accounts existed: its own progress, already migrated.
+  // It's on the device before the app loads (written from privacy.html, which
+  // has no app scripts): a page already open on a fresh device is in guest mode
+  // (first-visit flow), whose write guard drops progress writes.
   const own = READING.slice(0, 4).map(q => q.id);
+  await B.page.goto(BASE + "privacy.html", { waitUntil: "load" });
   await B.page.evaluate((o, t) => {
     localStorage.setItem("sat-prep-schema", "6");
     localStorage.setItem("sat-prep-profile", JSON.stringify({ onboarded: true, test: "psat89", grade: 8 }));
@@ -152,6 +156,9 @@ scenarios.devices = async () => {
     localStorage.setItem("sat-prep-mistakes-copy", JSON.stringify(m));
   }, own, READING[0].t);
   await setDb(B.page, await getDb(A.page));
+  // A device with someone's progress never starts guest mode: the sign-in screen.
+  await B.page.goto(BASE, { waitUntil: "networkidle0" });
+  check(await waitPanel(B.page, "signin") && !(await B.page.evaluate(() => document.body.dataset.guest)), "[devices] B (progress from before accounts): the sign-in screen, not guest mode");
   await B.page.evaluate(async (e) => { await SATPREP_ACCOUNT.backend.signInWithGoogle({ email: e }); }, email);
   check(await enter(B.page), "[devices] B: same account signs in on a device that already had progress");
   await sleep(1000);
@@ -208,14 +215,14 @@ async function twoTabs() {
   const T = await openProfile();
   const p1 = T.page;
   // B exists with progress on the server.
-  await mkUser(p1, "sib-b@example.com", YEAR - 30, "US");
+  await mkUser(p1, "sib-b@example.com", YEAR - 30, "IN");
   check(await enter(p1), "[tabs] B set up");
   await playSet(p1, "math", 3);
   await syncNow(p1);
   await p1.click("#settingsBtn"); await p1.click("#acctSignOut");
   await waitPanel(p1, "signin");
   // A signs in in tab 1 and practises.
-  await mkUser(p1, "sib-a@example.com", YEAR - 30, "US");
+  await mkUser(p1, "sib-a@example.com", YEAR - 30, "IN");
   check(await enter(p1), "[tabs] A signed in in tab 1");
   await p1.evaluate(() => { localStorage.setItem("sat-prep-goal", JSON.stringify({ type: "minutes", amount: 45 })); });
   await playSet(p1, "rw", 3);
@@ -336,7 +343,7 @@ scenarios.tabs2 = async () => {
 scenarios.shared = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "share-a@example.com", YEAR - 30, "US");
+  await mkUser(p, "share-a@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 3);
   await syncNow(p);
@@ -348,7 +355,7 @@ scenarios.shared = async () => {
   const left = await p.evaluate(() => Object.keys(localStorage).sort());
   info("after A signs out: " + left.join(","));
   check(!left.some(k => k.startsWith("satprep:stash:")), "[shared] clean sign-out: nothing stashed");
-  await mkUser(p, "share-b@example.com", YEAR - 30, "US");
+  await mkUser(p, "share-b@example.com", YEAR - 30, "IN");
   await enter(p);
   check((await local(p, "sat-prep-stats") || { total: 0 }).total === 0 || (await local(p, "sat-prep-stats")) === null, "[shared] B starts clean (no A stats)", await local(p, "sat-prep-stats"));
   check(await p.evaluate(() => seenIds.math.size === 0), "[shared] B: no A seen questions in memory");
@@ -401,7 +408,7 @@ scenarios.consent = async () => {
     await p.click('[data-panel="signup"] .auth-submit');
     await waitPanel(p, "check-email");
     const mails = await p.evaluate(() => SATPREP_ACCOUNT.backend.outbox());
-    const verify = mails.find(m => m.to === email && /Confirm your SAT Prep email/.test(m.subject));
+    const verify = mails.find(m => m.to === email && /Confirm your ExamStdy email/.test(m.subject));
     await p.goto(verify.links[0].url, { waitUntil: "networkidle0" });
     if (!k.pending) {
       check(await waitPanel(p, "app"), `[consent] ${k.tag}: straight into the app`);
@@ -416,7 +423,7 @@ scenarios.consent = async () => {
     check(!!req && req.to === "mum-" + k.c.toLowerCase() + "@example.com", `[consent] ${k.tag}: email to the parent`);
     await p.click('[data-panel="consent-sent"] [data-act="enter"]');
     await waitPanel(p, "app");
-    if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await p.click("#onboardSkip");
+    if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p);
     // Count saveProgress calls.
     await p.evaluate(() => { const b = SATPREP_ACCOUNT.backend; const s = b.saveProgress.bind(b); window.__saves = 0; b.saveProgress = (...a) => { window.__saves++; return s(...a); }; });
     await playSet(p, "math", 3);
@@ -445,7 +452,7 @@ scenarios.consent = async () => {
     // Fix round 3: time zone and the parent's email in "What we collect"; sharing only with the card check (R1).
     const needs = ["What we collect", "birth year, country, grade and time zone", "practice answers and scores", "study time", "Why",
       ...(card ? ["only the tutors or teachers you approve", "without allowing any sharing"] : ["Only you", "can't share their progress with anyone else"]),
-      "review, download or delete", "withdraw your consent", "[privacy contact email]"];
+      "review, download or delete", "withdraw your consent", "privacy@examstdy.com"];
     check(needs.every(x => page0.notice.includes(x)), `[consent] ${k.tag}: consent page shows the full notice (B3)`, needs.filter(x => !page0.notice.includes(x)));
     check(card ? page0.share && !page0.shareOn : !page0.share, `[consent] ${k.tag}: ${card ? "sharing opt-in shown and unticked by default" : "no sharing opt-in (email plus can't allow sharing)"}`, page0);
     check(card ? /card check/i.test(page0.go) : /I agree/.test(page0.go), `[consent] ${k.tag}: ${card ? "card check" : "email plus"} button`, page0.go);
@@ -534,7 +541,7 @@ scenarios.consent = async () => {
 scenarios.slow = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "slow@example.com", YEAR - 30, "US");
+  await mkUser(p, "slow@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 4);
   await syncNow(p);
@@ -569,7 +576,7 @@ scenarios.slow = async () => {
   check(sawLoading, "[slow] a loading panel shows during the slow first sync");
   check(opened, `[slow] app opens (after ${secs.toFixed(1)} s)`);
   // Answer while the (timed-out) first sync is still running.
-  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) { info("[slow] onboarding shown because the first sync timed out before the account's progress arrived"); await L.shot(p, "p4c-t-slow-onboarding"); await p.click("#onboardSkip"); }
+  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) { info("[slow] onboarding shown because the first sync timed out before the account's progress arrived"); await L.shot(p, "p4c-t-slow-onboarding"); await L.skipOnboarding(p); }
   await playSet(p, "rw", 2);
   await sleep(parseInt(process.env.SLOW_MS || "6000", 10) * 5);
   await p.evaluate(() => { window.__slow = false; });
@@ -621,7 +628,7 @@ scenarios.layout = async () => {
       await L.shot(p, `p4c-t-${tag}-${panelName}`);
     }
     // In the app, with the mock inbox button: does it cover the dashboard / quiz controls?
-    await mkUser(p, "layout" + w + "@example.com", YEAR - 30, "US");
+    await mkUser(p, "layout" + w + "@example.com", YEAR - 30, "IN");
     await enter(p);
     const appRep = await L.overflowReport(p);
     check(appRep.scrollWidth <= appRep.vw + 1, `[layout ${tag} app] no horizontal scroll`, { sw: appRep.scrollWidth, vw: appRep.vw });
@@ -645,7 +652,7 @@ scenarios.layout = async () => {
 scenarios.corrupt = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "corrupt@example.com", YEAR - 30, "US");
+  await mkUser(p, "corrupt@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 2);
   await syncNow(p);
@@ -666,9 +673,20 @@ scenarios.corrupt = async () => {
   check(T.log.errors.length === 0, "[corrupt] no page errors", T.log.errors);
   // Double-click "Create account".
   await p.click("#settingsBtn"); await p.click("#acctSignOut");
-  await waitPanel(p, "signin");
-  await p.click('[data-panel="signin"] [data-go="signup"]');
-  await fill(p, "signup", { email: "dbl@example.com", password: "correct-horse-1", birthYear: YEAR - 30, country: "US" });
+  // Signed out on a device with nobody's progress left: with the first-visit
+  // flow on (production) the exam search, where Sign up asks the age first;
+  // with it off, the sign-in screen and its "Create an account".
+  await p.waitForFunction(() => window.SATPREP_GUEST || (!document.getElementById("authScreen").hidden && !document.querySelector('#authScreen [data-panel="signin"]').hidden), { timeout: 20000 });
+  if (await p.evaluate(() => !!window.SATPREP_GUEST)) {
+    await p.evaluate(() => SATPREP_GUEST.signUp());
+    await waitPanel(p, "age");
+    await fill(p, "age", { birthYear: YEAR - 30, country: "IN" });
+    await p.click('[data-panel="age"] button[type=submit]');
+  } else {
+    await p.click('[data-panel="signin"] [data-go="signup"]');
+  }
+  check(await waitPanel(p, "signup"), "[corrupt] signed out: the sign-up form opens");
+  await fill(p, "signup", { email: "dbl@example.com", password: "correct-horse-1", birthYear: YEAR - 30, country: "IN" });
   await p.click('[data-panel="signup"] .auth-submit', { clickCount: 2 });
   await waitPanel(p, "check-email");
   await sleep(800);
@@ -849,7 +867,7 @@ scenarios.sbreal = async () => {
   await fill(p1, "signin", { email: "real@example.com", password: "correct-horse-1" });
   await p1.click('[data-panel="signin"] .auth-submit');
   check(await waitPanel(p1, "app", 20000), "[sbreal] real supabase-js password sign-in opens the app", { panel: await panelOf(p1), log: F.srv.log.slice(-6) });
-  if (await p1.evaluate(() => !document.getElementById("onboarding").hidden)) await p1.click("#onboardSkip");
+  if (await p1.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p1);
   const saved = await p1.evaluate(() => { try { return JSON.parse(localStorage.getItem("satprep:sb-auth")); } catch (_) { return "unparseable"; } });
   info("[sbreal] saved session keys: " + (saved && typeof saved === "object" ? Object.keys(saved).join(",") : String(saved)) + "; other sb keys: " + (await p1.evaluate(() => Object.keys(localStorage).filter(k => /sb-auth|supabase/.test(k)).join(","))));
   check(saved && saved.user && saved.user.id === uid, "[sbreal] supabase-js's saved session includes user.id", saved && saved.user);
@@ -868,7 +886,7 @@ scenarios.sbreal = async () => {
   const { pg: p2, lg: log2 } = await open();
   await p2.goto(SB, { waitUntil: "networkidle0" });
   check(await waitPanel(p2, "app", 20000), "[sbreal] tab 2 opens as the same account", await panelOf(p2));
-  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await p2.click("#onboardSkip");
+  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p2);
   await p1.bringToFront();
   await p1.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
   // Token refreshes in both tabs (expires_in 60 s: every 30 s tick refreshes).
@@ -895,7 +913,7 @@ scenarios.sbreal = async () => {
   await fill(p2, "signin", { email: "other@example.com", password: "correct-horse-2" });
   await p2.click('[data-panel="signin"] .auth-submit');
   check(await waitPanel(p2, "app", 20000), "[sbreal] other account signs in in tab 2");
-  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await p2.click("#onboardSkip");
+  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p2);
   check(await p2.evaluate(() => { const s = JSON.parse(localStorage.getItem("sat-prep-stats") || "null"); return !s || !s.total; }), "[sbreal] other account starts without the first account's stats", await local(p2, "sat-prep-stats"));
   await p2.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
   await sleep(2000);
@@ -930,7 +948,7 @@ scenarios.sbmagic = async () => {
   const saved = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem("satprep:sb-auth")); } catch (_) { return null; } });
   check(saved && saved.user && saved.user.id === uid, "[sbmagic] saved session includes user.id", saved && Object.keys(saved));
   check(await p.evaluate(() => !location.hash), "[sbmagic] tokens removed from the address bar");
-  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await p.click("#onboardSkip");
+  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p);
   await playSet(p, "math", 2);
   await p.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(500);

@@ -122,7 +122,7 @@ async function use2A(page) {
     }));
     check(after.newApp, "Reload brings up 2B");
     check(after.schema === "6", "schema 3 -> 6 (data release 4 is the working tree)", after.schema);
-    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
     check(dataReqs.filter(u => u.includes("renames")).length === 1, "renames.json fetched once", dataReqs);
     info("caches after: " + after.caches.join(" "));
     check(after.caches.some(c => c.includes("shell-") && c.includes("spr.js")), "new shell cache contains spr.js");

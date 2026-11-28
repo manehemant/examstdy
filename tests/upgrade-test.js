@@ -124,7 +124,7 @@ async function phase1Usage(page) {
   }));
   check(after.newApp, "Reload brings up the Phase 2A app");
   check(after.schema === "6", "schema 2 -> 6 (data release 4 is the working tree)", after.schema);
-  const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+  const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
   check(dataReqs.filter(u => u.includes("renames")).length === 1 && !dataReqs.some(u => /legacy\/(reading|writing|math)/.test(u)), "renames.json fetched once, no legacy index maps", dataReqs);
   const newIds = Object.values(after.mistakes).flat().map(x => x.id);
   check(used.every(u => newIds.includes(renames[u.id]) && !newIds.includes(u.id)), "weak spots: renamed IDs mapped to the fixed questions");

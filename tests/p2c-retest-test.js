@@ -166,7 +166,8 @@ scen.cap = async () => {
     const a = await runSet(page, "easy", all);
     info("10/10 easy: " + JSON.stringify(a));
     check(a.capped === "high" && /try harder questions/.test(a.note), "10/10 easy: the cap applies and the note says so", a);
-    check(a.score < a.raw && a.score >= 500 && a.score <= 600, "10/10 easy: shown score is below the uncapped estimate, in the 500s", a);
+    // A saved "easy" set runs at medium since the difficulty floor (owner, 2026-11-20), so the capped score is higher than the old 500s.
+    check(a.score < a.raw && a.score >= 500 && a.score <= 750, "10/10 on a saved easy set (medium questions now): shown score is below the uncapped estimate, 500–750", a);
     const [lo, hi] = a.band.split("–").map(Number);
     check(lo <= a.score && hi > a.score, "10/10 easy: the range still shows the upside", a.band);
     await page.$eval("#psatBlock", el => el.scrollIntoView({ block: "center" }));

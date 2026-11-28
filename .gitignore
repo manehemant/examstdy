@@ -2,3 +2,16 @@ node_modules
 public/
 .DS_Store
 tests/screenshots/
+content-preview/
+content-test/
+
+# Supabase CLI link state (machine-specific; includes the pooler URL)
+supabase/.temp/
+
+# ExamStdy Meta tools (marketing/examstdy/tools): secrets and the Python venv
+marketing/examstdy/.env
+marketing/examstdy/.venv/
+marketing/examstdy/**/__pycache__/
+
+# Ops tools (the deployer's OPS_ISSUE_TOKEN for the ops-issue function): never committed
+ops/.env

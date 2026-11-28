@@ -6,6 +6,82 @@
 # operator details, which the pages load from that same path). vendor/ holds the
 # pinned supabase-js the pages load (no CDN). tests/phase4c-unit-test.js checks that
 # every file sw.js precaches, and vendor/, are copied here.
+# Platform E1.2: core/exam-packs.js and packs/sat/pack.js (the exam pack, with its
+# pack.json embedded by tools/build-packs.js) are shell files; pack.json itself is
+# source only and isn't published.
+# Platform E1.5: core/scoring.js (the scoring engine) and packs/sat/scoring.js (the
+# SAT's scoring numbers) are shell files; irt.js is the IRT facade over them.
+# Platform E1.3: core/loader.js (loads question data through the content manifest,
+# packs/sat/manifest.json, which build-bank.js writes and embeds in pack.js) is a
+# shell file too; manifest.json itself is source only. build-bank.js stamps the
+# manifest's data path into sw.js's DATA_DIR line, which the build below reads.
+# Platform E1.7: core/storage-keys.js (which localStorage keys sync and how they
+# merge; read by backend.js and sync.js) is a shell file too.
+# Platform E1.4: core/qtypes.js (the question-type registry: choices and typed
+# answers) is a shell file too.
+# Platform E1.8: core/tour.js (first-time guidance: the dashboard tour and
+# "Where do I find…?") is a shell file too.
+# Platform E1.8, exam paths (owner, 2026-11-15: one origin, paths not
+# subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/ and /mpsc-pre/ (the
+# pack ids). Each is a real file, a copy of index.html the build puts at
+# public/<id>/index.html (the page has <base href="/">, so its assets load from
+# the root), and each gets the app's headers. Render serves /<id>/ from that
+# directory index and redirects /<id> to /<id>/ itself. No routes: Render's
+# static-site redirect and rewrite rules didn't behave as written in
+# production (2026-11-16: /jee-main/ looped on its own redirect, the aliases
+# weren't applied), so nothing depends on them; deep paths under an exam
+# (/neet/x) are 404. The aliases /jee, /upsc and /mpsc are static pages
+# (redirects/<alias>/index.html, a meta refresh to /jee-main/, /upsc-pre/,
+# /mpsc-pre/). The SAT and GRE workspaces have no path: they open at the root
+# through the stored active exam, and nothing here may name sat, gre or nmsqt
+# (compliance F1; tests/phase4c-unit-test.js and tests/exam-routing-test.js
+# check). tests/route-server.js serves a build of this file the way Render does.
+# core/exam-router.js, core/workspace.js and packs/registry.js (the exam
+# picker's list) are shell files; every packs/<id>/pack.js is published, and
+# the service worker caches a pack's file the first time its workspace opens.
+# The packs' pack.json and facts.md stay source only. core/math-render.js and
+# KaTeX (vendor/katex-0.19.1/, copied with vendor/) are shell files: a non-SAT
+# workspace loads them; SAT's page never does.
+# Platform P2-P4 (first-visit flow, family accounts, parent dashboard):
+# core/exam-search.js (the exam search), parent.js (the parent dashboard) and
+# supabase/functions/_shared/family-core.js (child code and PIN rules, shared
+# with the "family" Edge Function, which is deployed to Supabase, not here)
+# are shell files; templates.js was already copied (the consent notice for
+# children is read from it).
+# Platform E2.5: core/runner.js (practice for the non-SAT packs) is a shell
+# file. Their questions are content-dist/ (approved items only, written by
+# `node tools/build-content.js` with content-addressed names and committed);
+# each pack's content manifest is embedded in its packs/<id>/pack.js (copied
+# above), so packs/<id>/manifest.json stays source only. content-dist/ is
+# copied whole. content-preview/ (--include-drafts) and content-test/
+# (--include-reviewed, development and tests only) are never copied:
+# tests/platform-practice-test.js checks this file and a build of it.
+# Platform P8: core/report.js ("Report a problem" on every question) is a
+# shell file. admin.html and admin.js (the admin content-status page) are
+# published but linked from nowhere, not precached by sw.js (online only), and
+# served with noindex, no-cache, no-referrer and their own CSP (headers below);
+# with accounts the page needs the admin role (an RPC checked against
+# public.staff), in demo a local flag. They are left out of the checksum, so
+# an admin-page edit never shows students the update banner.
+# The owner's admin dashboard: track.js (first-party, anonymous visit counts
+# sent to the "track" Edge Function on the Supabase host the CSP already
+# allows; nothing for a known minor, with Do Not Track or GPC, or on a test
+# host) is a shell file. admin.html and admin.js stay as above (online only,
+# not in the checksum).
+# Platform P7 (plans and payments): supabase/functions/_shared/plans-core.js
+# (the plan and purchase rules, shared with the payments Edge Functions),
+# plans.json (the plans and their prices: the one place they live) and
+# core/plans.js (the Plans dialog, the free tier's limits, Plan and billing)
+# are shell files. checkout.html and checkout.js are published but not
+# precached (online only, like admin.html); checkout.html is the only page
+# whose CSP allows Razorpay Checkout (its script from checkout.razorpay.com,
+# its frames and API calls at api.razorpay.com and its telemetry at
+# lumberjack.razorpay.com; headers below). payments-core.js and razorpay.ts
+# are server code (deployed to Supabase) and never copied here.
+# Question links (2026-11-22): core/qlink.js is a shell file; the signed-out
+# page of /<exam>/?q=<id> reads content-dist/q/<id>.json (copied with
+# content-dist/): one past-paper question's stem, options and source, never its
+# key or explanation (tools/build-content.js linkPayload).
 # Question data (data/*.json) is generated locally with `node build-bank.js` and
 # committed. Only the data release sw.js names (DATA_DIR) and data/legacy/ are
 # published: a leftover older release directory must never be served, or a page
@@ -15,18 +91,26 @@
 # update banner only when those files actually change.
 services:
   - type: web
-    name: satprep
+    name: examstdy
     runtime: static
-    branch: master
+    branch: production
     autoDeploy: true
     buildCommand: >-
       rm -rf public && mkdir public &&
-      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js confirm.html privacy.html public/ &&
+      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js track.js parent.js confirm.html privacy.html checkout.html checkout.js public/ &&
       cp -R icons vendor public/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/exam-search.js core/workspace.js core/variety.js core/runner.js core/mock.js core/pyq.js core/math-render.js core/loader.js core/report.js core/plans.js core/preview.js core/intent.js core/qlink.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
+      for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
-      mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js public/supabase/functions/_shared/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/irt.js public/figures.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
+      if [ -d content-dist ]; then cp -R content-dist public/; fi &&
+      mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js supabase/functions/_shared/family-core.js supabase/functions/_shared/plans-core.js supabase/functions/_shared/plans.json public/supabase/functions/_shared/ &&
+      for d in jee-main jee-adv neet upsc-pre mpsc-pre; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
+      cp -R redirects/. public/ &&
+      cp admin.html admin.js public/ &&
+      mkdir -p public/auth/confirm && cp auth/confirm/index.html public/auth/confirm/ && cp auth-confirm.js public/ &&
+      mkdir -p public/trademarks && cp trademarks/index.html public/trademarks/ &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/variety.js public/core/runner.js public/core/mock.js public/core/pyq.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/track.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* public/core/exam-search.js public/parent.js public/supabase/functions/_shared/family-core.js public/supabase/functions/_shared/plans-core.js public/supabase/functions/_shared/plans.json public/core/plans.js public/core/preview.js public/core/intent.js public/core/qlink.js public/supabase/functions/_shared/templates.js | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     headers:
@@ -43,6 +127,18 @@ services:
       - path: /data/*
         name: Cache-Control
         value: no-cache
+      # Question data and pack files aren't pages: keep them out of search results
+      # (compliance re-check, E1.8).
+      - path: /data/*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /packs/*
+        name: X-Robots-Tag
+        value: noindex
+      # The platform question chunks (E2.5, compliance F10, 2026-11-16).
+      - path: /content-dist/*
+        name: X-Robots-Tag
+        value: noindex
       - path: /config.js
         name: Cache-Control
         value: no-cache
@@ -52,6 +148,25 @@ services:
       - path: /confirm.html
         name: Referrer-Policy
         value: no-referrer
+      # Supabase Auth's email links (auth/confirm/index.html, auth-confirm.js): never cached, no referrer, not indexed.
+      - path: /auth/confirm/
+        name: Cache-Control
+        value: no-cache
+      - path: /auth/confirm/index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /auth/confirm/
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /auth/confirm/index.html
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /auth/confirm/
+        name: X-Robots-Tag
+        value: noindex
+      - path: /auth/confirm/index.html
+        name: X-Robots-Tag
+        value: noindex
       - path: /manifest.webmanifest
         name: Content-Type
         value: application/manifest+json
@@ -69,17 +184,102 @@ services:
       # when the calculator opens), with the 'unsafe-eval' and blob: workers
       # its calculator.js needs (it compiles expressions with eval and runs a
       # worker from a blob; without them the calculator doesn't start).
+      # The app's pages also allow Google Identity Services ("Continue with
+      # Google", account.js gisMount; loaded only when the sign-in or sign-up
+      # panel shows): its script (accounts.google.com/gsi/client), its
+      # stylesheet (/gsi/style), its button's frame and its calls (/gsi/). That
+      # is the only frame-src that isn't 'none' outside checkout.html.
       # confirm.html and privacy.html allow none of these.
       # tests/csp-test.js runs the pages under these headers in Chrome.
       - path: /
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /index.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # Exam paths serve index.html (routes above): the same headers as the app.
+      - path: /jee-main/*
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-main/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /jee-adv/*
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-adv/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /neet/*
+        name: Cache-Control
+        value: no-cache
+      - path: /neet/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /upsc-pre/*
+        name: Cache-Control
+        value: no-cache
+      - path: /upsc-pre/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /mpsc-pre/*
+        name: Cache-Control
+        value: no-cache
+      - path: /mpsc-pre/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-QsIPuIZsCqkPkldc0lprdVucbl3URdJzEHjT9FkS2yc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-KLkKcVehEHLMR3s3g4HCxJEpBpmeupaxnc90UtNSjwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /auth/confirm/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /auth/confirm/index.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # The admin content-status page (P8): never indexed or cached, no
+      # referrer, and a CSP like privacy.html's with no inline script at all.
+      - path: /admin.html
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /admin.html
+        name: Cache-Control
+        value: no-cache
+      - path: /admin.html
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /admin.js
+        name: X-Robots-Tag
+        value: noindex
+      - path: /admin.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # Checkout (P7): the only page that loads Razorpay Checkout. Razorpay's
+      # script, its checkout frame and its API and telemetry calls are allowed
+      # here and nowhere else; no inline script (checkout.js). Never cached or
+      # indexed, no referrer. If Razorpay changes what Checkout loads, a
+      # console CSP error on this page says what to add (tests/csp-test.js
+      # checks the page itself; Razorpay's own frames need a test-mode run).
+      - path: /checkout.html
+        name: Cache-Control
+        value: no-cache
+      - path: /checkout.html
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /checkout.html
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /checkout.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /privacy.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # The trademarks page (owner, 2026-11-17: the full notice, linked from every
+      # footer): privacy.html's CSP (its inline theme script is the same, byte for byte).
+      - path: /trademarks/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /trademarks/index.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

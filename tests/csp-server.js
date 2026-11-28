@@ -35,11 +35,17 @@ function renderHeaders() {
   }
   return out;
 }
+// render.yaml's routes: [{ type, source, destination }].
+function renderRoutes() {
+  const text = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  return [...text.matchAll(/- type: (redirect|rewrite)\s+source: (\S+)\s+destination: (\S+)/g)].map(m => ({ type: m[1], source: m[2], destination: m[3] }));
+}
 const matches = (pattern, p) => pattern.endsWith("/*") ? p.startsWith(pattern.slice(0, -1)) : p === pattern;
 
 function start(port, opts = {}) {
   const reports = [];
   const headers = renderHeaders();
+  const routes = renderRoutes();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     if (url.pathname === "/__csp-report") {
@@ -57,6 +63,13 @@ function start(port, opts = {}) {
     if (url.pathname === "/__csp-reports") { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(reports)); return; }
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith("/")) p += "index.html";
+    // render.yaml's routes (E1.8 exam paths), applied as Render does: only
+    // when no file is there.
+    if (!fs.existsSync(path.join(ROOT, p))) {
+      const r = routes.find(x => matches(x.source, url.pathname));
+      if (r && r.type === "redirect") { res.writeHead(301, { Location: r.destination + url.search }); res.end(); return; }
+      if (r) p = r.destination;
+    }
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
     fs.readFile(file, (err, data) => {
@@ -73,7 +86,7 @@ function start(port, opts = {}) {
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, reports, headers })));
 }
 
-module.exports = { start, renderHeaders };
+module.exports = { start, renderHeaders, renderRoutes };
 
 if (require.main === module) {
   const port = Number(process.argv[2] || 5520);

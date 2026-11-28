@@ -7,8 +7,9 @@
  *
  * Each function returns { subject, text, html }. HTML uses inline styles only
  * (mail clients drop <style>), no images, no tracking pixels and no link
- * tracking: links go straight to the app. Every email ends with the College
- * Board non-affiliation notice (brand.js).
+ * tracking: links go straight to the app. Every email ends with the one-line
+ * non-affiliation note and the address of the full notice, /trademarks/
+ * (brand.js trademarkEmailLines; owner, 2026-11-17).
  *
  * Links a consenting parent gets (fresh ones in every email; each works once
  * and for 7 days, used up only when the parent presses the page's button:
@@ -17,16 +18,16 @@
  *   manageUrl   confirm.html?a=manage#t=<token>: reports on/off, sharing
  *               off, approve or remove an adult, withdraw
  *   revokeUrl   confirm.html?a=revoke#t=<token>: withdraw and delete
+ *   removeUrl   confirm.html?a=remove#t=<token>: remove the one adult just
+ *               approved ("You approved …", sent after every approval)
  *   accessUrl   confirm.html?a=parent: ask for new links by email
  * Tokens go in the address's fragment (#t=…), which browsers never send to a
- * server, so they stay out of the web host's access logs. Approve and decline
- * links (contactApprovalEmail) last LINK_TTL_DAYS.approve (2) days.
+ * server, so they stay out of the web host's access logs.
  */
 import "./brand.js";
-import { LINK_TTL_DAYS } from "./contacts-core.js";
 
 // Set by brand.js (imported above for that side effect).
-const B = /** @type {{ name: string, mark: string, testsLine: string, trademarkNotice: string, operator: { privacyEmail: string }, markTest: (n: string) => string }} */ (
+const B = /** @type {{ name: string, mark: string, testsLine: string, trademarkNotice: string, trademarkLine: string, trademarkEmailLines: string[], trademarksUrl: string, operator: { privacyEmail: string }, markTest: (n: string) => string }} */ (
   /** @type {any} */ (globalThis).SATPREP_BRAND);
 
 /** @param {unknown} s */
@@ -44,8 +45,28 @@ const BRAND = B.name;
 // A placeholder until the owner sets it in brand.js (privacy.html shows the same).
 const PRIVACY_CONTACT = B.operator.privacyEmail;
 // Same as consent.js CONSENT_NOTICE_VERSION (the unit test checks): saved with
-// every consent. Change both whenever consentNotice() changes.
-export const CONSENT_NOTICE_VERSION = "2026-10-c";
+// every consent. Change both whenever consentNotice() or familyConsentNotice()
+// changes. 2026-11-a (platform P2-P4): the parent-first notice for child
+// profiles (familyConsentNotice) and its confirmation email (childAddedEmail)
+// join the consent notices; consentNotice() itself is unchanged. 2026-11-b
+// (compliance P2, F7): both notices name problem reports; the family notice
+// names the hosting and email providers' logs and says which progress syncs.
+// 2026-11-c (P7 plans, compliance F6, N4; not yet served to real users, so
+// the N4 correction keeps the version): the family notice says the free plan's
+// limits apply in some exams once plans are available, a plan is the child's record of what was bought for them, only
+// the parent buys (Razorpay handles the parent's payment; nothing about the
+// child goes to it), and plan offers go only to the parent, never the child.
+// 2026-11-d (adults-first launch, ops/launch-adults-first.md): accounts are
+// for adults (config.js FEATURES.minorAccounts off); the privacy notice drops
+// its parent and child sections (parked in docs/parked/privacy-minor-accounts.html).
+// Both notices here are parked with them, their text unchanged; nothing sends
+// or shows them while minor accounts are off.
+// 2026-11-e (M0 launch measurement): the privacy notice covers where an adult
+// came from (source, campaign and ad name, adults' accounts only); the notices
+// here are unchanged.
+// 2026-12-a: parent accounts open: familyConsentNotice() below is the family
+// picker's notice (docs/parked/family-consent-notice-draft.md). consent.js has the same.
+export const CONSENT_NOTICE_VERSION = "2026-12-a";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -59,7 +80,7 @@ function layout(p) {
   const btn = p.button
     ? `<p style="margin:24px 0"><a href="${esc(p.button.url)}" style="display:inline-block;background:#1e1b3a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">${esc(p.button.label)}</a></p>`
     : "";
-  const footer = p.footer.concat([esc(B.trademarkNotice)]);
+  const footer = p.footer.concat([esc(B.trademarkLine) + " Trademarks and disclaimers: " + footLink(B.trademarksUrl, B.trademarksUrl)]);
   return `<!doctype html><html><body style="margin:0;background:#fafafd;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e1b3a">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
 <div style="font-weight:800;font-size:15px;margin-bottom:16px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background:#1e1b3a;color:#fff;margin-right:8px">${esc(B.mark)}</span>${esc(BRAND)}</div>
@@ -73,7 +94,7 @@ ${btn}
 </div></body></html>`;
 }
 // The plain-text version's last lines.
-const textEnd = () => ["", B.trademarkNotice];
+const textEnd = () => ["", ...B.trademarkEmailLines];
 
 /**
  * The notice a parent reads before consenting (COPPA 312.4(c)(1); GDPR Art.
@@ -91,18 +112,235 @@ export function consentNotice(p) {
     ? `To meet US law (COPPA) for children under 13, we check that you're the parent with a USD 0.50 payment by credit or debit card, which we refund straight away. Your card provider shows you the payment and the refund. Stripe handles the payment on its own page: we never see or store card details, and Stripe keeps its own record of the payment under its own rules (see our privacy notice). As soon as the check has worked, we email you a confirmation with the link to withdraw.`
     : `Confirm with the button. About a day later we email you again to say consent was given and how to withdraw it, so you can tell us if it wasn't you.`;
   return [
-    { title: "What we collect", text: `Your child's email address, birth year, country, grade and time zone; their practice answers and scores; and their study time. We also keep your email address, to ask you and to send you reports. Our hosting and email providers also log IP addresses for security.` },
+    { title: "What we collect", text: `Your child's email address, birth year, country, grade and time zone; their practice answers and scores; their study time; and any problem reports they send about a question (the reason they choose and an optional short comment). We also keep your email address, to ask you and to send you reports. Our hosting and email providers also log IP addresses for security.` },
     { title: "Why", text: `To run their account: to save their progress so they can use any device, to adapt practice to them, and to email you a short daily progress report. We don't show ads, sell data or use trackers.` },
     card
       ? { title: "Who sees their progress", text: `You, and only the tutors or teachers you approve. Your child can ask to share their progress with an adult; we then email you to approve or decline that person, and nothing is sent to them unless you approve. An approved adult gets your child's email address and a daily report (questions answered, accuracy, study time, streak and estimated score). Your own reports list everyone else who gets them.` }
       : { title: "Who sees their progress", text: `Only you: we email you a short daily progress report. Your child can't share their progress with anyone else (such as a tutor or teacher), and we don't share it with anyone.` },
     ...(card ? [{ title: "Your choice about sharing", text: `You can agree to the account without allowing any sharing. Leave "Allow my child to share progress with tutors or teachers I approve" unticked and your child can't ask to share with anyone. If you allow it, you can turn it off again later, or remove one person, from the link in your reports, without deleting the account. This choice is final for this account: if you leave sharing off, or turn it off later, it can't be turned on again.` }] : []),
+    { title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available. Your child can't buy plans and is never shown prices or plan offers, only that a limit was reached.` },
     { title: "Review, download or delete", text: `Your child can download or delete their data at any time in ${BRAND} (Settings, then Account). You can ask us to review, download or delete your child's data by writing to ${PRIVACY_CONTACT}; we check that you're the parent first.` },
     { title: "Withdraw", text: `You can withdraw your consent at any time with the "Withdraw consent and delete the account" link in the confirmation email we send you after you confirm and in every daily report. For your safety each of these links works once and for 7 days; every email brings new ones, and at ${accessUrl} you can enter your email address and we send you new links at any time. Withdrawing deletes the account and its progress. We keep only a minimal record that consent was given and withdrawn, without names or email addresses. You can also stop your daily reports from the same links without withdrawing.` },
     { title: "If you don't agree", text: `Ignore this email. We won't collect, use or share anything more from your child. The account, which holds only their email, birth year, country, grade and time zone and your email address so we could ask you, is deleted automatically after 30 days. This request works for 7 days.` },
     { title: "How you confirm", text: how },
     { title: "Questions", text: `Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
   ];
+}
+
+/**
+ * The notice a parent reads before adding a child profile (platform P2-P4,
+ * parent-first sign-up for under-18s; DPDP s.9, GDPR Art. 8 / 13, COPPA
+ * 312.4): on the parent's sign-up form and the "Add a child" form (parent.js
+ * shows it from here through the page's copy in account.js), and in the
+ * confirmation email (childAddedEmail). Plain text items.
+ * Parental consent method: PENDING LEGAL (supabase/README.md, "Family
+ * accounts"); for now the parent's confirmed email plus this notice and the
+ * confirmation email ("email_plus").
+ * @param {{ countryName?: string, consentAge?: number, privacyUrl: string }} p
+ * @returns {{ title: string, text: string }[]}
+ */
+/**
+ * The family consent notice (version CONSENT_NOTICE_VERSION, 2026-12-a: the
+ * family picker; docs/parked/family-consent-notice-draft.md). Shown on the
+ * parent's sign-up and with each child added; never says "verified".
+ * @param {{ privacyUrl: string }} p
+ */
+export function familyConsentNotice(p) {
+  return [
+    { title: "Who this is for", text: `Children aged 13 to 17 in India use ${BRAND} through a parent or guardian's account. You sign up with your own email, set a parent PIN, and add each child yourself, confirming each time that the child is between 13 and 17. We never ask for your child's email address, phone number, photo or birth year.` },
+    { title: "What we collect about your child", text: `The name or nickname you give, that you confirmed they're 13 to 17, the exams they practise, their practice answers and scores, their study time, and the reason they choose if they report a problem with a question (children can't add a comment). Their country is yours. They practise with a 4-digit PIN you choose; we keep it only in a scrambled (hashed) form that can't be turned back into the PIN.` },
+    { title: "How your child practises", text: `Only on a device where you are signed in: they choose their name under "Who's practising?" and enter their PIN. Their practice is saved to their own profile under your account, so they carry on where they left off on any device you sign in on. While they practise, your parent page, plans and payments, account settings, data download, deletion, sign-out and switching to another child need your parent PIN, and our server refuses them without it. From the first time a child practises on a device, and from then on, we don't count visits on that device, load Google's sign-in script or read ad links there.` },
+    { title: "Why", text: `To run their practice, adapt it to their level, and show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers, use your child's data for marketing, or use it to plan our content.` },
+    { title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available (PSAT™ and SAT® practice has none). If you buy a plan for your child, we keep on their profile which plan it is, for which exam, until when, whether it renews and its subscription reference, and the payment record on your account. Only you can buy, from your parent page with your parent PIN; your child can't buy and is never shown prices or plan offers, only that a limit was reached. Payments are handled by Razorpay, our payment processor, with your details; nothing about your child goes to Razorpay.` },
+    { title: "Who sees their progress, and who processes it", text: `You, on your parent page, and your child. Reports go only to you. Our providers process it for us: Supabase (our database and sign-in, in Mumbai, India), Render (website hosting), Resend (emails to you) and, only when your child opens the calculator, Desmos (which sees the device's IP address). Our providers log IP addresses for security.` },
+    { title: "Your controls and rights", text: `From your parent page you can rename a child, reset their PIN (which also unlocks it), change your parent PIN, choose daily, weekly or no report emails, see their progress, download your data (each child's profile and progress included), and remove a child, which withdraws your consent and deletes their profile and all their progress. You can also ask us to access, correct or delete your child's data by writing to ${PRIVACY_CONTACT}; we reply within 30 days. If you're not satisfied, you can complain to the Data Protection Board of India. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
+    { title: "How you consent, and an identity check to come", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker). If you forget your parent PIN, choose "Forgot PIN?": enter your account password again, or use a one-time link we email you; we email you after any change. If you don't complete the identity check by 31 March 2027, your children's profiles are paused; if it still isn't done, we email you and then delete them after 30 April 2027, and at least 14 days after we email you. If adding a child wasn't you, remove the child or write to us.` },
+    { title: "Questions", text: `${BRAND} is run from India by its founder. Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
+  ];
+}
+
+
+/**
+ * The confirmation a parent gets each time they add a child profile (the
+ * second step of email plus for the family flow): what was added, the child
+ * code, and how to remove the child and withdraw consent.
+ * @param {{ childName: string, code?: string|null, addedAt: string, appUrl: string, privacyUrl: string }} p
+ */
+export function childAddedEmail(p) {
+  const when = formatDay(String(p.addedAt).slice(0, 10));
+  const subject = `You added ${p.childName} to ${BRAND}`;
+  const intro = `On ${when}, you added a child profile for ${p.childName} to your ${BRAND} account and gave consent for them to practise, as their parent or guardian.`;
+  // Family picker (20261125000001): no child code; a profile made before still has one.
+  const code = p.code
+    ? `Their child code is ${p.code}. They sign in with it and the PIN you chose (we can't see or send the PIN). You can reset the PIN at any time on your parent page.`
+    : `${p.childName} practises on a device where you're signed in: they choose their name under "Who's practising?" and enter the PIN you chose (we can't see or send the PIN). Leaving their practice needs your parent PIN. You can reset their PIN at any time on your parent page.`;
+  const revoke = `If that wasn't you, or you change your mind, sign in to ${BRAND} and remove ${p.childName} on your parent page: that withdraws your consent and deletes their profile and progress. You can also write to ${PRIVACY_CONTACT}.`;
+  const text = [intro, "", code, "", revoke, "", `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: `${p.childName} is set up`,
+    paragraphs: [esc(intro), esc(code), esc(revoke)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * The identity check notice (the family lock, 20261126000001; compliance C1/C2):
+ * sent once to a parent with child profiles and no identity check recorded,
+ * from 45 days before app_settings.parent_verify_by. Never says "verified".
+ * @param {{ verifyBy: string, deleteAfter: string, appUrl: string, privacyUrl: string }} p
+ */
+export function parentIdentityCheckEmail(p) {
+  const by = formatDay(String(p.verifyBy).slice(0, 10)), del = formatDay(String(p.deleteAfter).slice(0, 10));
+  const subject = `Action needed: confirm your identity for your children's ${BRAND} profiles`;
+  const intro = `Indian law will soon require a stronger check that the parent or guardian of a child under 18 is an identifiable adult. Please complete our identity and age check on your parent page by ${by}.`;
+  const what = `If it isn't done by then, your children's profiles are paused (read only, no report emails). If it still isn't done, we delete them and all their progress after ${del}. Your own account stays.`;
+  const text = [intro, "", what, "", `Open ${BRAND}: ${p.appUrl}`, `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Confirm your identity",
+    paragraphs: [esc(intro), esc(what)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * "Forgot PIN?" (20261127000001_parent_pin_reset.sql, route b): a one-time
+ * link to set a new parent PIN, to the parent's confirmed email. 30 minutes, once.
+ * @param {{ link: string, privacyUrl: string }} p
+ */
+export function parentPinResetEmail(p) {
+  const subject = `Set a new parent PIN for ${BRAND}`;
+  const intro = `Someone asked to set a new parent PIN for your ${BRAND} account. To do it, open this link within 30 minutes. It works once.`;
+  const safe = `If that wasn't you, ignore this email: your parent PIN stays as it is. Nobody can use this link without your mailbox.`;
+  const text = [intro, "", p.link, "", safe, "", `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Set a new parent PIN",
+    paragraphs: [esc(intro), esc(safe)],
+    button: { label: "Set a new parent PIN", url: p.link },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * After any parent PIN reset (either route): tells the parent it happened.
+ * @param {{ when: string, how: "password" | "link", appUrl: string, privacyUrl: string }} p
+ */
+export function parentPinChangedEmail(p) {
+  const when = formatDay(String(p.when).slice(0, 10));
+  const subject = `Your ${BRAND} parent PIN was changed`;
+  const intro = `On ${when}, a new parent PIN was set for your ${BRAND} account, ${p.how === "password" ? "after your account password was entered" : "from the link we emailed you"}.`;
+  const safe = `If that wasn't you, change your account password and set a new parent PIN from your parent page, or write to ${PRIVACY_CONTACT}.`;
+  const text = [intro, "", safe, "", `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Your parent PIN was changed",
+    paragraphs: [esc(intro), esc(safe)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * Payment confirmation (platform P7): sent to the payer once a payment is
+ * recorded (the "razorpay-webhook" or "payments" Edge Function, whichever
+ * records it first; receipt_sent_at keeps it to one email per payment). Not
+ * a tax invoice: whether and how GST invoices are issued is the owner's open
+ * question (supabase/README.md, "Payments (Razorpay)").
+ * @param {{ planName: string, examName?: string|null, childName?: string|null, amountText: string, paidAt: string, endsAt: string,
+ *   renews: boolean, paymentId: string, reference: string, testMode?: boolean, appUrl: string, privacyUrl: string }} p
+ */
+export function paymentReceiptEmail(p) {
+  const paid = formatDay(String(p.paidAt).slice(0, 10));
+  const ends = formatDay(String(p.endsAt).slice(0, 10));
+  const what = p.planName + (p.examName ? ` (${p.examName})` : "");
+  const subject = `${p.testMode ? "[Test] " : ""}Payment received: ${what}`;
+  const intro = `Thank you. On ${paid} we received ${p.amountText} for ${what}${p.childName ? `, for ${p.childName}'s practice` : ""}.`;
+  const term = p.renews
+    ? `It renews every month until you cancel; the period paid for runs until ${ends}. Cancel any time under Plan and billing (in Settings, or on your parent page for a child's plan): you keep access until the end of the period paid for.`
+    : `It runs until ${ends} and doesn't renew by itself.`;
+  const test = p.testMode ? `This was a TEST payment (Razorpay test mode): no real money moved.` : "";
+  const notInvoice = `This email confirms your payment; it isn't a tax invoice.`;
+  const rows = [["Plan", what], ["Amount", p.amountText], ["Paid on", paid], [p.renews ? "Paid until" : "Access until", ends], ["Payment reference", p.paymentId], ["Order reference", p.reference]];
+  if (p.childName) rows.splice(1, 0, ["For", p.childName]);
+  const text = [intro, "", term, ...(test ? ["", test] : []), "", ...rows.map(([a, b]) => `${a}: ${b}`), "", notInvoice,
+    `We never see or store your card, UPI or bank details: Razorpay, our payment processor, handles them.`, "",
+    `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, `Questions: ${PRIVACY_CONTACT}`, ...textEnd()].join("\n");
+  const rowsHtml = `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px">${rows.map(([a, b]) =>
+    `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #f4f4fa;color:#4a4570;font-weight:600;vertical-align:top;width:42%">${esc(a)}</td><td style="padding:8px 0;border-top:1px solid #f4f4fa">${esc(b)}</td></tr>`).join("")}</table>`;
+  const html = layout({
+    heading: `${p.testMode ? "[Test] " : ""}Payment received`,
+    paragraphs: [esc(intro), esc(term), ...(test ? [`<b>${esc(test)}</b>`] : [])],
+    rowsHtml: rowsHtml + `<p style="font-size:12px;color:#6e6985;margin:8px 0 0">${esc(notInvoice)} We never see or store your card, UPI or bank details: Razorpay, our payment processor, handles them.</p>`,
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * "Your exam is ready" (the exam builder, 20261118000004_exam_builder.sql):
+ * sent once to a signed-in adult who asked to be emailed when the practice
+ * for an exam they searched for and requested went live. The hourly
+ * daily-report run sends it (_shared/exam-build-mail.ts), then deletes the
+ * link between the account and the request, so this is the only email about it.
+ * @param {{ examName: string, examUrl: string, privacyUrl: string }} p
+ */
+export function examReadyEmail(p) {
+  const subject = `${p.examName} practice is ready on ${BRAND}`;
+  const intro = `You asked us to email you when practice for ${p.examName} was ready on ${BRAND}. It is: its syllabus, exam pattern and practice questions are open now.`;
+  const once = `This is the only email about your request. We've now removed the link between your account and it.`;
+  const text = [intro, "", `Open ${p.examName}: ${p.examUrl}`, "", once, "", `Privacy notice: ${p.privacyUrl}`, `Questions: ${PRIVACY_CONTACT}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: `${p.examName} is ready`,
+    paragraphs: [esc(intro), esc(once)],
+    button: { label: `Open ${p.examName}`, url: p.examUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * A child profile's report to their parent (platform P4), daily or weekly as
+ * the parent chose on their parent page, where it can be changed or stopped.
+ * daily: the same report as dailyReportEmail(); weekly: the week from
+ * report-core.js buildWeekSummary().
+ * @param {any} s  buildSummary() (daily) or buildWeekSummary() (weekly)
+ * @param {{ childName: string, appUrl: string, privacyUrl: string, weekly?: boolean }} p
+ */
+export function childReportEmail(s, p) {
+  const manage = p.appUrl;
+  if (!p.weekly) {
+    const m = dailyReportEmail(s, { studentEmail: p.childName, appUrl: p.appUrl, unsubscribeUrl: manage, privacyUrl: p.privacyUrl });
+    // Reports for a child profile are changed on the parent page, not by an emailed link.
+    return { ...m, text: m.text.replace(/Stop these emails: .*/, `Change or stop these emails on your parent page: ${manage}`) };
+  }
+  const span = `${formatDay(s.from)} to ${formatDay(s.day)}`;
+  const subject = `${BRAND} weekly report for ${p.childName}`;
+  /** @type {[string, string][]} */
+  const rows = [
+    ["Questions answered (all exams)", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")],
+    ["Days practised (all exams)", `${s.activeDays} of 7`],
+    ["Time studied (all exams)", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`],
+  ];
+  if (s.streak) rows.push(["Daily-goal streak (all exams)", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}; best ${s.streak.best}`]);
+  const intro = `Here is how ${p.childName} practised from ${span}.`;
+  const why = `You get this email because you chose weekly reports for ${p.childName} on your parent page.`;
+  const text = [intro, "", ...rows.map(([a, b]) => `${a}: ${b}`), "", `Open ${BRAND}: ${p.appUrl}`, "", why,
+    `Change or stop these emails on your parent page: ${manage}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const rowsHtml = `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px">${rows.map(([a, b]) =>
+    `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #f4f4fa;color:#4a4570;font-weight:600;vertical-align:top;width:42%">${esc(a)}</td><td style="padding:8px 0;border-top:1px solid #f4f4fa">${esc(b)}</td></tr>`).join("")}</table>`;
+  const html = layout({
+    heading: `Weekly report: ${p.childName}`,
+    paragraphs: [esc(intro)],
+    rowsHtml,
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [esc(why), [footLink(manage, "Change or stop these emails"), footLink(p.privacyUrl, "Privacy notice")].join(" · ")],
+  });
+  return { subject, text, html };
 }
 
 /**
@@ -212,13 +450,11 @@ export function contactApprovalEmail(p) {
   const intro = `${p.studentEmail} asked to share their daily ${BRAND} progress with ${p.contactEmail}.`;
   const what = `If you approve, we email ${p.contactEmail} to confirm their address. After that they get a short daily report: your child's email address, questions answered, accuracy, study time, streak and estimated score. Each report lets them stop it. You can remove them, turn sharing off or withdraw consent at any time.`;
   const no = `If you decline, or do nothing for 14 days, we delete the request and never contact them.`;
-  const days = LINK_TTL_DAYS.approve;
-  const life = `For your safety, the Approve and Decline links work once and for ${days} days. After that you can still approve or decline from "Manage your consent" in any of our emails to you. Whenever someone is approved, we email you straight away.`;
   const links = [...(p.manageUrl ? [`Manage your consent: ${p.manageUrl}`] : []), ...(p.revokeUrl ? [`Withdraw consent and delete the account: ${p.revokeUrl}`] : [])];
-  const text = [intro, "", what, "", no, "", life, "", `Approve: ${p.approveUrl}`, `Decline: ${p.declineUrl}`, "", ...links, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const text = [intro, "", what, "", no, "", `Approve: ${p.approveUrl}`, `Decline: ${p.declineUrl}`, "", ...links, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
   const html = layout({
     heading: "Approve this person?",
-    paragraphs: [esc(intro), esc(what), esc(no), esc(life), `<a href="${esc(p.declineUrl)}" style="color:#4a4570">Decline</a>`],
+    paragraphs: [esc(intro), esc(what), esc(no), `<a href="${esc(p.declineUrl)}" style="color:#4a4570">Decline</a>`],
     button: { label: `Approve ${p.contactEmail}`, url: p.approveUrl },
     footer: [[...(p.manageUrl ? [footLink(p.manageUrl, "Manage your consent")] : []), ...(p.revokeUrl ? [footLink(p.revokeUrl, "Withdraw consent and delete the account")] : []), footLink(p.privacyUrl, "Privacy notice")].join(" · ")],
   });
@@ -226,27 +462,25 @@ export function contactApprovalEmail(p) {
 }
 
 /**
- * To the consenting parent as soon as an adult is approved, from the approve
- * page or the manage page (compliance R5-1): a link loaded but not pressed
- * stays live in that browser's history, so on a shared computer someone else
- * could approve an adult. The parent always hears of it at once, with fresh
- * links to remove that adult (before they confirm, they never get a report).
- * @param {{ studentEmail: string, contactEmail: string, manageUrl: string, revokeUrl?: string, privacyUrl: string }} p
+ * To the consenting parent straight after they (or someone at their open
+ * link) approved an adult (R5-1: on a shared computer, a link the parent
+ * opened but didn't press could be reopened by someone else). The button
+ * removes that adult with one press, on its own fresh one-use link.
+ * @param {{ studentEmail: string, contactEmail: string, removeUrl: string, privacyUrl: string }} p
  */
 export function contactApprovedEmail(p) {
   const accessUrl = accessUrlOf(p.privacyUrl);
-  const subject = `You approved ${p.contactEmail} to get ${BRAND} reports`;
-  const intro = `You approved ${p.contactEmail} to get daily reports about ${p.studentEmail}'s ${BRAND} practice. We've emailed them to confirm their address. Their reports start only after they confirm.`;
-  const notYou = `If this wasn't you, or you've changed your mind, remove them with "Manage your consent" below. If you remove them before they confirm, they never get a report.`;
-  const safety = `For your safety each link in this email works once and for 7 days; every daily report brings new ones.`;
-  const lost = `Lost this email, or a link has been used or expired? Get new links at ${accessUrl}.`;
-  const text = [intro, "", notYou, "", `Manage your consent (remove them): ${p.manageUrl}`, ...(p.revokeUrl ? [`Withdraw consent and delete the account: ${p.revokeUrl}`] : []), "", safety, "", lost, "",
-    `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const subject = `You approved ${p.contactEmail} for your child's ${BRAND} reports`;
+  const intro = `You approved ${p.contactEmail} to get daily ${BRAND} progress reports about ${p.studentEmail}. We've emailed them to confirm their address; their reports start after they confirm.`;
+  const notYou = `If this wasn't you, or you change your mind, remove them with the button below. Nothing else changes. For your safety the button's link works once and for 7 days.`;
+  const lost = `To manage sharing or withdraw consent, use the links in your daily reports, or get new links at ${accessUrl}.`;
+  const label = `Remove ${p.contactEmail}`;
+  const text = [intro, "", notYou, "", `${label}: ${p.removeUrl}`, "", lost, "", `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
   const html = layout({
-    heading: "You approved a tutor or teacher",
-    paragraphs: [esc(intro), esc(notYou), esc(safety)],
-    button: { label: "Remove them or manage your consent", url: p.manageUrl },
-    footer: [esc(lost), [...(p.revokeUrl ? [footLink(p.revokeUrl, "Withdraw consent and delete the account")] : []), footLink(p.privacyUrl, "Privacy notice")].join(" · "), `Questions: ${esc(PRIVACY_CONTACT)}`],
+    heading: `You approved ${p.contactEmail}`,
+    paragraphs: [esc(intro), esc(notYou)],
+    button: { label, url: p.removeUrl },
+    footer: [esc(lost), `Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
   });
   return { subject, text, html };
 }
@@ -291,12 +525,14 @@ export function dailyReportEmail(s, p) {
   /** @type {[string, string][]} */
   const rows = [];
   if (s.active) {
-    rows.push(["Questions answered", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")]);
+    // The platform-wide counters count every exam (compliance E2.5, P8, P2 F7); the
+    // two section rows are the SAT's own, so they name its test.
+    rows.push(["Questions answered (all exams)", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")]);
     for (const [k, label] of /** @type {const} */ ([["rw", "Reading and Writing"], ["math", "Math"]])) {
       const sec = s.sections[k];
-      if (sec.answered) rows.push([label, `${sec.answered} answered, ${sec.accuracy}% correct`]);
+      if (sec.answered) rows.push([`${B.markTest(s.test.name)} ${label}`, `${sec.answered} answered, ${sec.accuracy}% correct`]);
     }
-    rows.push(["Time studied", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`]);
+    rows.push(["Time studied (all exams)", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`]);
   } else {
     rows.push(["Practice", "No practice on this day"]);
   }
@@ -310,7 +546,7 @@ export function dailyReportEmail(s, p) {
   }
   if (s.streak) {
     const asOf = s.streak.asOf && s.streak.asOf !== s.day ? ` (as of ${formatDay(s.streak.asOf)})` : "";
-    rows.push(["Daily-goal streak", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}${asOf}; best ${s.streak.best}`]);
+    rows.push(["Daily-goal streak (all exams)", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}${asOf}; best ${s.streak.best}`]);
   }
   const intro = `Here is how ${p.studentEmail} practised on ${dayName}.`;
   const note = `Scores are estimates from practice sets, not official College Board scores.`;

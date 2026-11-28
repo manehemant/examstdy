@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
  * ID stability check for a rebuilt bank (written for the 2026-10 content-audit
- * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v3 on master, or origin/master if
- * there is no local master, read with `git show`, so it needs no data/v3 in the working tree; or --base DIR) and accounts for every
+ * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v4 on the production branch, or
+ * origin/production if there is no local branch, read with `git show`; --ref BRANCH for another branch; or
+ * --base DIR) and accounts for every
  * baseline question ID:
  *   unchanged  the same ID is in the new data (IDs hash the content, so the
  *              question is the same; difficulty and explanation aren't hashed)
@@ -15,7 +16,8 @@
  * Also checks renames.json: every target exists, no source still exists, and
  * every baseline entry still resolves unless its old target was removed.
  *
- *   node tests/id-stability-check.js              baseline = the files on master
+ *   node tests/id-stability-check.js              baseline = data/v4 on origin/production (what is live)
+ *   node tests/id-stability-check.js --ref BRANCH baseline = data/v4 on BRANCH
  *   node tests/id-stability-check.js --base DIR   baseline = DIR/{reading,writing,math,renames}.json
  *
  * Exit code 1 on any failure.
@@ -27,13 +29,15 @@ const { gitShow } = require("./lib");
 
 const args = process.argv.slice(2);
 const baseDir = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
+// 2026-11-21: the bank moved to data/v4 and production is what is live (master has no data/v3 now).
+const baseRef = args.includes("--ref") ? args[args.indexOf("--ref") + 1] : "origin/production";
 const SECTIONS = ["reading", "writing", "math"];
 let failures = 0;
 function fail(msg) { failures++; if (failures <= (process.env.SHOW_ALL ? 1e9 : 40)) console.log("FAIL " + msg); }
 
 function readBase(rel, file) {
   if (baseDir) return fs.readFileSync(path.join(baseDir, file), "utf8");
-  return gitShow("master", rel); // falls back to origin/master
+  return gitShow(baseRef, rel); // falls back to origin/<ref>
 }
 // Same decoding as audit-lib's loadSection, from text.
 function decode(section, text) {
@@ -48,7 +52,7 @@ function decode(section, text) {
   });
 }
 const base = {}, now = {};
-for (const s of SECTIONS) { base[s] = decode(s, readBase("data/v3/" + s + ".json", s + ".json")); now[s] = loadSection(s); }
+for (const s of SECTIONS) { base[s] = decode(s, readBase("data/v4/" + s + ".json", s + ".json")); now[s] = loadSection(s); }
 const baseRenames = JSON.parse(readBase("data/legacy/renames.json", "renames.json")).ids;
 const renames = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "renames.json"), "utf8")).ids;
 
@@ -112,34 +116,42 @@ function curveGain(pts) {
   const c = [0, 1, 2].map(j => det(A.map((row, i) => row.map((v, k) => (k === j ? B[i] : v)))) / D);
   return Math.max(0, (sse1 - u.reduce((t, x, i) => t + (ys[i] - c[0] - c[1] * x - c[2] * x * x) ** 2, 0)) / sst);
 }
-// The same for a cubic on x centered and scaled (re-implemented from
-// build-phase2c.js's sCurveGain): points that bend in an S.
+// The same for a cubic (re-implemented from build-phase2c.js's sCurveGain, x
+// centered and scaled): points that pass the parabola test but bend in an S.
 function sCurveGain(pts) {
-  const n = pts.length, ys = pts.map(p => p[1]);
-  const mx = pts.reduce((t, p) => t + p[0], 0) / n, my = ys.reduce((t, v) => t + v, 0) / n;
-  const sst = ys.reduce((t, y) => t + (y - my) ** 2, 0);
-  const span = Math.max(...pts.map(p => Math.abs(p[0] - mx)));
+  const n = pts.length, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+  const mx = mean(xs), my = mean(ys), sst = ys.reduce((t, y) => t + (y - my) ** 2, 0);
+  const span = Math.max(...xs.map(x => Math.abs(x - mx)));
   if (!(sst > 0) || !(span > 0) || n < 5) return 0;
-  const u = pts.map(p => (p[0] - mx) / span);
+  const u = xs.map(x => (x - mx) / span);
   const sse = (deg) => {
     const k = deg + 1;
     const A = [...Array(k)].map((_, i) => [...Array(k)].map((_, j) => u.reduce((t, x) => t + x ** (i + j), 0)));
     const B = [...Array(k)].map((_, i) => u.reduce((t, x, m) => t + x ** i * ys[m], 0));
-    for (let i = 0; i < k; i++) for (let r = i + 1; r < k; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < k; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; }
+    for (let i = 0; i < k; i++) {
+      let p = i;
+      for (let r = i + 1; r < k; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      [A[i], A[p]] = [A[p], A[i]]; [B[i], B[p]] = [B[p], B[i]];
+      if (!A[i][i]) return null;
+      for (let r = i + 1; r < k; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < k; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; }
+    }
     const c = Array(k).fill(0);
-    for (let i = k - 1; i >= 0; i--) { let s = B[i]; for (let j = i + 1; j < k; j++) s -= A[i][j] * c[j]; c[i] = s / A[i][i]; }
+    for (let i = k - 1; i >= 0; i--) { let t = B[i]; for (let j = i + 1; j < k; j++) t -= A[i][j] * c[j]; c[i] = t / A[i][i]; }
     return u.reduce((t, x, m) => t + (ys[m] - c.reduce((v, cc, j) => v + cc * x ** j, 0)) ** 2, 0);
   };
-  return Math.max(0, (sse(1) - sse(3)) / sst);
+  const s1 = sse(1), s3 = sse(3);
+  return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
 }
-// The generator's cut (build-phase2c.js S_CURVE_GAIN_MAX): 0.10 in re-audit 4, 0.08 since re-audit 5.
-const S_CURVE_CUT = 0.08;
+// Retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass):
+// name-swap clones and capped low-variety templates, listed by the build.
+const REPETITION_RETIRED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "retired-repetition.json"), "utf8")).ids); } catch (_) { return new Set(); } })();
 function removalClass(q) {
+  if (REPETITION_RETIRED.has(q.id)) return q.section === "math" ? "Math quality audit 2026-11-20: off-blueprint family (retired-repetition.json)" : "repetition audit 2026-11-19: name-swap clone or capped template (retired-repetition.json)";
   // 2026-10 re-audit 3: an association keyed "linear" whose points curve.
   if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && curveGain(q.fig.pts) >= 0.05) return "scatterplots: points keyed linear curve (retired draws)";
-  // Re-audit 4 and 5: … or bend in an S. Checked before the copy classes below,
-  // which association items (all sharing stems and keys) would otherwise match.
-  if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && sCurveGain(q.fig.pts) >= S_CURVE_CUT) return "scatterplots: points keyed linear bend in an S (retired draws)";
+  // 2026-10 re-audit 4: or bend in an S (cubic gain at or above 0.10).
+  if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && sCurveGain(q.fig.pts) >= 0.10) return "scatterplots: points keyed linear bend in an S (retired draws)";
   if (/has undergone a notable change over the past/.test(P(q))) return "reading shape A (retired template)";
   if (/began, most historians agree, in /.test(P(q))) return "reading shape C (retired template)";
   if (q.topic === "evidence-text" && /hypothes/.test(q.question)) return "evidence-text hypothesis (retired template)";
@@ -173,6 +185,10 @@ for (const s of SECTIONS) for (const q of base[s]) if (!nowById.has(q.id) && ren
 // ── Classify every baseline ID ──
 const report = {};
 const bump = (s, k) => { report[s] = report[s] || {}; report[s][k] = (report[s][k] || 0) + 1; };
+// Deliberate, reviewed topic moves (old ID -> new topic); any other topic change fails.
+//  w5327d9f6d5: the hand-written its/it's item (now the bridge sentence), retagged
+//  grammar like the generated its items (content review 2026-11-20, D4).
+const TOPIC_MOVES = { w5327d9f6d5: "grammar" };
 const renameKinds = {};
 for (const s of SECTIONS) {
   for (const q of base[s]) {
@@ -181,7 +197,9 @@ for (const s of SECTIONS) {
     if (to) {
       const n = nowById.get(to);
       if (!n) { fail(`${q.id} renamed to missing ${to}`); continue; }
-      if (n.topic !== q.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
+      // SAT Math quality audit (2026-11-20, fix 3): linear functions (fn-linear, fn-solve) moved from "functions" to "linear-functions".
+      const topicMoveOk = TOPIC_MOVES[q.id] === n.topic || (q.section === "math" && q.topic === "functions" && n.topic === "linear-functions");
+      if (n.topic !== q.topic && !topicMoveOk) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
       if (!q.spr && n.correct !== q.correct) fail(`${q.id} -> ${to}: keyed choice moved from ${q.correct} to ${n.correct}`);
       if (!q.spr && n.options.length !== q.options.length) fail(`${q.id} -> ${to}: number of choices changed`);
       const what = [P(q) !== P(n) && "text", q.question !== n.question && "question", !q.spr && key(q) !== key(n) && "key",

@@ -25,9 +25,13 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   }
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {
+  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort()) {
     await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   const year = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta)])).rows[0].id;
   const A = await mk("a@example.com", { birth_year: year - 30, country: "US" });
@@ -77,7 +81,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     let lastErr = null;
     for (let i = 0; i < 200; i++) { const r = await q(`select public.save_progress('sat-prep-junk-${i}', '1'::jsonb, '{}'::jsonb, 0) as r`); if (r.rows && r.rows[0].r.ok) made++; else lastErr = r.error || lastErr; }
     info("junk keys created: " + made + (lastErr ? " (" + lastErr + ")" : ""));
-    check(made <= 64, "a student can't create more than 64 progress keys", { created: made });
+    check(made <= 200, "a student can't create more than 200 progress keys (E1.7: was 64)", { created: made });
     const bigMeta = await q("select public.save_progress('sat-prep-bigmeta', '1'::jsonb, jsonb_build_object('x', repeat('a', 5000000)), 0) as r");
     check(!!bigMeta.error || bigMeta.rows[0].r.ok === false, "progress meta has a size limit (value does: 2 MB)", bigMeta.error || "accepted a 5 MB meta");
     // Retest 1: the value cap uses pg_column_size(), which can be the compressed
@@ -142,9 +146,57 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     check(!!(await q("select public.save_progress('sat-prep-stats', '{}'::jsonb, '{}'::jsonb, 0)")).error, "anon can't call save_progress");
     check(!!(await q("select public.complete_profile(1990, 'US', 9, null, null)")).error, "anon can't call complete_profile");
   });
+  // ── E1.7: packs, banks, enrolments, entitlements, pattern keys ──
+  await db.query("insert into public.enrolments (user_id, pack_id, variant) values ($1, 'sat', 'psat89')", [B]);
+  await db.query("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'sat', 'family-plus', 'stripe')", [B]);
+  await db.query("insert into public.packs (id, status) values ('secret-pack', 'hidden')");
+  await as("authenticated", A, async () => {
+    check(denied(await q("select * from public.enrolments where user_id = $1", [B])), "E1.7: A can't read B's enrolments");
+    check(denied(await q("delete from public.enrolments where user_id = $1 returning pack_id", [B])), "E1.7: A can't delete B's enrolments");
+    check(!!(await q("update public.enrolments set variant = 'sat' where user_id = $1", [B])).error, "E1.7: A can't update enrolments directly");
+    check(!!(await q("insert into public.enrolments (user_id, pack_id) values ($1, 'sat')", [B])).error && !!(await q("insert into public.enrolments (user_id, pack_id) values ($1, 'sat')", [A])).error, "E1.7: A can't insert enrolments directly (for B or themselves)");
+    const r = (await q("select public.set_enrolment('sat', 'sat') r")).rows;
+    check(r && r[0].r.enrolments.length === 1 && r[0].r.enrolments[0].variant === "sat", "E1.7: set_enrolment writes A's own row", r);
+    check(!!(await q("select public.set_enrolment('secret-pack')")).error && !!(await q("select public.set_enrolment('nope')")).error && !!(await q("select public.set_enrolment('pf')")).error, "E1.7: A can't enrol in hidden or unknown packs");
+    check(!!(await q("select public.set_enrolment('sat', repeat('a', 5000))")).error && !!(await q("select public.set_enrolment('sat', null, null, null, 1e12)")).error, "E1.7: oversized enrolment values refused");
+    // P7 (20261117000001_payments.sql): a student reads their own entitlements, never another's.
+    check(denied(await q("select * from public.entitlements where user_id = $1", [B])) && !!(await q("insert into public.entitlements (user_id, plan, source) values ($1, 'free-forever', 'grant')", [A])).error, "E1.7/P7: A can't read B's entitlements or grant any");
+    check(!!(await q("update public.packs set status = 'live' where id = 'secret-pack'")).error && !!(await q("insert into public.packs (id, status) values ('evil', 'live')")).error && !!(await q("insert into public.banks (id) values ('evil')")).error, "E1.7: A can't change the catalogue (packs, banks)");
+    check((await q("select id from public.packs where id = 'secret-pack'")).rows.length === 0, "E1.7: hidden packs stay hidden from students");
+    check(!!(await q("update public.profiles set active_pack = 'secret-pack' where id = $1", [A])).error, "E1.7: A can't point active_pack at a pack directly");
+    check(!!(await q("select public.progress_key_ok('xp.sat.profile')")).error && !!(await q("select public.progress_key_shape_ok('xp.sat.profile')")).error, "E1.7: A can't call the key functions directly");
+    // A hidden pack is in the catalogue (staff test it), so its keys are storable; the 200-key cap bounds that.
+    const hid = await q("select public.save_progress('xp.secret-pack.profile', '1'::jsonb, '{}'::jsonb, 0) r");
+    check(hid.rows && hid.rows[0].r.ok === true, "E1.7: a hidden pack's keys are storable (scope present in packs, as specified)", hid);
+    for (const k of ["xp.nope.scores", "xp.pf.schema", "xp.sat.seen", "xp.sat-r.profile", "xp." + "a".repeat(5000) + ".seen", "xp.sat.profile\nx", "xp.SAT.profile", "sat-prep-" + "x".repeat(10000)]) {
+      const sp = await q("select public.save_progress($1, '1'::jsonb, '{}'::jsonb, 0) r", [k]);
+      check(!!sp.error && /invalid key/.test(sp.error), "E1.7: save_progress refuses " + JSON.stringify(k.length > 40 ? k.slice(0, 30) + "…(" + k.length + ")" : k), sp);
+    }
+    let made = 0;
+    for (let i = 0; i < 30; i++) { const r = await q(`select public.save_progress('xp.junk${i}.scores', '1'::jsonb, '{}'::jsonb, 0) r`); if (r.rows && r.rows[0].r.ok) made++; }
+    check(made === 0, "E1.7: invented pack names can't be used to create keys", { created: made });
+  });
+  check((await db.query("select variant from public.enrolments where user_id = $1", [B])).rows[0].variant === "psat89", "E1.7: B's enrolment untouched after A's attempts");
+  await as("authenticated", K, async () => {
+    check(!!(await q("select public.set_enrolment('sat')")).error, "E1.7: a pending student can't enrol");
+    check(!!(await q("select public.save_progress('xp.sat-r.seen', '{}'::jsonb, '{}'::jsonb, 0)")).error, "E1.7: a pending student can't save pattern keys either");
+  });
+  await as("anon", null, async () => {
+    check(!!(await q("select public.my_enrolments()")).error && !!(await q("select public.set_enrolment('sat')")).error, "E1.7: anon can't call my_enrolments or set_enrolment");
+    for (const t of ["enrolments", "entitlements"]) check(!!(await q(`select 1 from public.${t}`)).error || (await q(`select 1 from public.${t}`)).rows.length === 0, `E1.7: anon can't read ${t}`);
+    { const ids = (await q("select id from public.packs order by id")).rows.map(r => r.id); check(ids.includes("sat") && ids.includes("neet") && !ids.includes("gre") && !ids.includes("hidden-pack"), "E1.7 + P2 F9: anon sees only offered packs (the hidden GRE isn't listed)", ids); }
+  });
+  await db.query("delete from auth.users where id = $1", [B]);
+  check((await db.query("select (select count(*) from public.enrolments where user_id = $1)::int + (select count(*) from public.entitlements where user_id = $1)::int n", [B])).rows[0].n === 0, "E1.7: deleting B deletes B's enrolments and entitlements");
   info("functions anon may execute: " + JSON.stringify((await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname)));
   const authFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
   info("functions authenticated may execute: " + JSON.stringify(authFns));
-  check(JSON.stringify(authFns) === JSON.stringify(["complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "save_progress"]), "signed-in students can execute only the five app functions", authFns);
+  // P3 (family accounts): the parent's three child functions (each checks the child is theirs) and request_exam (also anon; no personal data).
+  // P8: the content-report admin functions (each refuses anyone without the admin role; tests/content-reports-sql-test.js).
+  // The admin dashboard: its stats and cost-ledger functions (each refuses anyone without the admin role; tests/site-stats-test.js).
+  // M0: admin_acquisition_stats (admin role only) and admin_session_ok (yes or no about the caller); tests/acquisition-test.js.
+  // Content agents: the Approvals tab's batch functions (each through admin_require; tests/content-agents-sql-test.js).
+  // The Deploys tab: admin_list_ops_issues, admin_resolve_ops_issue (each through admin_require; tests/ops-issues-sql-test.js).
+  check(JSON.stringify(authFns) === JSON.stringify(["admin_account_stats", "admin_acquisition_stats", "admin_add_cost", "admin_add_team_account", "admin_content_reports", "admin_content_stats", "admin_cost_gst_base", "admin_decide_batch", "admin_delete_cost", "admin_get_batch", "admin_learning_stats", "admin_list_batches", "admin_list_ops_issues", "admin_list_team_accounts", "admin_money_stats", "admin_remove_team_account", "admin_resolve_ops_issue", "admin_session_ok", "admin_set_report_status", "admin_traffic_days", "admin_traffic_stats", "check_child_pin", "check_parent_pin", "child_save_progress", "child_submit_report", "complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "family_session_state", "is_content_admin", "lock_family_session", "my_enrolments", "my_exam_requests", "my_is_team", "parent_pin_set", "parent_unlocked", "request_exam", "request_exam_build", "reset_child_pin", "save_progress", "session_child", "set_enrolment", "set_parent_pin", "stop_exam_request", "update_child", "update_my_birth_year"]), "signed-in users can execute only the 46 app functions (family picker: check_child_pin, check_parent_pin, child_save_progress, child_submit_report, family_session_state, lock_family_session, parent_pin_set, parent_unlocked, session_child, set_parent_pin, each about the caller's own family and session; content agents, admin only: admin_list_batches, admin_get_batch, admin_decide_batch; team accounts: admin_list_team_accounts, admin_add_team_account, admin_remove_team_account, my_is_team; exam builder: my_exam_requests, request_exam_build, stop_exam_request) (E1.7: my_enrolments, set_enrolment; P3: request_exam, reset_child_pin, update_child; P8: is_content_admin, admin_content_reports, admin_set_report_status; the admin dashboard: admin_traffic_stats, admin_learning_stats, admin_account_stats, admin_content_stats, admin_money_stats, admin_add_cost, admin_delete_cost; P7: remove_child is no longer one, the family function removes children; the Deploys tab: admin_list_ops_issues, admin_resolve_ops_issue; the birth-year edit: update_my_birth_year; the dashboard days: admin_traffic_days; its GST base: admin_cost_gst_base)", authFns);
   process.exit(summary() ? 1 : 0);
 })();

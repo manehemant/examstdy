@@ -1,26 +1,68 @@
 # Human review queue
 
-Current source: content re-audit 6 of 2026-10-26 (report: reports/content/2026-10-26-reaudit6.md), a change audit; the whole-bank sample is still re-audit 5 (reports/content/2026-10-26-reaudit5.md). Sample seed 20261026, 2,756 items reviewed, two blind solves each. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-26-reaudit5.template-counts.json (from `node tests/audit-reaudit5-counts.js`). Earlier sections are kept for history and are superseded where they disagree.
+Current source: content re-audit 6 of 2026-10-26 (report: reports/content/2026-10-26-reaudit6.md). Change audit of all 555 changed or re-tagged items, two blind solves each; whole-bank counters in reports/content/2026-10-26-reaudit6.template-counts.json (from `node tests/audit-reaudit6-counts.js`). Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Earlier sections are kept for history and are superseded where they disagree.
 
 Severity: critical = wrong key, two or more defensible answers, or equivalent choices; major = a fault a student or parent would notice, or a difficulty tag two or more steps off; minor = polish.
 
+## 2026-11-20 SAT Math quality audit
+
+Source: reports/content/2026-11-20-math-quality-audit.md (data: origin/repetition-fixes f1ea5b0, data/v4/math.json). Stratified sample of 224 items (seed 20261120), solved blind; scorecards in reports/content/2026-11-20-math-quality-audit.scorecards.jsonl; per-family verdicts in reports/content/2026-11-20-math-quality-audit.families.csv. Every flag below is a template fault. Fix it in the generator, not item by item.
+
+### Failed (critical): 0 items
+
+None. All 224 blind solves matched the stored key, and an independent recompute of 6,874 text-only items found 0 wrong keys and 0 equivalent choices.
+
+### Flagged (major): 59 sampled items
+
+Off-blueprint or below-level family, marked RETIRE (31 sampled; 1,869 items in the bank, 21 families):
+- algebra|alg-like: m92fe30e96d, m5ac197cc45, m84b84b94dd, m2f2d92c026
+- arithmetic|arith-signs: m2d9c98fa86, m74e3003bf8
+- arithmetic|dec-mult: me0a0f06d67
+- arithmetic|arith-order: m3ee1f822be, mb98d9d77f6, m2caaa93b28, mdbe372c138, m98fa1762c7
+- arithmetic|arith-negsq: mf909272540, m51410b56e8, m99c615b2b0
+- arithmetic|frac-add: m45eaaea7af
+- numbers|num-gcf: m110ca7f614, m84c45ba2b8, me53fd73dfa
+- numbers|num-lcm: m7402c8c6e3, m14f2ffcdd2, m9ee32a515c, m4637df1535
+- numbers|num-prime: mc428d94ad2
+- numbers|num-rem: m3dba243031, m156553eab7, m16edf4ca26
+- numbers|num-units: m1d331a3000
+- probability|prob-cards: m3ff9634331, md544aaf522
+- statistics|stat-mode: m495ce9e3d7
+
+Difficulty tag two bands too high: tagged hard, but the effort is SAT easy (28 sampled; 1,416 in the bank):
+- m9ef70075a4 (algebra|alg-foil, tagged hard), mce7c1cf59d (algebra|alg-foil, tagged hard), m0c368b8a25 (algebra|alg-foil, tagged hard), maccde1e68e (algebra|alg-foil, tagged hard), me3c97ba413 (exponents|exp-sci, tagged hard), m8db719b0a9 (exponents|exp-sci, tagged hard), ma2a14210e7 (line-graphs|shift, tagged hard), m995c05ae04 (line-graphs|shift, tagged hard), ma03f302e8a (linear-equations|xint, tagged hard), m267e2a1739 (linear-equations|xint, tagged hard), m1622f049d5 (linear-equations|xint, tagged hard), m32567b7750 (linear-equations|xint, tagged hard), mc27056e7d0 (ratios|ratio-parts, tagged hard), m3207a54aed (ratios|ratio-parts, tagged hard), mec21dd4f9b (ratios|ratio-parts, tagged hard), m8e6e347be8 (ratios|ratio-parts, tagged hard), m1cc79a69c3 (scatterplots|scat-extend, tagged hard), m78c96612d4 (scatterplots|scat-extend, tagged hard), m6ad8b31743 (scatterplots|scat-extend, tagged hard), md9191952e9 (scatterplots|scat-extend, tagged hard), m26e9edd2cc (statistics|stat-mean-missing, tagged hard), ma17ddcda3e (statistics|stat-mean-missing, tagged hard), m0487eea33e (statistics|stat-mean-missing, tagged hard), m45225e58f7 (statistics|stat-mean-missing, tagged hard), m66c851c623 (systems|sys-words, tagged hard), m4af4fbee02 (systems|sys-words, tagged hard), mfd37eafb18 (systems|sys, tagged hard), m95a81079ff (systems|sys, tagged hard)
+
+### Flagged (minor): 145 sampled items
+
+- Tag one band too high, mostly medium items that are SAT easy (99; 7,813 in the bank): ma5bd5448f0, mb9a237a9d5, m6fdcc6262d, mf6a692fe52, m9b8807af4b, m1d1a64328e, m278a831ccb, mfaa35a8c3c, mff9c13d013, m9c6c5b6417, m6611b7735b, m39f9a65218, m5225382835, m016faf5eba, m538fb8b1d5, ma7161bc6a3, mbe64be901f, m82b4d6a358, m4f20e0a6dd, mcc9b1a2d6c, mb820a3a7f1, m8e720102bd, m68e1886aed, m7cbf4e57a3, mc86f3531d2, m41c42d3854, m421d95856f, mbd0fbc7f84, mcf581466c3, m382a5a8539, m5b8d3a84a0, m50946e2b07, m83e87bc03a, mbd2c887692, ma6bf2b8ab7, m24094ea436, m416088f953, mc122e6e5e3, m104bf73972, m404dcb5168, me56da2bc23, m9bb032280c, mc32e38d49e, m0f6648c593, m368b311e31, m3df37c9968, m7c2962d4fb, m369ed3f8f3, mbbbc07e785, m7e39d7644f, md682fdd160, m0723326e4d, md64563e3e5, m8f91217538, m3a0ad50276, m53949f3ccb, m9870178977, mf0cdedafb6, m1b021d3667, m46400c33be, me56578201e, m628f1e56ea, m2b2118ee07, ma361abdbc5, m7ea1352877, mcb218efafa, m4135e171d2, ma14aff40f4, m15963880f8, m369165bcd2, m4919c90472, mac4649d317, m9641ca8fbd, mdaea5cd638, mc223a87ca8, mbe62ed6b08, m7057dc871f, m0594e0ccdd, m599543236e, m1b89aa7c35, mec57a2e3cb, m618dbdecde, me1333074ab, ma476e0f88c, m7227a59178, mdec3d0bd78, mb88e3c07dd, mfcf0e24ca0, mdeba8b26e1, md081ee3e72, mb13c6d78a1, m94e1f7cee5, m09167f55df, md074eec365, m0c50a64dc6, m4cc6a0c5da, m6c7c3e2ba5, m9c02105bff, m35c794c20a
+- Below SAT level (toughness 1) in a CAP family (46): mffd0546501, m06ca53ea29, mfb0561e934, mf09c47f64f, m246304db7b, m7f48951339, m9277985732, mbe436428cc, m1a465b292c, m6908816427, mac9d5c3537, me7f19dd63c, mbd51ef295e, m5de61f12ca, me651cb0a73, mdcebc991e7, m81694a327a, m0b9568ea33, m595eece0a2, m9cb3361bdf, m7f19f58e2e, m74bbc2d3b5, m63815eb416, m9f1ff76abb, m50803ea016, mace13a080f, m6fb1418e8c, m8f4d90bb00, m95c260feb9, m9338e2a9fe, mf725e5ec73, mf3b98a719b, mc43c093343, m80c2d935c6, mb187d606c7, m74f3e09bbe, m6fd46a70e2, m57e659d9aa, m0878f350b3, mb9a8da748c, m5af5a26ee2, m5cc3843fe1, m3344ac45dd, m25b6b0828f, m3c90afe544, m99bf7d0a1f
+- Domain label wrong in packs/sat/pack.js: the topic "algebra" is Advanced Math (equivalent expressions), and "functions" fn-linear and fn-solve are Algebra (2,421 in the bank; 15 sampled outside RETIRE families): m9ef70075a4, mce7c1cf59d, m0c368b8a25, maccde1e68e, ma5bd5448f0, mb9a237a9d5, m6fdcc6262d, mf6a692fe52, me3c97ba413, m8db719b0a9, m4f20e0a6dd, mb820a3a7f1, m8e720102bd, m68e1886aed, m41c42d3854
+
+### Human spot check (2% of 20 passed, seed 202611202): 1 item
+
+mb668f1b5fa
+
 ## 2026-10-26 re-audit 6
 
-Source: reports/content/2026-10-26-reaudit6.md. Change audit of bank fix round 5: all 322 changed or re-tagged items, two blind solves each (322/322 both passes). Verdict PASS.
+Source: reports/content/2026-10-26-reaudit6.md. Change audit: all 555 changed or re-tagged items of bank fix round 6 (order seed 20261026; spot-check seed 202610266), two blind solves each. Failed and flagged sampled items are listed with their reason. Template faults reach beyond the sample; bank-wide counts and ids are in reports/content/2026-10-26-reaudit6.template-counts.json.
 
 ### Failed (critical): 0 items
 
 None.
 
-### Flagged (major): 0 items
+### Flagged (major): 0 items, grouped by fault
 
-None. The 16 re-audit 5 majors below are fixed and their counters read 0 bank-wide: the blush/laugh sibling (11), its/his (4; now w2aacf8ac19, w1c144f67ea, w019231ed35, w710161db14) and we827795493 (now wd0cda9dd01). The re-audit 5 major lists below are kept for history only.
+### Bank-wide template faults, critical and major (not limited to the sample)
 
-### Human spot check (2% of passed, seed 202610266): 7 items
+None. All 41 critical and major counters are at 0 on the whole bank (44,955 items).
 
-wedb43573b6, r552e3e61c7, wa0f07a6e5e, r71e212689e, wb8720ce806, r63ee95a215, r42ad6ae4ce
+### Resolved since re-audit 5
 
-Re-audit 5 spot-check ids that changed this round. Check the new ids instead: rc39815e368 -> r5294ed602f, r73eac6676b -> rd56e017ce9. w901dba58f9 and w94ba0e659e were re-tagged only (medium -> easy).
+The 16 major items listed under re-audit 5 below are fixed: the 11 blush/laugh items and the 4 its/his items were replaced by new ids with the sibling distractor removed, and we827795493 was replaced by wd6b03d8ab2 ('restore' changed to 'convert'). Counters `r.shapeB-blush-laugh-sibling-supported`, `w.its-his-animal` and `wc.rather-than-restore-near-fit` are 0.
+
+### Human spot check (2% of passed, seed 202610266): 12 items
+
+r8b891f7cdf, r149fca5f6f, wdcb58d46c8, wd6b03d8ab2, wb5c9b0269a, w2580c42296, w918eeda208, w203b715ca2, w820a72aad1, w88cec912c3, w3a682e68cd, w7161fd7c4e
 
 ## 2026-10-26 re-audit 5
 
@@ -881,3 +923,291 @@ Severity: critical = wrong key, two or more defensible answers, or no correct an
 - mefcfccb05a (math/scatterplots/easy)
 - mad5c6f2da2 (math/arithmetic/easy)
 - w8cde8747d7 (writing/punctuation/hard)
+
+## GRE batch 1 (gre-v, gre-q), audit 2026-11-13
+
+Source: reports/content/2026-11-13-gre-batch1-audit.md
+
+| Item | Bank/topic/level | Reason | Fix |
+|---|---|---|---|
+| gre-q:ccuo8xu3t8 | gre-q/algebra.word-problems/medium | [MAJOR, blocking] Hint still says "write the adult tickets as $50$ minus it" (rev-1 numbers); stem now sells 48. Following it gives c = 38, a shipped distractor. | Hint: "$48$ minus it"; rev 3, explanation-only fix. |
+| gre-v:f42gxnnvud | gre-v/rc.application/hard | [minor] Explanation names choices by letter ("A:", "B:", "C is wrong"). | Refer to statements by content. |
+| gre-v:0p35h5vop2, gre-v:mdqeksmktl | gre-v/rc | [minor] Hint quotes the answer's location. | Hint names the skill, not the line. |
+| gre-q:drj8mii06c, tzu939v8ci, ynlhvk2b5z, kudc81pgof | gre-q/arithmetic.percent | [minor] DI set should be primary gre-q.data-analysis.data-displays. | Retag; move set to data-analysis.jsonl. |
+
+### Human spot check of passed items (2%)
+
+3 of 124 passed keyed items, seed 20261113 (mulberry32 shuffle of passed ids in file order): gre-q:nug5rtm1ww, gre-q:0g2kdzknlx, gre-q:h6tq35xw10.
+
+## 2026-11-13 platform banks bio + csat, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-bio-csat-batch1-audit.md (census of 125 items; scorecards in reports/content/2026-11-13-bio-csat-batch1-audit.scorecards.jsonl). bio FAIL, csat PASS.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 13 bio items
+
+| Item | Reason |
+| --- | --- |
+| bio:xzrp3xan7n, bio:5wzucjhptx, bio:ysmh3gc3p5, bio:187yzlwd1c, bio:ewjr9la0de, bio:63jt2u1174, bio:vq6crbxnwz, bio:x2q16oxk1h, bio:ixrkvgeh6z | T1: match-list key is one swap from every distractor, so the option agreeing most with the others is the key (answerable with no knowledge). |
+| bio:p7mosptuex | T2: statements in 3+ options are exactly the key's statements. |
+| bio:2gihoqsoan | T2 as above, and the hint names the two false statements. |
+| bio:5js714xwbw | Hint "Two statements reverse what NCERT says" gives the count, i.e. the key. |
+| bio:alz80emcun | Two distractors contradict the stem's own premise; effectively a two-option item. |
+
+### Human spot check (2% of passed, seed 20261113): 3 items
+
+bio:tnib4qb6hj, csat:kp9tmaq0gl, bio:dfpxx39cel
+
+## 2026-11-13 platform bank chem, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-chem-batch1-audit.md (census of 63 items; scorecards in reports/content/2026-11-13-chem-batch1-audit.scorecards.jsonl). chem FAIL (0 critical, 9 major).
+
+### Failed (critical): 0 items
+
+### Flagged (major): 9 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:72hku9aa2f, chem:pjginrea2a, chem:nubvj07w5d | M1: the match-list key is the per-position majority option (every distractor is 1-2 changes from the key), so it can be answered without chemistry. | Rewrite the distractors so they share wrong pairs with each other; say whether List II entries can repeat; set resetProgress. |
+| chem:u2nvf7dfwb, chem:zrsc2677mb, chem:x3qf9htw04, chem:y3skn2xyga, chem:9q98cc1xx3 | M2: the generator fixes the key's rank among the ascending options. Over 1000 seeds, atoms-in-mass and molarity never put the key in the bottom two, and mixing puts it in the bottom two in 951 of 955 valid seeds. | Make the mole-concept.js pools straddle the key and choose the target rank uniformly; regenerate the items. |
+| chem:vkn0637y2g | M3: tagged jee-adv medium-hard t4, but O2 consumed = 0.66 + 0.27 - 0.45 in one step. | Retag to jee-main t2-3, or rework it so the formula is needed. |
+
+### Minor
+
+chem:enp83ep64k and chem:jl80dfybvf: limiting-reagent key is never the largest option. chem:k89ahd0bc5: "central atom" in a stem with a diatomic NO option. One step too high on level: utl3p63srx, swps1plrna, tgcx0r9km0, pglwdo8mjk, 7yex82hib2.
+
+### Human spot check of passed items (2%)
+
+2 of 54 passed items, seed 20261113 (mulberry32 shuffle of the sorted passed ids): chem:vm3b735s53, chem:hqmshwo9rx.
+
+## 2026-11-13 platform bank phy, batch 1 (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-13-phy-batch1-audit.md (census of 72 records, 71 keyed items plus the truck set stimulus; scorecards in reports/content/2026-11-13-phy-batch1-audit.scorecards.jsonl). phy FAIL (0 critical, 5 major, all from generator key-rank template faults).
+
+### Failed (critical): 0 items
+
+### Flagged (major): 5 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| phy:3wd2tlueij | kin-relvel/river-drift: the key is the 2nd-smallest option in 300 of 300 seeds; "0 m" is always the smallest. | Rebuild the pool so the key's rank is uniform (add distractors above and below, or pick the target rank first); regenerate. |
+| phy:e3bh1wqqlb | lom-dynamics/atwood (acceleration variant): the key is the 2nd-smallest option in 133 of 133 draws; only the halved value sits below it. | Add below-key slips (e.g. m2-only, g/2-type) and choose the rank uniformly; regenerate. |
+| phy:prvs26ywan | kin-projectile/flight (height variant): the key is the smallest in 72 of 99 draws and never 3rd or 4th. | Add below-key slips (e.g. H/2, u^2 sin^2/4g) and balance the rank per variant; regenerate. |
+| phy:2hcxgymj7z | kin-projectile/flight (range variant): the key is never in the bottom two (C 72, D 32 of 104). | Add above-key slips (e.g. 2u^2 sin/g, 4u^2 sc/g) and balance the rank per variant; regenerate. |
+| phy:vx7sboby3a | kin-relvel/rain (speed variant): the key is never in the bottom two (C 109, D 37 of 146). | Add above-key slips (e.g. VR+VP+..., sqrt(2)x) and balance; regenerate. |
+
+### Minor
+
+Key-rank skew, not blocking: phy:byx8gblnyc (flight time never smallest), phy:y6bq6vf836 (atwood tension never smallest), phy:ji1190x67m (lift key only 2nd or 4th), phy:xd9f1w3re3 (rain angle key always "east"). Level one step off: phy:e799zsbk7v (jee-main medium-hard -> medium), phy:fc19m0xndn (label medium -> easy at t2), phy:1r6n1303r0 (jee-main hard -> medium-hard). Wording: phy:49odbdm9m4 (why text for the "both true" option). Display: phy:c3vwk73dv8 degree options ship unsorted.
+
+### Human spot check of passed items (2%)
+
+2 of 67 passed records, seed 20261113 (mulberry32 shuffle of the sorted passed ids): phy:l9j4dw0eva, phy:q9978iqf5n.
+
+## 2026-11-13 platform bank math-in, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-math-in-batch1-audit.md (census of all 76 keyed live items; scorecards in reports/content/2026-11-13-math-in-batch1-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 14 major, 5 minor. All keys correct.
+
+### Flagged (major): 14 items
+
+- Generator answer cues (template faults; key found without maths, seeds 1-300 sweep):
+  - lim-factor (key = option whose double is also an option; never the largest): xb9rputx80, s66156gjd5, 18fp56702a
+  - lim-sqrt-diff (same rule; never the largest): agnuwcyy6o, lgz9okmzb0, y2q6sjqebj
+  - quad-sum-squares (key only rank A or C; 300/300 no-math rule): bvvy08kk6g, 03pq6mmmeu, gr3fwkel6p
+  - quad-shift-roots (two options share the x-coefficient; key has the larger constant; 300/300): rdsqc1qjne, 2s2qakgopd, hbuo0kvzbd
+- c26h0tn1be: options A and C are not one-to-one (two rows -> 2), leaving B vs D, which differ in row D only; row C never tested.
+- 1sc7jowbrf: level two steps high (jee-main hard t4 -> medium t2); hint gives the rule away.
+
+### Flagged (minor, level relabel): 5 items
+
+sau94ba2sh (jee-main medium -> easy t1), tgali01ssa (jee-main hard -> medium-hard t3), aw8wy98fy3 (jee-adv hard -> medium-hard t3), 86fgn791la (jee-adv hard t5 -> medium-hard t4), su7t3mjkyh (jee-adv medium-hard -> medium t3).
+
+### Human spot check (2% of 57 passed, seed 20261115): 2 items
+
+math-in:n6o194zc12, math-in:lfq53zamhi
+
+## 2026-11-15 platform bank gs, batch 1 final audit (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-15-gs-batch1-final-audit.md (census of all 54 items; scorecards in reports/content/2026-11-15-gs-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 21 major, 12 minor-only. All 54 keys were confirmed by two blind solves.
+
+### Flagged (major): 21 items, all for M1 (the hint gives the key away)
+
+Each hint states or implies the truth value of the deciding statement, row or option, and with the shipped option set only the key is left. Fix: rewrite the hint as a neutral source or method pointer. This is hint-only: bump rev and add a revision, no resetProgress.
+
+- history: gs:038lzlqhd0 (S3 false), gs:3vauciwafb (S1), gs:h5hc4m0pye (S3), gs:fxqgkff8eo (S2), gs:zigb4ggs4c (S2), gs:5azhfbo95e (S3), gs:jkiqi2ixk6 (S2), gs:6swt0uorkj (key named), gs:mhriaek11d (B-I only in key)
+- polity: gs:zz6fpk894x (S1 and S3), gs:h4mubes4e2 (S1), gs:9b10smolxd (S1), gs:7364ve7nx1 (S2), gs:ysaajc3aqf (S1), gs:9qvv7dq7y9 (S3), gs:0z9odvdo39 (S2), gs:b0sf3n64l9 (S2), gs:ftar9ssxzw (S1), gs:h6ohj28jfn (key named), gs:4h31kuju5a (key named), gs:j01ye7689j (3 rows given)
+
+### Minor (not blocking; these items may be promoted)
+
+- Point-only hints: gs:prnmyfdqlf, gs:mr8mt13v1c, gs:r398zhewcq, gs:m2fin6ncfc, gs:270ilo8gl3, gs:ktzno2jyjo.
+- gs:82ryefcpu1: the explanation contradicts itself on certiorari, and the hint ("two descriptions ... same writ") is misleading.
+- Count options ship shuffled in "how many pairs" match-lists (toolchain): gs:iiim9effg4, gs:82ryefcpu1, gs:6x8eskjy1p.
+- gs:wi87crnb4s: add asOf/validUntil, because the key depends on an NCERT chart.
+- Level:
+  - gs:3vauciwafb: upsc hard / mpsc medium-hard should be medium / medium, t2.
+  - gs:6x8eskjy1p: upsc hard should be medium-hard; mpsc medium.
+- Wording:
+  - gs:33sf29fpbm: "His book" appears before Phule is named.
+  - gs:rxy57pyg0j: the why texts for "Only two" and "All three" each name one false statement only.
+
+### Human spot check of passed items (2%)
+
+1 of 33 passed items, seed 20261115 (mulberry32 shuffle of the sorted passed ids): gs:m2fin6ncfc.
+
+## 2026-11-15 platform bank bio, batch 1 final audit (after fix rounds 1-3)
+
+Source: reports/content/2026-11-15-bio-batch1-final-audit.md (census of all 60 items at f2facbd; scorecards in reports/content/2026-11-15-bio-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major, all 60 keys confirmed by two blind solves. The other 58 items may move to reviewed.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| bio:2gihoqsoan | M1 (residual T2): statements 1 and 4 are in 3 of 4 options and both true; frequency vote ties the key (8) with "1, 3 and 4 only" (8) vs 7, 7, removing two options with no biology. | Flat option design (one universal true statement, the other four each in exactly two options); new whys; rev + 1 with resetProgress; fresh solve. |
+| bio:p7mosptuex | M1 (residual T2): statements 3 and 4 are in 3 of 4 options and both true; vote ties the key (8) with "3, 4 and 5 only" (8) vs 7, 7. | As above, e.g. "1, 3 and 4 only" / "2, 3 and 5 only" / "1, 3 and 5 only" / "2, 3 and 4 only". |
+
+Generator (no batch item affected): respiratory-volumes expiratory-capacity puts three stem values as distractors in 134 of 500 seeds (key = only sum). Fix before drawing more EC items.
+
+### Minor (not blocking)
+
+kb2qd2pcsq (vital-capacity generator hint is a strong nudge), fqb9eizcee / uvrrivn4d0 / ybp329p5fz (hints point only at the false statements), spxeouorl4 (absolute distractors, key longest), k20uxn1orh (mild tone cue), g7yj978hel (key is the only bare name), h28bucw404 (two stem-value distractors). All 60: asOf/validUntil null (suggest validUntil 2027-06-30 for the NCERT re-check).
+
+### Human spot check (2% of 58 passed, seed 20261115): 2 items
+
+bio:ui0mg4ipue, bio:rfkw0dc9z2
+
+## 2026-11-15 platform bank gs, fix round 3 change audit (a2058ff against 30b7872)
+
+Source: reports/content/2026-11-15-gs-fix3-change-audit.md (34 changed items; scorecards in reports/content/2026-11-15-gs-fix3-change-audit.scorecards.jsonl). Verdict PASS: 0 critical, 0 major. All keys and option lists are unchanged. All 30 new hints pass the "hint plus options" test, including the borderline gs:6swt0uorkj and gs:270ilo8gl3. The gs:82ryefcpu1 explanation is now consistent, and the relabels of gs:3vauciwafb and gs:6x8eskjy1p match the audit ratings. Validator (--strict --sweep): 0 errors, 0 warnings.
+
+### Ready to promote to reviewed (21 draft items)
+
+gs:038lzlqhd0, gs:mhriaek11d, gs:3vauciwafb, gs:6swt0uorkj, gs:jkiqi2ixk6, gs:h5hc4m0pye, gs:fxqgkff8eo, gs:zigb4ggs4c, gs:5azhfbo95e, gs:h6ohj28jfn, gs:zz6fpk894x, gs:h4mubes4e2, gs:9b10smolxd, gs:7364ve7nx1, gs:ysaajc3aqf, gs:9qvv7dq7y9, gs:j01ye7689j, gs:4h31kuju5a, gs:0z9odvdo39, gs:b0sf3n64l9, gs:ftar9ssxzw
+
+The 13 reviewed items with edits stay reviewed.
+
+### Still open (minor, toolchain)
+
+Count options in "how many pairs" match-lists still ship shuffled: gs:iiim9effg4, gs:6x8eskjy1p, gs:82ryefcpu1.
+
+### Human spot check (2% of 34 changed, seed 20261115)
+
+gs:ktzno2jyjo
+
+## 2026-11-15 platform bank chem, batch 1 final audit (after fix rounds 2-5, 8acd9e1)
+
+Source: reports/content/2026-11-15-chem-batch1-final-audit.md (census of all 63 items; scorecards in reports/content/2026-11-15-chem-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 14 major. All 63 keys were confirmed by two solves, and the 9 round-5 items were solved blind.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 14 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04, chem:y3skn2xyga | C1 doubles/chains (template molarity:mcq): the ions (2x) and atoms (3x) slips make the key the base of a chain (2.00 / 4.00 / 6.00 M). In NaOH/KOH draws the hub rule applies to 55% and picks the key in 92%. | Drop the moles-of-atoms slip or never pair it with the ions slip; add a `cue-chain` sweep rule; regenerate (rev + 1, resetProgress). |
+| chem:72hku9aa2f, chem:pjginrea2a, chem:ys4haoupqw, chem:bhzjid6vxy, chem:0hy7gtnero | C2 near-twin (new rule): one distractor is one part from the key and the closest pair is unique, so a no-knowledge guess is 50%. | Add a second distance-1 pair among the distractors (match-lists keep the round-5 hard-row property; example design in the report); rev + 1, resetProgress, fresh blind solve. |
+| chem:t1ivvz3kq6 | C3 consensus: each distractor changes one of three conditions, so the per-condition majority is the key. | Balanced 2-2 design (e.g. LNH, HNL, LPL, HPH); rev + 1, resetProgress. |
+| chem:nubvj07w5d | C4: the easy IF5 row (D-II) decides alone, and so does every pair of rows. | Only the ICl4- row decides, built C2-safe; rev + 1, resetProgress. |
+| chem:6zljzc68uu, chem:tu9ynec9jv, chem:urhfipeey3, chem:tgcx0r9km0, chem:3kvljmdvpm, chem:0hy7gtnero | H1: the hint gives the answer (hint plus options leaves only the key). | Neutral method hint; rev + 1, no reset. |
+
+### Minor (not blocking; these items may be promoted)
+
+- jl80dfybvf: "CH4; 12.0 g" echoes the stem mass. A non-key reactant-mass echo occurs in 201 of 500 draws and is never the key.
+- Generator: the NaCl "leaving out the chlorine" slip (22 of 27 NaCl draws; no batch item); the limiting-reagent core misconception is absent in 24% of draws.
+- Hints: m4kklhc8rp, k89ahd0bc5, 2pdx9gcy6u, 7d1jyu5cm5, ak5pfwe4t2, vm3b735s53.
+- u2nvf7dfwb: the why should say "C or O atoms".
+- j20v27h9n6: 7.23e24 g is absurd.
+- 7c2gynbvel: label medium-hard against pack level medium.
+- Multi-answer keys are never at A (0 of 8).
+
+### Ready to promote to reviewed (49 draft items)
+
+chem:0001gy8h1k, chem:11ckajs5pz, chem:2pdx9gcy6u, chem:5c33c8pa37, chem:5z1qma0lpt, chem:6bvqs56e0f, chem:76zn60r1bv, chem:7c2gynbvel, chem:7d1jyu5cm5, chem:7yex82hib2, chem:9bpn410noj, chem:9f4wfya9i2, chem:9q98cc1xx3, chem:ak5pfwe4t2, chem:bocr1jjc83, chem:cc3il0izj3, chem:ciwm2m5ivp, chem:ckj7ef0b4a, chem:ct37xp1yds, chem:d4wqwh0fo0, chem:enp83ep64k, chem:flehjfvptc, chem:fn932o0qhf, chem:g2dhab1ja9, chem:h6einfvt1q, chem:hqmshwo9rx, chem:j20v27h9n6, chem:jaebppkzjr, chem:jl80dfybvf, chem:k89ahd0bc5, chem:kav5r2m6e5, chem:m4kklhc8rp, chem:opuy8azm6v, chem:ou8xj6t8ar, chem:p6ira4q4zg, chem:pglwdo8mjk, chem:q1s0e1gbb3, chem:qmgz84zlps, chem:swps1plrna, chem:u2nvf7dfwb, chem:utl3p63srx, chem:uxr8hm3ssh, chem:vkn0637y2g, chem:vm3b735s53, chem:vyj64j4uno, chem:w8b3eb45x5, chem:y36smf6w5i, chem:y95bclgup0, chem:zrsc2677mb
+
+### Human spot check (2% of 49 passed, seed 20261115): 1 item
+
+chem:hqmshwo9rx
+
+## 2026-11-15 platform bank chem, fix round 6 change audit (9789b04 against 8e66a16)
+
+Source: reports/content/2026-11-15-chem-fix6-change-audit.md (14 changed items; scorecards in reports/content/2026-11-15-chem-fix6-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 3 major. All 9 option changes were solved blind and agree with their keys. No reviewed item changed.
+
+### Flagged (major): 3 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04 | C1 residual (doubles): the ions slip makes 2.00 / 4.00 M a lone x2 pair. Template-wide, "take the smaller of the lone x2 pair" is right in 135 of 144 molarity draws (94%). | Reject option sets where the key is the same end of a lone x2/x3/x10 pair (or add a key/2 slip); regenerate; rev + 1, resetProgress; fresh blind solve. |
+| chem:6zljzc68uu | H1 residual: the hint "...made exact" echoes the key's "exactly". | Hint with no key wording; rev + 1, no reset. |
+| chem:t1ivvz3kq6 | H1 (missed in the final audit): the hint "cost little energy or release a lot" maps onto the key's three conditions. | Neutral hint; rev + 1, no reset. |
+
+### Ready to promote to reviewed (11)
+
+chem:0hy7gtnero, chem:3kvljmdvpm, chem:72hku9aa2f, chem:bhzjid6vxy, chem:nubvj07w5d, chem:pjginrea2a, chem:tgcx0r9km0, chem:tu9ynec9jv, chem:urhfipeey3, chem:y3skn2xyga, chem:ys4haoupqw
+
+### Minor (batch 2)
+
+- The "metal alone" NaOH/KOH slips.
+- The x10 "take the larger" rule for glucose and urea (31 of 31 when it applies; no batch item affected).
+- The two "=" options in 0hy7gtnero.
+- The median-after-total rule in bhzjid6vxy.
+- The IF5 row that is the same in every option of nubvj07w5d.
+
+### Human spot check (2% of 11 passed, seed 20261115): 1 item
+
+chem:pjginrea2a
+
+## 2026-11-15 platform bank chem, fix round 7 change audit (7fb446d against a3548f5)
+
+Source: reports/content/2026-11-15-chem-fix7-change-audit.md (4 changed items; scorecards in reports/content/2026-11-15-chem-fix7-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major. Both regenerated items were solved blind and agree with their keys. No other reviewed item changed.
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04, chem:y3skn2xyga | P1 precision cue (round-7 regression): the key is always a "round" molarity and the new "metal/hydroxide/chlorine alone" slips are 3-digit values. "Take the largest round option" is right in 86-88% of draws, in and out of sample (it was 40-56% before round 7). Both items: round options {0.0480, 1.20} and {0.0160, 0.400}. | Three-digit keys, or round distractors on both sides of the key; add a `cue-precision` sweep rule; add factors 4 and 5 to `CHAIN_FACTORS`; regenerate with different solutes or volumes (the two are near-siblings); rev + 1, resetProgress; blind solve. |
+
+### Ready to promote to reviewed (2)
+
+chem:6zljzc68uu, chem:t1ivvz3kq6
+
+### Notes
+
+- The smallest-key rank of 13-19% is acceptable on its own, but "the upper end of the largest gap" is right 43-45% of the time for NaOH and KOH; fix it with P1.
+- y3skn2xyga's revision note says "Owner-approved via the coordinator", but its log says the coordinator approved it, not the owner; correct the note.
+
+### Human spot check (2% of 2 passed, seed 20261115): 1 item
+
+chem:t1ivvz3kq6
+
+## 2026-11-15 platform bank chem, round 8 check (3721bd7 against 4af3f0f)
+
+Source: reports/content/2026-11-15-chem-fix8-check.md. Both items PASS: x3qf9htw04 and y3skn2xyga are now jee-main numeric molarity items (keys 21 g and 24 g). Both were solved blind and agree with their keys. Neither duplicates qmgz84zlps or q1s0e1gbb3. No other record changed.
+
+### Ready to promote to reviewed (2)
+
+chem:x3qf9htw04, chem:y3skn2xyga
+
+## 2026-11-20 distractor fixes (F3, commit 3aec34e on distractor-fixes)
+
+Source: reports/content/2026-11-20-distractor-fixes.md. A change audit of the 1,191 SAT Writing items whose choices were rewritten. Sample seed 20261120, 151 items. Scorecards are in reports/content/2026-11-20-distractor-fixes.scorecards.jsonl.
+
+### Failed (critical): 0 items
+
+None. A rule solver found the key in all 1,191 items. Every key is still in the same position, and the keyed sentence reads the same (apart from the 85 good/well items and the bridge item, which were rewritten on purpose).
+
+### Flagged (major): 1 item
+
+- w2c09f45f38 (Harlow Library, its): tagged hard, but its / it's / their / they're is an easy item, two steps off. This predates the change. Retag it easy.
+
+### Flagged (minor): 30 sampled items; template counts cover the whole bank
+
+- could have, 84 items (20 in the sample: w4ab7d6bf1b, w8a7135ddaf, w76797e3c11, we5971f492b, w6b659c870b, w9d1d7e3d11, waecea69660, w88bf720179, wa307bb7ad4, w9912c80c1a, w689f976bd0, we180cdb0eb, wc98f0385b4, weef80f9505, w2a6a49aa4e, w807f035480, wd5d9df578f, wa572dff63a, w52cf2df448, wc9d1a09426). Students don't write "could has" or "could finished", and "could of" (the classic error) was removed. The explanation's "always have" is also false in general ("could be").
+- its with animals, 4 items (wbe5bb9c799, w2b2e9807d2, wc5856cc517, w10a3cf3017). "theirs" and "they're" are both plural, so number alone rules out two choices. Use "their" in place of "theirs".
+- bridge item w0c4e741822: it has no wrong-answer rationale codes, and it is tagged punctuation while its sister items are tagged grammar.
+- whose, 10 items with odd contexts (5 in the sample: w6f08944c08, wbfbddb4641, w0bd3381b4a, w5c1ab5dc09, w36561f3288). These read "an author whose spreadsheet / memo / resume / itinerary / syllabus ... won the award". This predates the change.
+
+### Human spot check (2% of passes)
+
+w17101c81b3, w3f02cfb6ad, w29e3a51096

@@ -765,7 +765,7 @@ module.exports = function phase2c(h) {
       unit: "liters per household per day", treat: "given smart water meters", dir: "fell", better: "lower", benefit: "the smart meters reduced water use", scale: [50, 400] },
     { who: "education researcher", what: "reading scores", kind: "school", kinds: "schools", setting: "four schools in the fictional Mirren district",
       names: ["Ashby School", "Birchwood School", "Clayton School", "Dale School", "Eastbrook School", "Fernley School"], stat: "the average reading score", statNoun: "average reading score",
-      unit: "average reading score (out of 100)", treat: "given a daily reading-aloud program", dir: "rose", better: "higher", benefit: "the reading-aloud program raised scores", scale: [10, 100] },
+      unit: "average reading score (out of 100)", unitAtTop: "average reading score", treat: "given a daily reading-aloud program", dir: "rose", better: "higher", benefit: "the reading-aloud program raised scores", scale: [10, 100] },
     { who: "forester", what: "seedling survival", kind: "plot", kinds: "plots", setting: "four replanted plots in the fictional Faldren Forest",
       names: ["Plot A", "Plot B", "Plot C", "Plot D", "Plot E", "Plot F"], stat: "the number of surviving seedlings", statNoun: "number of surviving seedlings",
       unit: "surviving seedlings", treat: "protected with deer fencing", dir: "rose", better: "higher", benefit: "the fencing helped seedlings survive", scale: [20, 160] },
@@ -929,15 +929,18 @@ module.exports = function phase2c(h) {
     for (const e of Object.keys(data)) for (const pp of periods) if (!(data[e][pp] >= 0 && data[e][pp] <= top)) return null;
     const figKind = isLine ? "line" : weighted([["table", 55], ["bar", 45]]);
     const src = figKind === "table" ? "table" : "graph";
-    let fig;
-    const title = cap(c.unit) + (isLine ? ", by year" : ", by " + c.kind);
-    if (figKind === "table") {
-      fig = { type: "table", title: cap(c.unit) + ", by " + c.kind, cols: [cap(c.kind)].concat(periods), rows: Object.keys(data).map(e => [cap(e)].concat(periods.map(pp => String(data[e][pp])))), rowHeads: true };
-    } else if (figKind === "bar") {
-      fig = { type: "bar", title, xLabel: cap(c.kind), yLabel: cap(c.unit), cats: Object.keys(data).map(cap), series: periods.map(pp => ({ name: pp, vals: Object.keys(data).map(e => data[e][pp]) })), y: [0, top, step] };
-    } else {
-      fig = { type: "line", title, xLabel: "Year", yLabel: cap(c.unit), xs: periods, series: Object.keys(data).map(e => ({ name: cap(e), vals: periods.map(pp => data[e][pp]) })), y: [0, top, step] };
-    }
+    // 2026-10 re-audit 5: an average score of 100 out of 100 isn't believable, so
+    // a figure with a value at the top of a capped scale doesn't name the cap
+    // (unitAtTop). The values, and so every statement and key, are unchanged;
+    // the old figure goes into _before (no random draw changes).
+    const atTop = c.unitAtTop && Object.values(data).some(row => Object.values(row).includes(top));
+    const makeFig = (unit) => {
+      const title = cap(unit) + (isLine ? ", by year" : ", by " + c.kind);
+      if (figKind === "table") return { type: "table", title: cap(unit) + ", by " + c.kind, cols: [cap(c.kind)].concat(periods), rows: Object.keys(data).map(e => [cap(e)].concat(periods.map(pp => String(data[e][pp])))), rowHeads: true };
+      if (figKind === "bar") return { type: "bar", title, xLabel: cap(c.kind), yLabel: cap(unit), cats: Object.keys(data).map(cap), series: periods.map(pp => ({ name: pp, vals: Object.keys(data).map(e => data[e][pp]) })), y: [0, top, step] };
+      return { type: "line", title, xLabel: "Year", yLabel: cap(unit), xs: periods, series: Object.keys(data).map(e => ({ name: cap(e), vals: periods.map(pp => data[e][pp]) })), y: [0, top, step] };
+    };
+    const fig = makeFig(atTop ? c.unitAtTop : c.unit);
     const options = stmts.map(st => qeText(st, c));
     if (new Set(options).size !== 4) return null;
     const flags = stmts.map(st => ({ accurate: qeAccurate(st, data), relevant: qeRelevant(st, need) }));
@@ -959,6 +962,7 @@ module.exports = function phase2c(h) {
     if (!q) return null;
     q.passage = passage;
     q.fig = fig;
+    if (atTop) q._before = Object.assign({}, q._before, { fig: makeFig(c.unit) });
     // Keep each choice's structured statement, in the final choice order, for the build's check.
     q._claims = { data, need, better: c.better, stmts: q.options.map(o => stmts[options.indexOf(o)]) };
     if (retired) q._retire = retired;
@@ -1748,14 +1752,24 @@ module.exports = function phase2c(h) {
     () => {
       const c = choose(SCAT), D = scatterData(c); if (!D) return null;
       const [x0, x1, xs] = c.x;
-      const X = x1 + xs * ri(1, 4);
-      const Y = dec(D.line(X));
-      if (Y <= 0 || !Number.isInteger(Y * 10) || String(Y).length > 5) return null;
+      const steps = ri(1, 4);
+      const ok = (y) => y > 0 && Number.isInteger(y * 10) && String(y).length <= 5;
+      const drawnX = x1 + xs * steps, drawnY = dec(D.line(drawnX));
+      if (!ok(drawnY)) return null;
+      // 2026-10 re-audit 5 (no random draw changes): a prediction off the plotted
+      // vertical axis (a test score of 102 out of 100) is moved to the farthest
+      // x, fewer steps past the graph, whose prediction stays on the scale.
+      const onScale = (y) => y >= c.y[0] && y <= c.y[1];
+      let X = drawnX, Y = drawnY;
+      for (let k = steps - 1; k >= 1 && !onScale(Y); k--) { const y = dec(D.line(x1 + xs * k)); if (ok(y) && onScale(y)) { X = x1 + xs * k; Y = y; } }
       const fig = { type: "scatter", title: c.title, xLabel: c.xLabel, yLabel: c.yLabel, x: c.x, y: c.y, pts: D.pts, fit: [D.m, D.intercept] };
       const yEnd = dec(D.line(x1));
       const ex = `The line of best fit passes through (${x0}, ${D.b0}) and (${x1}, ${yEnd}), so its slope is (${yEnd} − ${D.b0}) ÷ ${x1 - x0} = ${minus(D.m)}. ` +
         `Continuing the line to ${X}: ${D.b0} ${D.m < 0 ? "−" : "+"} ${Math.abs(D.m)} × ${X - x0} = ${Y}.`;
-      return MS(`The scatterplot shows data for ${D.pts.length} ${c.subj}s and a line of best fit. If the trend shown by the line of best fit continues, what is the predicted ${c.yName} when the ${c.xName} is ${X}?`, [String(Y)], ex, SG, "hard", fig, "scat-extend");
+      const Q = (x) => `The scatterplot shows data for ${D.pts.length} ${c.subj}s and a line of best fit. If the trend shown by the line of best fit continues, what is the predicted ${c.yName} when the ${c.xName} is ${x}?`;
+      const q = MS(Q(X), [String(Y)], ex, SG, "hard", fig, "scat-extend");
+      if (q && X !== drawnX) q._before = Object.assign({}, q._before, { question: Q(drawnX), answers: [String(drawnY)] });
+      return q;
     },
   ];
 

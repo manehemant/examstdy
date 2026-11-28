@@ -21,6 +21,14 @@
  *         tab until consent is confirmed; used links reopened in the same tab work
  *   plus  student in the UK aged 12: email plus, the follow-up email with manage
  *         and withdraw links, manage page without sharing, sharing refused
+ *   (card and plus: the student-consent path, which only accounts made before
+ *   the family picker go through; the mock runs its earlier rules for them,
+ *   SATPREP_TEST_HOOK.legacyMinorRules)
+ *   picker the family picker (20261125000001), desktop and phone: a parent in
+ *         India signs up in the UI, sets the parent PIN and adds a child (name and
+ *         PIN), "Who's practising?", the child's PIN opens child mode (the app
+ *         with a practice set and the Desmos calculator), leaving needs the
+ *         parent PIN
  *   Every page of every flow, plus the app with a practice set, the Desmos
  *   calculator, results, Settings and the full-test intro, must cause no CSP
  *   violation (report-uri reports and securitypolicyviolation events).
@@ -45,6 +53,15 @@ const ENGINES = args.filter(a => ["chrome", "firefox", "webkit"].includes(a));
 if (!ENGINES.length) ENGINES.push("chrome", "firefox", "webkit");
 
 const VIOLATION_HOOK = `window.addEventListener("securitypolicyviolation", (e) => { console.error("CSPV " + JSON.stringify({ page: location.pathname + location.search, dir: e.effectiveDirective || e.violatedDirective, blocked: e.blockedURI, sample: e.sample })); });`;
+
+// Adults first: FEATURES.minorAccounts is off in config.js, so these parental
+// consent flows turn it on through the test hook (the mock backend, account.js
+// and the router all read SATPREP_TEST_HOOK.features).
+// legacy: the mock's rules from before the family picker (backend.js legacyMinors),
+// for the student-consent flows (card, plus) that accounts made before still use.
+function minorsHook(ctx, legacy = true) {
+  return ctx.addInitScript((legacy) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { legacyMinorRules: legacy, features: Object.assign({}, (window.SATPREP_TEST_HOOK || {}).features, { minorAccounts: true }) }); }, legacy);
+}
 
 async function launch(engine) {
   if (engine === "chrome") return PW.chromium.launch({ channel: "chrome", headless: true });
@@ -94,13 +111,18 @@ async function openManage(p, url) {
   return waitTitle(p, /Manage your consent/);
 }
 // A mail scanner that opens a link and runs the page's JavaScript (same
-// browser profile, so the same mock server), then leaves.
+// browser profile, so the same mock server), then leaves. A real scanner runs
+// in its own browser, so what it leaves in localStorage (confirm.html's
+// opened-links record, fix round 6, R5-1) is put back as it was.
 async function scanner(ctx, bag, tag, url) {
   const s = await ctx.newPage(); attach(s, bag, tag + "[scanner]");
+  await s.goto(BASE + "privacy.html", { waitUntil: "load" });
+  const before = await s.evaluate(() => localStorage.getItem("satprep:opened-links"));
   await s.goto(url, { waitUntil: "load" });
   await s.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const seen = await title(s);
+  await s.evaluate((b) => { if (b === null) localStorage.removeItem("satprep:opened-links"); else localStorage.setItem("satprep:opened-links", b); }, before);
   await s.close();
   return seen;
 }
@@ -109,12 +131,16 @@ async function student(ctx, bag, tag, { email, birthYear, country, parentEmail }
   const page = await ctx.newPage();
   attach(page, bag, tag + "[student]");
   await page.goto(BASE, { waitUntil: "load" });
+  // Guest mode (P2): the site opens on practice; sign-in is one click away.
+  if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
   check(await waitPanel(page, "signin", 20000), `${tag} sign-in screen`);
-  await page.click('[data-panel="signin"] [data-go="signup"]');
-  await waitPanel(page, "signup");
-  await fill(page, "signup", { email, password: "correct-horse-1", grade: "8", birthYear, country });
-  await page.click('[data-panel="signup"] .auth-submit');
-  check(await waitPanel(page, "check-email"), `${tag} sign-up: check your email`);
+  // The sign-up form no longer takes a student under their country's consent
+  // age (the age step sends them to a parent, P2), so the student's account
+  // is made through the backend as before that change; the consent pages and
+  // emails are what this suite checks.
+  const made = await page.evaluate(async (a) => { try { return await SATPREP_ACCOUNT.backend.signUp(a); } catch (e) { return { error: e.code }; } },
+    { email, password: "correct-horse-1", grade: 8, birthYear: Number(birthYear), country });
+  check(made && made.needsVerification === true, `${tag} sign-up: check your email`, made);
   const conf = await mail(page, email, /Confirm/);
   await page.goto(conf.links[0].url, { waitUntil: "load" });
   check(await waitPanel(page, "consent", 20000), `${tag} asked for a parent's email`);
@@ -123,7 +149,7 @@ async function student(ctx, bag, tag, { email, birthYear, country, parentEmail }
   check(await waitPanel(page, "consent-sent"), `${tag} we've emailed your parent`);
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(page, "app", 20000), `${tag} student can practise while waiting`);
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   return page;
 }
 
@@ -162,6 +188,8 @@ async function practiceWithDesmos(page, tag) {
 async function cardFlow(engine, browser, bag) {
   const tag = `[${engine} card]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-card-${engine}@example.com`, mum = `mum-card-${engine}@example.com`, tutor = `tutor-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "US", parentEmail: mum });
@@ -268,8 +296,17 @@ async function cardFlow(engine, browser, bag) {
     await t.goto(apUrl, { waitUntil: "load" });
     await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 });
     check(/^Approve /.test(await title(t)) && /^Approve$/.test(await t.$eval("#cfGo", e => e.textContent)), `${tag} decision (a): after the scanner the approve link still works for the parent`, await title(t));
+    {
+      // R5-1: the same unpressed link in another tab of this browser opens nothing.
+      const t2 = await ctx.newPage(); attach(t2, bag, tag + "[approve-tab2]");
+      await t2.goto(apUrl, { waitUntil: "load" });
+      check(await waitTitle(t2, /opened before/) && !(await t2.$eval("#cfGo", e => !e.hidden)), `${tag} R5-1: the unpressed approve link in a second tab: "opened before", no Approve button`, await title(t2));
+      await t2.close();
+    }
     await t.click("#cfGo");
     check(await waitTitle(t, /Approved/), `${tag} parent approves the tutor`);
+    const ya = await mail(sp, mum, /^You approved /);
+    check(!!ya && ya.links.some(l => /a=remove/.test(l.url)), `${tag} R5-1: the parent gets "You approved" with a remove link`, ya && ya.subject);
     const inv = await mail(sp, tutor, /./);
     if (inv) { await t.goto(inv.links[0].url, { waitUntil: "load" }); await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {}); await t.click("#cfGo").catch(() => {}); await sleep(800); info(`${tag} tutor confirms: ${await title(t)}`); }
     await t.close();
@@ -397,6 +434,8 @@ async function cardFlow(engine, browser, bag) {
 async function plusFlow(engine, browser, bag) {
   const tag = `[${engine} plus]`;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-plus-${engine}@example.com`, dad = `dad-plus-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "GB", parentEmail: dad });
@@ -438,13 +477,81 @@ async function plusFlow(engine, browser, bag) {
   await ctx.close();
 }
 
+// The family picker, end to end in the UI (mock), under the production CSP.
+async function pickerFlow(engine, browser, bag) {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const tag = `[${engine} picker ${vp.width}]`;
+    const ctx = await browser.newContext({ viewport: vp });
+    await require("./lib").satHook(ctx);
+    await minorsHook(ctx, false);
+    await ctx.addInitScript(VIOLATION_HOOK);
+    const page = await ctx.newPage();
+    attach(page, bag, tag);
+    const mum = `mum-picker-${engine}-${vp.width}@example.com`;
+    await page.goto(BASE, { waitUntil: "load" });
+    if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
+    await waitPanel(page, "signin", 20000);
+    await page.click('[data-panel="signin"] [data-go="signup"]');
+    if (await waitPanel(page, "age", 5000)) {
+      await fill(page, "age", { birthYear: YEAR - 15, country: "IN" });
+      await page.click('[data-panel="age"] .auth-submit');
+      check(await waitPanel(page, "parent-needed"), `${tag} a 15-year-old in India is sent to a parent (13 to 17)`);
+      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
+    } else await page.evaluate(() => document.querySelector('[data-go="parent-signup"]') && document.querySelector('[data-go="parent-signup"]').click());
+    check(await waitPanel(page, "parent-signup"), `${tag} parent sign-up`);
+    await fill(page, "parent-signup", { email: mum, password: "parent-pass-1", birthYear: YEAR - 40, country: "IN" });
+    await page.$eval('[data-panel="parent-signup"] [name=agree]', el => { el.checked = true; });
+    await page.click('[data-panel="parent-signup"] .auth-submit');
+    check(await waitPanel(page, "check-email"), `${tag} confirm your email`);
+    const conf = await mail(page, mum, /Confirm/);
+    await page.goto(conf.links[0].url, { waitUntil: "load" });
+    const onParent = await page.waitForFunction(() => !document.getElementById("parentMain").hidden && !!document.getElementById("phAdd"), null, { timeout: 20000 }).then(() => true).catch(() => false);
+    check(onParent, `${tag} the parent page, with the add-a-child form`);
+    await page.evaluate(() => {
+      const f = document.getElementById("phAdd");
+      f.elements.ppin.value = "3691"; f.elements.ppin2.value = "3691";
+      f.elements.name.value = "Asha";
+      for (const c of f.querySelectorAll("input[name=exam]")) c.checked = c.value === "sat";
+      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.agree.checked = true; f.elements.age1317.checked = true;
+    });
+    await page.click("#phAdd button[type=submit]");
+    check(await page.waitForSelector(".parent-added", { timeout: 15000 }).then(() => true).catch(() => false), `${tag} Asha is added`);
+    const o1 = await overflow(page);
+    check(o1.sw <= o1.vw + 1, `${tag} the parent page fits`, o1);
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);
+    check(await waitPanel(page, "picker", 20000), `${tag} "Who's practising?"`);
+    const o2 = await overflow(page);
+    check(o2.sw <= o2.vw + 1, `${tag} the picker fits`, o2);
+    await page.screenshot({ path: path.join(SHOTS, `p4c-final-picker-${engine}-${vp.width}.png`) });
+    const kid = await page.$eval('[data-panel="picker"] [data-pick]:not([data-pick="parent"])', b => b.dataset.pick);
+    await page.click(`[data-panel="picker"] [data-pick="${kid}"]`);
+    await page.fill('[data-picker-pin] [name=pin]', "2580");
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click('[data-picker-pin] button[type=submit]')]);
+    check(await waitPanel(page, "app", 30000), `${tag} Asha's PIN opens child mode`);
+    check(await page.evaluate(() => document.body.dataset.childMode === "1" && SATPREP_ACCOUNT.user().displayName === "Asha"), `${tag} child mode as Asha`);
+    if (vp.width > 400) {
+      await page.waitForFunction(() => typeof showScreen === "function", null, { timeout: 20000 }).catch(() => {});
+      await page.evaluate(() => showScreen("landing"));
+      await practiceWithDesmos(page, tag);
+    }
+    await page.evaluate(() => { const b = document.getElementById("acctSignOut"); b.click(); });
+    await page.waitForFunction(() => document.getElementById("pinDialog").open, null, { timeout: 10000 }).catch(() => {});
+    await page.fill("#pinDialogInput", "3691");
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click('#pinDialogForm button[type=submit]')]);
+    check(await waitPanel(page, "picker", 20000), `${tag} the parent PIN ends child mode: back to "Who's practising?"`);
+    await ctx.close();
+  }
+}
+
 async function privacyAndSignin(engine, browser, bag) {
   const tag = `[${engine} pages]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const p = await ctx.newPage(); attach(p, bag, tag);
   await p.goto(BASE + "privacy.html", { waitUntil: "load" }); await sleep(500);
-  check(await p.evaluate(() => !!document.querySelector("[data-tm-notice]") && document.querySelector("[data-tm-notice]").textContent.length > 20), `${tag} privacy.html renders (brand + footnote)`);
+  check(await p.evaluate(() => !!document.querySelector("[data-tm-short]") && document.querySelector("[data-tm-short]").textContent.length > 20), `${tag} privacy.html renders (brand + footnote)`);
   await p.goto(BASE + "confirm.html?a=manage&backend=mock#t=" + "ab".repeat(24), { waitUntil: "load" }); await sleep(800);
   check(/doesn't work/.test(await title(p)), `${tag} confirm.html with an unknown manage token: doesn't work`, await title(p));
   await p.goto(BASE + "confirm.html", { waitUntil: "load" }); await sleep(500);
@@ -461,6 +568,7 @@ async function privacyAndSignin(engine, browser, bag) {
       const browser = await launch(engine);
       const r0 = reports.length;
       try {
+        if (!only || only === "picker") await pickerFlow(engine, browser, bag);
         if (!only || only === "card") await cardFlow(engine, browser, bag);
         if (!only || only === "plus") await plusFlow(engine, browser, bag);
         await privacyAndSignin(engine, browser, bag);
