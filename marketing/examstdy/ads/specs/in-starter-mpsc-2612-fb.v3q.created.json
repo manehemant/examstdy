@@ -1,0 +1,10 @@
+{
+ "campaign_id": "120251134747700061",
+ "adset_id": "120251134747810061",
+ "ad_id": "120251221671580061",
+ "creative_id": "1653748609825351",
+ "status": "PAUSED (held: does not fit the \u20b9300/day cap)",
+ "adset_daily_budget_inr": 100,
+ "created": "2026-11-28T21:13:55",
+ "replaces_ad_id": "120251134748270061"
+}
