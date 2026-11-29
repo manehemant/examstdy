@@ -414,6 +414,8 @@ async function browser() {
   }, { timeout }, n).then(() => true).catch(() => false);
   const fill = async (page, panel, values) => {
     for (const [name, v] of Object.entries(values)) {
+      // One-step sign-up (landing release, 2026-11-29): the sign-up panel has no birth year, country or grade.
+      if (panel === "signup" && ["birthYear", "country", "grade"].includes(name)) continue;
       await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
     }
   };

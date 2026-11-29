@@ -33,6 +33,8 @@
  *   signin     no tap, the header's Sign in, password sign-in: revealed
  *              (the key and explanation, no verdict, nothing recorded)
  *   visit      signed in, the link itself: the question to answer, then marked
+ * (With SATPREP_TEST_HOOK.noLanding: the card a pack without a landing gets;
+ * UPSC's signed-out page is the landing, tests/landing-v2-test.js.)
  *   node tests/question-link-test.js [scenario...]
  */
 const fs = require("fs");
@@ -47,7 +49,9 @@ const PASS = "qlink-pass-1";
 const ID = "goi6eh9d47", FULL = "gs:" + ID, LINK = "upsc-pre/?q=" + ID;
 const LABEL = "UPSC Prelims 2024, GS Paper I, Q6";
 // From the item's explanation, hint and why (content/gs/pyq-upsc-2024.jsonl): none may reach a signed-out page.
-const SECRETS = ["Kaithi", "Kursela", "Locate each confluence town", "plains-fed", "Hajipur"];
+// Words of the explanation (past its teaser), the hint and the notes. The payload's teaser (landing release,
+// 2026-11-29: the explanation's first 140 characters, shown blurred) holds "Kaithi", so that word isn't one.
+const SECRETS = ["Kursela", "Locate each confluence town", "plains-fed", "Hajipur"];
 // keySource (official, provisional or solved: whose key, compliance F3) is allowed since 2026-11-27; the raw key_source is not.
 const KEY_FIELDS = /"(correct|key|explanation|hint|why|statementsTrue|match|answers|key_source|key_disputed)"\s*:/;
 
@@ -88,7 +92,9 @@ async function newPage(browser, viewport) {
     try { log.bodies.push({ url: u, body: await res.text() }); } catch (_) {}
   });
   page._dialogAction = "accept";
-  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true } });
+  // noLanding: the plain question-link card a pack without a landing gets (UPSC and MPSC have one,
+  // core/landing.js, tests/landing-v2-test.js), so this suite still covers core/qlink.js's card.
+  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true }, noLanding: true });
   await page.setViewport(viewport || { width: 1280, height: 900 });
   return { page, log };
 }
@@ -98,9 +104,9 @@ async function fresh() {
 }
 const guestCard = (page) => page.waitForFunction(() => document.getElementById("qlCard") || document.getElementById("pfGuest"), { timeout: 30000 }).then(() => true).catch(() => false);
 async function signUp(browser, page, email, { newTab = false } = {}) {
-  // One screen (release 2026-11-27): email, password, birth year, country.
+  // One step (landing release, 2026-11-29): email and password.
   check(await waitPanel(page, "signup"), `${email}: the sign-up form`);
-  await fill(page, "signup", { email, password: PASS, birthYear: Y - 27, country: "IN" });
+  await fill(page, "signup", { email, password: PASS });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: "check your email"`);
   let url = null;
@@ -288,7 +294,7 @@ scenarios.guest = async () => {
       check(a.guest === "1" && a.label === LABEL, `guest ${tag}: signed out, the label "${LABEL}"`, a.label);
       check(/Himalayan rivers joining the Ganga downstream of Prayagraj/.test(a.stem) && a.opts.length === 4 && a.opts[1].text === "Gomati – Ghaghara – Gandak – Kosi", `guest ${tag}: the stem and the four options`, a.opts.map(o => o.text));
       check(a.size.label >= 28 && a.size.label <= 40 && a.size.stem >= 18.5 && a.size.opt >= 18.5 && a.size.signup >= 28, `guest ${tag}: large text (label 28-40px, stem and options about 19px)`, a.size);
-      check(a.signup && /Sign up free to see why/.test(a.signup.text) && /practise more UPSC Prelims past papers like this/.test(a.signup.text) && /Open to students in India/.test(a.signup.text) && !/13 to 17|18/.test(a.signup.text), `guest ${tag}: the sign-up card (see why, practise more; no age before the birth year is asked)`, a.signup && a.signup.text);
+      check(a.signup && /Sign up free to see why/.test(a.signup.text) && /practise more UPSC Prelims past papers like this/.test(a.signup.text) && !/India|13 to 17|18/.test(a.signup.text), `guest ${tag}: the sign-up card (see why, practise more; nothing about age or country: one-step sign-up)`, a.signup && a.signup.text);
       check(a.first, `guest ${tag}: the question comes first on the page, then the sign-up card, above the exam's heading, chart, pattern and syllabus`, a);
       const want0 = JSON.stringify({ kind: "question", exam: "upsc-pre", q: ID, choice: null });
       check(a.signup && a.signup.up === want0 && a.signup.in === want0, `guest ${tag}: Sign up and Sign in carry the question intent (no choice yet)`, a.signup);

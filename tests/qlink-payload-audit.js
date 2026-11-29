@@ -6,7 +6,10 @@
  *    origin "pyq", not dropped, not key_disputed, no validUntil, no
  *    optionMarks, not in a set, qtype mcq-single / statement-count / match-list;
  *  - no text of the item's explanation, hint, why (or the correct option
- *    marked as such) appears anywhere in the file; only allowed fields;
+ *    marked as such) appears anywhere in the file, except the teaser (the
+ *    explanation's first words, at most 140 characters, under half of it;
+ *    landing release 2026-11-29); only allowed fields (answer and keySource
+ *    since 2026-11-27, topic and teaser since 2026-11-29);
  *  - stem and options equal the shipped chunk's (same order), for every file;
  *  - eligible source items missing a file are listed;
  *  - prints counts and one sample ID per fallback category for the browser probe.
@@ -52,7 +55,7 @@ for (const p of fs.readdirSync(path.join(ROOT, "packs"))) {
   }
 }
 
-const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq"]);
+const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq", "answer", "keySource", "topic", "teaser"]);
 const QT = ["mcq-single", "statement-count", "match-list"];
 const files = fs.readdirSync(QDIR).filter(f => f.endsWith(".json"));
 const byQt = {}, byPack = {}, byExam = {};
@@ -85,7 +88,15 @@ for (const f of files) {
   const visible = new Set([c.stem].concat(c.options || [], c.statements || [], c.listI || [], c.listII || []));
   const secrets = [c.explanation, c.hint].concat(Array.isArray(c.why) ? c.why : []).filter(s => typeof s === "string" && s.trim().length > 12 && !visible.has(s));
   for (const s of secrets) if (text.includes(JSON.stringify(s).slice(1, -1))) bad(f + ": whole explanation/hint/why string present");
-  if (/"(correct|key|explanation|hint|why|statementsTrue|match|answers?|key_source)"\s*:/.test(text)) bad(f + ": key-like field");
+  if (/"(correct|key|explanation|hint|why|statementsTrue|match|answers|key_source)"\s*:/.test(text)) bad(f + ": key-like field");
+  // The answer is the key's one option (since 2026-11-27); the teaser only the explanation's opening words.
+  if (!Number.isInteger(j.answer) || !it.key || !Array.isArray(it.key.correct) || it.key.correct.length !== 1) bad(f + ": answer missing or the key isn't one option");
+  if (!["official", "provisional", "solved"].includes(j.keySource)) bad(f + ": keySource " + j.keySource);
+  if (j.topic !== (it.syllabus && it.syllabus.topic)) bad(f + ": topic differs from the item's");
+  if (j.teaser !== undefined) {
+    const ex = String(c.explanation || "").replace(/\s+/g, " ").trim();
+    if (j.teaser.length > 140 || !ex.startsWith(j.teaser) || j.teaser.length > ex.length / 2) bad(f + ": teaser isn't a short start of the explanation", j.teaser.slice(0, 60));
+  }
   if (/\b(answer|ans)\s*[:\-(]\s*\(?[a-d1-4]\)?/i.test(j.stem + " " + j.options.join(" "))) bad(f + ": answer-like text in stem/options", j.stem.slice(0, 80));
   const sh = shipped.get(j.id);
   if (!sh) bad(f + ": not in any shipped chunk");

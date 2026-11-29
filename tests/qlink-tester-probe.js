@@ -58,7 +58,7 @@ const waitPanel = (page, n, timeout = 20000) => page.waitForFunction((n) => {
   return !auth.hidden && p && !p.hidden;
 }, { timeout }, n).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
-  for (const [name, v] of Object.entries(values)) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
+  for (const [name, v] of Object.entries(values)) if (!(panel === "signup" && ["birthYear", "country", "grade"].includes(name))) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
     el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }, String(v));
 };

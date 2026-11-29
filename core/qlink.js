@@ -157,7 +157,7 @@
       `<span class="ql-opt-letter" aria-hidden="true">${esc(optLabel(pack, j, i))}</span><span class="sr-only">Option ${esc(optLabel(pack, j, i))}: </span>` +
       `<span class="ql-opt-text">${Q.textHtml(q, o)}</span></button>`).join("");
     const data = esc(JSON.stringify(intentOf(shown)));
-    // Who can sign up, without an age before the birth year is asked (a neutral age screen).
+    // Anyone can sign up (one-step sign-up: no age or country asked).
     return `<section class="eh-card ql-card" id="qlCard" aria-labelledby="qlLabel">` +
       `<h2 id="qlLabel" class="ql-label" tabindex="-1">${esc(label)}</h2>` +
       `<div class="ql-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts">${parts}</div>` : "") +
@@ -166,7 +166,6 @@
       `<section class="eh-card pf-guest ql-signup" id="qlSignup" aria-labelledby="qlSignupTitle">` +
       `<h2 id="qlSignupTitle" class="eh-card-title">Sign up free to see why</h2>` +
       `<p class="ql-signup-text">${esc(shown.more)}</p>` +
-      `<p class="pf-guest-text">Open to students in India.</p>` +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup" data-intent="${data}">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin" data-intent="${data}">Sign in</button></div></section>`;
   }

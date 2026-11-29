@@ -11,18 +11,15 @@
  *              intent:// link to this address in Chrome, ?q= and utm kept;
  *              iPhone: tap ••• then "Open in external browser"); in desktop
  *              Chrome, Google's button and no helper
- *   onescreen  /upsc-pre/?q=hs8k43xuyy at 360 wide in Instagram's browser:
- *              the question first; tap = answer; Sign up free opens ONE panel
- *              (email, password, typed birth year with no default, country
- *              India, no grade, one button, the short legal line and the
- *              privacy link); the taps to "check your email" counted (6); no
- *              horizontal scroll at 360; desktop at 1280 too; no 18+ or
- *              downplaying copy; a typed year keeps digits only
- *   grade      the grade field only for the SAT and PSAT
- *   minors     on the one screen, functionally as before: India 15 the parent
- *              route (one line, then the parent's sign-up), India 11 no
- *              account, outside India the region panel; nothing reaches the
- *              server (no account, no email) and what was typed is cleared
+ *   onescreen  /upsc-pre/?q=hs8k43xuyy at 360 wide in Instagram's browser
+ *              (the landing, core/landing.js, since 2026-11-29): the question
+ *              first; tap = answer; Sign up free opens ONE step (email and
+ *              password, no birth year, country or grade, one button, the
+ *              privacy link); 5 touches to "check your email" (the answer,
+ *              Sign up free, the two fields, the button; was 6 with the birth
+ *              year); no horizontal scroll at 360; desktop at 1280 too; no 18+
+ *              or downplaying copy
+ *   grade      no grade field, for the SAT and PSAT either (one-step sign-up)
  *   track      the bare counts qlink_answered, signup_opened, signup_submitted
  *              (no session id, nothing stored), once each; none for an
  *              under-18 year; preview never counts
@@ -35,13 +32,9 @@
  *              sign-in made in another tab and opens the question answered;
  *              "Confirmed in another browser? Tap here to continue" with no
  *              session here shows sign-in with the email filled in
- *   google     (compliance F1) on the one screen, Google (our button, and
- *              Google's own through its callback) runs the same birth-year and
- *              country checks first: no year, the field error; under 18 the
- *              parent route or no account, outside India the region panel,
- *              and Google's credential never goes on (no Google step, no
- *              signInWithIdToken, no account, no email); an adult in India
- *              goes on to Google
+ *   google     one-step sign-up: Google goes straight on (our button opens
+ *              Google's step; Google's own callback reaches signInWithIdToken),
+ *              with no birth year or country asked first
  *   keysource  (compliance F3) the payload says whose key it is; a solved or
  *              provisional key's question says so under the result, as
  *              practice does; an official key's says nothing more
@@ -108,7 +101,7 @@ async function newPage(ctx, { viewport, ua, hook } = {}) {
 }
 async function landed(page, link) {
   await page.goto(BASE + (link || LINK), { waitUntil: "networkidle0" });
-  return page.waitForSelector("#qlCard", { timeout: 30000 }).then(() => true).catch(() => false);
+  return page.waitForSelector("#lpCard", { timeout: 30000 }).then(() => true).catch(() => false);
 }
 const panelLook = (page, name) => page.evaluate((n) => {
   const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
@@ -131,7 +124,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx, { viewport: PHONE, ua: UA.igAndroid });
     check(await landed(page), "inapp (Instagram, Android): the question link draws");
-    await page.click('#qlSignup [data-guest-act="signup"]');
+    await page.click('#lpSticky [data-guest-act="signup"]');
     check(await waitPanel(page, "signup"), "inapp (Instagram, Android): Sign up free opens the sign-up screen");
     const s = await panelLook(page, "signup");
     check(!s.google && !s.or && !s.gis, "inapp (Instagram, Android): no Google button (ours or Google's), no 'or' line, no Google script", s);
@@ -151,7 +144,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx, { viewport: { width: 390, height: 844 }, ua: UA.fbIos });
     check(await landed(page), "inapp (Facebook, iPhone): the question link draws");
-    await page.click('#qlSignup [data-guest-act="signup"]');
+    await page.click('#lpSticky [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
     check(!s.google && s.help && s.ios && !s.android && /•••/.test(s.helpText) && /Open in external browser/.test(s.helpText),
@@ -164,7 +157,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page } = await newPage(ctx);
     check(await landed(page), "desktop: the question link draws");
-    await page.click('#qlSignup [data-guest-act="signup"]');
+    await page.click('#lpSticky [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
     check(s.google && s.or && !s.help, "desktop Chrome: the Google button and 'or with email' show; no in-app helper", s);
@@ -195,37 +188,31 @@ scenarios.onescreen = async (browser) => {
     let taps = 0;
     const tap = async (sel) => { taps++; await page.click(sel); };
     check(await landed(page), `${tag}: lands on the question`);
-    const top = await page.evaluate(() => ({ card: Math.round(document.getElementById("qlCard").getBoundingClientRect().top), title: Math.round(document.getElementById("ehTitle").getBoundingClientRect().top) }));
-    check(top.card < top.title && top.card < 200, `${tag}: the question card is the first thing on the page`, top);
-    await tap('#qlCard [data-ql-opt="3"]');
-    const r = await page.evaluate(() => ({ result: document.getElementById("qlPicked").textContent, right: [...document.querySelectorAll("#qlCard .ql-opt.is-right")].length }));
-    check(/^Correct: D is the answer\.$/.test(r.result) && r.right === 1, `${tag}: tapping D answers it (right)`, r);
+    const top = await page.evaluate(() => ({ card: Math.round(document.getElementById("lpCard").getBoundingClientRect().top), h1: Math.round(document.getElementById("lpTitle").getBoundingClientRect().top) }));
+    check(top.h1 < top.card && top.card < 520, `${tag}: the challenge's heading, then the question card, at the top of the page`, top);
+    await tap('#lpCard [data-lp-opt="3"]');
+    const r = await page.evaluate(() => ({ result: document.getElementById("lpResult").textContent, right: [...document.querySelectorAll("#lpCard .lp-opt.is-right")].length }));
+    check(/^Correct\. D it is\.$/.test(r.result) && r.right === 1, `${tag}: tapping D answers it (right)`, r);
     await sleep(500);
-    const su = await page.evaluate(() => { const b = document.querySelector('#qlSignup [data-guest-act="signup"]').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight }; });
+    const su = await page.evaluate(() => { const b = document.querySelector('#lpSticky [data-guest-act="signup"]').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight }; });
     check(su.bottom <= su.h && su.top >= 0, `${tag}: the Sign up free button is on screen after answering`, su);
-    await tap('#qlSignup [data-guest-act="signup"]');
+    await tap('#lpSticky [data-guest-act="signup"]');
     check(await waitPanel(page, "signup"), `${tag}: one tap to the sign-up screen`);
     const s = await signupLook(page);
     const names = s.fields.map(f => f.name).join();
-    const by = s.fields.find(f => f.name === "birthYear") || {};
-    const co = s.fields.find(f => f.name === "country") || {};
-    check(names === "email,password,birthYear,country" && !s.grade && !s.agePanel, `${tag}: ONE screen: email, password, birth year, country (no grade for UPSC, no age panel)`, names);
-    check(by.tag === "INPUT" && by.value === "" && by.mode === "numeric" && by.ph === "YYYY", `${tag}: the birth year is typed, with no default and a number pad`, by);
-    check(co.value === "IN", `${tag}: the country starts at India`, co.value);
+    check(names === "email,password" && !s.grade && !s.agePanel, `${tag}: ONE step: email and password (no birth year, country or grade, no age panel)`, names);
     check(s.buttons.length === 1 && s.buttons[0] === "Create free account", `${tag}: one primary button`, s.buttons);
-    check(/law requires/.test(s.fine) && s.privacy && s.fine.split(/\n/).filter(Boolean).length <= 2, `${tag}: one short legal line and the privacy link`, s.fine);
-    check(!s.bad && !/13 to 17/.test(s.text), `${tag}: no 18+, adults-only, easy or downplaying copy, no age before the birth year is asked`, s.bad && s.bad[0]);
+    check(s.privacy && !/law requires|birth year|country/i.test(s.fine), `${tag}: the privacy link, and nothing about a birth year or country`, s.fine);
+    check(!s.bad && !/13 to 17/.test(s.text), `${tag}: no 18+, adults-only, easy or downplaying copy, nothing about age`, s.bad && s.bad[0]);
     check(s.scroll, `${tag}: no horizontal scroll`);
-    // Typing: three fields (a tap each), then the button.
-    for (const n of ["email", "password", "birthYear"]) { taps++; await page.click(`[data-panel="signup"] [name="${n}"]`); }
+    // Typing: two fields (a tap each), then the button.
+    for (const n of ["email", "password"]) { taps++; await page.click(`[data-panel="signup"] [name="${n}"]`); }
     await page.type('[data-panel="signup"] [name="email"]', "fast-" + tag.slice(0, 3) + "@example.com");
     await page.type('[data-panel="signup"] [name="password"]', PASS);
-    await page.type('[data-panel="signup"] [name="birthYear"]', "1y9 9-8x");
-    check(await page.$eval('[data-panel="signup"] [name="birthYear"]', el => el.value) === "1998", `${tag}: the typed birth year keeps four digits only`);
     await tap('[data-panel="signup"] button[type=submit]');
     check(await waitPanel(page, "check-email"), `${tag}: "Check your email"`);
-    check(taps === 6, `${tag}: ${taps} taps from the question link to "check your email" (was 8, 10 with the grade)`, taps);
-    info(`${tag}: taps from landing to "check your email": ${taps}`);
+    check(taps === 5, `${tag}: ${taps} touches from the question link to "check your email" (was 6 with the birth year)`, taps);
+    info(`${tag}: touches from landing to "check your email": ${taps}`);
     const m = (await outbox(page)).find(x => /Confirm your/.test(x.subject));
     check(!!m && /[?&]q=hs8k43xuyy/.test(m.links[0].url) && /[?&]qa=3/.test(m.links[0].url), `${tag}: the confirmation link carries the question and the choice back`, m && m.links[0].url);
     check(errs(log).length === 0 && log.blocked.length === 0, `${tag}: no page errors, nothing outside 127.0.0.1`, errs(log).concat(log.blocked).slice(0, 3));
@@ -243,66 +230,18 @@ scenarios.grade = async (browser) => {
   await page.evaluate(() => EXAMSTDY_INTENT.save({ kind: "exam", id: "sat" }));
   await page.evaluate(() => SATPREP_GUEST.signUp());
   await waitPanel(page, "signup");
-  check((await signupLook(page)).grade, "grade: shows for the SAT and PSAT");
-  await page.evaluate(() => { EXAMSTDY_INTENT.save({ kind: "exam", id: "neet" }); });
-  await page.click('[data-panel="signup"] [data-go="signin"]');
-  await page.evaluate(() => SATPREP_GUEST.signUp());
-  await waitPanel(page, "signup");
-  check(!(await signupLook(page)).grade, "grade: hidden for NEET (every exam but the SAT and PSAT)");
+  check(!(await signupLook(page)).grade, "grade: no grade field for the SAT and PSAT either (one-step sign-up)");
   await ctx.close();
 };
 
-scenarios.minors = async (browser) => {
-  const cases = [
-    ["India, 15", Y - 15, "IN", "parent-needed"],
-    ["India, 11", Y - 11, "IN", "adult-only"],
-    ["India, 13 this year", Y - 13, "IN", "parent-needed"],
-    ["United States, 30", Y - 30, "US", "region"],
-    ["United Kingdom, 15", Y - 15, "GB", "region"],
-  ];
-  for (const [why, year, country, want] of cases) {
-    const ctx = await browser.createBrowserContext();
-    const { page, log } = await newPage(ctx, { viewport: PHONE, ua: UA.igAndroid });
-    await landed(page);
-    await page.click('#qlCard [data-ql-opt="0"]');
-    await page.click('#qlSignup [data-guest-act="signup"]');
-    await waitPanel(page, "signup");
-    await fill(page, "signup", { email: "minor-" + year + "@example.com", password: PASS, birthYear: year, country });
-    await submit(page, "signup");
-    // A time zone outside India asks once (countryLooksWrong); the second press goes on.
-    if (!(await waitPanel(page, want, 1500))) await submit(page, "signup");
-    const ok = await waitPanel(page, want, 8000);
-    const box = await outbox(page);
-    // The mock server's accounts (IndexedDB "satprep-mock", as tests/adults-first-test.js reads it).
-    const users = await page.evaluate(() => new Promise((res) => {
-      const r = indexedDB.open("satprep-mock", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("kv");
-      r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("db"); t.onsuccess = () => res(Object.keys((t.result || {}).users || {}).length); t.onerror = () => res(-1); };
-      r.onerror = () => res(-1);
-    }));
-    const typed = await page.evaluate(() => { const f = document.querySelector('[data-panel="signup"]'); return [f.elements.email.value, f.elements.password.value, f.elements.birthYear.value]; });
-    check(ok, `minors (${why}): the ${want} panel, as before`, await page.evaluate(() => ([...document.querySelectorAll("#authScreen [data-panel]")].find(p => !p.hidden) || {}).dataset));
-    check(box.length === 0 && users === 0 && typed.every(v => v === ""), `minors (${why}): nothing reached the server (no account, no email) and the typed email, password and year are cleared`, { mails: box.length, users, typed });
-    if (want === "parent-needed") {
-      const t = await page.evaluate(() => document.querySelector('[data-panel="parent-needed"]').innerText);
-      check(/aged 13 to 17/.test(t) && /cleared the email you typed and never keep a student's email or phone/.test(t) && !/never ask/.test(t) && t.split("\n").filter(x => x.trim()).length <= 5 && !BAD.test(t), `minors (${why}): one short line, the parent button and the privacy link`, t);
-      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-      check(await waitPanel(page, "parent-signup"), `minors (${why}): "I'm the parent or guardian" leads to the parent's sign-up`);
-    }
-    const ev = await page.evaluate(() => (window.__ev || []).map(e => e.type));
-    check(!ev.includes("signup_submitted") || why.startsWith("United States"), `minors (${why}): no signup_submitted count for an under-18 year`, ev);
-    check(errs(log).length === 0, `minors (${why}): no page errors`, errs(log).slice(0, 3));
-    await ctx.close();
-  }
-};
 const BAD = BAD_WORDS;
 
 scenarios.track = async (browser) => {
   const ctx = await browser.createBrowserContext();
   const { page } = await newPage(ctx, { viewport: PHONE, ua: UA.igAndroid });
   await landed(page);
-  await page.click('#qlCard [data-ql-opt="1"]');
-  await page.click('#qlSignup [data-guest-act="signup"]');
+  await page.$eval('#lpCard [data-lp-opt="1"]', b => b.click());
+  await page.click('#lpSticky [data-guest-act="signup"]');
   await waitPanel(page, "signup");
   await page.click('[data-panel="signup"] [data-go="signin"]');
   await page.evaluate(() => SATPREP_GUEST.signUp());
@@ -332,10 +271,10 @@ scenarios.track = async (browser) => {
 // Signs up from the question link with choice c; returns the confirmation link.
 async function signUpFromLink(page, email, c) {
   await landed(page);
-  await page.click(`#qlCard [data-ql-opt="${c}"]`);
-  await page.click('#qlSignup [data-guest-act="signup"]');
+  await page.$eval(`#lpCard [data-lp-opt="${c}"]`, b => b.click());
+  await page.click('#lpSticky [data-guest-act="signup"]');
   await waitPanel(page, "signup");
-  await fill(page, "signup", { email, password: PASS, birthYear: Y - 24, country: "IN" });
+  await fill(page, "signup", { email, password: PASS });
   await submit(page, "signup");
   if (!(await waitPanel(page, "check-email", 2000))) await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: "Check your email"`);
@@ -429,40 +368,21 @@ const mockUsers = (page) => page.evaluate(() => new Promise((res) => {
 const activePanel = (page) => page.evaluate(() => ([...document.querySelectorAll("#authScreen [data-panel]")].find(p => !p.hidden) || {}).dataset.panel || null);
 
 scenarios.google = async (browser) => {
-  const cases = [
-    ["no birth year", "", "IN", "signup"],
-    ["India, 15", Y - 15, "IN", "parent-needed"],
-    ["India, 11", Y - 11, "IN", "adult-only"],
-    ["United States, 30", Y - 30, "US", "region"],
-    ["India, 30", Y - 30, "IN", "google-mock"],
-  ];
   for (const via of ["our button", "Google's callback"]) {
-    for (const [why, year, country, want] of cases) {
-      const ctx = await browser.createBrowserContext();
-      const { page, log } = await newPage(ctx);
-      await landed(page);
-      await page.click('#qlSignup [data-guest-act="signup"]');
-      await waitPanel(page, "signup");
-      await fill(page, "signup", { email: "g-" + String(year || "none") + "@example.com", birthYear: year, country });
-      // A spy for Supabase's signInWithIdToken (the mock has none): counts the calls, fails like the network.
-      await page.evaluate(() => { window.__idt = 0; SATPREP_ACCOUNT.backend.signInWithIdToken = async () => { window.__idt++; const e = new Error("network"); e.code = "network"; throw e; }; });
-      const go = () => (via === "our button" ? page.click('[data-panel="signup"] [data-act="google"]') : page.evaluate(() => SATPREP_ACCOUNT.testGisCredential("header.payload.sig")));
-      await go();
-      // A time zone outside India asks once (countryLooksWrong); the second press goes on.
-      if (want !== "signup" && /Is your country right/.test(await page.$eval('[data-panel="signup"] [data-error]', el => (el.hidden ? "" : el.textContent)))) await go();
-      await sleep(400);
-      const r = await page.evaluate(() => ({ err: (document.querySelector('[data-panel="signup"] [data-error]') || {}).textContent || "", idt: window.__idt,
-        typed: [document.querySelector('[data-panel="signup"]').elements.email.value, document.querySelector('[data-panel="signup"]').elements.birthYear.value] }));
-      const at = await activePanel(page);
-      const users = await mockUsers(page), mails = (await outbox(page)).length;
-      const wantAt = via === "Google's callback" && want === "google-mock" ? "signup" : want;
-      check(at === wantAt, `google (${via}, ${why}): ${wantAt === "signup" ? "stays on the sign-up screen" : "the " + wantAt + " panel"}`, at);
-      if (want === "signup") check(/Enter the year you were born/.test(r.err) && r.idt === 0, `google (${via}, ${why}): the birth-year error, Google goes no further`, r);
-      if (["parent-needed", "adult-only", "region"].includes(want)) check(r.idt === 0 && users === 0 && mails === 0 && r.typed.every(v => v === ""), `google (${via}, ${why}): Google's credential discarded: no signInWithIdToken, no account, no email; the typed fields cleared`, { r, users, mails });
-      if (want === "google-mock") check(via === "our button" ? at === "google-mock" : r.idt === 1, `google (${via}, ${why}): an adult in India goes on to Google`, { at, r });
-      check(errs(log).filter(e => !/network/.test(e)).length === 0, `google (${via}, ${why}): no page errors`, errs(log).slice(0, 3));
-      await ctx.close();
-    }
+    const ctx = await browser.createBrowserContext();
+    const { page, log } = await newPage(ctx);
+    await landed(page);
+    await page.click('#lpSticky [data-guest-act="signup"]');
+    await waitPanel(page, "signup");
+    // A spy for Supabase's signInWithIdToken (the mock has none): counts the calls, fails like the network.
+    await page.evaluate(() => { window.__idt = 0; SATPREP_ACCOUNT.backend.signInWithIdToken = async () => { window.__idt++; const e = new Error("network"); e.code = "network"; throw e; }; });
+    if (via === "our button") await page.click('[data-panel="signup"] [data-act="google"]');
+    else await page.evaluate(() => SATPREP_ACCOUNT.testGisCredential("header.payload.sig"));
+    await sleep(400);
+    const at = await activePanel(page), idt = await page.evaluate(() => window.__idt);
+    check(via === "our button" ? at === "google-mock" : idt === 1, `google (${via}): goes straight on to Google, nothing asked first`, { at, idt });
+    check(errs(log).filter(e => !/network/.test(e)).length === 0, `google (${via}): no page errors`, errs(log).slice(0, 3));
+    await ctx.close();
   }
 };
 
@@ -478,8 +398,8 @@ scenarios.keysource = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx, { viewport: PHONE });
     check(await landed(page, "upsc-pre/?q=" + id), `keysource (${id}): the question draws`);
-    await page.click('#qlCard [data-ql-opt="0"]');
-    const r = await page.evaluate(() => ({ line: (document.querySelector("#qlPicked .ql-keyline") || {}).textContent || null, text: document.getElementById("qlPicked").textContent }));
+    await page.$eval('#lpCard [data-lp-opt="0"]', b => b.click());
+    const r = await page.evaluate(() => ({ line: (document.querySelector("#lpResult .ql-keyline") || {}).textContent || null, text: document.getElementById("lpResult").textContent }));
     check(want ? want.test(r.line || "") : r.line === null, `keysource (${id}): ${want ? "the key's source under the result" : "an official key adds no line"}`, r);
     check(!/official/i.test(r.text), `keysource (${id}): no "official" wording`, r.text);
     check(errs(log).length === 0, `keysource (${id}): no page errors`, errs(log).slice(0, 3));

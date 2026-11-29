@@ -66,6 +66,9 @@
   const conf = (pack) => (pack && pack.json && pack.json.landing && typeof pack.json.landing === "object" ? pack.json.landing : null);
 
   function has(pack) {
+    // Tests only: the plain question-link card (core/qlink.js) a pack without a landing gets.
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    if (hook.noLanding === true) return false;
     const c = conf(pack);
     return !!c && Array.isArray(c.five) && c.five.length > 0;
   }

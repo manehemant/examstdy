@@ -17,6 +17,7 @@ const year = new Date().getFullYear();
 const fill = (page, panel, values) => page.evaluate((panel, values) => {
   for (const [name, v] of Object.entries(values)) {
     const el = document.querySelector(`[data-panel="${panel}"] [name="${name}"]`);
+    if (!el && panel === "signup") continue;   // one-step sign-up (2026-11-29): no birth year, country or grade
     if (el.type === "checkbox") el.checked = v === "true"; else el.value = v;
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }

@@ -157,19 +157,8 @@
   const firstVisitOn = () => !!(B.firstVisit && B.firstVisit());
   // Adults first (see the top): accounts for under-18s only with the flag on.
   const minorOn = () => !!(B.minorAccounts && B.minorAccounts());
-  // A birth year too young for an account of their own: under 18 anywhere,
-  // flag on or off (C.isUnder18; the family picker, owner 2026-11-19). With
-  // the flag on, an under-18 in India aged 13 to 17 practises in a parent's
-  // account (the parent signs up, "parent-needed"); anyone else under 18, as a
-  // guest on this device.
+  // The parent's family account is for India (the parent sign-up form checks it).
   const PARENT_COUNTRY = "IN";
-  // A parent adds children aged 13 to 17 (the owner's India rule): by the
-  // birth year alone, (this year - birth year) of 13 or more. Younger (12 or
-  // less) practises on this device without an account, in India too (B2,
-  // coordinator 2026-11-19). Without a birth year: the parent route.
-  const PARENT_MIN_AGE = 13;
-  const parentAgeOk = (birthYear) => !Number.isInteger(birthYear) || new Date().getFullYear() - birthYear >= PARENT_MIN_AGE;
-  const parentRoute = (country, birthYear) => minorOn() && country === PARENT_COUNTRY && parentAgeOk(birthYear);
   // Panels of the parked family flows (and the student-consent panels, kept
   // for accounts made before).
   const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);

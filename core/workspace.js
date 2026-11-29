@@ -162,7 +162,7 @@
   const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
   const gated = () => guest() && !inPreview();
   // Who can practise (sign up first): the same line as core/runner.js's sign-up card.
-  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are open to students in India for now.");
+  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "");
 
   function showPicker() {
     current = null;
@@ -405,7 +405,7 @@
         `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
     }).join("");
     const note = $("homeCtaNote");
-    if (note) note.textContent = "Practice starts with a free account, so your progress is saved from the first question. " + under18();
+    if (note) note.textContent = ("Practice starts with a free account, so your progress is saved from the first question. " + under18()).trim();
   }
 
   // In-page links on the home page ([data-home-jump]): scroll to the section
@@ -571,7 +571,7 @@
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
       // Who can sign up (core/runner.js under18Line): students in India; under 18 through a parent.
-      `<p class="pf-guest-text">${esc(under18())}</p>` +
+      (under18() ? `<p class="pf-guest-text">${esc(under18())}</p>` : "") +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
     root.showScreen("examHome");

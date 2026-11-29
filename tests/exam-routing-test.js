@@ -547,12 +547,14 @@ async function browserChecks() {
     }
     const w = await page.evaluate(() => ({
       soon: document.getElementById("ehSoonTitle").textContent, rows: document.querySelectorAll(".eh-table tbody tr").length,
-      chapters: document.querySelectorAll(".eh-chapter").length, notice: document.getElementById("ehNotice").textContent,
+      chapters: document.querySelectorAll(".eh-chapter").length,
+      // The pack's notice is the footer's one line (landing release, 2026-11-29: it isn't repeated under the syllabus).
+      notice: document.querySelector("#examHome [data-tm-line]").textContent, repeated: document.getElementById("ehNotice").textContent,
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
       ready: document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden,
     }));
-    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^Practice for .+ is coming soon\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && w.notice.length > 20 && w.title === "ExamStdy" && w.chart === "ehChartSlot",
-      `${id}: practice (approved content) or the coming-soon note, pattern table, syllabus, the pack's non-affiliation notice, its chart; the title names no exam`, w);
+    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^Practice for .+ is coming soon\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && w.title === "ExamStdy" && w.chart === "ehChartSlot",
+      `${id}: practice (approved content) or the coming-soon note, pattern table, syllabus, the pack's non-affiliation notice once (the footer), its chart; the title names no exam`, w);
     // Heights of the collapsed workspace (coordinator target: about 1.5 screens
     // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's
     // notice; "page" adds the site-wide trademark footer under it.

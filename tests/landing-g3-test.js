@@ -12,6 +12,11 @@
  *   - the empty chart says the chart starts with a free account (practice is open);
  *   - the footer: the short line and the exam's own notice, no College Board
  *     notice; the picker, SAT's guest offer and SAT's signed-in screens keep it.
+ * Since the landing release (2026-11-29) UPSC's and MPSC's signed-out page is
+ * the landing (core/landing.js; tests/landing-v2-test.js): no guest card, no
+ * chart, no "No card needed" (the mock-up has none), and the footer's ONE
+ * "not affiliated" line: "ExamStdy is an independent practice site, not
+ * affiliated with, endorsed by or connected to the <body>.".
  *
  *   node tests/landing-g3-test.js
  *
@@ -34,7 +39,7 @@ const PLAYED_DOWN = /early practice|practice ready|chapters|so far|being added|c
 
 // The landing page as it stands once the guest card has rendered.
 async function landing(page) {
-  await page.waitForSelector("#pfGuest", { visible: true, timeout: 30000 });
+  await page.waitForSelector("#lpFive, #pfGuest", { visible: true, timeout: 30000 });
   await sleep(300);
   return page.evaluate(() => {
     const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
@@ -45,7 +50,7 @@ async function landing(page) {
       cov: cov ? cov.textContent : null, covShown: vis(cov), nocard: nc ? nc.textContent : null, nocardShown: vis(nc),
       nocardBesideSignup: !!nc && nc.parentElement === (document.querySelector('#pfGuest [data-guest-act="signup"]') || {}).parentElement,
       empty: empty.textContent, emptyShown: vis(empty), foot: foot ? foot.textContent : "", footShown: vis(foot),
-      guestText: (document.getElementById("pfGuest") || {}).textContent || "",
+      guestText: (document.getElementById("lpFive") || document.getElementById("pfGuest") || {}).textContent || "", landing: !!document.getElementById("lpFive"),
       pfFeet: [...document.querySelectorAll("[data-pf-screen] [data-tm-line]")].map(e => e.textContent),
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
@@ -69,9 +74,9 @@ async function guestChecks(browser) {
       const tag = `${id} ${w}px cold visit`;
       check(g.path === "/" + id + "/" && !PLAYED_DOWN.test(g.meta), `${tag}: no "Early practice" or chapter count under the title`, g.meta);
       check(g.cov === null && !PLAYED_DOWN.test(g.guestText), `${tag}: no coverage note in the guest card`, { cov: g.cov, guest: g.guestText.slice(0, 200) });
-      check(g.nocardShown && g.nocard === "No card needed" && g.nocardBesideSignup, `${tag}: "No card needed" on show beside Sign up free (plans and paywall off)`, g);
-      check(g.emptyShown && g.empty === "Your progress chart starts with a free account.", `${tag}: the empty chart says it starts with a free account`, g.empty);
-      check(g.footShown && !CB.test(g.foot) && g.foot.includes("not affiliated with any exam body") && g.foot.includes(notice), `${tag}: the footer has the short line and the exam's own notice, no College Board notice`, g.foot);
+      check(g.landing && !g.nocardShown && !g.emptyShown, `${tag}: the landing (no guest card, no chart, no "No card needed")`, g);
+      const one = "ExamStdy is an independent practice site, " + notice.replace(/^This product is /, "");
+      check(g.footShown && !CB.test(g.foot) && g.foot === one && (g.foot.match(/not affiliated/g) || []).length === 1, `${tag}: the footer is ONE line naming the exam's body, no College Board notice`, g.foot);
       check(g.pfFeet.length > 0 && g.pfFeet.every(t => t === g.foot), `${tag}: the practice and mock screens' footers say the same`, g.pfFeet.length);
       check(g.overflow <= 0 && errs.length === 0, `${tag}: no horizontal overflow, no console errors`, { overflow: g.overflow, errs });
       if (w !== 390) await L.shot(page, `g3-${id}-${w}`);
@@ -98,7 +103,8 @@ async function pickerChecks() {
   const page = await browser.newPage();
   await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
   await landing(page);
-  await page.click("#ehPractice [data-eh-pick]");
+  // The landing has no "Choose another exam" (the mock-up's header is the logo, Sign in, Sign up).
+  await page.evaluate(() => WORKSPACE.showPicker());
   await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 20000 });
   const pk = await page.evaluate(() => ({ picker: document.querySelector("#examPicker [data-tm-line]").textContent, exam: document.querySelector("#examHome [data-tm-line]").textContent }));
   check(CB.test(pk.picker) && CB.test(pk.exam), "back to the picker: its footer has the College Board notice, and the exam screens' footers are reset to it", pk);
