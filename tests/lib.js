@@ -10,6 +10,65 @@ const { pathToFileURL } = require("url");
 // names a shell utility, a /tmp path or an install location itself.
 const IS_WIN = process.platform === "win32";
 const ROOT = path.resolve(__dirname, "..");
+
+// ── Temp folders (disk hygiene, 2026-11-29: suites had left about 121 GB of
+// satprep-* folders in the temp directory) ──
+// Every satprep-* or examstdy-* folder this process makes in os.tmpdir() with
+// fs.mkdtempSync (lib.js, route-server.js and the suites alike: they share the
+// fs module) is removed when the process ends: a normal exit, an uncaught
+// error, or SIGINT / SIGTERM / SIGHUP (run-suites' timeout kill is a SIGTERM).
+// Browsers this process launched are killed first, so their profiles can go.
+// SIGKILL can't be caught: the start-up sweep below catches what it leaves.
+// run-suites' log folders (satprep-runs-*) are kept: reports cite them.
+const TMP_DIR = path.resolve(os.tmpdir());
+const TMP_RE = /^(satprep|examstdy)-/;
+const TMP_KEEP = /^satprep-runs-/;
+const TMP_SWEEP_MS = 6 * 3600 * 1000;
+const madeTmp = new Set();
+const launched = new Set();
+const ourTmp = (p) => { const abs = path.resolve(String(p)); return path.dirname(abs) === TMP_DIR && TMP_RE.test(path.basename(abs)) && !TMP_KEEP.test(path.basename(abs)); };
+if (!fs.mkdtempSync.__satprep) {
+  const realMkdtemp = fs.mkdtempSync;
+  fs.mkdtempSync = function (prefix, ...rest) {
+    const d = realMkdtemp.call(fs, prefix, ...rest);
+    if (ourTmp(d)) madeTmp.add(path.resolve(d));
+    return d;
+  };
+  fs.mkdtempSync.__satprep = true;
+}
+function removeTmp(d) { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch (_) {} }
+// Kills this process's browsers and removes its temp folders (idempotent).
+function cleanupTmp() {
+  for (const b of launched) { try { const pr = b.process && b.process(); if (pr && !pr.killed) pr.kill("SIGKILL"); } catch (_) {} }
+  launched.clear();
+  for (const d of madeTmp) removeTmp(d);
+  madeTmp.clear();
+}
+// Deletes satprep-* / examstdy-* temp folders older than maxAge (6 hours):
+// anything a killed run left behind. Returns the paths removed.
+function sweepTmp({ now = Date.now(), maxAge = TMP_SWEEP_MS } = {}) {
+  const out = [];
+  let names = [];
+  try { names = fs.readdirSync(TMP_DIR); } catch (_) { return out; }
+  for (const n of names) {
+    if (!TMP_RE.test(n) || TMP_KEEP.test(n)) continue;
+    const p = path.join(TMP_DIR, n);
+    let st;
+    try { st = fs.lstatSync(p); } catch (_) { continue; }
+    if (!st.isDirectory() || now - st.mtimeMs <= maxAge) continue;
+    removeTmp(p);
+    out.push(p);
+  }
+  return out;
+}
+if (!process.__satprepTmpHooks) {
+  process.__satprepTmpHooks = true;
+  process.on("exit", cleanupTmp);
+  for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) {
+    process.on(sig, () => { cleanupTmp(); process.exit(code); });
+  }
+  if (process.env.SATPREP_NO_SWEEP !== "1") sweepTmp();
+}
 // Test tooling (puppeteer-core, Playwright and its browsers) that isn't in
 // tests/node_modules: SATPREP_TOOLS, default ~/satprep-ops/tools (the ops PC).
 const TOOLS = process.env.SATPREP_TOOLS || path.join(os.homedir(), "satprep-ops", "tools");
@@ -294,6 +353,8 @@ async function launch(opts = {}) {
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
   });
   await guardDownloads(browser);
+  launched.add(browser);
+  browser.on("disconnected", () => launched.delete(browser));
   const hook = opts.autologin === false || AUTOLOGIN === "off" ? null
     : { backend: "mock", autologin: String(opts.autologin === undefined || opts.autologin === true ? AUTOLOGIN : opts.autologin),
         // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
@@ -489,6 +550,6 @@ async function clickVisible(page, sel) {
 }
 
 module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
-  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, guardDownloads, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
+  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, cleanupTmp, sweepTmp, TMP_SWEEP_MS, guardDownloads, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
   minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };
