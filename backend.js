@@ -1345,9 +1345,11 @@
   const MOCK_OPS_ALERT_EMAIL = "owner-alerts@example.com";
   const normEmail = (e) => String(e || "").trim().toLowerCase();
 
+  // consent_status_for() (20261209000001_one_step_signup.sql): no birth year
+  // (one-step sign-up) is a normal account, "not_required".
   function computeConsent(p) {
     if (p.consentStatus === "confirmed") return "confirmed";
-    if (!p.birthYear || !p.country) return "incomplete";
+    if (!p.birthYear || !p.country) return "not_required";
     return root.CONSENT.needsConsent(p.birthYear, p.country) ? "pending" : "not_required";
   }
   const canSyncStatus = (s) => s === "not_required" || s === "confirmed";
@@ -1658,7 +1660,8 @@
     function newUser(db, email, extra) {
       const id = "mock-" + randomToken().slice(0, 16);
       db.users[id] = { id, email, provider: "email", confirmed: false, createdAt: new Date().toISOString(), ...extra };
-      db.profiles[id] = { birthYear: null, country: null, grade: null, consentStatus: "incomplete", reportEnabled: true, timezone: browserTimeZone(), createdAt: new Date().toISOString() };
+      // handle_new_user() with no birth year: a normal account (one-step sign-up).
+      db.profiles[id] = { birthYear: null, country: null, grade: null, consentStatus: "not_required", reportEnabled: true, timezone: browserTimeZone(), createdAt: new Date().toISOString() };
       db.progress[id] = {};
       db.contacts[id] = [];
       return id;
@@ -1671,7 +1674,8 @@
       if (!canSyncStatus(p.consentStatus) || role === "parent") return false;
       if (role === "child") return minorAccounts();
       if (legacyMinors()) return true;
-      return Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
+      // No birth year (one-step sign-up): syncs; an under-18 year never does.
+      return !(Number.isInteger(p.birthYear) && root.CONSENT.isUnder18(p.birthYear));
     }
 
     // exam_build_adult(): a student (no parent, no child profile) of 18 or
@@ -1679,14 +1683,14 @@
     function examBuildAdult(db, uid) {
       const u = db.users[uid], p = db.profiles[uid];
       if (!u || !p || (u.role && u.role !== "student")) return false;
-      return canSyncStatus(p.consentStatus) && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
+      return canSyncStatus(p.consentStatus) && !(Number.isInteger(p.birthYear) && root.CONSENT.isUnder18(p.birthYear));
     }
 
     // save_acquisition() (M0): a new adult student's profile with nothing
     // saved yet takes the cleaned tags. true if something was saved.
     function acqSave(db, uid, a) {
       const u = db.users[uid], p = db.profiles[uid];
-      if (!u || !p || (u.role && u.role !== "student") || !Number.isInteger(p.birthYear) || root.CONSENT.isUnder18(p.birthYear) || p.consentStatus !== "not_required") return false;
+      if (!u || !p || (u.role && u.role !== "student") || (Number.isInteger(p.birthYear) && root.CONSENT.isUnder18(p.birthYear)) || p.consentStatus !== "not_required") return false;
       if (Date.now() - Date.parse(p.createdAt || 0) > 3600000 || p.acqSource || p.acqCampaign || p.acqContent) return false;
       const c = acqClean(a);
       if (!c.source && !c.campaign && !c.content) return false;
@@ -2061,7 +2065,9 @@
           u.password = await hashPassword(password, u.salt);
           u.parentEmail = parentEmail ? normEmail(parentEmail) : null;
           db.profiles[id].birthYear = null;
-          setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
+          // One-step sign-up sends no birth year or country: the profile stays without them (a normal account).
+          if (birthYear !== undefined && birthYear !== null) setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
+          else { db.profiles[id].consentStatus = computeConsent(db.profiles[id]); db.profiles[id].timezone = browserTimeZone(); }
           // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
           if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
           authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), minorYear(birthYear) ? returnBase() : returnUrl()));

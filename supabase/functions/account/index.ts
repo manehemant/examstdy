@@ -141,7 +141,8 @@ Deno.serve(async (req) => {
 
   if (body.action === "acquisition") {
     // The server's own age check (held: under 18, or a child) before anything; save_acquisition() checks again.
-    if (held || profile.role !== "student" || profile.birth_year == null || under18 === true) return json(req, { saved: false });
+    // No birth year is a normal account (one-step sign-up, 20261209000001_one_step_signup.sql).
+    if (held || profile.role !== "student" || under18 === true) return json(req, { saved: false });
     const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : null);
     const { data: saved, error } = await admin.rpc("save_acquisition", {
       p_user: user.id, p_source: str(body.source), p_campaign: str(body.campaign), p_content: str(body.content),

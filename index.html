@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=60" />
+  <link rel="stylesheet" href="styles.css?v=61" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -77,15 +77,10 @@
             <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
           </form>
 
-          <!-- Sign up: ONE screen (release 2026-11-27, owner: "Yes go ahead"): email, password,
-               birth year (typed: a neutral age screen, no list to scroll and no default) and
-               country (India first: sign-ups are in India only), one button; Google above it
-               where Google allows it (not in an in-app browser). The grade only for the SAT
-               and PSAT (account.js syncGrade). The birth year decides the path after the
-               button (account.js): 18 or over, this account; India 13 to 17, a parent or
-               guardian signs up ("parent-needed"); under 13, or under 18 elsewhere, no account
-               ("adult-only"); outside India, "region" (before the age is looked at). An
-               under-18 birth year never reaches the server. -->
+          <!-- Sign up: ONE step (landing release 2026-11-29; owner: "Make it one step. You don't
+               ask these questions before someone signs up."): Google where Google allows it (not in
+               an in-app browser: "Open in Chrome" instead), or email and password, then one button.
+               No birth year, no country, no grade; an account without them is a normal account. -->
           <form class="auth-panel" data-panel="signup" novalidate hidden>
             <h1 class="auth-title" tabindex="-1">Create your free account</h1>
             <p class="auth-sub">Every answer explained, and your progress saved on every device.</p>
@@ -97,22 +92,12 @@
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
-              <div class="auth-wide" data-profile-fields></div>
             </div>
             <p class="field-error" data-error role="alert" hidden></p>
             <button type="submit" class="btn btn-primary auth-submit">Create free account</button>
-            <p class="auth-fine">Your birth year and country set up your account as the law requires. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+            <p class="auth-fine"><a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </form>
-
-          <!-- Under 18 in India: a parent or guardian sets the account up -->
-          <div class="auth-panel" data-panel="parent-needed" hidden>
-            <div class="auth-icon" aria-hidden="true">👪</div>
-            <h1 class="auth-title" tabindex="-1">Ask a parent or guardian</h1>
-            <p class="auth-sub" data-parent-why></p>
-            <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
-            <p class="auth-fine"><a class="auth-fine-link" href="privacy.html#parents" target="_blank" rel="noopener">How a parent adds you (privacy notice)</a></p>
-          </div>
 
           <!-- ADULTS FIRST (account.js showAdultOnly): an under-18 birth year that can't
                have an account (outside the India 13-17 parent route) never makes one.
@@ -129,20 +114,6 @@
             </div>
             <button type="button" class="btn btn-secondary auth-submit" data-adult-only-kept data-act="kept-browse" hidden>Back to the exams</button>
             <p class="auth-switch" data-adult-only-kept hidden>New here? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
-            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
-          </div>
-
-          <!-- SIGN-UPS IN INDIA ONLY (owner, 2026-11-21; consent.js SIGNUP_COUNTRIES, account.js
-               showRegionClosed): another country gets this, before the age is looked at.
-               Nothing is kept. No age wording. -->
-          <div class="auth-panel" data-panel="region" hidden>
-            <div class="auth-icon" aria-hidden="true">🌏</div>
-            <h1 class="auth-title" tabindex="-1">Not open in your country yet</h1>
-            <p class="auth-sub"><span data-brand></span> accounts are open to students in India for now. We'll open other countries soon.</p>
-            <p class="auth-note" data-region-started hidden>We haven't kept the sign-in you started.</p>
-            <p class="auth-note">You can keep browsing every exam's pattern and syllabus.</p>
-            <button type="button" class="btn btn-primary auth-submit" data-act="region-browse">Keep browsing</button>
-            <p class="auth-switch">Chose the wrong country? <button type="button" class="link-btn" data-act="age-change">Change it</button></p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </div>
 
@@ -234,16 +205,6 @@
             <button type="submit" class="btn btn-primary auth-submit">Set new parent PIN</button>
           </form>
 
-          <!-- Finish setting up (after Google or an email link) -->
-          <form class="auth-panel" data-panel="complete" novalidate hidden>
-            <h1 class="auth-title" tabindex="-1">Finish setting up</h1>
-            <p class="auth-sub">A few details for your account <b data-email></b>.</p>
-            <div data-profile-fields></div>
-            <p class="field-error" data-error role="alert" hidden></p>
-            <button type="submit" class="btn btn-primary auth-submit">Continue</button>
-            <p class="auth-switch"><button type="button" class="link-btn" data-act="signout">Sign out</button></p>
-          </form>
-
           <!-- Parental consent needed: ask for (or change) the parent's email -->
           <form class="auth-panel" data-panel="consent" novalidate hidden>
             <h1 class="auth-title" tabindex="-1">Ask a parent to confirm</h1>
@@ -329,28 +290,6 @@
     </div>
   </section>
 
-  <!-- Shared by the sign-up and finish-setting-up forms (account.js copies it in). -->
-  <template id="profileFieldsTpl">
-    <div class="auth-grid">
-      <label class="field"><span class="field-sub">Birth year</span><input type="text" name="birthYear" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" /></label>
-      <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input"></select></label>
-      <!-- The SAT and PSAT only (account.js syncGrade): their levels start from the grade -->
-      <label class="field auth-wide" data-grade-field hidden><span class="field-sub">Grade</span>
-        <select name="grade" class="field-input">
-          <option value="">Choose…</option>
-          <option value="8">Grade 8</option>
-          <option value="9">Grade 9</option>
-          <option value="10">Grade 10</option>
-          <option value="11">Grade 11</option>
-          <option value="12">Grade 12</option>
-          <option value="0">Not in school</option>
-        </select>
-      </label>
-      <!-- No parent field here: whether a parent must agree, and from what age,
-           is only said after the birth year is submitted (and locked), so the
-           form can't be used to find the age (account.js, "consent" panel). -->
-    </div>
-  </template>
 
   <main class="app" id="appMain" hidden>
     <!-- APP SHELL (web layout, core/workspace.js syncShell): for someone signed in, on an
@@ -1648,16 +1587,17 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=6"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=10"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=11"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=29"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=30"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=26"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=16"></script>
   <script type="text/plain" data-app-src="core/pyq.js?v=8"></script>
   <script type="text/plain" data-app-src="core/qlink.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/exam-packs.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/landing.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/exam-packs.js?v=7"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=9"></script>
@@ -1674,10 +1614,10 @@
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=48"></script>
+  <script src="backend.js?v=49"></script>
   <script src="core/plans.js?v=10"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=44"></script>
+  <script src="account.js?v=45"></script>
   <script src="track.js?v=10"></script>
 </body>
 </html>

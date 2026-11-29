@@ -39,26 +39,20 @@
  * "just like Khan Academy"): no question is shown without a signed-in
  * account (core/runner.js signedOut; the 10-question trial of before is gone,
  * its answers in satprep:guest still move into the account; a question
- * link's one question is answered without one, core/qlink.js). "Sign up" is
- * ONE screen (release 2026-11-27; it was a birth-year step, the "age" panel,
- * then the form): email, password, birth year (typed), country (India
- * first), the grade only for the SAT and PSAT, one button, Google above
- * where Google allows it (not in in-app browsers, core/inapp.js). The birth
- * year is looked at only after the button: 18 or over, the student's own
- * account. Under 18 (any country, consent.js isUnder18): in
- * India aged 13 to 17 with FEATURES.minorAccounts on, "Ask a parent or guardian": the parent
- * signs up with their own email ("parent-signup"), sets a parent PIN and adds
- * children on their parent page (parent.js, P4), each a name and a 4-digit PIN;
- * a child practises on a device where the parent is signed in, from "Who's
- * practising?" (the family picker, see enterFamily; no child email, phone or
- * code). An Indian under-13 gets the adult-only panel (nothing is collected).
- * Sign-ups are in India only (owner, 2026-11-21; consent.js SIGNUP_COUNTRIES,
- * the database's signup_countries()): any other country chosen at the age
- * step, the sign-up form or after a Google or email-link sign-in gets the
- * "region" panel (accounts open to students in India for now; keep
- * browsing; change the country), before the age is looked at; a sign-in
- * started that way is deleted. The time zone only prompts "Is your country
- * right?" once (countryLooksWrong). Accounts made before keep working
+ * link's one question is answered without one, core/qlink.js; an exam with a
+ * landing gets its five, core/landing.js). "Sign up" is ONE step (landing
+ * release, 2026-11-29; owner: "Make it one step. You don't ask these
+ * questions before someone signs up."): Google above where Google allows it
+ * (not in in-app browsers, core/inapp.js: "Open in Chrome" instead), or an
+ * email and password, then one button. No birth year, no country, no grade,
+ * before sign-up or after it: age is parked until May 2027, and an account
+ * without a birth year is a normal account (practice, explanations, sync,
+ * the sign-in intent), open in every country. The minor rules stay only for
+ * accounts that already hold an under-18 birth year (held, showHold) and for
+ * the family accounts made before (parent sign-up, the picker). A browser
+ * that remembers an account but is signed out gets the same signed-out exam
+ * page on an exam's path or a question link, its progress set aside first
+ * (startGuest returning), with "Sign in to see why".
  * wherever they are. Signing in from guest mode reloads the page, so the account
  * starts cleanly; the guest's answers and chosen exam then move into a
  * student's or child's account (never a parent's: they wait on the device
@@ -273,7 +267,6 @@
     const saved = p.querySelector("[data-saved]");
     if (saved) saved.hidden = true;
     window.scrollTo(0, 0);
-    if (name === "signup" || name === "complete") syncGrade(name);
     inAppUi(name);
     gisMount(name);
     // The sign-up screen showed (a bare count, once per page load: track.js).
@@ -316,7 +309,7 @@
   // button is drawn in that panel. A popup, no One Tap (no prompt()). The ID
   // token goes to Supabase (backend.signInWithIdToken); then the page reloads,
   // so boot() takes the new session as it does after the OAuth redirect (the
-  // "complete" panel and its birth year, adults first, for a new account). If
+  // new account opens at once: one-step sign-up, no birth year asked). If
   // the script can't load (blocked, offline) or GIS fails, our own button
   // stays: the OAuth redirect through Supabase, as before.
   const GIS_SRC = "https://accounts.google.com/gsi/client";
@@ -390,7 +383,8 @@
     if (deviceGuest || knownMinor()) return { kind: "minor" };
     if (!user) return { kind: "guest" };
     const p = user.profile || {};
-    if (!canSync() || (user.role && user.role !== "student") || !Number.isInteger(p.birthYear) || C.isUnder18(p.birthYear) || !user.email) return { kind: "held" };
+    // An account without a birth year is a normal one (one-step sign-up); an under-18 year stays held.
+    if (!canSync() || (user.role && user.role !== "student") || (Number.isInteger(p.birthYear) && C.isUnder18(p.birthYear)) || !user.email) return { kind: "held" };
     return { kind: "adult", email: C.maskEmail(user.email) };
   };
   // ── In-app browsers (core/inapp.js; release 2026-11-27) ──
@@ -522,13 +516,7 @@
     const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
     const nonce = gisNonce;
     if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
-    // Sign-up: the birth year and country first, as for email (signupGate; compliance F1). Otherwise
-    // Google's credential is dropped here, never sent to Supabase; the nonce is spent, so GIS is set up again.
-    if (name === "signup" && !signupGate()) {
-      gisNonce = "";
-      if (!panel("signup").hidden) gisMount("signup");
-      return;
-    }
+    googleStarted(name);
     try {
       await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
       track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
@@ -598,72 +586,30 @@
 
   // ── Birth year, country, grade and parent email fields ──
 
-  const tpl = document.getElementById("profileFieldsTpl");
+  // One-step sign-up (landing release, 2026-11-29; owner: "Make it one step. You
+  // don't ask these questions before someone signs up."): no birth year, country
+  // or grade on the sign-up screen, and none asked later (age is parked until May
+  // 2027). The parent sign-up form keeps its own fields ([data-country-select]).
   const countryList = C.countryOptions(navigator.language);
-  const guessed = C.guessCountry(navigator.languages || [navigator.language], B.browserTimeZone());
-  // The birth year is typed (four digits; no list to scroll, no default, so
-  // nothing nudges an answer: a neutral age screen). The country starts at
-  // India, where sign-ups are open (consent.js SIGNUP_COUNTRIES); the time
-  // zone still asks once when it disagrees (countryLooksWrong).
-  const COUNTRY_DEFAULT = countryList.some(c => c.code === "IN") ? "IN" : guessed;
-  const fillCountries = (co) => {
+  const COUNTRY_DEFAULT = countryList.some(c => c.code === "IN") ? "IN" : C.guessCountry(navigator.languages || [navigator.language], B.browserTimeZone());
+  for (const co of authScreen.querySelectorAll("[data-country-select]")) {
     co.add(new Option("Choose…", ""));
     for (const c of countryList) co.add(new Option(c.name, c.code));
     co.value = COUNTRY_DEFAULT;
-  };
-  for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
-    holder.appendChild(tpl.content.cloneNode(true));
-    fillCountries(holder.querySelector("[name=country]"));
   }
-  for (const co of authScreen.querySelectorAll("[data-country-select]")) fillCountries(co);
-  // A typed birth year: four digits only.
+  // A typed birth year (the parent sign-up form): four digits only.
   authScreen.addEventListener("input", (e) => {
     const t = e.target;
     if (t && t.name === "birthYear" && t.tagName === "INPUT") { const v = t.value.replace(/\D+/g, "").slice(0, 4); if (v !== t.value) t.value = v; }
   });
   const yearOf = (el) => (/^\d{4}$/.test(String(el.value).trim()) ? parseInt(el.value, 10) : NaN);
 
-  // The grade, only for the SAT and PSAT (their levels start from it): the
-  // exam the visitor came from (the sign-in intent, else the exam on show).
-  function satContext() {
-    let x = null;
-    try { x = INTENT ? INTENT.peek() : null; } catch (_) { x = null; }
-    const id = x ? (x.kind === "exam" ? x.id : x.kind === "question" ? x.exam : null) : null;
-    if (id) return id === "sat";
-    try { return !!(self.WORKSPACE && self.WORKSPACE.current() === "sat"); } catch (_) { return false; }
-  }
-  function syncGrade(name) {
-    const f = panel(name);
-    const g = f && f.querySelector("[data-grade-field]");
-    if (!g) return;
-    g.hidden = !satContext();
-    if (g.hidden) f.elements.grade.value = "";
-  }
-
   function countryName(code) {
     const c = countryList.find(x => x.code === code);
     return c ? c.name : code;
   }
 
-  // Validates the shared fields; returns the values or shows an error and returns null.
-  // (No parent email here: see the top. route() asks for it once the
-  // account's birth year is set and a parent turns out to be needed.)
-  function readProfileFields(form, name) {
-    const birthYear = yearOf(form.elements.birthYear);
-    const country = form.elements.country.value;
-    const gf = form.querySelector("[data-grade-field]");
-    const g = gf && !gf.hidden ? parseInt(form.elements.grade.value, 10) : NaN;
-    if (!C.isBirthYear(birthYear)) { showError(name, "Enter the year you were born (4 digits)."); return null; }
-    if (!C.isCountry(country)) { showError(name, "Choose your country."); return null; }
-    return { birthYear, country, grade: g >= 1 && g <= 12 ? g : null, parentEmail: null };
-  }
-
-  // The age screen keeps nothing on the device (owner, 2026-11-19): any birth
-  // year and country can be entered each time, and the routing decides
-  // (18+: sign-up; India 13 to 17: ask a parent; India 12 or under and
-  // elsewhere under 18: practise without an account). The device lock of
-  // before ("age-entry": the year and country of an under-age entry) is
-  // removed from this browser on load and never written again.
+  // The age screen's device lock of before ("age-entry") is removed from this browser on load.
   device.remove("age-entry");
 
   // Adults first: an under-18 birth year never reaches sign-up (see the top).
@@ -693,58 +639,18 @@
     showPanel("adult-only");
   }
 
-  // ── Where sign-up is open (consent.js SIGNUP_COUNTRIES; India for now) ──
-  // A country where new accounts can't be made yet gets the "region" panel:
-  // a kind line, keep browsing, change the country. Nothing is kept (no birth
-  // year, no country), and the age isn't looked at, so nothing about age is said.
-  function showRegionClosed({ started = false } = {}) {
-    const p = panel("region");
-    const st = p.querySelector("[data-region-started]");
-    if (st) st.hidden = !started;
-    showPanel("region");
-  }
-  // The device's time zone as a hint only: when it points to India and
-  // another country is chosen (or the other way round), the form asks once
-  // "Is your country right?" and goes on at the next press of its button.
-  let countryAsked = "";
-  function countryLooksWrong(name, country) {
-    let tz = "";
-    try { tz = C.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) || ""; } catch (_) { tz = ""; }
-    // Asked once per country in this tab (the age step's answer carries to the sign-up form).
-    if (!tz || (tz === "IN") === (country === "IN") || countryAsked === country) return false;
-    countryAsked = country;
-    showError(name, tz === "IN"
-      ? "Is your country right? Your device's time zone is in India. Check it, then press the button again."
-      : "Is your country right? Your device's time zone is outside India. Check it, then press the button again.");
-    return true;
-  }
-  // An under-18 birth year: India (flag on), 13 to 17 by the birth year: ask a
-  // parent to sign up; India, 12 or under, and anywhere else: the adult-only
-  // message (no practice without an account).
-  function showUnderage(country, { started = false, birthYear = null } = {}) {
-    device.set(MINOR_SEEN_KEY, "1");
-    if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
-    // One line (release 2026-11-27): who signs up, and that a student's email or phone is never kept
-    // (the one screen asks for an email before the age; signupGate clears it: compliance F2).
-    panel("parent-needed").querySelector("[data-parent-why]").textContent = started
-      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started. They sign up and add you with a PIN. We never keep a student's email or phone.`
-      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account. They sign up and add you with a PIN. We've cleared the email you typed and never keep a student's email or phone.`;
-    showPanel("parent-needed");
-  }
-
   // ── Forms ──
 
   authScreen.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (go) {
       let to = go.dataset.go;
-      // Sign-in intent (core/intent.js): the former device guest's panel shows
-      // before the app (no exam on show), so its "Create an account" and
-      // "Sign in" save the exam in the address, unless this tab saved one.
-      if ((to === "signup" || to === "signin") && go.closest('[data-panel="adult-only"]') && INTENT && !INTENT.peek()) {
-        const seg = location.pathname.split("/").filter(Boolean)[0] || "";
-        if (seg && seg !== "index.html") INTENT.save({ kind: "exam", id: seg });
-      }
+      // Sign-in intent (core/intent.js): a panel that shows before the app (no
+      // exam on show: the former device guest's, a remembered browser's sign-in
+      // screen) saves what the address asks for when its "Create an account" or
+      // "Sign in" is pressed, unless this tab saved an intent already: the
+      // exam, and a question link's question (tester B2, 2026-11-27).
+      if ((to === "signup" || to === "signin") && INTENT && !INTENT.peek()) saveAddressIntent();
       // Adults first: the parked family and consent panels don't open.
       if (MINOR_PANELS.has(to) && !minorOn()) { if (user && held(user)) showHold(user); else showPanel("signin"); return; }
       if (to === "parent-signup") prefillParentSignup();
@@ -765,8 +671,7 @@
   const actions = {
     google: async (btn) => {
       const from = btn.closest("[data-panel]").dataset.panel;
-      // Sign-up: the birth year and country first, as for email (signupGate; compliance F1).
-      if (from === "signup" && !signupGate()) return;
+      googleStarted(from);
       if (backend.isMock) {
         const email = panel(from).querySelector("[name=email]");
         panel("google-mock").elements.email.value = email ? email.value : "";
@@ -808,16 +713,6 @@
         showSaved("pin-reset", "We sent a link to " + (par.email ? C.maskEmail(par.email) : "your email") + ". It works once, for 30 minutes.");
       } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
     },
-    // "Change it" (the region panel): the sign-up form again, at the country.
-    "age-change": () => {
-      ageStep = null;
-      showPanel("signup", { focus: false });
-      const co = panel("signup").elements.country;
-      if (co) setTimeout(() => co.focus({ preventScroll: true }), 0);
-    },
-    // From the "region" panel: back to the exams (guest mode), or start again
-    // as a visitor (a page whose Google or email-link sign-in was just deleted).
-    "region-browse": () => { if (guestBooted) hideAuth(); else location.replace(location.pathname + keptTags()); },
     // From the former device guest's panel: the exams as a visitor (overviews,
     // patterns, syllabi and the sign-up cards; no question). Visitor mode
     // writes no progress key, so the device's kept practice stays as it is.
@@ -1002,122 +897,42 @@
     } catch (err) { showError("parent-signup", errorText(err)); }
   });
 
-  // The one screen's birth year and country, read before ANY way of signing
-  // up goes on: the email button and Google alike (compliance F1,
-  // 2026-11-27: nothing reaches our server before the age is known). A
-  // missing or malformed field shows its error; outside India the "region"
-  // panel (nothing kept, no age looked at); under 18 showUnderage, with the
-  // email, password and year typed so far cleared, never sent. Returns the
-  // adult's { birthYear, country }, or null when sign-up stops here.
-  function signupGate() {
-    const f = panel("signup");
-    const prof = readProfileFields(f, "signup");
-    if (!prof) return null;
-    if (countryLooksWrong("signup", prof.country)) return null;
-    const forget = () => { f.elements.email.value = ""; f.elements.password.value = ""; f.elements.birthYear.value = ""; };
-    if (!C.signupOpen(prof.country)) { ageStep = null; forget(); showRegionClosed(); return null; }
-    // An under-18 birth year never reaches the server (see showUnderage).
-    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; forget(); showUnderage(prof.country, { birthYear: prof.birthYear }); return null; }
-    ageStep = { birthYear: prof.birthYear, country: prof.country };
-    adultEntered = true;
-    return prof;
-  }
-
-  // The one sign-up screen (see the top). The birth year and country are
-  // read first and decide the path, as the age step did: outside India the
-  // "region" panel (nothing kept, no age looked at); under 18 showUnderage
-  // (India 13 to 17: a parent or guardian; otherwise no account), with the
-  // email and password typed so far cleared, never sent; 18 or over, then
-  // the email and password, and the account.
+  // The one sign-up screen (see the top): Google (where Google allows it) or an
+  // email and password, then one button. No birth year, no country, no grade.
   panel("signup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    // A press of the button, once per page load (a bare count; none for an under-18 year, see track.js).
-    const typed = yearOf(f.elements.birthYear);
-    if (!(Number.isInteger(typed) && C.isUnder18(typed))) trackOnce("signup_submitted");
-    const prof = signupGate();
-    if (!prof) return;
+    // A press of the button, once per page load (a bare count, track.js).
+    trackOnce("signup_submitted");
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
     if (!C.isEmail(email)) { showError("signup", "Enter a valid email."); return; }
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
     track("signup_started", { value: 1 });
     try {
-      const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
+      const res = await busy(f, () => backend.signUp({ email, password }));
       f.elements.password.value = "";
       if (res.alreadyRegistered) return showExistingAccount(email);
       track("signup_completed", { value: 1 });
-      saveSignupGrade(prof.grade);
-      parentEmailGiven = prof.parentEmail || "";
       if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
       else await resolve();
     } catch (err) { showError("signup", errorText(err)); }
   });
 
-  // Deletes the sign-in an under-18 started with Google or an email link (it
-  // holds only an email so far). Three tries, a second and then two apart; if
-  // all fail it is signed out here, and the server deletes the unfinished
-  // sign-up after a day (purge_unfinished_signups(), run hourly by the
-  // daily-report function; supabase/migrations/20261118000003). Tests read
-  // SATPREP_ACCOUNT.lastDropTries.
-  async function dropUnfinished(f) {
-    let tries = 0;
-    const ok = await busy(f, async () => {
-      for (;;) {
-        tries++;
-        try { await backend.deleteMyAccount(); return true; } catch (_) {
-          if (tries >= 3) return false;
-          await new Promise(r => setTimeout(r, 1000 * tries));
-        }
-      }
-    });
-    self.SATPREP_ACCOUNT.lastDropTries = { tries, deleted: ok };
-    if (!ok) await backend.signOut().catch(() => {});
-    return ok;
+  // A Google sign-in begun on this tab (our button, or Google's own): which
+  // panel it came from, for the first time the account opens (route): a new
+  // account's ad tags (M0, recordAcquisition; the server keeps them only on a
+  // profile made in the last hour with none yet) and, from sign-up, the count.
+  const GOOGLE_KEY = "examstdy.google-start";
+  function googleStarted(from) {
+    try { sessionStorage.setItem(GOOGLE_KEY, from === "signup" ? "signup" : "signin"); } catch (_) {}
   }
-
-  panel("complete").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget;
-    const prof = readProfileFields(f, "complete");
-    if (!prof) return;
-    if (countryLooksWrong("complete", prof.country)) return;
-    // Sign-up isn't open in this country yet: the Google or email-link sign-in
-    // just made (an email only) is deleted, as for an under-18 below.
-    if (!C.signupOpen(prof.country)) {
-      ageStep = null;
-      await dropUnfinished(f);
-      device.remove("account");
-      user = null;
-      showRegionClosed({ started: true });
-      return;
-    }
-    // Adults first: an under-18 who started with Google or an email link
-    // doesn't keep that account (it holds only an email so far): it is
-    // deleted, whatever the first-visit flag (see the top).
-    // An under-18 who signed up with Google or an email link doesn't keep that
-    // account (it holds only an email so far): it is deleted; in India a parent
-    // or guardian sets one up instead, elsewhere they practise without one.
-    if (C.isUnder18(prof.birthYear)) {
-      ageStep = { birthYear: prof.birthYear, country: prof.country };
-      await dropUnfinished(f);
-      device.remove("account");
-      user = null;
-      showUnderage(prof.country, { started: true, birthYear: prof.birthYear });
-      return;
-    }
-    try {
-      await busy(f, () => backend.completeProfile(prof));
-      adultEntered = !C.isUnder18(prof.birthYear);
-      track("signup_completed", { value: 2 });
-      // M0: where this new adult came from (our link's tags in the address;
-      // the server checks the age again and keeps only our own values). An
-      // under-18 never gets here (above). Never holds up the sign-up.
-      if (adultEntered) backend.recordAcquisition().catch(() => {});
-      saveSignupGrade(prof.grade);
-      parentEmailGiven = prof.parentEmail || "";
-      await resolve();
-    } catch (err) { showError("complete", errorText(err)); }
-  });
+  function googleFinished(u) {
+    let from = null;
+    try { from = sessionStorage.getItem(GOOGLE_KEY); sessionStorage.removeItem(GOOGLE_KEY); } catch (_) { from = null; }
+    if (!from || !u || u.provider !== "google" || u.role === "child" || u.role === "parent") return;
+    if (from === "signup") track("signup_completed", { value: 2 });
+    backend.recordAcquisition().catch(() => {});
+  }
 
   panel("consent").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1184,7 +999,6 @@
   }
 
   // The grade chosen at sign-up, for the app's own profile (applyGrade).
-  function saveSignupGrade(grade) { if (grade) device.set("signup-grade", String(grade)); }
 
   // ── Who is signed in, and where they go next ──
 
@@ -1261,7 +1075,43 @@
     // the same kind message; their progress stays on this device, untouched.
     if (!appBooted && !parentBooted && device.get("device-guest") === "1" && !readJson("account")) return showAdultOnly({ kept: true });
     if (!appBooted && !parentBooted && firstVisitOn() && deviceIsFresh()) return startGuest();
+    // A browser that remembers an account but is signed out (a former user's ad
+    // click): on an exam's page or a question link, the signed-out exam page
+    // too (core/landing.js), reading "Sign in to see why", never this device's
+    // progress: it is set aside first (forVisitor).
+    if (!appBooted && !parentBooted && firstVisitOn() && onExamPage() && forVisitor()) return startGuest({ returning: true });
     showPanel("signin");
+  }
+
+  // The address is an exam's own path (/upsc-pre/, /neet/...) or a question link.
+  function onExamPage() {
+    const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+    if (seg && seg !== "index.html" && /^[a-z0-9][a-z0-9-]{1,19}$/.test(seg)) return true;
+    try { return new URLSearchParams(location.search).has("q"); } catch (_) { return false; }
+  }
+  // Makes the device show nothing of anyone's progress to a visitor, if that
+  // can be done without losing any: progress of the remembered account (the
+  // owner tag) is set aside under its id (restoreStash puts it back when it
+  // signs in here again); anything written after a sign-out is no one's and
+  // is cleared (as enterApp does). Progress from before accounts (no owner
+  // tag) or of practising without an account keeps the sign-in screen: false.
+  function forVisitor() {
+    const owner = ownerTag();
+    const cached = readJson("account");
+    if (owner === SIGNED_OUT) { clearProgress(); forgetPersonLists(); return true; }
+    if (owner && cached && owner === cached.id) return putAside(owner);
+    if (!owner) return S.progressKeys(localStorage, true).filter(k => k !== "xp.pf.reports").length === 0;
+    return false;
+  }
+  // A sign-in or sign-up link pressed where no exam is on show: the exam in the
+  // address, and a question link's question (core/intent.js).
+  function saveAddressIntent() {
+    const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+    if (!seg || seg === "index.html" || !/^[a-z0-9][a-z0-9-]{1,19}$/.test(seg)) return;
+    let q = null;
+    try { q = new URLSearchParams(location.search).get("q"); } catch (_) { q = null; }
+    if (q && INTENT.Q_RE.test(q)) INTENT.save({ kind: "question", exam: seg, q, choice: null });
+    else INTENT.save({ kind: "exam", id: seg });
   }
 
   // Nobody's progress is on this device: no remembered account, no owner
@@ -1280,9 +1130,11 @@
   // is dropped (they have no account to keep it for), the free questions keep
   // their answers in satprep:guest, and the "Sign up" / "Sign in" buttons on
   // the exam pages come here.
-  async function startGuest() {
+  async function startGuest({ returning = false } = {}) {
     guestBooted = true;
     self.SATPREP_GUEST = {
+      // A browser that remembers an account (resolve): "Sign in to see why" on the landing.
+      returning,
       // The one sign-up screen; an under-18 year entered before doesn't stick (owner, 2026-11-19): forget() emptied it.
       signUp: () => showPanel("signup"),
       signIn: () => showPanel("signin"),
@@ -1362,7 +1214,7 @@
     if (!INTENT) return;
     let x = null;
     try { x = btn && btn.dataset.intent ? JSON.parse(btn.dataset.intent) : null; } catch (_) { x = null; }
-    if (!x && btn) { try { x = self.QLINK ? self.QLINK.intent() : null; } catch (_) { x = null; } }
+    if (!x && btn) { try { x = (self.QLINK && self.QLINK.intent()) || (self.LANDING && self.LANDING.intent()) || null; } catch (_) { x = null; } }
     if (!x) {
       let id = null;
       try { id = self.WORKSPACE && self.WORKSPACE.current(); } catch (_) {}
@@ -1487,13 +1339,10 @@
     // practice, or their dashboard; never the app as themselves.
     if (u.role === "parent") return enterFamily(u);
     const status = u.profile.consentStatus;
-    if (status === "incomplete") {
-      const f = panel("complete");
-      f.querySelector("[data-email]").textContent = u.email;
-      const g = device.get("signup-grade");
-      if (g && !f.elements.grade.value) f.elements.grade.value = g;
-      return showPanel("complete");
-    }
+    // One-step sign-up: an account without a birth year is a normal account (no
+    // "Finish setting up"; "incomplete" is what the server said before
+    // 20261209000001_one_step_signup.sql made such accounts "not_required").
+    googleFinished(u);
     if (status === "pending" && !u.consent) {
       // First sign-in of a student who needs consent: send the request now if
       // the parent's email came with the sign-up.

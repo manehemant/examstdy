@@ -142,6 +142,29 @@
     checkSources(json, fail);
     checkPractice(json, fail);
     checkDashboard(json, m, fail);
+    checkLanding(json, fail);
+  }
+
+  // The signed-out landing (core/landing.js): its questions, its paper and
+  // marking, and cut-offs a person types in (a slip shows wrong benchmarks).
+  function checkLanding(json, fail) {
+    const L = json.landing;
+    if (L === undefined) return;
+    if (!isObj(L)) fail("landing must be an object");
+    if (!Array.isArray(L.five) || !L.five.length || L.five.length > 5 || L.five.some(x => typeof x !== "string" || !/^[a-z0-9-]+:[a-z0-9]{4,24}$/.test(x))) fail("landing.five needs one to five item IDs (bank:id)");
+    if (new Set(L.five).size !== L.five.length) fail("landing.five lists an item twice");
+    const paper = ((json.pyq && json.pyq.papers) || []).find(p => p && p.id === L.paper);
+    if (!paper) fail("landing.paper must be a pyq.papers id");
+    const mk = json.marking && json.marking[paper.marking];
+    if (!mk || !isNum(mk.correct)) fail("landing.paper's marking must be in marking");
+    if (!Array.isArray(L.cutoffs)) fail("landing.cutoffs must be a list (empty when none is verified)");
+    for (const c of L.cutoffs) {
+      if (!isObj(c) || !Number.isInteger(c.year) || !isNum(c.marks) || !isNum(c.outOf) || c.outOf <= 0 || c.marks < 0 || c.marks > c.outOf) fail("landing.cutoffs: each needs a year and marks of outOf");
+      if (typeof c.verified !== "boolean" || typeof c.source !== "string" || !c.source) fail("landing.cutoffs " + c.year + ": needs a source and verified true or false");
+      if (c.url !== undefined && !/^https:\/\//.test(String(c.url))) fail("landing.cutoffs " + c.year + ": url must be https");
+      if (c.qualified !== null && c.qualified !== undefined && !(Number.isInteger(c.qualified) && c.qualified > 0)) fail("landing.cutoffs " + c.year + ": qualified must be a count");
+    }
+    if (L.pattern !== undefined && !(isObj(L.pattern) && typeof L.pattern.exam === "string" && typeof L.pattern.paper === "string" && text(L.pattern.headline))) fail("landing.pattern needs exam, paper and a headline");
   }
 
   function checkVariants(json, fail) {
