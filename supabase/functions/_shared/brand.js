@@ -51,7 +51,6 @@
   // own programme name).
   const MARKS = {
     "SAT": "SAT®",
-    "PSAT 8/9": "PSAT™ 8/9",
     "PSAT/NMSQT & PSAT 10": "PSAT/NMSQT® & PSAT™ 10",
     "PSAT and SAT practice": "PSAT™ and SAT® practice",
   };

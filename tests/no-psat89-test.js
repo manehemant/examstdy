@@ -98,7 +98,7 @@ async function browser() {
       try {
         const page = await browser.newPage();
         await page.goto(BASE, { waitUntil: "load" });
-        await page.waitForFunction(() => { const l = document.getElementById("landing"), o = document.getElementById("onboarding"); return (l && !l.hidden) || (o && !o.hidden); }, { timeout: 40000 });
+        await page.waitForFunction(() => { const l = document.getElementById("landing"), o = document.getElementById("onboarding"); return typeof loadProfile === "function" && ((l && !l.hidden) || (o && !o.hidden)); }, { timeout: 40000 });
         const all = await page.evaluate(() => ({
           options: [...document.querySelectorAll("select option")].map(o => o.value + "|" + o.textContent),
           grades: [...document.querySelectorAll("[data-grade]")].map(b => b.dataset.grade),
@@ -110,10 +110,13 @@ async function browser() {
         const p = await page.evaluate(() => {
           localStorage.setItem("sat-prep-profile", JSON.stringify({ test: "psat89", targetScore: 1000, onboarded: true, grade: 9 }));
           const r = loadProfile();
-          return { test: r.test, target: r.targetScore, grade: r.grade, name: testInfo(r.test).name, legacy: testInfo("psat89").max };
+          const legacy = testInfo("psat89");
+          localStorage.setItem("sat-prep-fulltest", JSON.stringify({ v: 1, test: "psat89", mod: 0, modules: [{}, {}, {}, {}] }));
+          const ft = loadFullTest();
+          return { test: r.test, target: r.targetScore, grade: r.grade, name: testInfo(r.test).name, legacy: legacy.max, legacyName: legacy.name, ft, ftKept: localStorage.getItem("sat-prep-fulltest") };
         });
-        check(p.test === "psat" && p.target === 1080 && p.name === "PSAT/NMSQT & PSAT 10" && p.grade === null && p.legacy === 720,
-          "a stored PSAT 8/9 profile opens on PSAT/NMSQT & PSAT 10, its target moved by position (1000 -> 1080), grade 9 no longer a choice; a past PSAT 8/9 result still draws on its own scale", p);
+        check(p.test === "psat" && p.target === 1080 && p.name === "PSAT/NMSQT & PSAT 10" && p.grade === null && p.legacy === 720 && p.legacyName === "Earlier practice test (120–720 scale)" && p.ft === null && p.ftKept === null,
+          "a stored PSAT 8/9 profile opens on PSAT/NMSQT & PSAT 10, its target moved by position (1000 -> 1080), grade 9 no longer a choice; a past PSAT 8/9 result draws on its own scale under a generic name; a PSAT 8/9 test left in progress is discarded", p);
       } finally { await browser.close(); }
     }
   } finally { server.close(); }

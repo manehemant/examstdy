@@ -1942,12 +1942,15 @@ function showResults() {
 // with f from 0 to 1; the total is their sum.
 // (pack variants: psat PSAT/NMSQT & PSAT 10 160–760, sat SAT 200–800, each as
 // { name, min, max }). PSAT 8/9 is off the site (owner, 2026-11-29: US
-// children's privacy law, with sign-up open worldwide and no age asked): no
+// children's privacy law; student sign-up asks no country or age): no
 // variant, grade or option offers it; LEGACY_TESTS only draws a past result
-// taken on its scale, and loadProfile moves a PSAT 8/9 profile to the default.
+// taken on its scale, under a generic name (the College Board notice no
+// longer names that mark, compliance N1); loadProfile moves a PSAT 8/9
+// profile to the default, and loadFullTest discards a PSAT 8/9 test left in
+// progress (its module 2 can't be built without the removed blueprint).
 const TESTS = PACK_VIEWS.tests;
 const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat"
-const LEGACY_TESTS = { psat89: { name: "PSAT 8/9", min: 120, max: 720 } };
+const LEGACY_TESTS = { psat89: { name: "Earlier practice test (120–720 scale)", min: 120, max: 720 } };
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -3307,6 +3310,8 @@ let testReportView = null;       // the finished test the report screen shows
 function loadFullTest() {
   try {
     const t = JSON.parse(localStorage.getItem(FULLTEST_KEY) || "null");
+    // A test of a retired scale (PSAT 8/9) left in progress: removed, so it doesn't linger.
+    if (t && LEGACY_TESTS[t.test]) { localStorage.removeItem(FULLTEST_KEY); return null; }
     if (t && t.v === 1 && Array.isArray(t.modules) && t.modules.length === TEST_MODULES.length &&
         TESTS[t.test] && Number.isInteger(t.mod) && t.mod >= 0 && t.mod < TEST_MODULES.length) return t;
   } catch (_) {}

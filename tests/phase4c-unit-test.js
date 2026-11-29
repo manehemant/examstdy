@@ -642,7 +642,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     "supabase/functions/account/index.ts", "supabase/functions/daily-report/index.ts", "supabase/functions/_shared/consent-mail.ts", "supabase/README.md"];
   const named = shipped.filter(f => { const t = fs.readFileSync(path.join(ROOT, f), "utf8"); return f === "supabase/README.md" ? /SAT Prep(?! <| \)|"\))/.test(t.replace(/never "SAT Prep"|not "SAT Prep"/g, "")) : t.includes(BR.name); });
   check(named.length === 0, "B6: the product name is written only in brand.js (and the manifest); pages, emails and code read it from there", named);
-  check(BR.markTest("PSAT 8/9") === "PSAT™ 8/9" && BR.markTest("SAT") === "SAT®" && BR.markTest("PSAT/NMSQT & PSAT 10") === "PSAT/NMSQT® & PSAT™ 10" && BR.markTest("Other") === "Other", "B6: test names get their College Board marks");
+  check(BR.markTest("PSAT 8/9") === "PSAT 8/9" && BR.markTest("SAT") === "SAT®" && BR.markTest("PSAT/NMSQT & PSAT 10") === "PSAT/NMSQT® & PSAT™ 10" && BR.markTest("Other") === "Other", "B6: test names get their College Board marks");
   check(/not affiliated with, and does not endorse, this product/.test(BR.trademarkNotice) && /SAT® and PSAT™ 10/.test(BR.trademarkNotice) && !/8\/9/.test(BR.trademarkNotice), "B6: the non-affiliation notice names the marks (SAT® and PSAT™ 10; PSAT™ 8/9 left the site, owner 2026-11-29)");
   check(BR.trademarkNotice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
     "C1: the notice carries the College Board's required PSAT/NMSQT® sentence word for word (NMSC disclaims affiliation too)");
