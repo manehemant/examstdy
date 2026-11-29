@@ -67,9 +67,9 @@ PLACEMENT_KEYS = {
 # section 2). Keep them inside that pattern, at least 3 characters.
 NAME_OK = re.compile(r"^[a-z0-9-]{3,40}$")
 
-# Smallest daily budget per ad set. Was ₹100; the owner chose ₹75 (2026-11-29)
-# so four ad sets fit the ₹300/day cap, accepting patchier delivery per ad.
-MIN_DAILY_INR = 75
+# Smallest daily budget per ad set: Meta itself refuses less than ₹94.67/day
+# for this account (Graph API code 100, seen 2026-11-29 when ₹75 was tried).
+MIN_DAILY_INR = 95
 
 
 def name_problem(name) -> str | None:
