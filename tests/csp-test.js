@@ -98,12 +98,13 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     // opens SAT at the root, where a new visitor would otherwise get the picker.
     const { page, log } = await open(BASE);
     // First run: the onboarding screen names the tests (with their marks) and has the footnote.
+    // (PSAT 8/9 left the site, owner 2026-11-29: PSAT/NMSQT & PSAT 10 is the default test.)
     await L.waitScreen(page, "onboarding");
     const ob = await page.evaluate(() => ({
       opts: [...document.querySelectorAll("#onboardTest option")].map(o => o.textContent).join("|"),
       footShown: !!document.querySelector("#onboarding [data-tm-short]") && document.querySelector("#onboarding [data-tm-short]").getClientRects().length > 0,
     }));
-    check(ob.opts === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®" && ob.footShown, "T1: onboarding names the tests with their marks and shows the footnote", ob);
+    check(ob.opts === "PSAT/NMSQT® & PSAT™ 10|SAT®" && ob.footShown, "T1: onboarding names the tests with their marks and shows the footnote", ob);
     await page.click("#onboardSkip");
     await L.waitScreen(page, "landing");
     const land = await page.evaluate(() => ({
@@ -116,7 +117,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await sleep(300);
     const opt = await page.$$eval("#settingsTest option", os => os.map(o => o.textContent));
-    check(opt.join("|") === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®", "T1: the test picker names the tests with their marks", opt);
+    check(opt.join("|") === "PSAT/NMSQT® & PSAT™ 10|SAT®", "T1: the test picker names the tests with their marks", opt);
     await page.click("#settingsClose");
     await sleep(200);
 
@@ -145,8 +146,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       footShown: !!document.querySelector("#results [data-tm-short]") && document.querySelector("#results [data-tm-short]").getClientRects().length > 0,
       how: (document.querySelector("#results .score-how p") || {}).textContent || "",
     }));
-    check(/PSAT™ 8\/9 Math score estimate/.test(res.title) && res.footShown && /not affiliated with any exam body/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
-    check(/digital SAT®, PSAT\/NMSQT®, PSAT™ 10 and PSAT™ 8\/9 tests are scored/.test(res.how), "T2: \"how scoring works\" names each test in full, as an adjective", res.how);
+    check(/PSAT\/NMSQT® & PSAT™ 10 Math score estimate/.test(res.title) && res.footShown && /not affiliated with any exam body/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
+    check(/digital SAT®, PSAT\/NMSQT® and PSAT™ 10 tests are scored/.test(res.how), "T2: \"how scoring works\" names each test in full, as an adjective", res.how);
     await page.click("#menuBtn");
     await L.waitScreen(page, "landing");
 
@@ -157,7 +158,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       label: document.getElementById("tiLabel").textContent,
       footShown: !!document.querySelector("#testIntro [data-tm-short]") && document.querySelector("#testIntro [data-tm-short]").getClientRects().length > 0,
     }));
-    check(ti.label === "PSAT™ 8/9 practice test" && ti.footShown, "T1: the full-test intro carries the mark and shows the footnote", ti);
+    check(ti.label === "PSAT/NMSQT® & PSAT™ 10 practice test" && ti.footShown, "T1: the full-test intro carries the mark and shows the footnote", ti);
     for (const w of [360, 1280]) {
       await page.setViewport({ width: w, height: 800 });
       await sleep(250);
