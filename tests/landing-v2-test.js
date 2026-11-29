@@ -162,6 +162,10 @@ scenarios.unit = async () => {
   const su = LANDING.schemeOf(packs["upsc-pre"]), sm = LANDING.schemeOf(packs["mpsc-pre"]);
   check(su.right === 2 && Math.abs(su.wrong - 2 / 3) < 1e-12, "unit: UPSC GS marking +2, -2/3 (exactly a third)", su);
   check(sm.right === 2 && sm.wrong === 0.5, "unit: MPSC Paper I marking +2, -0.5 (the current quarter)", sm);
+  const item = (y) => ({ pyq: { exam: "MPSC State Services Prelims", paper: "GS Paper I", year: y } });
+  const s19 = LANDING.schemeOfItem(packs["mpsc-pre"], item(2019)), s22 = LANDING.schemeOfItem(packs["mpsc-pre"], item(2022));
+  check(Math.abs(s19.wrong - 2 / 3) < 1e-12 && s22.wrong === 0.5 && LANDING.schemeOfItem(packs["upsc-pre"], { pyq: { exam: "UPSC CSE Prelims", paper: "gs1", year: 2020 } }).right === 2,
+    "unit: a question's own paper's marking: MPSC 2019 -2/3, 2022 -0.5; UPSC GS +2", { s19, s22 });
   check(LANDING.secondsOf(packs["upsc-pre"]) === 72 && LANDING.secondsOf(packs["mpsc-pre"]) === 72, "unit: 72 seconds a question in both (120 minutes, 100 questions)");
   const ans = [3, 0, 1, 3, 2];
   check(Math.abs(LANDING.score([3, 0, 1, 3, 2], ans, su) - 10) < 1e-9 && Math.abs(LANDING.score([3, 1, 1, 0, 0], ans, su) - (4 - 2 * 2 / 3 - 2 / 3)) < 1e-9 && Math.abs(LANDING.score([0, 1, 2, 0, 0], ans, su) + 10 / 3) < 1e-9,
@@ -206,7 +210,7 @@ scenarios.five = async (browser) => {
   check(JSON.stringify(st.ids) === JSON.stringify(UPSC5) && !st.fromAd, "five: the five in pack order, no ad pill without ?q=", st);
   const head = await page.evaluate(() => ({ kicker: document.querySelector(".lp-kicker").textContent, h1: document.getElementById("lpTitle").textContent, sub: document.querySelector(".lp-sub").textContent,
     hidden: ["ehPattern", "ehSyllabus", "progressChart"].map(id => { const e = document.getElementById(id); return !e || e.getClientRects().length === 0; }), h1s: document.querySelectorAll("#examHome h1").length - [...document.querySelectorAll("#examHome h1")].filter(h => !h.getClientRects().length).length }));
-  check(head.kicker === "The UPSC Prelims 5" && head.h1 === "Five of the toughest questions UPSC has ever set. How many can you get?" && head.sub === "Real Prelims questions, word for word. 72 seconds each is all you get on the day.",
+  check(head.kicker === "The UPSC Prelims 5" && head.h1 === "Five of the toughest questions UPSC has set since 2016. How many can you get?" && head.sub === "Real Prelims questions, word for word. 72 seconds each is all you get on the day.",
     "five: kicker, heading and sub as approved (72 seconds from the pack)", head);
   check(head.hidden.every(Boolean) && head.h1s === 1, "five: no exam pattern, syllabus or progress chart for a visitor; one visible h1", head);
   const label = await page.$eval("#lpLabel", e => e.textContent);
@@ -241,10 +245,15 @@ scenarios.five = async (browser) => {
   const foot = await page.$eval("#examHome .app-foot", e => e.innerText);
   check((all.match(/not affiliated/gi) || []).length === 1 && /not affiliated with, endorsed by or connected to the Union Public Service Commission \(UPSC\)/.test(foot), "five: one 'not affiliated' line, in the footer", foot);
   const mk = await page.evaluate(() => ({ h2: [...document.querySelectorAll(".lp-mk h2")].map(h => h.textContent), cards: document.querySelectorAll(".lp-feat-card").length, bars: document.querySelectorAll(".lp-bar").length }));
-  check(mk.h2[0] === "UPSC changed the paper in 2023. Most aspirants are still practising for the old one." && mk.h2.includes("Your first full Prelims paper is waiting.") && mk.cards === 4 && mk.bars === 6, "five: the marketing section (headline, 6-bar chart, 4 cards, final CTA)", mk);
+  check(mk.h2[0] === "UPSC changed the paper in 2023. Are you practising for questions like these?" && mk.h2.includes("Your first full Prelims paper is waiting.") && mk.cards === 4 && mk.bars === 6, "five: the marketing section (headline, 6-bar chart, 4 cards, final CTA)", mk);
   await page.click("[data-lp-again]");
   const again = await lp(page);
   check(again.i === 0 && again.picks.length === 0 && await page.$("#lpCard .lp-opt:not([disabled])"), "five: Try again starts over");
+  // All five right: above the pace (compliance B1: no claim beyond these questions).
+  for (let k = 0; k < 5; k++) { await tap(page, answers[k]); await next(page); }
+  const pass = await page.$eval("#lpScore", e => e.innerText);
+  check(/You got 5 of 5: \+10\.00 out of 10/.test(pass) && /At this rate you'd be above the 2025 cut-off on these 5 questions\. See if you can hold that pace over a full paper\./.test(pass) && !/among the few|get through\./.test(pass),
+    "five: all right: 'above the 2025 cut-off on these 5 questions. See if you can hold that pace over a full paper.' (no 'among the few')", pass);
   const ev = await page.evaluate(() => (window.__ev || []).filter(e => e.type === "qlink_answered").length);
   check(ev === 1, "five: the first answer counts once (qlink_answered, a bare count)", ev);
   check(errs(log).length === 0, "five: no page errors", errs(log).slice(0, 3));
@@ -360,7 +369,9 @@ scenarios.mpsc = async (browser) => {
   for (let k = 1; k < 5; k++) { await next(page); await tap(page, 0); }
   await next(page);
   const sc = await page.$eval("#lpScore", e => e.innerText);
-  check(/with MPSC's marking/.test(sc) && /To clear Prelims 2026 \(Open General\), you needed 98\.00 of 200 \(49%\); in 2025 it was 116\.00\./.test(sc) && /Only 4,013 candidates made it through to Mains in 2026\./.test(sc), "mpsc: the score card with MPSC's 2026 figures", sc);
+  // Each question with its own paper's marking (compliance A2): 2022 Q1 wrong -0.50, 2019 Q2 wrong -2/3, 2023 Q3 right +2, 2020 Q4 wrong -2/3, 2022 Q5 right +2 = +2.17.
+  check(/You got 2 of 5: \+2\.17 out of 10 with MPSC's marking/.test(sc) && /To clear Prelims 2026 \(Open General\), you needed 98\.00 of 200 \(49%\); in 2025 it was 116\.00\./.test(sc) && /Only 4,013 candidates made it through to the State Services Main in 2026\./.test(sc),
+    "mpsc: each question scored with its own paper's marking (+2.17: the 2019 and 2020 wrong answers cost a third), MPSC's 2026 figures, 'the State Services Main'", sc);
   const all = await visibleText(page);
   check(!BAD_WORDS.test(all) && (all.match(/not affiliated/gi) || []).length === 1, "mpsc: no 18+ or downplaying copy; one 'not affiliated' line", (all.match(BAD_WORDS) || [])[0]);
   check(errs(log).length === 0, "mpsc: no page errors", errs(log).slice(0, 3));

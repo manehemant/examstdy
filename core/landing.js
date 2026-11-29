@@ -12,8 +12,8 @@
  *                            marked (the payload's public key; "Marked here by
  *                            our solved key." when the key isn't the official
  *                            one), the running score with the paper's real
- *                            marking (landing.paper's pyq marking: UPSC GS +2,
- *                            -2/3; MPSC +2, -1/2), the explanation's first words
+ *                            marking (each question's own paper's: UPSC GS +2,
+ *                            -2/3; MPSC +2, -1/2 since 2021, -2/3 for 2017-2020), the explanation's first words
  *                            blurred behind "Sign up free to see" (the
  *                            payload's teaser, never the explanation), and
  *                            "Next question". After the last one, the score
@@ -85,13 +85,34 @@
     const c = conf(pack), J = pack.json, P = (J.pyq && J.pyq.papers) || [];
     return P.find(p => p.id === (c && c.paper) && !p.exam) || P.find(p => p.id === (c && c.paper)) || null;
   }
-  function schemeOf(pack) {
-    const p = paperOf(pack), m = p && pack.json.marking ? pack.json.marking[p.marking] : null;
+  // A marking scheme as { right, wrong }. A third written as -0.6667 is scored as the fraction
+  // itself, so five wrong are -3.33, not -3.3335.
+  function markOf(m) {
     if (!m || typeof m.correct !== "number") return null;
-    // A third written as -0.6667: scored as the fraction itself, so five wrong are -3.33, not -3.3335.
     const wrong = typeof m.wrong === "number" ? Math.abs(m.wrong) : 0;
     const frac = /^1\/3$/.test(m.wrongFraction || "") || Math.abs(wrong / m.correct - 1 / 3) < 0.001 ? m.correct / 3 : wrong;
     return { right: m.correct, wrong: frac };
+  }
+  function schemeOf(pack) {
+    const p = paperOf(pack);
+    return markOf(p && pack.json.marking ? pack.json.marking[p.marking] : null);
+  }
+  // A question's own paper's marking (compliance A2, 2026-11-29): its pyq.papers entry, then
+  // the overrides for its year (MPSC's 2017-2020 papers deduct a third, later ones a quarter),
+  // as core/pyq.js applies them to a full paper. null when the pack doesn't say.
+  function schemeOfItem(pack, j) {
+    const J = pack.json, c = J.pyq || {}, y = j && j.pyq;
+    if (!y || !Array.isArray(c.papers)) return null;
+    const base = c.papers.find(p => p && p.id === y.paper && (!p.exam || p.exam === y.exam));
+    if (!base) return null;
+    let key = base.marking;
+    for (const o of Array.isArray(c.overrides) ? c.overrides : []) {
+      if (!o || (o.exam && o.exam !== y.exam) || (o.paper && o.paper !== y.paper)) continue;
+      if (Number.isInteger(o.year) && o.year !== y.year) continue;
+      if (Array.isArray(o.years) && !(y.year >= o.years[0] && y.year <= (o.years[1] || o.years[0]))) continue;
+      if (o.marking) key = o.marking;
+    }
+    return markOf(J.marking ? J.marking[key] : null);
   }
   function secondsOf(pack) {
     const p = paperOf(pack);
@@ -107,11 +128,17 @@
       .sort((a, b) => b.year - a.year);
   }
 
+  // s: one scheme for every question, or one per question.
   function score(picks, answers, s) {
     let t = 0;
-    for (let k = 0; k < picks.length; k++) if (Number.isInteger(picks[k])) t += picks[k] === answers[k] ? s.right : -s.wrong;
+    for (let k = 0; k < picks.length; k++) {
+      const m = Array.isArray(s) ? s[k] : s;
+      if (Number.isInteger(picks[k])) t += picks[k] === answers[k] ? m.right : -m.wrong;
+    }
     return t;
   }
+  // The most marks these questions can earn (each question's own "right").
+  const maxOf = (schemes, n) => schemes.slice(0, n).reduce((a, m) => a + m.right, 0);
   // The marks clearing that cut-off takes on n questions of this marking.
   const pace = (n, s, cut) => n * s.right * cut.marks / cut.outOf;
   const sign = (x) => (x < -0.0049 ? "−" : "+") + Math.abs(x).toFixed(2);
@@ -185,11 +212,11 @@
   }
 
   function scoreLine() {
-    const s = st.scheme, n = st.picks.filter(Number.isInteger).length;
-    const total = score(st.picks, st.items.map(j => j.answer), s);
-    let html = `Your ${esc(st.body)} score so far: <b>${sign(total)}</b> of ${num(n * s.right)}.`;
+    const n = st.picks.filter(Number.isInteger).length, of = maxOf(st.schemes, n);
+    const total = score(st.picks, st.items.map(j => j.answer), st.schemes);
+    let html = `Your ${esc(st.body)} score so far: <b>${sign(total)}</b> of ${num(of)}.`;
     const cut = st.cuts[0];
-    if (cut) html += ` Clearing ${esc(st.stage)} ${cut.year} took ${cut.marks.toFixed(2)} of ${num(cut.outOf)}, a pace of ${pace(n, s, cut).toFixed(2)} here.`;
+    if (cut) html += ` Clearing ${esc(st.stage)} ${cut.year} took ${cut.marks.toFixed(2)} of ${num(cut.outOf)}, a pace of ${(of * cut.marks / cut.outOf).toFixed(2)} here.`;
     return html;
   }
 
@@ -229,22 +256,22 @@
   const subjectOf = (j) => st.subjects[shortId(j.id)] || "";
 
   function scoreHtml() {
-    const s = st.scheme, n = st.items.length, max = n * s.right;
+    const n = st.items.length, max = maxOf(st.schemes, n);
     const answers = st.items.map(j => j.answer);
     const right = st.picks.filter((p, k) => p === answers[k]).length;
-    const total = score(st.picks, answers, s);
+    const total = score(st.picks, answers, st.schemes);
     const pct = Math.round(total / max * 100);
     const cut = st.cuts[0], prev = st.cuts[1];
     let body = `<p>That's <b>${pct < 0 ? "−" + Math.abs(pct) : pct}%</b> of the marks.`;
     let more = `<p><b>Sign up free to see every explanation</b>, then take a full ${esc(st.stage)} paper, timed, with the real marking.</p>`;
     if (cut) {
-      const cutPct = Math.round(cut.marks / cut.outOf * 100), need = pace(n, s, cut);
+      const cutPct = Math.round(cut.marks / cut.outOf * 100), need = max * cut.marks / cut.outOf;
       body += ` To clear ${esc(st.stage)} ${cut.year} (${esc(cut.category || "General")}), you needed <b>${cut.marks.toFixed(2)} of ${num(cut.outOf)} (${cutPct}%)</b>`;
       body += prev ? `; in ${prev.year} it was ${prev.marks.toFixed(2)}.` : ".";
       if (Number.isInteger(cut.qualified) && cut.qualified > 0) body += ` Only ${group(cut.qualified)} candidates made it through to ${esc(st.nextStage)} in ${cut.year}.`;
       body += `</p>`;
       body += total >= need
-        ? `<p><b>At this rate you'd be above the cut-off.</b> On the hardest questions ${esc(st.body)} sets, that puts you among the few who get through.</p>`
+        ? `<p><b>At this rate you'd be above the ${cut.year} cut-off on these ${n} questions.</b> See if you can hold that pace over a full paper.</p>`
         : `<p><b>At this rate you'd fall ${(need - total).toFixed(2)} marks short of the cut-off on every ${num(max)}.</b> Questions like these decide who ${Number.isInteger(cut.qualified) && cut.qualified > 0 ? "makes the " + group(cut.qualified) : "gets through"}. They're learnable.</p>`;
       more = `<p><b>Want to be on the right side of the cut-off?</b> Sign up free to see every explanation, then take the full ${cut.year} paper, timed, with the real marking.</p>`;
     } else body += `</p>`;
@@ -347,7 +374,7 @@
       const cfg = root.PYQ.config(pack);
       const e = cfg && cfg.exams.find(x => x.exam === items[0].pyq.exam);
       const numeric = e && e.optionLabels === "numeric";
-      st = { pack, items, picks: [], i: 0, fromAd: !!lead && shortId(items[0].id) === lead, scheme, cuts: cutoffsOf(pack),
+      st = { pack, items, picks: [], i: 0, fromAd: !!lead && shortId(items[0].id) === lead, scheme, schemes: items.map(j => schemeOfItem(pack, j) || scheme), cuts: cutoffsOf(pack),
         seconds: secondsOf(pack), body: c.body || "", stage: c.stage || "Prelims", nextStage: c.nextStage || "the next stage",
         lock: T(c.lock) || "Why {answer} is right", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, items) };
@@ -417,7 +444,7 @@
     if (t.closest("[data-lp-again]")) return again();
   });
 
-  root.LANDING = { has, order, schemeOf, secondsOf, cutoffsOf, score, pace, pattern, render, layout, intent, choose, next, again,
+  root.LANDING = { has, order, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, intent, choose, next, again,
     state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);

@@ -1273,7 +1273,7 @@
       "en": "Real Prelims questions, word for word. {seconds} seconds each is all you get on the day."
     },
     "stage": "Prelims",
-    "nextStage": "Mains",
+    "nextStage": "the State Services Main",
     "lock": {
       "en": "Why {answer} is right"
     },
