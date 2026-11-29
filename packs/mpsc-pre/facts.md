@@ -92,6 +92,38 @@ None of these change the **Prelims**. Variant `current` is the default. Variant 
 - **Paper I**, method `mpsc-gs1-syllabus-share`: each official item counts 1/7. Items that name Maharashtra are split by analyst judgement: history 3/4 `gs` + 1/4 `mh-gs` ("some weightage"); geography 2/3 + 1/3 (three regions named); polity 0.6 + 0.4 ("India and Maharashtra", plus urban governance); current events 1/3 `ca.maharashtra` + 2/3 spread over four other `ca` chapters. Result: gs.history 0.107, gs.geography 0.095, gs.polity 0.086, gs.economy, gs.environment and gs.science 0.143 each, mh-gs.history 0.036, mh-gs.geography 0.048, mh-gs.polity 0.057, ca.maharashtra 0.048, other ca 0.024 each.
 - **Paper II**, method `mpsc-csat-upsc2026-scaled`: the UPSC 2026 count for items 1–6 scaled to 6/7, plus 1/7 (0.143) for `csat.language`. MPSC's Paper II booklets have not been tagged yet. The 2026 booklets are now available on mpsc.gov.in (prev_que_papers/9) for this count.
 
+## Prelims cut-offs and Main qualifiers, State Services list (verifiedOn 2026-11-29)
+
+Read on 2026-11-29 on **mpsc.gov.in**, the same way as the other sources: headless Chrome opened the listing https://mpsc.gov.in/result_of_exam/11 ("Results of Examinations/Recruitment", 917 rows), clicked the file icon in the row and saved the PDF the browser opened. The rows below are identified by exact title and date of publication. "sha256 (16)" is the first 16 hex digits of the file's SHA-256.
+
+Each result PDF is a district-wise "LIST OF QUALIFIED CANDIDATES" ending in "TOTAL CANDIDATES n", followed by a one-page "CUTOFF" table (CATEGORY / SUB CATEGORY / CUTOFF MARKS). For every year the printed total equals the sum of the district counts and the number of roll numbers in the list.
+
+| Key | Listing row title (date of publication) | sha256 (16) |
+|---|---|---|
+| mpsc-pre-result-2026 | "Advt. No.132/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026 -State Services- Result" (22-06-2026) | 0a0b8868c5dd18b0 |
+| mpsc-pre-result-2025 | "Advt. No. 012/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2025 - State Services - Result" (27-02-2026) | e72961ae5dd7de5b |
+| mpsc-pre-result-2024 | "Advt.No. 414/2023 - Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024 – State Services Group-A & Group-B - Result" (12-03-2025) | 571b498cae0f114d |
+| mpsc-pre-result-2024-rev | "Advt.No. 414/2023 - Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024 – State Services- Revised result" (29-03-2025). Headed "REVISED LIST OF QUALIFIED CANDIDATES" and "REVISED CUTOFF" | 72e6cc11034adbd5 |
+| mpsc-pre-result-2023 | "Adv.No. 11/2023 Maharashtra Gazetted Civil Services Combined Preliminary Examination 2023-State Services -Result" (06-09-2023) | 9d6b6cf381f843ce |
+| mpsc-pre-result-2022 | "Advt. No. 045/2022 State Services Preliminary Examination 2022 - Result" (04-11-2022). Headed "STATE SERVICES PRE EXAMINATION - 2022" | 8cc7d8d0c80a0b2e |
+
+**What the cut-off is out of.** The tables print only "CUTOFF MARKS" and do not name the paper. Under the scheme in force for all these years, Paper II is qualifying (33%) and candidates are ranked on **Paper I (100 questions, 200 marks)** for the Main list (§6.1.4; mpsc-syllabus-2022-12; mpsc-prelims-syllabus-2022-05 for the 2022 exam). So these are **Paper I marks out of 200**. Every published value is at most 200, which fits. Negative marking for these papers is **1/4 of the question's marks** (−0.5 in Paper I). The covers of the 2021–2026 booklets say so (see "Past papers imported"). The 2017–2020 papers deducted 1/3.
+
+**Category used.** "OPEN – GENERAL" is the unreserved, non-horizontal cut-off, and it is the figure to compare against. "OPEN – FEMALE" applies to seats reserved for women, so it is shown for reference only. The cut-offs are for the **State Services** list of the combined prelims. Other services (Forest, Civil Engineering and others) have separate lists and cut-offs.
+
+| Prelims year | Exam date | Open General cut-off (Paper I) | Open Female | Qualified for Main (State Services list) | Appeared | Source | Verified |
+|---|---|---|---|---|---|---|---|
+| 2026 | 2026-05-31 | **98.00 / 200** | 92.00 | **4,013** | not stated | mpsc-pre-result-2026 | yes |
+| 2025 | 2025-11-09 | **116.00 / 200** | 111.00 | **2,754** | not stated | mpsc-pre-result-2025 | yes |
+| 2024 | 2024-12-01 | **117.50 / 200** | 110.50 | **7,970** in the revised result of 29-03-2025 (the first result of 12-03-2025 had 7,652) | not stated | mpsc-pre-result-2024-rev; mpsc-pre-result-2024 | yes |
+| 2023 | 2023-06-04 | **108.00 / 200** | 101.00 | **5,033** | not stated | mpsc-pre-result-2023 | yes |
+| 2022 | 2022-08-21 | **106.50 / 200** (printed "106.500") | 96.50 | **10,202** | not stated | mpsc-pre-result-2022 | yes |
+
+Notes:
+- **2024 revision.** The revised cut-off changes only EWS: EWS General 117.50 → 110.00 and EWS Female 110.50 → 101.00. Open General (117.50) and every other row are the same as in the first result. Use the revised list (7,970) as the final count.
+- **Appeared.** None of these result PDFs gives the number who sat the exam, and no MPSC press note with that figure was found. Leave it out of the landing page, or get it from MPSC directly.
+- The number qualified moves with the posts advertised, at about 12 per post per category (§6.3.1). The 2026 cycle had only 86 posts across State Services and Veterinary Service, so the counts are not comparable from year to year.
+
 ## Schema notes / proposals
 1. `examContext` (the combined examination) and `facts.officialSourceGap` (now `false`). Source entries in pack.json carry the extra keys `listTitle`, `retrieved`, `sha256` and `access`. This is because mpsc.gov.in serves PDFs only through script-generated blob URLs, so `url` is the listing page. Proposal: allow these optional keys on `facts.sources.*` in the plan schema.
 2. **Per-chapter marking override.** MPSC's confirmed "no negative marking for Decision making & Problem solving" rule needs `marking.<scheme>.exceptions` keyed by chapter, e.g. `{"csat.decision-making": {"wrong": 0}}`. For now it is free text in `mpsc-csat.exceptions`, and scoring code must not read it until it is structured. Mock-test scoring that ignores it will over-penalise Paper II by up to 0.625 per wrong decision-making answer. Paper II is qualifying, so this affects only the 33% pass chip.
@@ -100,7 +132,7 @@ None of these change the **Prelims**. Variant `current` is the default. Variant 
 
 ## Open questions and things that change year to year
 1. **Weights**: tag MPSC's published Paper I and II booklets (2023–2026, all on prev_que_papers/9) by chapter to replace the 1/7 split and the borrowed UPSC CSAT shares. In particular, count how many Paper II items are Marathi or English comprehension and how many are decision-making, and check whether Maharashtra economy questions appear (there is no `mh-gs.economy` chapter, because item 5 does not name Maharashtra).
-2. **Cut-offs**: MPSC publishes prelims cut-offs per service and category with results. Capture them, with sources, if the estimate card is to show a band.
+2. **Cut-offs**: the State Services Open General cut-offs and qualified counts for 2022–2026 are now recorded above (verifiedOn 2026-11-29). Still open: candidates appeared (not in the result PDFs); cut-offs for the other services' lists, if ever needed; and copying the figures into pack.json `bands` (pack.json was not changed in this pass).
 3. **Minimum percentile**: the 2025-06-23 note says a minimum percentile qualification applies to competitive examinations under MPSC rules of procedure rule 8(vi) (amended 13 Jan 2021). The percentile value, and whether it binds at the prelims stage, has not been read. Check the Rules of Procedure page (https://mpsc.gov.in/rules_of_procedure/31).
 4. **2027 prelims mode**: watch for the high-level committee's recommendations (mpsc-press-2026-09-28) and for any MPSC notice on CBT prelims. If one appears, add a `2027` prelims variant with mode `cbt` and normalisation.
 5. **Revised Main 2027 scheme**: MPSC says it will publish it separately (mpsc-corr-2026-07-22). It does not affect this prelims pack.
