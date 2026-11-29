@@ -5,12 +5,11 @@
  * paths such as /upsc-pre/ exist) with the in-browser mock. Every request
  * that isn't to 127.0.0.1 is aborted. Adapted from the tester's probes
  * (reports/testing/2026-11-18-m0-acquisition.md):
- *   - an ad visitor starts as a guest; Sign up -> adult birth year -> Google
- *     (mock) -> the birth-year panel -> saved: the in-page sign-in restart
+ *   - an ad visitor starts as a guest; Sign up -> Google (mock) -> the app
+ *     (one-step sign-up, 2026-11-29) -> saved: the in-page sign-in restart
  *     keeps the utm tags (tester bug 1: account.js dropped location.search);
  *   - email sign-up at 1440 and 360 px: fbclid gone from the address bar, the
  *     tags saved and in the export, nothing in browser storage, no errors;
- *   - an under-18 birth year never reaches sign-up and leaves nothing;
  *   - Do Not Track, Global Privacy Control and "Don't count my visits":
  *     nothing saved (compliance 2026-11-18 finding 4);
  *   - values that aren't ours are dropped.
@@ -72,12 +71,11 @@ const acq = async (page) => {
   const p = (await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.exportMyData()).profile));
   return [p.acqSource || null, p.acqCampaign || null, p.acqContent || null];
 };
-async function guestToSignup(page, birthYear) {
+// One-step sign-up (2026-11-29): Sign up opens the form; no birth year is asked.
+async function guestToSignup(page) {
   await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
   await L.clickVisible(page, '#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"], #pfGuest [data-guest-act="signup"]');
-  check(await panelShown(page, "signup"), "the age step shows");
-  await fill(page, "signup", { birthYear, country: "IN" });
-  await submit(page, "signup");
+  check(await panelShown(page, "signup"), "the sign-up form shows");
 }
 const errorsOf = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email|ERR_FAILED|net::/.test(c)));
 
@@ -85,19 +83,15 @@ const errorsOf = (log) => log.errors.concat(log.console.filter(c => /^error/.tes
 async function google(ctx, url, label, expect, opts) {
   const { page, log } = await open(ctx, opts);
   await page.goto(BASE + url, { waitUntil: "networkidle0" });
-  await guestToSignup(page, Y - 30);
-  check(await panelShown(page, "signup"), label + ": an adult reaches sign-up");
+  await guestToSignup(page);
   await page.click('[data-panel="signup"] [data-act="google"]');
   check(await panelShown(page, "google-mock"), label + ": the mock Google panel");
   await fill(page, "google-mock", { email: "g-" + label + "@example.com" });
   await submit(page, "google-mock");
-  check(await panelShown(page, "complete", 20000), label + ": after the sign-in restart, the birth-year panel");
+  check(await panelShown(page, "app", 20000), label + ": after the sign-in restart, straight into the app (no birth-year step)");
   const href = await page.evaluate(() => location.href);
   if (!opts || !opts.dnt) check(new URL(href).searchParams.get("utm_campaign") === new URL(BASE + url).searchParams.get("utm_campaign") && !/fbclid/.test(href),
     label + ": the sign-in restart keeps the utm tags in the address (and not fbclid)", href);
-  await fill(page, "complete", { birthYear: Y - 30, country: "IN" });
-  await submit(page, "complete");
-  check(await panelShown(page, "app", 20000), label + ": in the app after the birth year");
   await sleep(800);
   const got = await acq(page);
   check(JSON.stringify(got) === JSON.stringify(expect), label + ": saved " + JSON.stringify(expect), got);
@@ -115,8 +109,7 @@ async function email(ctx, viewport, label) {
   const u = new URL(await page.evaluate(() => location.href));
   check(!u.searchParams.has("fbclid") && u.searchParams.get("utm_content") === "a-v1" && u.searchParams.get("utm_medium") === "paid" && u.pathname === "/upsc-pre/",
     label + ": fbclid gone from the address bar; the path and the other parameters stay", u.href);
-  await guestToSignup(page, Y - 25);
-  check(await panelShown(page, "signup"), label + ": an adult reaches sign-up");
+  await guestToSignup(page);
   const em = "e-" + label + "@example.com";
   await fill(page, "signup", { email: em, password: "adult-pass-1" });
   await submit(page, "signup");
@@ -135,31 +128,7 @@ async function email(ctx, viewport, label) {
   await page.close();
 }
 
-// With parent accounts on: an Indian under-13 (B2) practises without an
-// account (adult-only panel); an Indian 13-17 goes to "ask a parent" (the ad
-// address stays in the bar there; tests/minors-launch-adtags-probe.js follows
-// that path to the parent's sign-up). Neither keeps the tags anywhere.
-async function under18(ctx, age) {
-  const { page } = await open(ctx);
-  await page.goto(BASE + AD, { waitUntil: "networkidle0" });
-  await guestToSignup(page, Y - age);
-  await sleep(800);
-  const shown = await page.evaluate(() => [...document.querySelectorAll("#authScreen [data-panel]")].filter(p => !p.hidden).map(p => p.dataset.panel));
-  check(!shown.includes("signup"), "under 18 (" + age + "): the birth year doesn't reach sign-up", shown);
-  if (age <= 12) {
-    // Sign up first (2026-11-21): no practising without an account; the adult-only panel says so and offers nothing to start.
-    check(shown.includes("adult-only"), "under 13 (" + age + ") in India: the adult-only message (can't practise yet)", shown);
-    const btn = await page.$('[data-panel="adult-only"] [data-act="device-guest"]');
-    check(!btn, "under 13: no 'practise without an account' button any more");
-    check(!TAG_RE.test(await storage(page)), "under 13: no tags in localStorage or sessionStorage");
-  } else {
-    check(shown.includes("parent-needed"), "under 18 (" + age + ") in India: ask a parent", shown);
-    check(!TAG_RE.test(await storage(page)), "under 18 (" + age + "), ask a parent: no tags in localStorage or sessionStorage");
-  }
-  const prof = await page.evaluate(async () => { try { return (await SATPREP_ACCOUNT.backend.exportMyData()).profile; } catch (e) { return "no-session:" + e.code; } });
-  check(typeof prof === "string" || !prof.acqSource, "under 18 (" + age + "): no account, nothing saved", prof);
-  await page.close();
-}
+// (Under-18 birth years at the age step were checked here: one-step sign-up, 2026-11-29, asks none.)
 
 (async () => {
   const PUB = RS.build();
@@ -171,8 +140,6 @@ async function under18(ctx, age) {
     await google(await ctx(), AD.replace("utm_source=fb", "utm_source=ig"), "google", ["instagram", "in-launch-upsc-2612", "a-v1"]);
     await email(await ctx(), { width: 1440, height: 900 }, "email-1440");
     await email(await ctx(), { width: 360, height: 640 }, "email-360");
-    await under18(await ctx(), 16);
-    await under18(await ctx(), 11);
     await google(await ctx(), AD, "dnt", [null, null, null], { dnt: true });
     await google(await ctx(), AD, "gpc", [null, null, null], { gpc: true });
     await google(await ctx(), AD, "nocount", [null, null, null], { nocount: true });

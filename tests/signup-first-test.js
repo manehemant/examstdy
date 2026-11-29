@@ -14,8 +14,8 @@
  *     guest-trial spec, MOCK.open, the SAT practice, full test and reviews);
  *     no "free questions without an account" wording anywhere on the page.
  *   - Old trial answers in satprep:guest stay on the device (not shown).
- *   - An ad visitor on /upsc-pre/?utm_... who signs up by email lands, after
- *     the confirmation link, in UPSC practice on /upsc-pre/ with the campaign
+ *   - An ad visitor on /neet/?utm_... who signs up by email lands, after
+ *     the confirmation link, in NEET practice on /neet/ with the campaign
  *     saved to the account (acquisition), and nothing about the tags in storage.
  *   - The owner's preview mode (core/preview.js, examstdy.preview = "1"): signed
  *     out, practice opens (NEET's practice home and a set, a UPSC past paper's
@@ -32,7 +32,10 @@ const { check, info, summary } = L;
 const PORT = Number(process.env.SIGNUP_FIRST_PORT || 5621);
 const Y = new Date().getFullYear();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-const AD = "upsc-pre/?utm_source=fb&utm_medium=paid&utm_campaign=in-starter-upsc-2612&utm_content=a-v1";
+// UPSC and MPSC visitors get the landing (core/landing.js; tests/landing-v2-test.js), so this suite's
+// visitor and ad-visitor checks use the exams that keep the sign-up card.
+const LANDING_PACKS = ["upsc-pre", "mpsc-pre"];
+const AD = "neet/?utm_source=fb&utm_medium=paid&utm_campaign=in-starter-neet-2612&utm_content=a-v1";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 let BASE = "";
 
@@ -117,7 +120,7 @@ async function pokeEverything(page, exam) {
   try {
     // ── Signed out, every route ──
     // SAT and GRE have no path of their own (core/exam-router.js NO_PATH): reached from the home page's cards below.
-    const routes = [""].concat(PACKS.filter(p => p !== "gre").map(p => p + "/"), ["jee/", "upsc/", AD, "neet/?utm_source=ig&utm_campaign=x"]);
+    const routes = [""].concat(PACKS.filter(p => p !== "gre" && !LANDING_PACKS.includes(p)).map(p => p + "/"), ["jee/", AD, "neet/?utm_source=ig&utm_campaign=x"]);
     for (const r of routes) {
       const ctx = await browser.createBrowserContext();
       const { page, log } = await open(ctx);
@@ -145,7 +148,7 @@ async function pokeEverything(page, exam) {
       check(await page.evaluate(() => !!localStorage.getItem("satprep:guest")), `${label}: old trial answers stay on the device`);
       // The popular-exam buttons and the exam cards, from the home page.
       if (r === "") {
-        for (const id of PACKS.concat(["sat"])) {
+        for (const id of PACKS.filter(p => !LANDING_PACKS.includes(p)).concat(["sat"])) {
           await page.goto(BASE, { waitUntil: "networkidle0" });
           await page.waitForSelector(`.exam-option[data-exam="${id}"]`, { timeout: 20000 });
           await page.click(`.exam-option[data-exam="${id}"]`);
@@ -172,16 +175,16 @@ async function pokeEverything(page, exam) {
       await submit(page, "signup");
       check(await panelShown(page, "check-email"), "ad visitor: check your email");
       const mail = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).find(m => m.to === "ad-visitor@example.com"));
-      check(!!mail && new URL(mail.links[0].url).pathname.startsWith("/upsc-pre/"), "ad visitor: the confirmation link returns to /upsc-pre/", mail && mail.links[0].url);
+      check(!!mail && new URL(mail.links[0].url).pathname.startsWith("/neet/"), "ad visitor: the confirmation link returns to /neet/", mail && mail.links[0].url);
       await page.goto(mail.links[0].url, { waitUntil: "networkidle0" });
       check(await panelShown(page, "app", 30000), "ad visitor: signed in after confirming");
-      await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "upsc-pre" && document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]"), { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "neet" && document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]"), { timeout: 30000 }).catch(() => {});
       const land = await page.evaluate(() => ({ path: location.pathname, pack: window.RUNNER && RUNNER.pack() ? RUNNER.pack().id : null, auto: !!document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]"), card: !!document.getElementById("pfGuest") }));
-      check(land.path === "/upsc-pre/" && land.pack === "upsc-pre" && land.auto && !land.card, "ad visitor: lands in UPSC Prelims practice (Auto set ready), not the sign-up card", land);
+      check(land.path === "/neet/" && land.pack === "neet" && land.auto && !land.card, "ad visitor: lands in NEET-UG practice (Auto set ready), not the sign-up card", land);
       const p = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.exportMyData()).profile);
-      check(p.acqSource === "facebook" && p.acqCampaign === "in-starter-upsc-2612" && p.acqContent === "a-v1", "ad visitor: the sign-up is credited to the campaign (facebook / in-starter-upsc-2612 / a-v1)", [p.acqSource, p.acqCampaign, p.acqContent]);
+      check(p.acqSource === "facebook" && p.acqCampaign === "in-starter-neet-2612" && p.acqContent === "a-v1", "ad visitor: the sign-up is credited to the campaign (facebook / in-starter-neet-2612 / a-v1)", [p.acqSource, p.acqCampaign, p.acqContent]);
       const st = await page.evaluate(() => { const all = {}; for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) all[s.key(i)] = s.getItem(s.key(i)); return JSON.stringify(all); });
-      check(!/in-starter-upsc-2612|a-v1|utm_/.test(st), "ad visitor: nothing about the tags in localStorage or sessionStorage");
+      check(!/in-starter-neet-2612|a-v1|utm_/.test(st), "ad visitor: nothing about the tags in localStorage or sessionStorage");
       await page.click("[data-pf-auto]");
       await page.waitForFunction(() => !document.getElementById("pfQuiz").hidden, { timeout: 30000 });
       check(await page.evaluate(() => RUNNER.state().questions.length > 0), "ad visitor: signed in, practice starts");
@@ -208,13 +211,13 @@ async function pokeEverything(page, exam) {
       const pack = await questionsOnScreen(page);
       // Past papers (core/pyq.js): UPSC Prelims' "Take timed paper" (signed out: called directly).
       await page.goto(BASE + "upsc-pre/", { waitUntil: "networkidle0" });
-      await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "upsc-pre" && (document.getElementById("pfGuest") || document.querySelector("[data-pyq-start]")), { timeout: 30000 });
+      await page.waitForFunction(() => document.getElementById("lpFive") || (window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "upsc-pre" && (document.getElementById("pfGuest") || document.querySelector("[data-pyq-start]"))), { timeout: 30000 });
       const pyqBtn = await page.$("[data-pyq-start]");
       if (pyqBtn) await pyqBtn.click();
-      else await page.evaluate(() => { const keys = [...(window.PYQ ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].map(m => m[1]); if (keys[0]) PYQ.startPaper(keys[0]); });
+      else await page.evaluate(() => { const keys = [...(window.PYQ && RUNNER.pack() ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].map(m => m[1]); if (keys[0]) PYQ.startPaper(keys[0]); });
       await sleep(4000);
       const pyq = await questionsOnScreen(page);
-      const pyqKeys = await page.evaluate(() => [...(window.PYQ ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].length);
+      const pyqKeys = await page.evaluate(() => [...(window.PYQ && RUNNER.pack() ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].length);
       // SAT through the home page's card.
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await page.waitForSelector('.exam-option[data-exam="sat"]', { timeout: 30000 });
@@ -237,31 +240,7 @@ async function pokeEverything(page, exam) {
       await ctx.close();
     }
 
-    // ── Under 18: kind messages, nothing to start ──
-    for (const [age, country, want] of [[15, "IN", "parent-needed"], [12, "IN", "adult-only"], [17, "GB", "region"]]) {
-      const ctx = await browser.createBrowserContext();
-      const { page, log } = await open(ctx, { width: 360, height: 780 });
-      await page.goto(BASE + "neet/", { waitUntil: "networkidle0" });
-      await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
-      await page.click('#pfGuest [data-guest-act="signup"]');
-      await panelShown(page, "signup");
-      await fill(page, "signup", { birthYear: Y - age, country });
-      await submit(page, "signup");
-      // Sign-ups are in India only: the time zone may ask once "Is your country right?" first.
-      if (want === "region" && !(await panelShown(page, want, 1500))) await submit(page, "signup");
-      check(await panelShown(page, want), `${age} in ${country}: the ${want} panel`);
-      const pnl = await page.evaluate((w) => { const p = document.querySelector(`[data-panel="${w}"]`); return { text: p.innerText, inputs: p.querySelectorAll("input, select").length, practise: !!p.querySelector('[data-act="device-guest"]') }; }, want);
-      check(!pnl.practise && !/keep practising|without an account/i.test(pnl.text), `${age} in ${country}: no "practise without an account"`, pnl.text);
-      if (want === "region") check(pnl.inputs === 0 && /open to students in India for now/.test(pnl.text) && !/18 and over|for adults/i.test(pnl.text), `${age} in ${country}: sign-ups are in India only (no age wording), and no field to fill`, pnl.text);
-      else if (want === "adult-only") check(pnl.inputs === 0 && /under 13 can't practise[\s\S]*From 13, a parent or guardian in India/.test(pnl.text), `${age} in ${country}: the kind message, and no field to fill`, pnl.text);
-      else check(/13 to 17/.test(pnl.text), `${age} in ${country}: a parent or guardian adds you`, pnl.text);
-      await page.evaluate(() => { const b = document.querySelector('[data-act="guest-back"]'); if (b) b.click(); });
-      await sleep(500);
-      const q = await questionsOnScreen(page);
-      check(none(q) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${age} in ${country}: back to the exam, still no question; no horizontal scroll at 360`, q);
-      check(errorsOf(log).length === 0, `${age} in ${country}: no page errors`, errorsOf(log).slice(0, 3));
-      await ctx.close();
-    }
+    // (Under-18 birth years at the age step were checked here: one-step sign-up, 2026-11-29, asks none.)
   } finally {
     await browser.close();
     server.close();

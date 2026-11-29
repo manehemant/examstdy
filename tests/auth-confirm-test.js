@@ -15,7 +15,6 @@
  *   - a used link: "expired or already used"; an incomplete link says so;
  *   - email sign-in link (magiclink) and password reset (recovery: lands on
  *     "Choose a new password", the new password works, the old one doesn't);
- *   - a parent's confirmation lands on the parent page;
  *   - the old format (?mocklink=) still signs in;
  *   - the confirm page at 360 px: no sideways scroll; no console errors.
  *   node tests/auth-confirm-test.js     (AUTHC_PORT, default 5747; never 5500)
@@ -120,8 +119,8 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       await waitPanel(page, "check-email");
       const m1 = await mail(page, EMAIL, /Confirm your ExamStdy email/);
       const url1 = m1 && m1.links[0].url;
-      check(!!url1 && new RegExp("^" + BASE.replace(/[.?]/g, "\\$&") + "auth/confirm/\\?backend=mock&token_hash=[0-9a-f]+&type=signup&next=" + BASE.replace(/[.?]/g, "\\$&") + "upsc-pre/\\?utm_source=fb&utm_campaign=in-launch-upsc-2612&utm_content=a-v1$").test(url1),
-        `${tag} sign-up email: the link goes to /auth/confirm/ on our site, next is the exam path with the ad tags`, url1);
+      check(!!url1 && new RegExp("^" + BASE.replace(/[.?]/g, "\\$&") + "auth/confirm/\\?backend=mock&token_hash=[0-9a-f]+&type=signup&next=" + BASE.replace(/[.?]/g, "\\$&") + "upsc-pre/\\?utm_source=fb&utm_campaign=in-launch-upsc-2612&utm_content=a-v1(&q=[a-z0-9]+&qa=(n|[0-3]))?$").test(url1),
+        `${tag} sign-up email: the link goes to /auth/confirm/ on our site, next is the exam path with the ad tags (and the landing's question, since 2026-11-29)`, url1);
       await page.goto(url1, { waitUntil: "networkidle0" });
       let st = await confirmState(page);
       await page.goto(url1, { waitUntil: "networkidle0" });
@@ -201,32 +200,7 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       await ctx.close();
     }
 
-    // A parent's confirmation lands on the parent page
-    {
-      const ctx = await browser.createBrowserContext();
-      const page = await ctx.newPage();
-      await page.setViewport({ width: 1280, height: 800 });
-      await page.evaluateOnNewDocument((hk) => { window.SATPREP_TEST_HOOK = hk; }, HOOK);
-      await page.goto(BASE, { waitUntil: "networkidle0" });
-      await L.waitScreen(page, "examPicker");
-      await page.click('#examPicker [data-guest-act="signup"]');
-      await waitPanel(page, "signup");
-      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-      await submit(page, "signup");
-      await waitPanel(page, "parent-needed");
-      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-      await waitPanel(page, "parent-signup");
-      await fill(page, "parent-signup", { email: "parent-link@example.com", password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-      await submit(page, "parent-signup");
-      await waitPanel(page, "check-email");
-      const m = await mail(page, "parent-link@example.com", /Confirm your ExamStdy email/);
-      check(!!m && /type=signup&next=http:\/\/127\.0\.0\.1:\d+\/$/.test(m.links[0].url), "parent sign-up: the link's next is the site root (no ad tags for parents)", m && m.links[0].url);
-      await page.goto(m.links[0].url, { waitUntil: "networkidle0" });
-      await confirmState(page);
-      await press(page);
-      check(await waitPanel(page, "parent", 30000), "the parent's confirmation lands on the parent page");
-      await ctx.close();
-    }
+    // (A parent's sign-up from the age step was here: one-step sign-up, 2026-11-29, has no route to it.)
 
     // The old format still works
     {
@@ -235,7 +209,7 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true, examSwitcher: true } }; });
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
-      await page.evaluate(() => SATPREP_ACCOUNT.backend.signUp({ email: "oldlink@example.com", password: "correct-horse-1", birthYear: new Date().getFullYear() - 30, country: "GB" }));
+      await page.evaluate(() => SATPREP_ACCOUNT.backend.signUp({ email: "oldlink@example.com", password: "correct-horse-1" }));
       const m = await mail(page, "oldlink@example.com", /Confirm your ExamStdy email/);
       check(!!m && /mocklink=verify/.test(m.links[0].url), "without the new format: the old link (?mocklink=)", m && m.links[0].url);
       await page.goto(m.links[0].url, { waitUntil: "networkidle0" });

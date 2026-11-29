@@ -81,16 +81,8 @@ async function shots(page, name) {
 async function signUpParent(page, email) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   await L.waitScreen(page, "examPicker");
-  await page.click('#examPicker [data-guest-act="signup"]');
-  await waitPanel(page, "signup");
-  await fill(page, "signup", { birthYear: year - 14, country: "IN" });
-  await page.click('[data-panel="signup"] button[type=submit]');
-  await waitPanel(page, "parent-needed");
-  await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-  await waitPanel(page, "parent-signup");
-  await fill(page, "parent-signup", { email, password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-  await page.click('[data-panel="parent-signup"] button[type=submit]');
-  await waitPanel(page, "check-email");
+  // A family account made before 2026-11-29 (one-step sign-up has no route to the parent sign-up): through the backend.
+  await page.evaluate((e, y) => SATPREP_ACCOUNT.backend.signUpParent({ email: e, password: "parent-pass-1", birthYear: y, country: "IN" }), email, year - 40);
   let m = null;
   for (let i = 0; i < 30 && !m; i++) { m = (await outbox(page)).find(x => x.to === email && /Confirm your ExamStdy email/.test(x.subject)); if (!m) await sleep(150); }
   await page.goto(m.links[0].url, { waitUntil: "networkidle0" });

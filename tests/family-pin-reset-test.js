@@ -62,16 +62,9 @@ async function run(w, h) {
     // A parent in India and one child.
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(page, "examPicker");
-    await page.click('#examPicker [data-guest-act="signup"]');
-    await waitPanel(page, "signup");
-    await fill(page, "signup", { birthYear: String(year - 14), country: "IN" });
-    await submit(page, "signup");
-    await waitPanel(page, "parent-needed");
-    await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    await waitPanel(page, "parent-signup");
-    await fill(page, "parent-signup", { email, password: "parent-pass-1", birthYear: String(year - 40), country: "IN", agree: "true" });
-    await submit(page, "parent-signup");
-    await waitPanel(page, "check-email");
+    // A family account made before 2026-11-29 (one-step sign-up has no route to the parent
+    // sign-up): made through the backend, then confirmed as a parent would.
+    await page.evaluate((e, y) => SATPREP_ACCOUNT.backend.signUpParent({ email: e, password: "parent-pass-1", birthYear: y, country: "IN" }), email, year - 40);
     const conf = (await outbox(page)).find(m => m.to === email && /Confirm/.test(m.subject));
     await nav(page, () => page.goto(conf.links[0].url, { waitUntil: "networkidle0" }));
     check(await waitPanel(page, "parent", 20000), `${tag} parent page`);
