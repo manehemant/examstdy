@@ -67,6 +67,10 @@ PLACEMENT_KEYS = {
 # section 2). Keep them inside that pattern, at least 3 characters.
 NAME_OK = re.compile(r"^[a-z0-9-]{3,40}$")
 
+# Smallest daily budget per ad set. Was ₹100; the owner chose ₹75 (2026-11-29)
+# so four ad sets fit the ₹300/day cap, accepting patchier delivery per ad.
+MIN_DAILY_INR = 75
+
 
 def name_problem(name) -> str | None:
     """Why a campaign or ad name would be dropped from the sign-up records, or None."""
@@ -267,8 +271,8 @@ def validate_spec(spec, budget_needed: bool = True):
     budget = None
     if budget_needed:
         budget = int(spec["daily_budget_inr"])
-        if budget < 100:
-            sys.exit("Daily budget below ₹100 rarely delivers; use at least ₹100")
+        if budget < MIN_DAILY_INR:
+            sys.exit(f"Daily budget below ₹{MIN_DAILY_INR} rarely delivers; use at least ₹{MIN_DAILY_INR}")
         daily = caps().daily
         if daily is None or budget > daily:
             sys.exit(f"Budget ₹{budget}/day is above the owner's cap ₹{daily}/day")
@@ -399,8 +403,8 @@ def _live_adsets():
 def cmd_set_budget(a):
     if not a.owner_approved:
         sys.exit("Refused: budget changes need --owner-approved after the owner says yes.")
-    if a.inr < 100:
-        sys.exit("Use at least ₹100/day")
+    if a.inr < MIN_DAILY_INR:
+        sys.exit(f"Use at least ₹{MIN_DAILY_INR}/day")
     s = api("GET", a.adset_id, fields="daily_budget,start_time,end_time")
     current = int(s.get("daily_budget") or 0) // 100
     if a.inr > current:  # lowering is always allowed
