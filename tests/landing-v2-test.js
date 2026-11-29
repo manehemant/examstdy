@@ -243,6 +243,12 @@ scenarios.five = async (browser) => {
   const all = await visibleText(page);
   check(!BAD_WORDS.test(all), "five: no 18+, downplaying, 'easy' or 'X% of students' copy", (all.match(BAD_WORDS) || [])[0]);
   const foot = await page.$eval("#examHome .app-foot", e => e.innerText);
+  const fl = await page.evaluate(() => {
+    const f = document.querySelector("#examHome .app-foot"), links = [...f.querySelectorAll(".tm-link")];
+    const r = links.map(l => l.getBoundingClientRect());
+    return { size: parseFloat(getComputedStyle(f.querySelector(".tm-notice")).fontSize), texts: links.map(l => l.textContent), oneLine: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2, h: Math.round(f.getBoundingClientRect().height) };
+  });
+  check(fl.size >= 18 && fl.oneLine && JSON.stringify(fl.texts) === '["Privacy notice","Trademarks"]' && fl.h < 200, "five: the footer is one compact block at about 19px: the not-affiliated line, then 'Privacy notice · Trademarks' on one line", fl);
   check((all.match(/not affiliated/gi) || []).length === 1 && /not affiliated with, endorsed by or connected to the Union Public Service Commission \(UPSC\)/.test(foot), "five: one 'not affiliated' line, in the footer", foot);
   const mk = await page.evaluate(() => ({ h2: [...document.querySelectorAll(".lp-mk h2")].map(h => h.textContent), cards: document.querySelectorAll(".lp-feat-card").length, bars: document.querySelectorAll(".lp-bar").length }));
   check(mk.h2[0] === "UPSC changed the paper in 2023. Are you practising for questions like these?" && mk.h2.includes("Your first full Prelims paper is waiting.") && mk.cards === 4 && mk.bars === 6, "five: the marketing section (headline, 6-bar chart, 4 cards, final CTA)", mk);
