@@ -102,7 +102,7 @@ export function buildSummary(digest, day) {
     const r = days[addDays(day, -i)];
     if (r && (num(r.q) > 0 || num(r.secs) >= 60)) activeDays++;
   }
-  const test = digest && digest.test && typeof digest.test.name === "string" ? digest.test : { key: "psat89", name: "PSAT 8/9", min: 120, max: 720 };
+  const test = digest && digest.test && typeof digest.test.name === "string" ? digest.test : { key: "psat", name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 };
   const s = digest && digest.streak && typeof digest.streak === "object" ? digest.streak : null;
   return {
     day,

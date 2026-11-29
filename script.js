@@ -1940,10 +1940,14 @@ function showResults() {
 // the score scale and labels. Section scores (EBRW, Math) are estimates from
 // item response theory (irt.js), placed on the scale as min + f × (max − min)
 // with f from 0 to 1; the total is their sum.
-// (pack variants: psat89 PSAT 8/9 120–720, psat PSAT/NMSQT & PSAT 10 160–760,
-// sat SAT 200–800, each as { name, min, max }).
+// (pack variants: psat PSAT/NMSQT & PSAT 10 160–760, sat SAT 200–800, each as
+// { name, min, max }). PSAT 8/9 is off the site (owner, 2026-11-29: US
+// children's privacy law, with sign-up open worldwide and no age asked): no
+// variant, grade or option offers it; LEGACY_TESTS only draws a past result
+// taken on its scale, and loadProfile moves a PSAT 8/9 profile to the default.
 const TESTS = PACK_VIEWS.tests;
-const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat89"
+const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat"
+const LEGACY_TESTS = { psat89: { name: "PSAT 8/9", min: 120, max: 720 } };
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -1955,7 +1959,7 @@ function markedName(t) {
 }
 
 function testInfo(key) {
-  return TESTS[key] || TESTS[DEFAULT_TEST];
+  return TESTS[key] || LEGACY_TESTS[key] || TESTS[DEFAULT_TEST];
 }
 function currentTest() {
   return testInfo(loadProfile().test);
@@ -4789,7 +4793,9 @@ function isValidTarget(n, test) {
   return Number.isInteger(n) && n >= t.min * 2 && n <= t.max * 2 && n % 10 === 0;
 }
 
-// Users from before the test choice existed stay on PSAT 8/9. Since Phase 4a
+// Users from before the test choice existed (and PSAT 8/9 profiles, since it
+// left the site on 2026-11-29) take the default test, PSAT/NMSQT & PSAT 10; a
+// PSAT 8/9 target moves to its scale by position (convertTarget). Since Phase 4a
 // the profile may also hold the student's grade (8–12) and gradeAsked (the
 // one-time dashboard question about it was answered or dismissed); profiles
 // without them load as before. Since E1.8, tourSeen is the version of the
@@ -4798,12 +4804,16 @@ function isValidTarget(n, test) {
 function loadProfile() {
   const p = parseStoredObject(PROFILE_KEY);
   const test = TESTS[p.test] ? p.test : DEFAULT_TEST;
+  const legacy = LEGACY_TESTS[p.test];
+  const target = legacy && Number.isInteger(p.targetScore) && p.targetScore >= legacy.min * 2 && p.targetScore <= legacy.max * 2
+    ? convertTarget(p.targetScore, p.test, test) : p.targetScore;
   return {
     test,
     testDate: parseLocalDate(p.testDate) ? p.testDate : null,
-    targetScore: isValidTarget(p.targetScore, test) ? p.targetScore : null,
+    targetScore: isValidTarget(target, test) ? target : null,
     onboarded: p.onboarded === true,
-    grade: COACH.isGrade(p.grade) ? p.grade : null,
+    // Grades 8 and 9 left with PSAT 8/9 (2026-11-29): only a grade the pack still offers is kept.
+    grade: COACH.isGrade(p.grade) && PACK_VIEWS.gradeTest[p.grade] ? p.grade : null,
     gradeAsked: p.gradeAsked === true,
     ...(Number.isInteger(p.tourSeen) && p.tourSeen > 0 ? { tourSeen: p.tourSeen } : {}),
   };
@@ -4874,7 +4884,7 @@ function syncTestFields(form) {
 // The grade sets the starting skill level (coach.js) and suggests a test
 // scale. The scale only follows it on its own in onboarding, until the test
 // is picked by hand; anywhere else a different grade offers the switch.
-const GRADE_TEST = PACK_VIEWS.gradeTest; // 8, 9: psat89; 10: psat; 11, 12: sat
+const GRADE_TEST = PACK_VIEWS.gradeTest; // 10: psat; 11, 12: sat (grades 8 and 9 went with PSAT 8/9)
 
 function readGrade(select) {
   const g = Number(select.value);

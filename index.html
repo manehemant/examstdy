@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=20"></script>
+  <script src="supabase/functions/_shared/brand.js?v=21"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -652,8 +652,6 @@
             <span class="field-label">What grade are you in?</span>
             <select id="onboardGrade" class="field-input" data-grade-select>
               <option value="">Choose your grade</option>
-              <option value="8">Grade 8</option>
-              <option value="9">Grade 9</option>
               <option value="10">Grade 10</option>
               <option value="11">Grade 11</option>
               <option value="12">Grade 12</option>
@@ -663,7 +661,6 @@
           <label class="field">
             <span class="field-label">Which test are you taking?</span>
             <select id="onboardTest" class="field-input" data-test-select>
-              <option value="psat89">PSAT™ 8/9</option>
               <option value="psat">PSAT/NMSQT® &amp; PSAT™ 10</option>
               <option value="sat">SAT®</option>
             </select>
@@ -691,7 +688,7 @@
     <section id="landing" class="screen">
       <header class="app-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
-        <div id="heroBadge" class="hero-badge">🎯 PSAT™ 8/9 practice</div>
+        <div id="heroBadge" class="hero-badge">🎯 PSAT/NMSQT® &amp; PSAT™ 10 practice</div>
         <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
       </header>
       <h1 class="sr-only"><span data-brand></span> dashboard</h1>
@@ -709,8 +706,6 @@
             <p class="gp-sub">Your practice starts at a level that fits, then adapts as you go. You can change it in Settings.</p>
           </div>
           <div class="gp-grades" role="group" aria-labelledby="gradePromptTitle">
-            <button type="button" class="btn btn-secondary gp-grade" data-grade="8">Grade 8</button>
-            <button type="button" class="btn btn-secondary gp-grade" data-grade="9">Grade 9</button>
             <button type="button" class="btn btn-secondary gp-grade" data-grade="10">Grade 10</button>
             <button type="button" class="btn btn-secondary gp-grade" data-grade="11">Grade 11</button>
             <button type="button" class="btn btn-secondary gp-grade" data-grade="12">Grade 12</button>
@@ -767,7 +762,7 @@
           <!-- TODAY'S PLAN and this week -->
           <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
             <div class="chart-head">
-              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
+              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT/NMSQT &amp; PSAT 10 score estimate</h2>
               <span class="chart-note">Best score per section per day · ◆ full practice test</span>
             </div>
             <div class="chart-wrap">
@@ -988,7 +983,7 @@
         <div class="result-detail">
         <section id="psatBlock" class="psat-block" hidden>
           <div class="psat-head">
-            <span id="psatTitle" class="psat-title">📋 PSAT™ 8/9 score estimate</span>
+            <span id="psatTitle" class="psat-title">📋 PSAT/NMSQT® &amp; PSAT™ 10 score estimate</span>
             <span class="psat-total-wrap"><span id="psatTotal" class="psat-total">0</span><span id="psatTotalRange" class="psat-total-range">/1440</span></span>
           </div>
           <div class="psat-breakdown"></div>
@@ -1004,7 +999,7 @@
               <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
               <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
             </ul>
-            <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+            <p>This imitates how the digital SAT®, PSAT/NMSQT® and PSAT™ 10 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
           </details>
         </section>
 
@@ -1059,7 +1054,7 @@
     <section id="testIntro" class="screen" hidden>
       <div class="test-card test-intro">
         <div class="ti-main">
-        <div id="tiLabel" class="hero-badge">PSAT™ 8/9 practice test</div>
+        <div id="tiLabel" class="hero-badge">PSAT/NMSQT® &amp; PSAT™ 10 practice test</div>
         <h2 id="tiTitle" class="test-card-title">Reading and Writing · Module 1</h2>
         <p id="tiFacts" class="test-card-facts"></p>
         <p id="tiNote" class="test-note" role="status" hidden></p>
@@ -1153,7 +1148,7 @@
                 <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
                 <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
               </ul>
-              <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+              <p>This imitates how the digital SAT®, PSAT/NMSQT® and PSAT™ 10 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
             </details>
           </div>
           <div class="tr-side">
@@ -1245,8 +1240,6 @@
           <span class="field-sub">Grade</span>
           <select id="settingsGrade" class="field-input" data-grade-select>
             <option value="">Not set</option>
-            <option value="8">Grade 8</option>
-            <option value="9">Grade 9</option>
             <option value="10">Grade 10</option>
             <option value="11">Grade 11</option>
             <option value="12">Grade 12</option>
@@ -1256,7 +1249,6 @@
         <label class="field">
           <span class="field-sub">Test</span>
           <select id="settingsTest" class="field-input" data-test-select>
-            <option value="psat89">PSAT™ 8/9</option>
             <option value="psat">PSAT/NMSQT® &amp; PSAT™ 10</option>
             <option value="sat">SAT®</option>
           </select>
@@ -1582,12 +1574,12 @@
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
   <script type="text/plain" data-app-src="coach.js?v=16"></script>
   <script type="text/plain" data-app-src="core/scoring.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=2"></script>
+  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=3"></script>
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=6"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=11"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=12"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=30"></script>
@@ -1600,8 +1592,8 @@
   <script type="text/plain" data-app-src="core/exam-packs.js?v=7"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/sat/pack.js?v=9"></script>
-  <script type="text/plain" data-app-src="script.js?v=42"></script>
+  <script type="text/plain" data-app-src="packs/sat/pack.js?v=10"></script>
+  <script type="text/plain" data-app-src="script.js?v=43"></script>
   <script type="text/plain" data-parent-src="parent.js?v=14"></script>
   <script src="config.js?v=15"></script>
   <!-- Preview mode (?preview=<token>): read by account.js, track.js and every sign-in gate -->
@@ -1616,7 +1608,7 @@
   <script src="core/storage-keys.js?v=8"></script>
   <script src="backend.js?v=49"></script>
   <script src="core/plans.js?v=10"></script>
-  <script src="sync.js?v=6"></script>
+  <script src="sync.js?v=7"></script>
   <script src="account.js?v=45"></script>
   <script src="track.js?v=10"></script>
 </body>

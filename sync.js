@@ -335,8 +335,9 @@
     const profile = isObj(read("sat-prep-profile")) ? read("sat-prep-profile") : {};
     const goal = isObj(read("sat-prep-goal")) ? read("sat-prep-goal") : {};
     const tests = opts.tests || {};
-    const testKey = tests[profile.test] ? profile.test : "psat89";
-    const t = tests[testKey] || { name: "PSAT 8/9", min: 120, max: 720 };
+    // The default test, PSAT/NMSQT & PSAT 10 (PSAT 8/9 left the site, owner 2026-11-29).
+    const testKey = tests[profile.test] ? profile.test : "psat";
+    const t = tests[testKey] || { name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 };
     const scale = (f) => Math.round((t.min + Math.min(1, Math.max(0, f)) * (t.max - t.min)) / 10) * 10;
     const mean = (arr) => { const v = (Array.isArray(arr) ? arr : []).filter(x => typeof x === "number" && x >= 0 && x <= 1); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
     const days = {};

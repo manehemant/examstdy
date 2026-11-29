@@ -9,7 +9,7 @@
 (function (root) {
   "use strict";
   root.EXAM_CATALOG = [
-    {"id":"sat","name":"PSAT and SAT practice","description":"Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests.","tagline":"Sharper every set, stronger on test day.","status":"live","practice":"ready","minorsExpected":true,"script":"packs/sat/pack.js?v=18795900"},
+    {"id":"sat","name":"PSAT and SAT practice","description":"Reading and Writing, and Math practice for the PSAT/NMSQT®, PSAT™ 10 and SAT® tests.","tagline":"Sharper every set, stronger on test day.","status":"live","practice":"ready","minorsExpected":true,"script":"packs/sat/pack.js?v=740ba5a4"},
     {"id":"jee-main","name":"JEE Main","description":"Physics, Chemistry and Mathematics practice for JEE (Main) Paper 1 (B.E./B.Tech.).","tagline":"Crack JEE Main with practice that pushes your limits.","status":"beta","practice":"ready","coverage":{"chapters":7,"of":65},"minorsExpected":true,"script":"packs/jee-main/pack.js?v=38cce350"},
     {"id":"jee-adv","name":"JEE Advanced","description":"Physics, Chemistry and Mathematics practice for JEE (Advanced) Papers 1 and 2.","tagline":"Train for India's toughest engineering paper.","status":"beta","practice":"ready","coverage":{"chapters":6,"of":74},"minorsExpected":true,"script":"packs/jee-adv/pack.js?v=f363843f"},
     {"id":"neet","name":"NEET-UG","description":"Physics, Chemistry and Biology practice for NEET (UG).","tagline":"Your white coat starts with today's set.","status":"beta","practice":"ready","coverage":{"chapters":7,"of":75},"minorsExpected":true,"script":"packs/neet/pack.js?v=7a27233d"},
