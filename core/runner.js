@@ -1221,12 +1221,6 @@
     return v && typeof v === "object" && Array.isArray(v.answers) ? v : { v: 1, exam: null, answers: [] };
   }
   function guestAnswers() { return guestStore().answers.filter(a => a && typeof a.p === "string" && typeof a.id === "string"); }
-  // Accounts for under-18s (FEATURES.minorAccounts, core/exam-router.js
-  // features()): on, an under-18 in India aged 13 to 17 practises in a
-  // parent's account (the family picker on the parent's device; no child
-  // code); anyone else under 18 can't practise yet: accounts are for 18 and
-  // over, and practice needs an account (sign up first, 2026-11-21).
-  const minorOn = () => !!(root.EXAM_ROUTER && root.EXAM_ROUTER.features().minorAccounts);
   // "No card needed" beside Sign up free (ads gate G3), only while plans and
   // the paywall are both off (core/plans.js flags(); campaign rule G13: no
   // "free" claim once either is on). Without core/plans.js it isn't shown.
@@ -1236,12 +1230,10 @@
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
     (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
   const brandName = () => (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "Our";
-  // Who can sign up (owner, 2026-11-21: India only for now; no adults-only framing).
-  // Through a parent only in India and only from 13 (compliance G2): an under-13 reading it
-  // mustn't expect a parent can add them.
-  const under18Line = () => (minorOn()
-    ? "Accounts are open to students in India for now. Aged 13 to 17 in India? A parent or guardian adds you to their account."
-    : "Accounts are open to students in India for now.");
+  // Who can sign up: anyone, in one step (landing release, 2026-11-29: no country or
+  // age asked, and no new route through a parent advertised: age is parked until May
+  // 2027). Kept as a hook ("": callers leave the line out).
+  const under18Line = () => "";
   // #ehPractice for a visitor without an account: what practice offers and
   // Sign up / Sign in (sign up first: nothing to answer here). The overview,
   // pattern and syllabus stay on the page above it (core/workspace.js).
@@ -1258,7 +1250,7 @@
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
-      `<p class="pf-guest-text">${under18Line()}</p>${signUpButtons()}` +
+      (under18Line() ? `<p class="pf-guest-text">${under18Line()}</p>` : "") + signUpButtons() +
       // A mock needs an account: signing up from here opens this exam's mock
       // start screen afterwards (sign-in intent, core/intent.js).
       (ready && root.MOCK && root.MOCK.available(p) && root.MOCK.papers(p).length

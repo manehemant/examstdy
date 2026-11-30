@@ -10,6 +10,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
+require("./lib");   // its temp folders are removed at exit (tests/lib.js)
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-det-"));
 const skip = new Set([".git", "node_modules", "reports", "marketing", "screenshots", "public"]);
 fs.cpSync(ROOT, DIR, { recursive: true, filter: (src) => !skip.has(path.basename(src)) });

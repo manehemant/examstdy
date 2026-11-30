@@ -62,7 +62,8 @@ async function mailLink(page, to) {
 // link (in this tab, or in a new one). Resolves to the page the app opened in.
 async function signUp(browser, page, email, { newTab = false } = {}) {
   check(await waitPanel(page, "signup"), `${email}: the sign-up form`);
-  await fill(page, "signup", { email, password: PASS, birthYear: year - 30, country: "IN" });
+  // One step (landing release, 2026-11-29): email and password only.
+  await fill(page, "signup", { email, password: PASS });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: "check your email"`);
   const url = await mailLink(page, email);
@@ -132,12 +133,15 @@ scenarios.upsc = async () => {
   const { browser, page } = await fresh();
   try {
     await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
-    await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
-    await page.click('#pfGuest [data-guest-act="signup"]');
+    // UPSC's signed-out page is the landing (core/landing.js): its sticky bar's Sign up free.
+    await page.waitForSelector('#lpSticky [data-guest-act="signup"]', { timeout: 30000 });
+    await page.click('#lpSticky [data-guest-act="signup"]');
     const p = await signUp(browser, page, "upsc@example.com");
-    await p.waitForFunction(() => WORKSPACE.current() === "upsc-pre" && !document.getElementById("examHome").hidden, { timeout: 20000 }).catch(() => {});
+    // The landing's buttons carry the question on show (core/landing.js): it opens in its one-question set.
+    await p.waitForFunction(() => WORKSPACE.current() === "upsc-pre" && (!document.getElementById("examHome").hidden || (window.RUNNER && RUNNER.state() && RUNNER.state().spec.link)), { timeout: 20000 }).catch(() => {});
     const w = await where(p), e = await enrol(p);
-    check(w.ws === "upsc-pre" && w.home && w.path === "/upsc-pre/" && e.activeExam === "upsc-pre" && (e.exams || []).includes("upsc-pre"), "upsc: after signing up on /upsc-pre/ the UPSC workspace opens and UPSC is the active exam", { w, e });
+    const link = await p.evaluate(() => !!(window.RUNNER && RUNNER.state() && RUNNER.state().spec.link && !document.getElementById("pfQuiz").hidden));
+    check(w.ws === "upsc-pre" && (w.home || link) && w.path === "/upsc-pre/" && e.activeExam === "upsc-pre" && (e.exams || []).includes("upsc-pre"), "upsc: after signing up from /upsc-pre/'s landing, UPSC opens (on the landing's question) and UPSC is the active exam", { w, e, link });
     check(errs(p).length === 0, "upsc: no console errors", errs(p));
   } finally { await browser.close(); }
 };

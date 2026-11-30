@@ -512,7 +512,9 @@ scenarios.upgrade = async () => {
         await workspace(page);
       }
       const v = await page.evaluate(() => document.querySelector('script[data-app-src*="runner.js"]').getAttribute("data-app-src"));
-      check(/v=26/.test(v || ""), "upgrade: the new shell (runner.js?v=26) loads in the old profile", v);
+      // The working tree's own runner.js version (it moves with every release).
+      const want = (/data-app-src="core\/runner\.js\?v=(\d+)"/.exec(fs.readFileSync(path.join(L.ROOT, "index.html"), "utf8")) || [])[1];
+      check(!!want && v === "core/runner.js?v=" + want, `upgrade: the new shell (runner.js?v=${want}) loads in the old profile`, v);
       await sleep(800);
       const today1 = await todayText(page);
       const mock1 = await mockKey(page);
@@ -540,8 +542,11 @@ scenarios.upgrade = async () => {
     try {
       for (const p of ["", "upsc-pre/", LINK]) {
         await o.page.goto(BASE + p, { waitUntil: "load" }); await sleep(2500);
-        const t = await o.page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").trim());
-        check(t === signedOutOld[p], `upgrade: signed out /${p}: page text identical to 94182f8`, t === signedOutOld[p] ? null : { old: signedOutOld[p].slice(0, 300), now: t.slice(0, 300) });
+        // The visitor pages changed on purpose after 94182f8 (the landing release, 2026-11-29: UPSC's
+        // signed-out page is the Prelims 5), so each is checked for what it should show now.
+        const t = await o.page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, " ").trim(), landing: !!document.getElementById("lpFive"), picker: !!document.getElementById("examPicker") && !document.getElementById("examPicker").hidden }));
+        const ok = p === "" ? t.picker && t.text.length > 200 : t.landing && /The UPSC Prelims 5/i.test(t.text);
+        check(ok, `upgrade: signed out /${p}: ${p === "" ? "the exam search" : "the UPSC landing (Prelims 5)"}`, { now: t.text.slice(0, 200) });
         await shot(o.page, "signedout-" + (p.replace(/[^a-z0-9]+/gi, "_") || "root") + "-1280");
       }
       check(errs(o.log).length === 0, "upgrade: signed out: no console errors", errs(o.log).slice(0, 3));

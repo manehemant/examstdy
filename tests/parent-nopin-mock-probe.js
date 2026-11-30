@@ -17,6 +17,7 @@ const year = new Date().getFullYear();
 const fill = (page, panel, values) => page.evaluate((panel, values) => {
   for (const [name, v] of Object.entries(values)) {
     const el = document.querySelector(`[data-panel="${panel}"] [name="${name}"]`);
+    if (!el && panel === "signup") continue;   // one-step sign-up (2026-11-29): no birth year, country or grade
     if (el.type === "checkbox") el.checked = v === "true"; else el.value = v;
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -31,17 +32,9 @@ const shown = (page, n, t = 15000) => page.waitForFunction((n) => { const p = do
   page.on("dialog", async d => { dialogs.push(d.type() + ": " + d.message()); await d.dismiss().catch(() => {}); });
   try {
     await page.goto(BASE, { waitUntil: "networkidle0" });
-    await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
-    await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-    await shown(page, "signup");
-    await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-    await page.click('[data-panel="signup"] button[type=submit]');
-    await shown(page, "parent-needed");
-    await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    await shown(page, "parent-signup");
-    await fill(page, "parent-signup", { email: "nopin2@example.com", password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-    await page.click('[data-panel="parent-signup"] button[type=submit]');
-    await shown(page, "check-email");
+    await page.waitForFunction(() => !!(self.SATPREP_ACCOUNT && SATPREP_ACCOUNT.backend), { timeout: 30000 });
+    // A family account made before 2026-11-29 (one-step sign-up has no route to the parent sign-up): through the backend.
+    await page.evaluate((e, y) => SATPREP_ACCOUNT.backend.signUpParent({ email: e, password: "parent-pass-1", birthYear: y, country: "IN" }), "nopin2@example.com", year - 40);
     const mail = (await page.evaluate(() => SATPREP_ACCOUNT.backend.outbox())).find(m => m.to === "nopin2@example.com");
     await page.goto(mail.links[0].url, { waitUntil: "networkidle0" });
     await page.waitForFunction(() => !document.getElementById("parentMain").hidden && !!document.querySelector("#parentHome .parent-intro"), { timeout: 20000 });

@@ -39,7 +39,7 @@
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
   // this date (and the pinned hash) are updated, so "Last updated" stays true.
-  const PRIVACY_UPDATED = "2026-11-27";
+  const PRIVACY_UPDATED = "2026-11-29";
   // The date trademarks/index.html (the full notice below) last changed.
   const TRADEMARKS_UPDATED = "2026-11-17";
 
@@ -51,7 +51,6 @@
   // own programme name).
   const MARKS = {
     "SAT": "SAT®",
-    "PSAT 8/9": "PSAT™ 8/9",
     "PSAT/NMSQT & PSAT 10": "PSAT/NMSQT® & PSAT™ 10",
     "PSAT and SAT practice": "PSAT™ and SAT® practice",
   };
@@ -68,7 +67,8 @@
   // "without exception" (compliance C1, 2026-10-25; L1 review, 2026-11-17).
   // So footers carry it after the short line; the other exam bodies'
   // notices stay on /trademarks/.
-  const CB_NOTICE = "SAT®, PSAT™ 10 and PSAT™ 8/9 are trademarks registered or owned by the College Board, " +
+  // PSAT™ 8/9 left the list with the test (owner, 2026-11-29: the site no longer offers it).
+  const CB_NOTICE = "SAT® and PSAT™ 10 are trademarks registered or owned by the College Board, " +
     "which is not affiliated with, and does not endorse, this product. " +
     "PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, " +
     "which are not affiliated with, and do not endorse, this product.";
@@ -92,7 +92,7 @@
     // The live exams are the first bullet under it (index.html .auth-points).
     tagline: "Daily exam practice, explained.",
     // What the app is for, with the marks (first use on a page or in an email).
-    testsLine: "the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®",
+    testsLine: "the PSAT/NMSQT®, PSAT™ 10 and SAT®",
     // The full non-affiliation notice, on /trademarks/ (wording to be
     // confirmed by the owner's lawyer; until 2026-11-17 it was the footnote of
     // every page and email). The College Board's guidelines require

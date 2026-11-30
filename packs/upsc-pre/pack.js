@@ -951,6 +951,132 @@
         "passChip": "csat"
       }
     },
+    "landing": {
+      "_about": "The signed-out exam page (core/landing.js, landing release 2026-11-29): five real past-paper questions answered with one tap and scored with the paper's marking, then the marketing section. five: item IDs in order (a ?q= link's question goes first). paper: the pyq.papers id whose minutes and count give the seconds per question and whose marking scores them. cutoffs: published General cut-offs; only entries with verified: true are shown (none: the score line only). pattern: the 'How many of the above' chart, counted at build time (tools/build-content.js, the manifest's pyq.papers hm); it shows only when the counts have a clear pattern.",
+      "body": "UPSC",
+      "kicker": {
+        "en": "The UPSC Prelims 5"
+      },
+      "title": {
+        "en": "Five of the toughest questions UPSC has set since 2016. How many can you get?"
+      },
+      "sub": {
+        "en": "Real Prelims questions, word for word. {seconds} seconds each is all you get on the day."
+      },
+      "stage": "Prelims",
+      "nextStage": "Mains",
+      "lock": {
+        "en": "Why {answer} is right, and why the others are traps"
+      },
+      "paper": "gs1",
+      "five": [
+        "gs:hs8k43xuyy",
+        "gs:lenw2y9qap",
+        "gs:q3i6t2e4ed",
+        "gs:ep2k77949a",
+        "gs:qkowxhupfd"
+      ],
+      "cutoffs": [
+        {
+          "year": 2025,
+          "category": "General",
+          "marks": 92.66,
+          "outOf": 200,
+          "qualified": 14161,
+          "source": "UPSC, Civil Services Examination, 2025 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+          "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2025-1.pdf",
+          "verified": true
+        },
+        {
+          "year": 2024,
+          "category": "General",
+          "marks": 87.98,
+          "outOf": 200,
+          "qualified": 14627,
+          "source": "UPSC, Civil Services Examination, 2024 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+          "url": "https://www.upsc.gov.in/uploads/2026/05/civil-services-examination-2024.pdf",
+          "verified": true
+        },
+        {
+          "year": 2023,
+          "category": "General",
+          "marks": 75.41,
+          "outOf": 200,
+          "qualified": 14624,
+          "source": "UPSC, Civil Services Examination, 2023 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+          "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2023-1.pdf",
+          "verified": true
+        },
+        {
+          "year": 2022,
+          "category": "General",
+          "marks": 88.22,
+          "outOf": 200,
+          "qualified": 13090,
+          "source": "UPSC, Civil Services Examination, 2022 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+          "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2022-1.pdf",
+          "verified": true
+        }
+      ],
+      "pattern": {
+        "exam": "UPSC CSE Prelims",
+        "paper": "gs1",
+        "headline": {
+          "en": "UPSC changed the paper in {year}. Are you practising for questions like these?"
+        },
+        "lede": {
+          "en": "“How many of the above are correct?” leaves no option to rule out. You have to be sure of every single statement. Here's how often UPSC asked it in General Studies Paper I:"
+        },
+        "caption": {
+          "en": "Questions per 100 in GS Paper I that ask “How many of the above…?”, counted from the actual papers on {brand}."
+        }
+      },
+      "benefits": [
+        {
+          "title": {
+            "en": "Every Prelims paper since 2016, against the clock"
+          },
+          "text": {
+            "en": "Sit each year's full paper in 2 hours with the real negative marking, and see your score the moment you finish."
+          }
+        },
+        {
+          "title": {
+            "en": "The trap behind every wrong option"
+          },
+          "text": {
+            "en": "Each answer explained, and each wrong option taken apart, so you spot the same trap next time UPSC sets it."
+          }
+        },
+        {
+          "title": {
+            "en": "Practice that rises with you"
+          },
+          "text": {
+            "en": "Your daily set gets harder as you get better, and brings back the questions you got wrong."
+          }
+        },
+        {
+          "title": {
+            "en": "Your weak chapters, found early"
+          },
+          "text": {
+            "en": "See exactly which chapters cost you marks, so the next week of revision goes where it counts."
+          }
+        }
+      ],
+      "final": {
+        "title": {
+          "en": "Your first full Prelims paper is waiting."
+        },
+        "text": {
+          "en": "Free account. Pick up on any device."
+        }
+      },
+      "cutoffNote": {
+        "en": "Cut-offs: UPSC's published General cut-off, on GS Paper I marks (CSAT must also reach 33%)."
+      }
+    },
     "keys": {
       "prefix": "xp.upsc-pre."
     }
@@ -2442,7 +2568,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2016,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 7
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2454,7 +2581,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2017,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 8
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2466,7 +2594,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2018,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 7
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2478,7 +2607,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2019,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 10
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2490,7 +2620,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2020,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 10
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2503,7 +2634,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2021,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 7
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2517,65 +2649,75 @@
           "year": 2022,
           "paper": "csat",
           "n": 79,
-          "dropped": 1
+          "dropped": 1,
+          "hm": 14
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2022,
           "paper": "gs1",
           "n": 99,
-          "dropped": 1
+          "dropped": 1,
+          "hm": 8
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2023,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 11
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2023,
           "paper": "gs1",
           "n": 99,
-          "dropped": 1
+          "dropped": 1,
+          "hm": 47
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2024,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 5
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2024,
           "paper": "gs1",
           "n": 97,
-          "dropped": 3
+          "dropped": 3,
+          "hm": 18
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2025,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 10
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2025,
           "paper": "gs1",
-          "n": 100
+          "n": 100,
+          "hm": 27
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2026,
           "paper": "csat",
-          "n": 80
+          "n": 80,
+          "hm": 10
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2026,
           "paper": "gs1",
           "n": 99,
-          "dropped": 1
+          "dropped": 1,
+          "hm": 2
         }
       ],
       "chapters": {

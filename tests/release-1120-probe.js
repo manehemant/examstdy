@@ -9,8 +9,8 @@
  *   - token reuse: the same confirm link a second time;
  *   - existing account at sign-up: no second account, no second email, the
  *     sign-in form says so;
- *   - per-tab under-18 memory after the device lock's removal (reload, new tab,
- *     the Google script and visit counts).
+ *   - the old device age lock's key is deleted on load; since one-step sign-up
+ *     (2026-11-29) no birth year is asked at all.
  *   node tests/release-1120-probe.js
  */
 const L = require("./lib");
@@ -23,6 +23,7 @@ const HOOK = { backend: "mock", authLinks: "confirm", features: { firstVisit: tr
 const fill = (page, panel, values) => page.evaluate((panel, values) => {
   for (const [name, v] of Object.entries(values)) {
     const el = document.querySelector(`[data-panel="${panel}"] [name="${name}"]`);
+    if (!el && panel === "signup") continue;   // one-step sign-up (2026-11-29): no birth year, country or grade
     if (el.type === "checkbox") el.checked = v === "true"; else el.value = v;
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -133,21 +134,11 @@ async function adultSignUp(page, email) {
       await page.setViewport({ width: 1280, height: 800 });
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
-      await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "signup");
-      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-      await page.click('[data-panel="signup"] button[type=submit]');
-      await shown(page, "parent-needed");
-      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-      await shown(page, "parent-signup");
-      await page.evaluate(() => { const f = document.querySelector('[data-panel="parent-signup"]'); if (f) f.dataset.tzWarned = "1"; });
-      await fill(page, "parent-signup", { email: "dup@example.com", password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
+      // No screen reaches the parent sign-up since one-step sign-up (2026-11-29): the backend's answer.
       const b2 = (await outbox(page)).length;
-      await page.click('[data-panel="parent-signup"] button[type=submit]');
-      await sleep(1000);
-      const s2 = await page.evaluate(() => { const p = [...document.querySelectorAll("#authScreen [data-panel]")].find(x => !x.hidden); return { panel: p && p.dataset.panel, note: (p && p.querySelector("[data-note]") || {}).textContent || "" }; });
-      const role = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.signInWithPassword({ email: "dup@example.com", password: "adult-pass-1" }); return (await SATPREP_ACCOUNT.backend.currentUser()).role; } catch (e) { return e.code; } });
-      check(s2.panel === "signin" && /already have an account/.test(s2.note) && (await outbox(page)).length === b2 && role === "student", "parent sign-up with an existing adult's email: the same message, no email, the account stays a student (no parent made)", { s2, role });
+      const res2 = await page.evaluate((y) => SATPREP_ACCOUNT.backend.signUpParent({ email: "dup@example.com", password: "parent-pass-1", birthYear: y, country: "IN" }).then(r => r, e => ({ error: e.code })), year - 40);
+      const role = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.signInWithPassword({ email: "dup@example.com", password: "adult-pass-1" }); return (await SATPREP_ACCOUNT.backend.currentUser()).role; } catch (e) { return "error:" + e.code; } });
+      check(res2 && res2.alreadyRegistered === true && (await outbox(page)).length === b2 && role === "student", "parent sign-up with an existing adult's email: already registered, no email, the account stays a student's", { res2, role });
       await ctx.close();
     }
     // ── Under-18 memory per tab after the lock's removal ──
@@ -161,27 +152,10 @@ async function adultSignUp(page, email) {
       await page.evaluate(() => localStorage.setItem("satprep:age-entry", JSON.stringify({ y: 2012, c: "IN" })));
       await page.reload({ waitUntil: "networkidle0" });
       check((await page.evaluate(() => localStorage.getItem("satprep:age-entry"))) === null, "the old device lock key (satprep:age-entry) is deleted on load");
+      // One-step sign-up (2026-11-29) asks no birth year, so there is no under-18 entry to remember.
       await L.waitScreen(page, "examPicker");
       await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "signup");
-      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-      await page.click('[data-panel="signup"] button[type=submit]');
-      await shown(page, "parent-needed");
-      const inTab = await page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null, keys: Object.keys(localStorage).filter(k => /age|minor|guest/.test(k)) }));
-      await page.click("[data-act=guest-back]").catch(() => {});
-      await L.clickVisible(page, '#examPicker [data-guest-act="signup"]').catch(() => {});
-      const again = await page.evaluate(() => { const p = [...document.querySelectorAll("#authScreen [data-panel]")].find(x => !x.hidden); return p && p.dataset.panel; });
-      await page.reload({ waitUntil: "networkidle0" });
-      const afterReload = await page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null }));
-      info("under-18 (15, IN) in this tab: " + JSON.stringify(inTab) + "; Sign up again in the tab -> " + again + "; after a reload: " + JSON.stringify(afterReload) + "; google/track requests: " + g.length);
-      check(inTab.minor === true && inTab.blocked === "minor", "in the tab: a known minor (no visit counts)", inTab);
-      check(again === "signup", "Sign up again in the same tab asks the age again (nothing sticks)", again);
-      info("after a reload the device no longer knows: minorHere=" + afterReload.minor + " (owner decision; the Google script and visit counts follow)");
-      await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "signup");
-      await fill(page, "signup", { birthYear: year - 30, country: "IN" });
-      await page.click('[data-panel="signup"] button[type=submit]');
-      check(await shown(page, "signup"), "after a reload, the same visitor can enter an adult year and reach the sign-up form (owner decision: no device lock)");
+      check(await shown(page, "signup") && !(await page.$('[data-panel="signup"] [name="birthYear"]')), "Sign up asks no birth year (one-step sign-up)");
       await ctx.close();
     }
   } catch (e) { check(false, "probe ran to the end", e.stack); }

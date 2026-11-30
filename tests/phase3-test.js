@@ -503,7 +503,8 @@ scenarios.resume2b = async () => {
   const m0 = mod("rw", 1, m0ids);
   m0.answers = m0ids.map((_, i) => (i < 22 ? i % 4 : null));
   m0.flagged[20] = true; m0.struck[20] = [true, false, false, false]; m0.index = 20;
-  const inProgress = { v: 1, test: "psat89", startedAt: 1, stage: "intro", mod: 0, note: "", breakRemainingMs: 600000, timerHidden: false,
+  // On PSAT/NMSQT & PSAT 10: a PSAT 8/9 test left in progress is discarded since 2026-11-29 (no-psat89-test).
+  const inProgress = { v: 1, test: "psat", startedAt: 1, stage: "intro", mod: 0, note: "", breakRemainingMs: 600000, timerHidden: false,
     modules: [m0, mod("rw", 2, []), mod("math", 1, []), mod("math", 2, [])] };
   const doneIds = renamedM.slice(0, 3);
   const finished = [{ v: 1, id: 7, date: "2026-10-01", completedAt: 1, test: "psat89", missed: 1,

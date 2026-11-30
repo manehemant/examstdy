@@ -34,6 +34,7 @@ const panelOf = (page) => page.evaluate(() => {
 const fill = (page, panel, values) => page.evaluate((panel, values) => {
   for (const [name, v] of Object.entries(values)) {
     const el = document.querySelector(`[data-panel="${panel}"] [name="${name}"]`);
+    if (!el && panel === "signup") continue;   // one-step sign-up (2026-11-29): no birth year, country or grade
     if (el.type === "checkbox") el.checked = v === "true"; else el.value = v;
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -98,16 +99,8 @@ const layout = (page) => page.evaluate(() => {
     // ── Parent sign-up (India, adult) and two children ──
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(page, "examPicker");
-    await page.click('#examPicker [data-guest-act="signup"]');
-    await waitPanel(page, "signup");
-    await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-    await submit(page, "signup");
-    check(await waitPanel(page, "parent-needed"), "under 18 in India (switch on): parent-needed panel");
-    await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    await waitPanel(page, "parent-signup");
-    await fill(page, "parent-signup", { email: "mom@example.com", password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-    await submit(page, "parent-signup");
-    await waitPanel(page, "check-email");
+    // A family account made before 2026-11-29 (one-step sign-up has no route to the parent sign-up): through the backend.
+    await page.evaluate((y) => SATPREP_ACCOUNT.backend.signUpParent({ email: "mom@example.com", password: "parent-pass-1", birthYear: y, country: "IN" }), year - 40);
     const m = await mail(page, "mom@example.com", "Confirm your ExamStdy email");
     check(!!m && !/utm_/.test(m.links[0].url), "parent sign-up: confirmation link carries no utm tags", m && m.links[0].url);
     await page.goto(m.links[0].url, { waitUntil: "networkidle0" });

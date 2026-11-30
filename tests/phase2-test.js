@@ -37,7 +37,7 @@ const scenarios = {};
 scenarios.scale = async () => {
   const { browser, page, log } = await fresh();
   check((await L.screen(page)).join() === "onboarding", "fresh profile shows onboarding");
-  check(await page.$eval("#onboardTest", e => e.value) === "psat89", "onboarding defaults to PSAT 8/9");
+  check(await page.$eval("#onboardTest", e => e.value) === "psat", "onboarding defaults to PSAT/NMSQT & PSAT 10 (PSAT 8/9 left the site, 2026-11-29)");
   await page.select("#onboardTest", "sat");
   const hint = await page.evaluate(() => ({ hint: document.querySelector("#onboardForm [data-target-hint]").textContent, max: document.getElementById("onboardTarget").max, note: !!document.querySelector("#onboardForm [data-level-note]") }));
   check(hint.hint === "(400–1600)" && hint.max === "1600" && !hint.note, "SAT: target hint/max follow the scale, no level note", hint);
@@ -68,35 +68,30 @@ scenarios.scale = async () => {
   const axisSat = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
   check(axisSat[axisSat.length - 1] === "800" && axisSat[0] === "320", "chart axis 320–800 on SAT", axisSat);
   const dotSat = await page.$eval("#progressSvg circle", c => +c.getAttribute("cy"));
-  // Switch to PSAT 8/9 in Settings: target 1500 is now invalid, 1400 is fine
-  await page.click("#settingsBtn");
-  await page.select("#settingsTest", "psat89");
-  check(await page.$eval("#settingsForm [data-target-hint]", e => e.textContent) === "(240–1440)", "settings hint follows the test picked");
-  // Phase 4a: the target moves with the scale (SAT 1500 → PSAT 8/9 1340) instead of failing validation.
-  const conv = await page.evaluate(() => ({ v: document.getElementById("settingsTarget").value, note: document.querySelector("#settingsForm [data-target-note]").textContent }));
-  check(conv.v === "1340" && /to 1340 on the PSAT 8\/9 scale/.test(conv.note), "switching to PSAT 8/9 converts target 1500 to 1340, with a note", conv);
-  await page.$eval("#settingsTarget", el => { el.value = "1500"; });
-  await page.click("#settingsForm button[type=submit]");
-  const err = await page.$eval("#settingsError", e => e.hidden ? null : e.textContent);
-  check(err && /240 to 1440/.test(err), "a typed target outside PSAT 8/9's range still asks for a valid target", err);
-  await page.$eval("#settingsTarget", el => { el.value = "1400"; });
-  await page.click("#settingsForm button[type=submit]");
-  check(await page.$eval("#settingsSaved", e => !e.hidden), "PSAT 8/9 + 1400 saved");
-  await page.click("#settingsClose");
-  const axis89 = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
-  const dot89 = await page.$eval("#progressSvg circle", c => +c.getAttribute("cy"));
-  check(axis89[axis89.length - 1] === "720" && axis89[0] === "240", "chart re-renders on PSAT 8/9 scale", axis89);
-  check(Math.abs(dotSat - dot89) < 0.01, "same stored result sits at the top of either scale (scale-independent history)", { dotSat, dot89 });
-  check(await page.$eval("#heroBadge", e => e.textContent) === "🎯 PSAT™ 8/9 practice", "PSAT 8/9 labels restored");
-  // PSAT/NMSQT range
+  // Switch to PSAT/NMSQT & PSAT 10 in Settings: target 1530 is invalid there, 1400 is fine
   await page.click("#settingsBtn");
   await page.select("#settingsTest", "psat");
-  check(await page.$eval("#settingsForm [data-target-hint]", e => e.textContent) === "(320–1520)", "PSAT/NMSQT hint 320–1520");
-  await page.keyboard.press("Escape");
-  // Returning user without a test field stays on PSAT 8/9
+  check(await page.$eval("#settingsForm [data-target-hint]", e => e.textContent) === "(320–1520)", "settings hint follows the test picked (PSAT/NMSQT 320–1520)");
+  // Phase 4a: the target moves with the scale (SAT 1500 → PSAT/NMSQT 1420) instead of failing validation.
+  const conv = await page.evaluate(() => ({ v: document.getElementById("settingsTarget").value, note: document.querySelector("#settingsForm [data-target-note]").textContent }));
+  check(conv.v === "1420" && /to 1420 on the PSAT\/NMSQT & PSAT 10 scale/.test(conv.note), "switching to PSAT/NMSQT & PSAT 10 converts target 1500 to 1420, with a note", conv);
+  await page.$eval("#settingsTarget", el => { el.value = "1530"; });
+  await page.click("#settingsForm button[type=submit]");
+  const err = await page.$eval("#settingsError", e => e.hidden ? null : e.textContent);
+  check(err && /320 to 1520/.test(err), "a typed target outside PSAT/NMSQT's range still asks for a valid target", err);
+  await page.$eval("#settingsTarget", el => { el.value = "1400"; });
+  await page.click("#settingsForm button[type=submit]");
+  check(await page.$eval("#settingsSaved", e => !e.hidden), "PSAT/NMSQT & PSAT 10 + 1400 saved");
+  await page.click("#settingsClose");
+  const axisP = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
+  const dotP = await page.$eval("#progressSvg circle", c => +c.getAttribute("cy"));
+  check(axisP[axisP.length - 1] === "760" && axisP.length >= 3 && axisP.join() !== axisSat.join(), "chart re-renders on the PSAT/NMSQT & PSAT 10 scale (to 760)", axisP);
+  check(Math.abs(dotSat - dotP) < 0.01, "same stored result sits at the top of either scale (scale-independent history)", { dotSat, dotP });
+  check(await page.$eval("#heroBadge", e => e.textContent) === "🎯 PSAT/NMSQT® & PSAT™ 10 practice", "PSAT/NMSQT & PSAT 10 labels follow");
+  // Returning user without a test field opens on the default, PSAT/NMSQT & PSAT 10
   await page.evaluate(() => localStorage.setItem("sat-prep-profile", JSON.stringify({ onboarded: true, targetScore: 1200 })));
   await page.reload({ waitUntil: "networkidle0" });
-  check(await page.$eval("#goalTarget", e => e.textContent).then(t => /1200\s*\/1440/.test(t)), "existing profile (no test) stays on PSAT 8/9");
+  check(await page.$eval("#goalTarget", e => e.textContent).then(t => /1200\s*\/1520/.test(t)), "existing profile (no test) opens on PSAT/NMSQT & PSAT 10 (the default)");
   check(log.errors.length === 0 && log.console.filter(c => !c.includes("404")).length === 0, "no errors in scale scenario", log.errors.concat(log.console));
   await browser.close();
 };

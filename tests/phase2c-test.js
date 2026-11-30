@@ -185,7 +185,8 @@ scen.blueprint = async () => {
   const T = (k) => totals[k];
   check(T("sat math").algebra === 14 && T("sat math").advanced === 14 && T("sat math").psda === 6 && T("sat math").geometry === 6, "SAT Math: 14 / 14 / 6 / 6 of 40 (35 / 35 / 15 / 15%)", T("sat math"));
   check(T("psat math").algebra === 14 && T("psat math").advanced === 13 && T("psat math").psda === 8 && T("psat math").geometry === 5, "PSAT/NMSQT Math: 14 / 13 / 8 / 5 of 40 (35 / 32.5 / 20 / 12.5%)", T("psat math"));
-  check(T("psat89 math").algebra === 17 && T("psat89 math").advanced === 8 && T("psat89 math").psda === 10 && T("psat89 math").geometry === 5, "PSAT 8/9 Math: 17 / 8 / 10 / 5 of 40 (42.5 / 20 / 25 / 12.5%)", T("psat89 math"));
+  // PSAT 8/9 left the site (2026-11-29): its key has no blueprint of its own any more and takes PSAT/NMSQT's.
+  check(["algebra", "advanced", "psda", "geometry"].every(d => T("psat89 math")[d] === T("psat math")[d]), "the retired PSAT 8/9 key takes PSAT/NMSQT's Math blueprint (14 / 13 / 8 / 5)", T("psat89 math"));
   for (const t of ["sat", "psat", "psat89"]) check(T(t + " rw").craft === 14 && T(t + " rw").info === 13 && T(t + " rw").conventions === 13 && T(t + " rw").expression === 10, `${t} R&W: 14 / 13 / 13 / 10 of 50 (28 / 26 / 26 / 20%)`, T(t + " rw"));
   const math = r.filter(m => m.section === "math");
   check(math.every(m => m.spr === (m.n === 1 ? 6 : 5)), "Math modules: 6 + 5 typed answers (11 of 44, a quarter)", math.map(m => m.spr));

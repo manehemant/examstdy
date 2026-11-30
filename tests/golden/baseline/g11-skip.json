@@ -136,10 +136,10 @@
    "digest": {
     "v": 1,
     "test": {
-     "key": "psat89",
-     "name": "PSAT 8/9",
-     "min": 120,
-     "max": 720
+     "key": "psat",
+     "name": "PSAT/NMSQT & PSAT 10",
+     "min": 160,
+     "max": 760
     },
     "tz": "America/New_York",
     "updated": "2026-03-02",
@@ -176,7 +176,7 @@
    "step": "onboarding filled",
    "form": {
     "grade": "",
-    "test": "psat89",
+    "test": "psat",
     "date": "",
     "target": "",
     "notes": [
@@ -199,7 +199,7 @@
     "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, medium\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Linear Functions, medium\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Medium · starting point\nMath level: Medium · starting point",
     "gradePrompt": null,
-    "fullTest": "Full practice test\nPSAT 8/9 format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
+    "fullTest": "Full practice test\nPSAT/NMSQT & PSAT 10 format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
     "mistakeBank": "Your weak spots\nNo weak spots yet. Miss a question and it'll show up here for targeted review.\nStart today's practice",
     "status": "TODAY",
     "streak": "🔥 No streak yet",
@@ -226,7 +226,7 @@
    "lsChanged": {
     "sat-prep-plan": {
      "day": "2026-03-02",
-     "sig": "psat89|questions|20|0123456||",
+     "sig": "psat|questions|20|0123456||",
      "kind": "study",
      "note": "Next full practice test: Saturday, Mar 14.",
      "tasks": [
@@ -259,7 +259,7 @@
      "log": {}
     },
     "sat-prep-profile": {
-     "test": "psat89",
+     "test": "psat",
      "testDate": null,
      "targetScore": null,
      "onboarded": true,
@@ -393,7 +393,7 @@
    "lsChanged": {
     "sat-prep-plan": {
      "day": "2026-03-02",
-     "sig": "psat89|questions|20|0123456|||lv:hard,hard",
+     "sig": "psat|questions|20|0123456|||lv:hard,hard",
      "kind": "study",
      "note": "Next full practice test: Saturday, Mar 14.",
      "tasks": [
@@ -426,7 +426,7 @@
      "log": {}
     },
     "sat-prep-profile": {
-     "test": "psat89",
+     "test": "psat",
      "testDate": null,
      "targetScore": null,
      "onboarded": true,

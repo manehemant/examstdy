@@ -146,7 +146,7 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   check(r.status === 200 && (await q1("select method from public.consents where user_id = $1", [gu])).method === "card", "R1: a Guam student's consent request uses the card check", r);
   const req = mailsTo("gu-mum@example.com")[0];
   const guTok = tokenIn(req.text, "consent");
-  check(!!guTok && req.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®") && req.text.includes("not affiliated with any exam body") && req.text.includes("https://examstdy.com/trademarks/"), "B6: the consent request email marks the tests and carries the non-affiliation notice");
+  check(!!guTok && req.text.includes("PSAT/NMSQT®, PSAT™ 10 and SAT®") && !/8\/9/.test(req.text) && req.text.includes("not affiliated with any exam body") && req.text.includes("https://examstdy.com/trademarks/"), "B6: the consent request email marks the tests and carries the non-affiliation notice");
   check((await links({ action: "consent", token: guTok, preview: true })).state === "invalid", "H1: the emailed consent token itself opens nothing but the exchange");
   // Decision (a): what confirm.html asks on loading (check) reads only: the consent page's preview, no session.
   const guChk = [await links({ action: "check", token: guTok, purpose: "consent" }), await links({ action: "check", token: guTok, purpose: "consent" })];
@@ -279,7 +279,7 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   check(sent0.includes("us-mum@example.com") && !sent0.includes("tutor-us@example.com"), "bug 2: the student's reports off: the consenting parent still gets theirs, the tutor doesn't", sent0);
   const pr0 = mails.slice(n0).find(m => m.to === "us-mum@example.com");
   check(/Nobody else gets this report/.test(pr0.text) && tokenIn(pr0.text, "manage") && tokenIn(pr0.text, "revoke") && pr0.headers["List-Unsubscribe"], "R4: the parent's report says who else gets it and has the manage, withdraw and one-click unsubscribe links", pr0.text.slice(0, 300));
-  check(/Estimated PSAT™ 8\/9 score/.test(pr0.text) && pr0.text.includes("not affiliated with any exam body") && pr0.text.includes("https://examstdy.com/trademarks/"), "B6: the report marks the test and carries the notice");
+  check(/Estimated score \(120–720 scale\)/.test(pr0.text) && !/Estimated practice|practice \(120–720 scale\) (Reading|Math)/.test(pr0.text) && /Reading and Writing: 2 answered/.test(pr0.text) && !/8\/9/.test(pr0.text) && pr0.text.includes("not affiliated with any exam body") && pr0.text.includes("https://examstdy.com/trademarks/"), "B6: the report carries the notice; a digest synced on PSAT 8/9's scale reads 'Reading and Writing' and 'Estimated score (120–720 scale)', never the retired mark");
   await db.query("update public.profiles set report_enabled = true where id = $1", [us]);
   await db.query("delete from public.report_log where user_id = $1", [us]);
   const n1 = mails.length;

@@ -1940,10 +1940,17 @@ function showResults() {
 // the score scale and labels. Section scores (EBRW, Math) are estimates from
 // item response theory (irt.js), placed on the scale as min + f × (max − min)
 // with f from 0 to 1; the total is their sum.
-// (pack variants: psat89 PSAT 8/9 120–720, psat PSAT/NMSQT & PSAT 10 160–760,
-// sat SAT 200–800, each as { name, min, max }).
+// (pack variants: psat PSAT/NMSQT & PSAT 10 160–760, sat SAT 200–800, each as
+// { name, min, max }). PSAT 8/9 is off the site (owner, 2026-11-29: US
+// children's privacy law; student sign-up asks no country or age): no
+// variant, grade or option offers it; LEGACY_TESTS only draws a past result
+// taken on its scale, under a generic name (the College Board notice no
+// longer names that mark, compliance N1); loadProfile moves a PSAT 8/9
+// profile to the default, and loadFullTest discards a PSAT 8/9 test left in
+// progress (its module 2 can't be built without the removed blueprint).
 const TESTS = PACK_VIEWS.tests;
-const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat89"
+const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat"
+const LEGACY_TESTS = { psat89: { name: "Earlier practice test (120–720 scale)", min: 120, max: 720, legacy: true } };
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -1954,8 +1961,14 @@ function markedName(t) {
   return B && B.markTest ? B.markTest(t.name) : t.name;
 }
 
+// A full test's title: "<test> practice test" with its marks, or a retired
+// scale's own name, which already says what it is (tester 2026-11-30: not
+// "Earlier practice test (120–720 scale) practice test").
+function testTitle(t) {
+  return t.legacy ? t.name : markedName(t) + " practice test";
+}
 function testInfo(key) {
-  return TESTS[key] || TESTS[DEFAULT_TEST];
+  return TESTS[key] || LEGACY_TESTS[key] || TESTS[DEFAULT_TEST];
 }
 function currentTest() {
   return testInfo(loadProfile().test);
@@ -3303,6 +3316,8 @@ let testReportView = null;       // the finished test the report screen shows
 function loadFullTest() {
   try {
     const t = JSON.parse(localStorage.getItem(FULLTEST_KEY) || "null");
+    // A test of a retired scale (PSAT 8/9) left in progress: removed, so it doesn't linger.
+    if (t && LEGACY_TESTS[t.test]) { localStorage.removeItem(FULLTEST_KEY); return null; }
     if (t && t.v === 1 && Array.isArray(t.modules) && t.modules.length === TEST_MODULES.length &&
         TESTS[t.test] && Number.isInteger(t.mod) && t.mod >= 0 && t.mod < TEST_MODULES.length) return t;
   } catch (_) {}
@@ -3620,7 +3635,7 @@ function showTestIntro() {
   const mod = fullTest.modules[fullTest.mod];
   const plan = TEST_MODULES[fullTest.mod];
   const started = mod.ids.length > 0;
-  document.getElementById("tiLabel").textContent = markedName(testInfo(fullTest.test)) + " practice test";
+  document.getElementById("tiLabel").textContent = testTitle(testInfo(fullTest.test));
   document.getElementById("tiTitle").textContent = moduleLabel(mod);
   document.getElementById("tiFacts").textContent = plan.count + " questions · " +
     (started ? formatClock(mod.remainingMs) + " left" : plan.minutes + " minutes") +
@@ -4121,7 +4136,7 @@ function showTestReport(entry) {
   const t = testInfo(entry.test);
   const irt = isIrtScored(entry);
   const rw = testSectionScaled(entry, "rw"), math = testSectionScaled(entry, "math");
-  document.getElementById("trTitle").textContent = markedName(t) + " practice test";
+  document.getElementById("trTitle").textContent = testTitle(t);
   document.getElementById("trDate").textContent = "Taken " + entry.date;
   document.getElementById("trTotal").textContent = rw + math;
   document.getElementById("trTotalRange").textContent = "/" + t.max * 2;
@@ -4134,9 +4149,9 @@ function showTestReport(entry) {
   const shortNote = shortMods.length ? " " + shortMods.map(m => SECTION_LABELS[m.section] + " Module " + m.n + (m.tier === "harder" ? " (Harder)" : "") + " had " + m.mixShort.hard[1] + " of its " + m.mixShort.hard[0] + " hard questions replaced by easier ones").join("; ") +
     ": our bank has few hard questions there for now, so that part was easier than the real test and the estimate is less precise." : "";
   document.getElementById("trNote").textContent = (irt
-    ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
+    ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + (t.legacy ? "College Board" : t.name) + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
-      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.") + shortNote;
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + (t.legacy ? "College Board" : t.name) + " score.") + shortNote;
   document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];
@@ -4789,7 +4804,9 @@ function isValidTarget(n, test) {
   return Number.isInteger(n) && n >= t.min * 2 && n <= t.max * 2 && n % 10 === 0;
 }
 
-// Users from before the test choice existed stay on PSAT 8/9. Since Phase 4a
+// Users from before the test choice existed (and PSAT 8/9 profiles, since it
+// left the site on 2026-11-29) take the default test, PSAT/NMSQT & PSAT 10; a
+// PSAT 8/9 target moves to its scale by position (convertTarget). Since Phase 4a
 // the profile may also hold the student's grade (8–12) and gradeAsked (the
 // one-time dashboard question about it was answered or dismissed); profiles
 // without them load as before. Since E1.8, tourSeen is the version of the
@@ -4798,12 +4815,16 @@ function isValidTarget(n, test) {
 function loadProfile() {
   const p = parseStoredObject(PROFILE_KEY);
   const test = TESTS[p.test] ? p.test : DEFAULT_TEST;
+  const legacy = LEGACY_TESTS[p.test];
+  const target = legacy && Number.isInteger(p.targetScore) && p.targetScore >= legacy.min * 2 && p.targetScore <= legacy.max * 2
+    ? convertTarget(p.targetScore, p.test, test) : p.targetScore;
   return {
     test,
     testDate: parseLocalDate(p.testDate) ? p.testDate : null,
-    targetScore: isValidTarget(p.targetScore, test) ? p.targetScore : null,
+    targetScore: isValidTarget(target, test) ? target : null,
     onboarded: p.onboarded === true,
-    grade: COACH.isGrade(p.grade) ? p.grade : null,
+    // Grades 8 and 9 left with PSAT 8/9 (2026-11-29): only a grade the pack still offers is kept.
+    grade: COACH.isGrade(p.grade) && PACK_VIEWS.gradeTest[p.grade] ? p.grade : null,
     gradeAsked: p.gradeAsked === true,
     ...(Number.isInteger(p.tourSeen) && p.tourSeen > 0 ? { tourSeen: p.tourSeen } : {}),
   };
@@ -4874,7 +4895,7 @@ function syncTestFields(form) {
 // The grade sets the starting skill level (coach.js) and suggests a test
 // scale. The scale only follows it on its own in onboarding, until the test
 // is picked by hand; anywhere else a different grade offers the switch.
-const GRADE_TEST = PACK_VIEWS.gradeTest; // 8, 9: psat89; 10: psat; 11, 12: sat
+const GRADE_TEST = PACK_VIEWS.gradeTest; // 10: psat; 11, 12: sat (grades 8 and 9 went with PSAT 8/9)
 
 function readGrade(select) {
   const g = Number(select.value);
@@ -5227,7 +5248,17 @@ function badgeInfo(id) {
 function targetReached() {
   const p = loadProfile();
   if (p.targetScore === null) return false;
-  return loadTestHistory().some(e => e.test === p.test && testSectionScaled(e, "rw") + testSectionScaled(e, "math") >= p.targetScore);
+  // A result on a retired scale (PSAT 8/9, before 2026-11-29) counts on the profile's scale, moved by
+  // position as its target was (loadProfile); live tests count only on their own scale, as before.
+  // An SAT goal works the same way: the legacy total goes through convertTarget straight to the
+  // SAT's 400-1600, the same position-based map that moved the target (PSAT 8/9 -> PSAT/NMSQT at
+  // loadProfile, then PSAT/NMSQT -> SAT when the test is changed in a form). Each map keeps the
+  // fraction of the scale, so both sides agree up to convertTarget's rounding to 10.
+  return loadTestHistory().some(e => {
+    const total = testSectionScaled(e, "rw") + testSectionScaled(e, "math");
+    if (e.test === p.test) return total >= p.targetScore;
+    return !!LEGACY_TESTS[e.test] && convertTarget(total, e.test, p.test) >= p.targetScore;
+  });
 }
 
 // Awards every badge whose condition now holds; celebrates new ones if asked.

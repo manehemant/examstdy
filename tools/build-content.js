@@ -40,8 +40,9 @@
  *   content-dist/<bank>/ids.<hash>.json            which chunk holds which ID, renames, retired IDs
  *   content-dist/q/<id>.json                       question links (core/qlink.js): one past-paper
  *                                                  question's stem, options, source and answer (the
- *                                                  correct option's index), NO explanation, hint,
- *                                                  why or other key field, for the signed-out
+ *                                                  correct option's index) and a teaser (the
+ *                                                  explanation's first words, shown blurred), NO
+ *                                                  explanation, hint, why or other key field, for the signed-out
  *                                                  page of /<exam>/?q=<id> (<id> without the bank
  *                                                  prefix). Only the allow-listed items: see
  *                                                  linkPayload below
@@ -194,7 +195,21 @@ function questionRow(it, intern, setIndex) {
 // "official" or "official-copy" -> "official", "official-provisional" ->
 // "provisional", "solved" -> "solved"; compliance F3, 2026-11-27), so the
 // guest card says "Marked here by our solved key." as practice does.
+// teaser (landing release, 2026-11-29): the explanation's opening words, at
+// most TEASER_MAX characters cut at a word, which the signed-out landing
+// shows blurred behind "Sign up free" (core/landing.js). Never the whole
+// explanation: a short one is cut to half its words.
 const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
+const TEASER_MAX = 140;
+function teaserOf(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const words = t.split(" ");
+  let out = "";
+  const cap = Math.min(TEASER_MAX, Math.floor(t.length / 2));
+  for (const w of words) { if ((out ? out.length + 1 : 0) + w.length > cap) break; out += (out ? " " : "") + w; }
+  return out.replace(/[,;:(\-–—]+$/, "");
+}
 const LINK_PARTS = ["statements", "listI", "listII"];
 function linkPayload(it, packs) {
   const pyq = it.origin === "pyq" && it.provenance && it.provenance.pyq;
@@ -207,6 +222,8 @@ function linkPayload(it, packs) {
   if (!k || k.length !== 1 || !Number.isInteger(k[0]) || k[0] < 0 || k[0] > 3) return null;
   const out = { format: 1, kind: "question-link", id: it.id, bank: it.id.slice(0, it.id.indexOf(":")), rev: it.rev, packs: packs.slice(), qtype: it.qtype,
     stem: c.stem, options: c.options.slice(), answer: k[0] };
+  // Its syllabus topic (the landing's subject pill): where it sits, nothing about the answer.
+  if (it.syllabus && typeof it.syllabus.topic === "string") out.topic = it.syllabus.topic;
   for (const f of LINK_PARTS) if (Array.isArray(c[f])) out[f] = c[f].slice();
   if (it.math === "none") out.math = "none";
   if (it.fig) out.fig = { kind: "img", src: it.fig.src, alt: typeof it.fig.alt === "string" ? it.fig.alt : "" };
@@ -214,6 +231,8 @@ function linkPayload(it, packs) {
   if (pyq.shift) out.pyq.shift = pyq.shift;
   if (pyq.section) out.pyq.section = pyq.section;
   out.keySource = pyq.key_source === "solved" ? "solved" : pyq.key_source === "official-provisional" ? "provisional" : "official";
+  const teaser = teaserOf(c.explanation);
+  if (teaser) out.teaser = teaser;
   return out;
 }
 
@@ -221,6 +240,12 @@ function linkPayload(it, packs) {
 // (exam, year, paper, shift) with its question count, and the count per
 // chapter, so the workspace can list the papers without downloading them.
 function pyqKey(q) { return [q.exam, q.year, q.paper, q.shift || ""].join("|"); }
+// A "How many of the above ...?" question (the signed-out landing's chart,
+// core/landing.js): counted per paper as printed, shipped or not, as the
+// paper entry's hm (absent when none), so n + dropped + leftOut is the
+// paper's question count and hm of those ask it.
+const HOW_MANY_RE = /\bhow many\b/i;
+const howMany = (it) => !!(it.content && it.content.en && HOW_MANY_RE.test(String(it.content.en.stem || "")));
 
 // Everything the build would write: { files: Map relPath -> Buffer, manifests: Map pack -> object }.
 // The banks a pack may draw on: the ones its pack.json syllabus names (the
@@ -368,9 +393,10 @@ function compile(root, opts) {
           counts[t][lv] = counts[t][lv] || {};
           counts[t][lv][it.qtype] = (counts[t][lv][it.qtype] || 0) + 1;
           if (it.origin === "pyq" && it.provenance && it.provenance.pyq) {
-            const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {} });
+            const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {}, howMany: {} });
             const k = pyqKey(it.provenance.pyq);
             P.papers[k] = (P.papers[k] || 0) + 1;
+            if (howMany(it)) P.howMany[k] = (P.howMany[k] || 0) + 1;
             P.chapters[chapter] = (P.chapters[chapter] || 0) + 1;
           }
         }
@@ -385,8 +411,9 @@ function compile(root, opts) {
       for (const p of Object.keys(it.packs || {})) {
         const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed);
         if (b && !b.has(bank)) continue;
-        const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {} });
+        const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {}, howMany: {} });
         const k = pyqKey(q), kind = q.dropped === true ? "dropped" : "leftOut";
+        if (howMany(it)) P.howMany[k] = (P.howMany[k] || 0) + 1;
         (P[kind] = P[kind] || {})[k] = (P[kind][k] || 0) + 1;
       }
     }
@@ -438,6 +465,7 @@ function compile(root, opts) {
           const o = { exam, year: Number(year), paper, n: packPyq[p].papers[k] };
           if ((packPyq[p].dropped || {})[k]) o.dropped = packPyq[p].dropped[k];
           if ((packPyq[p].leftOut || {})[k]) o.leftOut = packPyq[p].leftOut[k];
+          if (packPyq[p].howMany[k]) o.hm = packPyq[p].howMany[k];
           if (shift) o.shift = shift;
           return o;
         }),
@@ -530,7 +558,7 @@ function build(opts = {}) {
   return result;
 }
 
-module.exports = { build, compile, questionRow, textRow, linkPayload, LINK_QTYPES, GENERATOR, TEST_ROOT, TEST_STATUSES };
+module.exports = { build, compile, questionRow, textRow, linkPayload, teaserOf, TEASER_MAX, LINK_QTYPES, GENERATOR, TEST_ROOT, TEST_STATUSES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

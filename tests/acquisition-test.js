@@ -7,10 +7,10 @@
  *     whitelist (source fb|ig|facebook|instagram -> facebook/instagram,
  *     campaign and ad ^[a-z0-9-]{1,40}$, else null); saved only on a NEW
  *     ADULT STUDENT's profile (email sign-up through the user metadata, which
- *     never keeps the values; Google / email link through save_acquisition()
- *     after the birth year); nothing for an under-18 (the sign-up is refused,
+ *     never keeps the values; Google / email link through save_acquisition();
+ *     no birth year is a normal account since 20261209000001); nothing for an under-18 (the sign-up is refused,
  *     or, with minor accounts on, the profile is made without them), a parent,
- *     an unfinished sign-up, an account older than a day, or a second time;
+ *     an account older than a day, or a second time;
  *     students read but can't write the columns; deleting the account removes
  *     them; admin_acquisition_stats() (admin only; sign-ups and activated per
  *     source x campaign x ad);
@@ -143,12 +143,13 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   // ── Google or email link: no birth year at first, then save_acquisition() ──
   const save = (id, s, c, a) => one("select public.save_acquisition($1, $2, $3, $4) r", [id, s, c, a]).then(r => r.r);
   const g1 = await mk({ ...TAGS }, "google");
-  check((await acqOf(g1)).acq_source === null && noAcqKeys(await metaOf(g1)), "Google sign-up with tags in the metadata: no birth year yet, so nothing saved (and nothing kept)");
-  check(await save(g1, "fb", "in-launch-upsc-2612", "a-v1") === false, "save_acquisition: an unfinished sign-up (no birth year): refused");
+  // One-step sign-up (20261209000001_one_step_signup.sql): no birth year is a normal account.
+  check((await acqOf(g1)).acq_source === "facebook" && noAcqKeys(await metaOf(g1)), "Google sign-up with tags in the metadata: no birth year (one-step sign-up), so the tags are saved (and nothing kept in the metadata)");
   const cp = await as("authenticated", g1, () => q("select public.complete_profile($1, 'IN', null, null, null) s", [Y - 30]));
-  check(!cp.error, "complete_profile: the adult birth year", cp.error);
-  check(await save(g1, "ig", "in-launch-upsc-2612", "a-v2") === true && (await acqOf(g1)).acq_source === "instagram" && (await acqOf(g1)).acq_content === "a-v2", "save_acquisition: a new adult student's profile takes the cleaned tags");
-  check(await save(g1, "fb", "other", "b-v1") === false && (await acqOf(g1)).acq_source === "instagram", "save_acquisition: write once (a second call changes nothing)");
+  check(!cp.error, "complete_profile: still takes an adult birth year (nothing calls it now)", cp.error);
+  const g1b = await mk({}, "google");
+  check(await save(g1b, "ig", "in-launch-upsc-2612", "a-v2") === true && (await acqOf(g1b)).acq_source === "instagram" && (await acqOf(g1b)).acq_content === "a-v2", "save_acquisition: a new student's profile (no birth year) takes the cleaned tags");
+  check(await save(g1b, "fb", "other", "b-v1") === false && (await acqOf(g1b)).acq_source === "instagram", "save_acquisition: write once (a second call changes nothing)");
   const g2 = await mk(adult(), "google");
   check(await save(g2, "twitter", "BAD", "") === false && (await acqOf(g2)).acq_source === null, "save_acquisition: nothing that passes the whitelist: nothing saved (and the slot stays free)");
   const g3 = await mk(adult(), "google");
@@ -339,7 +340,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   check(r3.status === 200 && r3.body.saved === false && (await acqOf(G2)).acq_source === null, "function: values that aren't strings or aren't ours: nothing saved", r3);
   const G3 = await mk({}, "google");
   const r4 = await call(G3, { action: "acquisition", source: "fb", campaign: "x", content: "y" });
-  check(r4.body.saved === false && (await acqOf(G3)).acq_source === null, "function: an unfinished sign-up (no birth year): nothing saved");
+  check(r4.body.saved === true && (await acqOf(G3)).acq_source === "facebook", "function: a new account without a birth year (one-step sign-up): saved", r4.body);
   // An under-18's account made before (the family picker refuses new ones in either switch position).
   const K = await mk({ birth_year: Y - 30, country: "US" });
   await db.exec("alter table public.profiles disable trigger profiles_adults_only");
@@ -499,11 +500,11 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     await be.signInWithGoogle({ email: "g@example.com" });
     const ex2 = await be.exportMyData();
     check(!ex2.profile.acqSource && !ex2.profile.birthYear, "mock: deleting the account removes the tags (the same email starts clean)", ex2.profile);
-    check((await be.recordAcquisition()).saved === false, "mock: an unfinished sign-up (no birth year): nothing saved");
+    check((await be.recordAcquisition()).saved === true, "mock: a new account without a birth year (one-step sign-up): saved");
     let refused = null;
     try { await be.completeProfile({ birthYear: Y - 16, country: "IN" }); } catch (e) { refused = e.code; }
     const ex3 = await be.exportMyData();
-    check(refused === "adults-only" && !ex3.profile.acqSource, "mock: an under-18 birth year is refused and nothing is saved", refused);
+    check(refused === "adults-only" && !ex3.profile.birthYear, "mock: an under-18 birth year is still refused (nothing stored)", refused);
   }
 
   // ── account.js: fbclid and browser storage ──
@@ -519,7 +520,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     check(replaced === "/upsc-pre/?utm_source=fb&utm_content=a-v1#x", "dropFbclid: removes fbclid only; the utm tags and the hash stay", replaced);
     const storage = (acc + be).split("\n").filter(l => /(session|local)Storage\.setItem|device\.set\(/.test(l) && /utm|acq/i.test(l));
     check(storage.length === 0, "nothing about the tags is written to browser storage (no sessionStorage key)", storage);
-    check(/if \(adultEntered\) backend\.recordAcquisition\(\)/.test(acc), "account.js: recordAcquisition() only after an adult birth year finished a Google or email-link sign-up");
+    check(/function googleFinished\(u\) \{[\s\S]*?backend\.recordAcquisition\(\)/.test(acc) && !/if \(adultEntered\) backend\.recordAcquisition/.test(acc), "account.js: recordAcquisition() once a Google sign-in begun here opens the account (one-step sign-up; the server keeps tags only on a profile made in the last hour)");
     // Tester bug 1: the restart after signing in keeps the utm tags (only those).
     const kt = /function keptTags\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
     const keep = (search) => vm.runInNewContext(kt + "; keptTags();", { URLSearchParams, location: { search } });

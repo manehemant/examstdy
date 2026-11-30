@@ -87,7 +87,12 @@
     if (other) {
       const p = P() && P().get(id);
       const notice = p && p.json.trademark ? T(p.json.trademark.notice) : "";
-      text = B.trademarkShortLine + (notice ? " " + notice : "");
+      // One "not affiliated" line (landing release, 2026-11-29: it read two or three
+      // times on UPSC pages): an exam body's notice in the short line's own sentence,
+      // "ExamStdy is an independent practice site, not affiliated with ... (UPSC).";
+      // another notice (GRE's trademark line) after the short line.
+      const own = /^This product is (not affiliated with\b.*)$/.exec(notice);
+      text = own ? B.trademarkShortLine.replace(/not affiliated with any exam body\.$/, own[1]) : B.trademarkShortLine + (notice ? " " + notice : "");
     }
     for (const el of document.querySelectorAll(EXAM_FOOT)) {
       el.textContent = text;
@@ -157,7 +162,7 @@
   const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
   const gated = () => guest() && !inPreview();
   // Who can practise (sign up first): the same line as core/runner.js's sign-up card.
-  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are open to students in India for now.");
+  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "");
 
   function showPicker() {
     current = null;
@@ -400,7 +405,7 @@
         `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
     }).join("");
     const note = $("homeCtaNote");
-    if (note) note.textContent = "Practice starts with a free account, so your progress is saved from the first question. " + under18();
+    if (note) note.textContent = ("Practice starts with a free account, so your progress is saved from the first question. " + under18()).trim();
   }
 
   // In-page links on the home page ([data-home-jump]): scroll to the section
@@ -461,8 +466,10 @@
     syncSwitcher();
     $("ehPattern").hidden = false;
     $("ehSyllabus").hidden = false;
-    // A question link's layout (core/qlink.js firstOnPage) only while its card shows.
+    // A question link's layout (core/qlink.js firstOnPage) and the signed-out landing's
+    // (core/landing.js) only while they show.
     if (root.QLINK) root.QLINK.firstOnPage(false);
+    if (root.LANDING) root.LANDING.layout(false);
     // The previous exam's practice (or guest offer) doesn't linger while this pack loads.
     if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
@@ -503,8 +510,8 @@
     const syl = P().syllabus(pack.id);
     $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
     $("ehSyllabusNote").textContent = weightNotes(syl);
-    const notice = J.trademark && T(J.trademark.notice);
-    $("ehNotice").textContent = notice || "";
+    // The exam body's notice is the footer's one line (syncFooter), not repeated here.
+    $("ehNotice").textContent = "";
     // Practice (core/runner.js) when the pack has approved questions: its
     // content manifest is in pack.js (tools/build-packs.js). Otherwise the
     // coming-soon note stays.
@@ -518,7 +525,10 @@
       // A question link (/<exam>/?q=<id>, core/qlink.js): that one question and the sign-up card;
       // an ID it can't show falls back to the usual card.
       const q = ready && root.QLINK ? root.QLINK.wanted(pack.id) : null;
-      if (q) root.QLINK.renderGuest(pack, q);
+      // A pack with a landing (core/landing.js; UPSC and MPSC): its five questions (a ?q= one
+      // first) and the marketing section, in place of the pattern, syllabus and chart.
+      if (ready && root.LANDING && root.LANDING.has(pack)) root.LANDING.render(pack, q);
+      else if (q) root.QLINK.renderGuest(pack, q);
       else root.RUNNER.renderGuest(pack);
       return;
     }
@@ -561,7 +571,7 @@
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
       // Who can sign up (core/runner.js under18Line): students in India; under 18 through a parent.
-      `<p class="pf-guest-text">${esc(under18())}</p>` +
+      (under18() ? `<p class="pf-guest-text">${esc(under18())}</p>` : "") +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
     root.showScreen("examHome");

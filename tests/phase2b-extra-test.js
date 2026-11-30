@@ -256,8 +256,9 @@ scen.scores = async () => {
   const { browser, page, log } = await fresh();
   const r = await page.evaluate(() => {
     const out = {};
+    // psat89: PSAT 8/9 left the site (2026-11-29); its scale stays only to draw past results (LEGACY_TESTS).
     for (const key of ["psat89", "psat", "sat"]) {
-      const t = TESTS[key];
+      const t = TESTS[key] || testInfo(key);
       const rows = [];
       let mono = true, prevH = -1, prevE = -1, round10 = true, inRange = true;
       for (let c = 0; c <= 54; c++) {

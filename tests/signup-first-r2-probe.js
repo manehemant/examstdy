@@ -57,7 +57,7 @@ const waitPanel = (page, n, timeout = 20000) => page.waitForFunction((n) => {
   const p = document.querySelector(`#authScreen [data-panel="${n}"]`); return !a.hidden && p && !p.hidden;
 }, { timeout }, n).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
-  for (const [name, v] of Object.entries(values)) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
+  for (const [name, v] of Object.entries(values)) if (!(panel === "signup" && ["birthYear", "country", "grade"].includes(name))) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
 };
 
 (async () => {
@@ -135,9 +135,10 @@ const fill = async (page, panel, values) => {
       const { ctx, page, log } = await open(browser, [1280, 800]);
       for (const ex of ["neet", "upsc-pre", "jee-main", "mpsc-pre"]) {
         await page.goto(BASE + ex + "/", { waitUntil: "load" });
-        await page.waitForSelector("#pfGuest", { timeout: 30000 }).catch(() => {});
-        const card = await page.evaluate(() => (document.getElementById("pfGuest") || {}).textContent || "");
-        check(/Sign up free/.test(card) && !BAD.test(card), `${ex} signed out: the sign-up card, no trial/18+ wording`, card.slice(0, 160));
+        // UPSC and MPSC visitors get the landing (core/landing.js, 2026-11-29): its Sign up free; the others the sign-up card.
+        await page.waitForSelector("#pfGuest, #lpFive", { timeout: 30000 }).catch(() => {});
+        const card = await page.evaluate(() => (document.getElementById("pfGuest") || document.getElementById("examHome") || {}).innerText || "");
+        check(/Sign up free/.test(card) && !BAD.test(card), `${ex} signed out: ${/upsc|mpsc/.test(ex) ? "the landing" : "the sign-up card"}, Sign up free, no trial/18+ wording`, card.slice(0, 160));
         const pyq = await page.$$eval("[data-pyq-start],[data-pyq-topic]", els => els.filter(e => e.getClientRects().length).length);
         check(pyq === 0, `${ex} signed out: no past-paper buttons on show`, pyq);
         for (const [label, fn] of [["RUNNER.start", () => { try { RUNNER.start && RUNNER.start({}); } catch (_) {} }],

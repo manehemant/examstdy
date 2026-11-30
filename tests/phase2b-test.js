@@ -257,8 +257,9 @@ scenarios.merged = async () => {
   await L.waitScreen(page, "results");
   const ps = await page.evaluate(() => ({ title: document.getElementById("psatTitle").textContent, total: document.getElementById("psatTotal").textContent, range: document.getElementById("psatTotalRange").textContent, breakdown: document.querySelector(".psat-breakdown").hidden, scores: JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()] }));
   // Phase 2C: the estimate is IRT (irt.js) on the scale, recorded as its place on the scale (0–1).
-  const expect = Math.round((120 + ps.scores.irt.rw[0] * 600) / 10) * 10;
-  check(/Reading and Writing score estimate/.test(ps.title) && ps.range === "/720" && ps.breakdown && Math.abs(+ps.total - expect) <= 10 && +ps.total > 120 && +ps.total < 720, "R&W-only session: section score on the section scale (/720)", ps);
+  // On the default test, PSAT/NMSQT & PSAT 10 (160–760; PSAT 8/9 left the site, 2026-11-29).
+  const expect = Math.round((160 + ps.scores.irt.rw[0] * 600) / 10) * 10;
+  check(/Reading and Writing score estimate/.test(ps.title) && ps.range === "/760" && ps.breakdown && Math.abs(+ps.total - expect) <= 10 && +ps.total > 160 && +ps.total < 760, "R&W-only session: section score on the section scale (/760)", ps);
   check(ps.scores.irt.rw.length === 1 && ps.scores.irt.rw[0] > 0 && ps.scores.irt.rw[0] < 1 && ps.scores.irt.math.length === 0 && !(ps.scores.rw || []).length && ps.scores.reading.length === 0 && ps.scores.writing.length === 0, "set recorded once under irt.rw", ps.scores);
   // Quick start with reading-only topics fetches only reading.json (fresh profile)
   {
@@ -320,7 +321,7 @@ scenarios.adaptive = async () => {
     out.rwAll = route(0, 27); out.rwNone = route(0, 3); out.mAll = route(2, 22); out.mNone = route(2, 2);
     // Module 2 difficulty mix by tier, and the module mix (domains, typed answers)
     const mix = (section, n, tier, test) => {
-      const qs = buildModule({ section, n, tier }, test || "psat89", new Set(), new Set());
+      const qs = buildModule({ section, n, tier }, test || "psat", new Set(), new Set());
       const d = { easy: 0, medium: 0, hard: 0 };
       qs.forEach(q => d[difficultyFor(q)]++);
       const dom = {};
@@ -329,8 +330,8 @@ scenarios.adaptive = async () => {
     };
     out.rwStd = mix("rw", 1, "standard"); out.rwHard = mix("rw", 2, "harder"); out.rwEasy = mix("rw", 2, "easier");
     out.m1 = mix("math", 1, "standard"); out.m2 = mix("math", 2, "harder"); out.mSat = mix("math", 1, "standard", "sat");
-    // Score mapping (PSAT 8/9 scale 120–720)
-    const t = TESTS.psat89;
+    // Score mapping on PSAT 8/9's scale (120–720): kept to draw results taken on it before 2026-11-29.
+    const t = testInfo("psat89");
     out.scores = {
       hardTop: testSectionScore(54, 54, "harder", t), easyTop: testSectionScore(54, 54, "easier", t),
       hard70: testSectionScore(38, 54, "harder", t), easyHalf: testSectionScore(27, 54, "easier", t),
@@ -353,8 +354,8 @@ scenarios.adaptive = async () => {
   check(res.rwHard.d.hard > res.rwStd.d.hard && res.rwEasy.d.medium > res.rwStd.d.medium && res.rwHard.d.hard > res.rwEasy.d.hard && [res.rwStd.d, res.rwHard.d, res.rwEasy.d].every(d => d.easy === 0), "harder Module 2 has more hard questions, the other more medium ones; none has an easy question", [res.rwStd.d, res.rwHard.d, res.rwEasy.d]);
   const same = (a, b) => Object.keys(b).every(k => a[k] === b[k]) && Object.keys(a).length === Object.keys(b).length;
   void same;
-  check(res.m1.n === 22 && res.m1.spr === 6 && atLeast(res.m1.dom, { algebra: 9, advanced: 4, psda: 5, geometry: 2 }), "PSAT 8/9 math module: 22 questions, 6 typed answers, domain mix (9/4/5/2 scored + 2 pretest)", res.m1);
-  check(res.m2.spr === 5 && res.mSat.dom.advanced >= 7 && res.mSat.dom.advanced > res.m1.dom.advanced, "Module 2 has 5 typed answers (11/44 = 25%); SAT mix weights Advanced Math", [res.m2.spr, res.mSat.dom]);
+  check(res.m1.n === 22 && res.m1.spr === 6 && atLeast(res.m1.dom, { algebra: 7, advanced: 7, psda: 4, geometry: 2 }), "PSAT/NMSQT math module: 22 questions, 6 typed answers, domain mix (7/7/4/2 scored + 2 pretest)", res.m1);
+  check(res.m2.spr === 5 && res.mSat.n === 22 && atLeast(res.mSat.dom, { algebra: 7, advanced: 7, psda: 3, geometry: 3 }), "Module 2 has 5 typed answers (11/44 = 25%); the SAT module has its own mix (7/7/3/3 scored)", [res.m2.spr, res.mSat.dom]);
   const s = res.scores;
   info("score mapping: " + JSON.stringify(s));
   check(s.hardTop === 720 && s.easyTop === 570 && s.hard70 > s.easyTop - 10 && s.zero === 120, "mapping: harder route reaches 720; easier capped at 570; 70% on harder ≈ easier's best", s);
@@ -379,7 +380,7 @@ async function testAnswer(page, right) {
 scenarios.fulltest = async () => {
   const { browser, page, log } = await fresh({}, { clock: true, blockDesmos: true });
   const ft = () => page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-fulltest")));
-  check(await page.$eval("#ftStart", e => !e.hidden) && /PSAT 8\/9 format/.test(await page.$eval("#ftDesc", e => e.textContent)), "landing offers the full practice test for the chosen test");
+  check(await page.$eval("#ftStart", e => !e.hidden) && /PSAT\/NMSQT & PSAT 10 format/.test(await page.$eval("#ftDesc", e => e.textContent)), "landing offers the full practice test for the chosen test (the default, PSAT/NMSQT & PSAT 10)");
   await page.click("#ftStart");
   await L.waitScreen(page, "testIntro");
   check(await page.$eval("#tiTitle", e => e.textContent) === "Reading and Writing · Module 1" && /27 questions · 32 minutes/.test(await page.$eval("#tiFacts", e => e.textContent)), "intro: R&W Module 1, 27 questions, 32 minutes");
@@ -502,9 +503,9 @@ scenarios.fulltest = async () => {
     hist: JSON.parse(localStorage.getItem("sat-prep-tests")), inProgress: localStorage.getItem("sat-prep-fulltest"),
     bank: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes") || "{}")).flat().length,
   }));
-  // Phase 2C: expected from the stored IRT estimates on the PSAT 8/9 scale (120 + f × 600, rounded to 10).
-  const H = rep.hist[0].sections, sc = (f) => Math.round((120 + f * 600) / 10) * 10, expTotal = String(sc(H.rw.f) + sc(H.math.f));
-  check(rep.total === expTotal && rep.range === "/1440" && rep.sections.includes(sc(H.rw.f) + "/720") && rep.sections.includes(sc(H.math.f) + "/720"), `report: total and section scores on the PSAT 8/9 scale (${sc(H.rw.f)} + ${sc(H.math.f)} = ${expTotal})`, rep.sections);
+  // Phase 2C: expected from the stored IRT estimates on the PSAT/NMSQT & PSAT 10 scale (160 + f × 600, rounded to 10).
+  const H = rep.hist[0].sections, sc = (f) => Math.round((160 + f * 600) / 10) * 10, expTotal = String(sc(H.rw.f) + sc(H.math.f));
+  check(rep.total === expTotal && rep.range === "/1520" && rep.sections.includes(sc(H.rw.f) + "/760") && rep.sections.includes(sc(H.math.f) + "/760"), `report: total and section scores on the PSAT/NMSQT & PSAT 10 scale (${sc(H.rw.f)} + ${sc(H.math.f)} = ${expTotal})`, rep.sections);
   check(rep.sections.includes(H.rw.correct + " of 50 scored questions correct") && rep.sections.includes(H.math.correct + " of 40 scored questions correct") && /Module 2: (Harder|Easier)/.test(rep.sections), "report shows scored counts and the Module 2 route", rep.sections);
   check(/estimate/.test(rep.note) && /not an official/.test(rep.note), "report is labelled as an estimate", rep.note);
   check(rep.doms.length === 8 && rep.doms.includes("Craft and Structure") && rep.doms.includes("Problem-Solving and Data Analysis"), "per-domain performance for both sections", rep.doms);
@@ -522,7 +523,7 @@ scenarios.fulltest = async () => {
   await page.click("#trMenu");
   await L.waitScreen(page, "landing");
   st = await page.evaluate(() => ({ hist: [...document.querySelectorAll("#ftHistory .ft-past")].map(b => b.textContent.replace(/\s+/g, " ")), diamonds: document.querySelectorAll("#progressSvg .chart-test").length, start: !document.getElementById("ftStart").hidden }));
-  check(st.hist.length === 1 && st.hist[0].includes(expTotal + "/1440") && st.diamonds === 2 && st.start, "landing lists the test; chart marks it with diamonds", st);
+  check(st.hist.length === 1 && st.hist[0].includes(expTotal + "/1520") && st.diamonds === 2 && st.start, "landing lists the test; chart marks it with diamonds", st);
   await page.click("#ftHistory .ft-past");
   await L.waitScreen(page, "testReport");
   check(await page.$eval("#trTotal", e => e.textContent) === expTotal, "a past test's report reopens from the history");

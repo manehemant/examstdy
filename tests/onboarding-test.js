@@ -13,10 +13,11 @@
  *   guest     the exam search as the first page, request an exam, 10 guest
  *             questions per device (cap kept across sets), nothing written to
  *             progress keys, SAT and coming-soon exams offer sign-up
- *   adult     18 or over: own sign-up after the birth year; the guest's answers
+ *   adult     one-step sign-up (no birth year, 2026-11-29); the guest's answers
  *             and exam move into the account's xp keys; My exams, add an exam,
  *             switch, progress kept per pack
- *   parent    under 18: a parent signs up and consents, adds children (code
+ *   parent    a family account from before 2026-11-29 (made through the
+ *             backend: no screen reaches the parent sign-up now) adds children (code
  *             shown, confirmation email), rename, reports, exams, PIN reset,
  *             read-only child view, remove with the on-page confirmation
  *   child     child code + PIN sign-in, lockout after repeated failures, PIN
@@ -25,7 +26,7 @@
  *   flagoff   FEATURES.firstVisit off: a visitor gets the sign-in screen as before
  *   demo      a demo deployment (DEMO_MODE, a non-local host): the whole flow on
  *             the mock; a browser already on the old demo guest account keeps it
- *   layout    360 and 390 px: the search page, the sign-up panels, the parent page
+ *   layout    360 and 390 px: the search page, the sign-up panel, the parent page
  *
  * Serves a Render-faithful build of this tree (tests/route-server.js) on
  * ONBOARD_PORT (default 5641) unless BASE_URL is set; never port 5500.
@@ -71,6 +72,8 @@ const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
 }, { timeout }, name).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
   for (const [name, v] of Object.entries(values)) {
+    // One-step sign-up (landing release, 2026-11-29): the sign-up panel has no birth year, country or grade.
+    if (panel === "signup" && ["birthYear", "country", "grade"].includes(name)) continue;
     await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
       if (el.type === "checkbox") el.checked = val === "true";
       else el.value = val;
@@ -158,14 +161,13 @@ async function confirmEmail(page, email) {
   await page.goto(m.links[0].url, { waitUntil: "networkidle0" });
   return true;
 }
+// A family account made before 2026-11-29: one-step sign-up has no route to the parent sign-up,
+// so it is made through the backend (the parent's own form and its checks are unchanged).
+async function makeParent(page, email, birthYear = year - 40) {
+  return page.evaluate((e, y) => SATPREP_ACCOUNT.backend.signUpParent({ email: e, password: "parent-pass-1", birthYear: y, country: "IN" }).then(() => true, (x) => x.code), email, birthYear);
+}
 async function parentSignUp(page, email, opts = {}) {
-  await startSignUp(page, year - 15, "IN");
-  await waitPanel(page, "parent-needed");
-  await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-  await waitPanel(page, "parent-signup");
-  await fill(page, "parent-signup", { email, password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-  await submit(page, "parent-signup");
-  if (!(await waitPanel(page, "check-email"))) return false;
+  if ((await makeParent(page, email)) !== true) return false;
   if (!(await confirmEmail(page, email))) return false;
   return waitPanel(page, "parent", 20000);
 }
@@ -445,14 +447,10 @@ scenarios.adult = async () => {
   const guestIds = seeded.map(x => x[0]), guestBanks = seeded.map(x => x[1]);
   await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
   await page.click('#pfGuest [data-guest-act="signup"]');
-  // One screen (release 2026-11-27): the email, password, birth year and country together.
-  check(await waitPanel(page, "signup"), "adult: Sign up opens the one sign-up screen");
-  const sf = await page.evaluate(() => {
-    const f = document.querySelector('[data-panel="signup"]');
-    const vis = (el) => !el.closest("[hidden]") && el.getClientRects().length > 0;
-    return { by: vis(f.elements.birthYear) && f.elements.birthYear.value === "", co: vis(f.elements.country) && f.elements.country.value, grade: vis(f.elements.grade), age: !!document.querySelector('[data-panel="age"]') };
-  });
-  check(sf.by && sf.co === "IN" && !sf.grade && !sf.age, "adult: the birth year (empty) and country (India) are on the sign-up screen itself; no grade for NEET, no separate age step", sf);
+  // One step (2026-11-29): email and password; no birth year, country or grade.
+  check(await waitPanel(page, "signup"), "adult: Sign up opens the one-step sign-up");
+  const sf = await page.evaluate(() => [...document.querySelectorAll('[data-panel="signup"] input, [data-panel="signup"] select')].filter(el => el.getClientRects().length > 0).map(el => el.name));
+  check(JSON.stringify(sf) === '["email","password"]' && !(await page.$('[data-panel="age"]')), "adult: email and password only (no birth year, country or grade; no age step)", sf);
   await fill(page, "signup", { email: "adult@example.com", password: "adult-pass-1", birthYear: year - 30, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), "adult: confirm your email");
@@ -517,38 +515,10 @@ let familyState = null;
 scenarios.parent = async () => {
   const { browser, page, log } = await open();
   await guestOpen(page);
-  await startSignUp(page, year - 15, "IN");
-  check(await waitPanel(page, "parent-needed"), "under 18: a 15-year-old in India is sent to a parent (13 to 17; under-13s get the adult-only message, B2 and sign up first)");
-  const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
-  // Release 2026-11-27: the panel is one line, a button and the privacy link (the "hand them the
-  // device" note of P2 F8 went with the trim; the parent's own sign-up still says how it works).
-  check(!/hand them the device/.test(why) && why.trim().split(/\n/).filter(x => x.trim()).length <= 6, "under 18: the parent panel is short (one line, the button, the privacy link)", why);
-  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never keep a student's email or phone/.test(why) && !/never ask/.test(why) && /add you with a PIN/.test(why) && !/child code/.test(why), "under 18 (family picker): one line: a parent's account, they add you with a PIN, no email or phone asked (no child code)", why.slice(0, 300));
-  // Nothing sticks (owner, 2026-11-19): Sign up again asks for the birth year again, and nothing is kept on the device.
-  await page.click("[data-act=guest-back]");
-  await page.click('#examPicker [data-guest-act="signup"]');
-  check(await waitPanel(page, "signup") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "under 18: Sign up again shows the age step again; no age entry is kept on the device");
-  await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-  await submit(page, "signup");
-  await waitPanel(page, "parent-needed");
-  await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-  await waitPanel(page, "parent-signup");
-  const notice = await page.waitForFunction(() => document.querySelector('[data-panel="parent-signup"] [data-family-notice-body]').textContent.length > 200, { timeout: 10000 }).then(() => true).catch(() => false);
-  check(notice && /2026-12-a/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-12-a) is on the form");
-  check((await page.$eval('[data-panel="parent-signup"] [name=birthYear]', el => el.value)) === "", "parent sign-up (P2 F8): the parent's birth year isn't prefilled");
-  await fill(page, "parent-signup", { email: "parent@example.com", password: "parent-pass-1", birthYear: year - 15, country: "IN", agree: "true" });
-  await submit(page, "parent-signup");
-  check(/must be 18 or older/.test(await panelError(page, "parent-signup")), "parent sign-up: a parent must be an adult");
-  await fill(page, "parent-signup", { birthYear: year - 40, country: "GB" });
-  await submit(page, "parent-signup");
-  check(/in India/.test(await panelError(page, "parent-signup")), "parent sign-up (family picker): parents in India only");
-  await fill(page, "parent-signup", { country: "IN" });
-  await fill(page, "parent-signup", { birthYear: year - 40, agree: "false" });
-  await submit(page, "parent-signup");
-  check(/Tick the box/.test(await panelError(page, "parent-signup")), "parent sign-up: the consent box is required");
-  await fill(page, "parent-signup", { agree: "true" });
-  await submit(page, "parent-signup");
-  check(await waitPanel(page, "check-email"), "parent sign-up: confirm your email");
+  // A family account made before 2026-11-29 (no screen reaches the parent sign-up now): the
+  // backend still refuses an under-18 parent and a parent outside India.
+  check(/adults|invalid/.test(String(await makeParent(page, "parent@example.com", year - 15))), "parent account: a parent must be an adult (backend)");
+  check(await makeParent(page, "parent@example.com") === true, "parent account: made (a family account from before)");
   check(await confirmEmail(page, "parent@example.com"), "parent: confirmation email");
   check(await waitPanel(page, "parent", 20000), "parent: signs in to the parent dashboard");
   const ph = await page.evaluate(() => ({ app: typeof showScreen, appMain: document.getElementById("appMain").hidden, owner: localStorage.getItem("satprep:owner"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k)), form: !!document.getElementById("phAdd"), email: document.getElementById("parentEmail").textContent }));
@@ -885,20 +855,12 @@ scenarios.demo = async () => {
   check(d.demo && d.fv && d.guest === "1" && d.banner && !d.auto, "demo: a new visitor gets the exam search (first-visit flow on by default), not the old guest account", d);
   // The whole flow on the mock: the exam page (sign up first: no free questions), parent sign-up, add a child, child signs in.
   await page.click('.exam-option[data-exam="upsc-pre"]');
-  await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
+  await page.waitForSelector('#lpSticky [data-guest-act="signup"]');
   check(!(await page.$("[data-pf-guest-try]")), "demo: no free questions without an account");
   // Answers left on this device by the old trial still move into the child who practises here.
   await seedGuest(page, "upsc-pre", 3);
-  await page.click('#pfGuest [data-guest-act="signup"]');
-  await waitPanel(page, "signup");
-  await fill(page, "signup", { birthYear: year - 15, country: "IN" });
-  await submit(page, "signup");
-  await waitPanel(page, "parent-needed");
-  await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-  await waitPanel(page, "parent-signup");
-  await fill(page, "parent-signup", { email: "demo-parent@example.com", password: "parent-pass-1", birthYear: year - 45, country: "IN", agree: "true" });
-  await submit(page, "parent-signup");
-  check(await waitPanel(page, "check-email") && await L.visible(page, "#mockInboxBtn"), "demo: parent sign-up, with the mock inbox for the email");
+  await makeParent(page, "demo-parent@example.com", year - 45);
+  check((await page.evaluate(() => SATPREP_ACCOUNT.backend.outbox())).some(m => m.to === "demo-parent@example.com"), "demo: the parent's confirmation email is in the mock inbox");
   check(await confirmEmail(page, "demo-parent@example.com"), "demo: confirmation link");
   check(await waitPanel(page, "parent", 20000), "demo: the parent dashboard");
   check(await L.visible(page, '[data-ph="inbox"]'), "demo: the parent page says it's a demo and opens the mock inbox");
@@ -938,17 +900,10 @@ scenarios.layout = async () => {
     await L.shot(page, `onboarding-search-${w}`);
     await page.click('#examPicker [data-guest-act="signup"]');
     await waitPanel(page, "signup");
-    await fill(page, "signup", { birthYear: year - 13, country: "IN" });
-    await submit(page, "signup");
-    await waitPanel(page, "parent-needed");
-    await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    await waitPanel(page, "parent-signup");
     const r2 = await L.overflowReport(page);
-    check(r2.scrollWidth <= r2.vw + 1 && r2.offenders.length === 0, `${w}px: the parent sign-up fits`, r2.offenders.slice(0, 5));
-    await L.shot(page, `onboarding-parent-signup-${w}`);
-    await fill(page, "parent-signup", { email: `p${w}@example.com`, password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-    await submit(page, "parent-signup");
-    await waitPanel(page, "check-email");
+    check(r2.scrollWidth <= r2.vw + 1 && r2.offenders.length === 0, `${w}px: the sign-up panel fits`, r2.offenders.slice(0, 5));
+    await L.shot(page, `onboarding-signup-${w}`);
+    await makeParent(page, `p${w}@example.com`);
     await confirmEmail(page, `p${w}@example.com`);
     await waitPanel(page, "parent", 20000);
     await addChild(page, { name: "Kiran Kumar Deshpande", exams: ["neet", "jee-main"], pin: "2468" });

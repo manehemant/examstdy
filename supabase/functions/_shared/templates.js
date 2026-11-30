@@ -526,11 +526,11 @@ export function dailyReportEmail(s, p) {
   const rows = [];
   if (s.active) {
     // The platform-wide counters count every exam (compliance E2.5, P8, P2 F7); the
-    // two section rows are the SAT's own, so they name its test.
+    // two section rows are the SAT's own, so they name its test (not a retired one: report-core legacyScale).
     rows.push(["Questions answered (all exams)", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")]);
     for (const [k, label] of /** @type {const} */ ([["rw", "Reading and Writing"], ["math", "Math"]])) {
       const sec = s.sections[k];
-      if (sec.answered) rows.push([`${B.markTest(s.test.name)} ${label}`, `${sec.answered} answered, ${sec.accuracy}% correct`]);
+      if (sec.answered) rows.push([s.test.legacyScale ? label : `${B.markTest(s.test.name)} ${label}`, `${sec.answered} answered, ${sec.accuracy}% correct`]);
     }
     rows.push(["Time studied (all exams)", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`]);
   } else {
@@ -542,7 +542,7 @@ export function dailyReportEmail(s, p) {
     if (e.rw !== null) parts.push(`Reading and Writing ${e.rw}${e.trend.rw !== null ? ` (${signed(e.trend.rw)} on the week before)` : ""}`);
     if (e.math !== null) parts.push(`Math ${e.math}${e.trend.math !== null ? ` (${signed(e.trend.math)} on the week before)` : ""}`);
     const total = e.total !== null ? `${e.total} total. ` : "";
-    rows.push([`Estimated ${B.markTest(s.test.name)} score`, total + parts.join("; ") + (e.asOf !== s.day ? ` (from practice on ${formatDay(e.asOf)})` : "")]);
+    rows.push([s.test.legacyScale ? `Estimated score (${s.test.legacyScale} scale)` : `Estimated ${B.markTest(s.test.name)} score`, total + parts.join("; ") + (e.asOf !== s.day ? ` (from practice on ${formatDay(e.asOf)})` : "")]);
   }
   if (s.streak) {
     const asOf = s.streak.asOf && s.streak.asOf !== s.day ? ` (as of ${formatDay(s.streak.asOf)})` : "";

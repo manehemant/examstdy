@@ -414,6 +414,8 @@ async function browser() {
   }, { timeout }, n).then(() => true).catch(() => false);
   const fill = async (page, panel, values) => {
     for (const [name, v] of Object.entries(values)) {
+      // One-step sign-up (landing release, 2026-11-29): the sign-up panel has no birth year, country or grade.
+      if (panel === "signup" && ["birthYear", "country", "grade"].includes(name)) continue;
       await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
     }
   };
@@ -457,27 +459,13 @@ async function browser() {
     await L.waitScreen(a.page, "examHome");
     await a.page.waitForSelector("#pfGuest", { timeout: 20000 });
     const offer = await visibleText(a.page, "#pfGuest");
-    check(!/child code|parent or guardian signs up/i.test(offer) && /open to students in India/.test(offer) && !/18 and over|for adults/i.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
+    check(!/child code|parent or guardian signs up/i.test(offer) && !/India for now|open to students in India/.test(offer) && !/18 and over|for adults/i.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
+    // One-step sign-up (2026-11-29): no birth year, so no under-18 path from the sign-up screen.
     await a.page.click('#pfGuest [data-guest-act="signup"]');
-    check(await waitPanel(a.page, "signup"), "guest: Sign up asks for the birth year first");
-    check(!(await a.page.$('[data-go="child-signin"]')), "age panel: no child-code link (family picker)");
-    await fill(a.page, "signup", { birthYear: Y - 17, country: "IN" });
-    await submit(a.page, "signup");
-    check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
-    const ao = await visibleText(a.page, '[data-panel="adult-only"]');
-    check(ao.includes("We can't set up an account for you yet") && ao.includes("We can't open an account of their own for students under 18 yet") && !/18 and over|for adults|keep practising|without an account/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] [data-act="device-guest"]')),
-      "adult-only: the kind copy (no account of their own under 18 yet; no 18-and-over framing), and no 'keep practising' (sign up first)", ao);
-    check(!/parent|guardian|plan|₹|price/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] input')), "adult-only: no 'ask a parent', no email field, no plan offers", ao);
-    await noScroll(a.page, "adult-only panel");
-    check((await mockDb(a.page)).users.length === 0, "age 17: no account exists on the (mock) server");
-    // Back to the exams and Sign up again: the birth year is asked again.
-    await a.page.evaluate(() => document.querySelector('[data-act="guest-back"]').click());
-    await a.page.evaluate(() => SATPREP_GUEST.signUp());
-    // Nothing sticks (owner, 2026-11-19): the birth year is asked again; nothing is kept on the device.
-    check(await waitPanel(a.page, "signup") && await a.page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "guest: Sign up again asks for the birth year again (no device lock)");
-    await fill(a.page, "signup", { birthYear: Y - 17, country: "IN" });
-    await submit(a.page, "signup");
-    check(await waitPanel(a.page, "adult-only"), "age 17 again: the adult-only panel");
+    check(await waitPanel(a.page, "signup"), "guest: Sign up opens the one-step sign-up");
+    check(!(await a.page.$('[data-go="child-signin"]')) && !(await a.page.$('[data-panel="signup"] [name="birthYear"]')), "sign-up: no child-code link and no birth year (one-step sign-up)");
+    check((await mockDb(a.page)).users.length === 0, "sign-up: no account exists until the button is pressed");
+    check(await a.page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "nothing about age is kept on the device");
     // A device that practised without an account before sign up first: its progress stays, but the app doesn't open.
     // (Seeded from a page without the app's write guard: guest mode drops progress-key writes.)
     await a.page.goto(BASE + "trademarks/", { waitUntil: "load" });
@@ -554,11 +542,6 @@ async function browser() {
     check(!(await b.page.$('[data-go="child-signin"]')), "sign-in: no child code link");
     await b.page.evaluate(() => document.querySelector('[data-panel="signin"] [data-go="signup"]').click());
     check(await waitPanel(b.page, "signup"), "Create an account: the sign-up form");
-    await fill(b.page, "signup", { email: "kid@example.com", password: "kid-pass-12", birthYear: Y - 17, country: "IN" });
-    await submit(b.page, "signup");
-    check(await waitPanel(b.page, "adult-only"), "sign-up form, 17: the adult-only panel");
-    const db0 = await mockDb(b.page);
-    check(db0.users.length === 0 && (await b.page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).length)) === 0, "sign-up form, 17: no account and no email", db0);
     // The parked panels don't open.
     await b.page.evaluate(() => { const x = document.createElement("button"); x.dataset.go = "child-signin"; document.querySelector('[data-panel="adult-only"]').append(x); x.click(); });
     check(await panelOf(b.page) !== "child-signin", "the child sign-in panel can't be opened");
@@ -613,44 +596,8 @@ async function browser() {
     const gone = { flag: await d.page.evaluate(() => sessionStorage.getItem("held-deleted")), ids: (await mockDb(d.page)).users.map(u => u.id) };
     check(gone.flag === "1" && !gone.ids.includes(heldId), "hold: Delete my account deletes it", gone);
 
-    // 5. An under-18 birth year after a Google sign-in (mock): that account
-    // is deleted; a failed deletion is tried three times, then the page signs
-    // out (the server's purge_unfinished_signups() removes it after a day).
-    for (const [fails, want] of [[2, true], [99, false]]) {
-      const gp = await open(FV);
-      await gp.page.goto(BASE, { waitUntil: "networkidle0" });
-      await L.waitScreen(gp.page, "examPicker");
-      await gp.page.evaluate(() => SATPREP_GUEST.signIn());
-      await waitPanel(gp.page, "signin");
-      await gp.page.click('[data-panel="signin"] [data-act="google"]');
-      await waitPanel(gp.page, "google-mock");
-      await fill(gp.page, "google-mock", { email: `gteen${fails}@example.com` });
-      await submit(gp.page, "google-mock");
-      check(await waitPanel(gp.page, "complete"), `Google sign-in (deletion fails ${fails}x): asks for the birth year`);
-      await gp.page.evaluate((n) => {
-        const be = SATPREP_ACCOUNT.backend, del = be.deleteMyAccount.bind(be);
-        let left = n; window.__delCalls = 0;
-        be.deleteMyAccount = async () => { window.__delCalls++; if (left-- > 0) throw new Error("offline"); return del(); };
-      }, fails);
-      await fill(gp.page, "complete", { birthYear: Y - 16, country: "IN", grade: 11 });
-      await submit(gp.page, "complete");
-      check(await waitPanel(gp.page, "adult-only", 20000), `Google sign-in, under 18 (deletion fails ${fails}x): the adult-only panel`);
-      const r = await gp.page.evaluate(async () => ({ drop: SATPREP_ACCOUNT.lastDropTries, calls: window.__delCalls, signedIn: !!(await SATPREP_ACCOUNT.backend.currentUser().catch(() => null)) }));
-      const users = (await mockDb(gp.page)).users.map(u => u.email);
-      if (want) check(r.calls === 3 && r.drop.deleted === true && !r.signedIn && !users.includes(`gteen${fails}@example.com`), "Google sign-in, under 18: two failed deletions are retried; the third deletes the account", { r, users });
-      else check(r.calls === 3 && r.drop.deleted === false && !r.signedIn && users.includes(`gteen${fails}@example.com`), "Google sign-in, under 18: after three failed deletions the page signs out (the account is left for the server's purge)", { r, users });
-      check(errs(gp.log).length === 0, `Google sign-in, under 18 (deletion fails ${fails}x): no console errors`, errs(gp.log));
-    }
-
-    // 4. The flag on (test hook): the family flow as before.
-    const e = await open({ backend: "mock", features: { firstVisit: true, minorAccounts: true } });
-    await e.page.goto(BASE, { waitUntil: "networkidle0" });
-    await L.waitScreen(e.page, "examPicker");
-    await e.page.evaluate(() => SATPREP_GUEST.signUp());
-    await waitPanel(e.page, "signup");
-    await fill(e.page, "signup", { birthYear: Y - 15, country: "IN" });
-    await submit(e.page, "signup");
-    check(await waitPanel(e.page, "parent-needed"), "flag on: a 15-year-old in India is sent to a parent, as before");
+    // (5. An under-18 birth year after a Google sign-in, and 4. the family route from the age step,
+    // were here: one-step sign-up, 2026-11-29, asks no birth year, so neither path exists.)
   } finally {
     for (const b of opened) await b.close().catch(() => {});
     server.close();
@@ -770,13 +717,9 @@ async function gis() {
       check(/Google sign-in didn't work/.test(after.err) && after.panel === "signin" && after.nonces.length === st.init.length + 1 && after.nonces[after.nonces.length - 1] !== c.nonce,
         "GIS callback: a refused token shows in the panel's error, and GIS is set up again with a new nonce", after);
 
-      // Sign-up (after the birth year) draws it there too.
+      // Sign-up (one step since 2026-11-29: nothing before Google) draws it there too.
       await g.page.click('[data-panel="signin"] [data-go="signup"]').catch(() => {});
-      if (await panelShown(g.page, "signup", 5000)) {
-        await g.page.$eval('[data-panel="signup"] [name="birthYear"]', (el, v) => { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 25));
-        await g.page.$eval('[data-panel="signup"] [name="country"]', (el) => { el.value = "IN"; el.dispatchEvent(new Event("change", { bubbles: true })); });
-        await g.page.click('[data-panel="signup"] button[type=submit]');
-      }
+      await panelShown(g.page, "signup", 5000);
       const onSignup = await panelShown(g.page, "signup");
       await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
       const bs = await buttons(g.page, "signup");

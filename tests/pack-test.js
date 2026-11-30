@@ -43,7 +43,13 @@ function reference() {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(code + "\nthis.R = {" + NAMES.join(", ") + "};", ctx);
-  return describe(ctx.R);
+  // PSAT 8/9 left the site on purpose (owner, 2026-11-29): no psat89 test, PSAT/NMSQT & PSAT 10 is
+  // the default, and grades 8 and 9 are no longer offered (10 takes PSAT/NMSQT & PSAT 10).
+  const R = ctx.R;
+  delete R.TESTS.psat89;
+  R.DEFAULT_TEST = "psat";
+  delete R.GRADE_TEST[8]; delete R.GRADE_TEST[9];
+  return describe(R);
 }
 
 // Runs in Node and in the page (stringified): what must stay identical.
@@ -105,8 +111,8 @@ function loadPacks(packSrc) {
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, "packs", "sat", "pack.json"), "utf8"));
   check(P.ACTIVE === "sat" && P.active() && P.active().id === "sat" && P.get("sat") === P.active() && P.get("gre") === null, "registry: sat is registered and active; get() of an unknown pack is null");
   check(JSON.stringify(P.get("sat").json) === JSON.stringify(json), "registry: the registered data is pack.json");
-  check(json.keys.prefix === "sat-prep-" && json.dashboard.series.map(s => s.key).join() === "rw,math" && json.variants.map(v => v.id).join() === "psat89,psat,sat",
-    "pack.json: legacy key prefix, dashboard series rw/math, variants psat89/psat/sat");
+  check(json.keys.prefix === "sat-prep-" && json.dashboard.series.map(s => s.key).join() === "rw,math" && json.variants.map(v => v.id).join() === "psat,sat",
+    "pack.json: legacy key prefix, dashboard series rw/math, variants psat/sat (PSAT 8/9 left the site, owner 2026-11-29)");
 
   // The views equal the old constants.
   // (describe runs in the registry's realm, whose Object.prototype the views have)

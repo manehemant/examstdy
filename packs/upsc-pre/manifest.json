@@ -1458,7 +1458,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2016,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 7
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1470,7 +1471,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2017,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 8
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1482,7 +1484,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2018,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 7
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1494,7 +1497,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2019,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 10
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1506,7 +1510,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2020,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 10
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1519,7 +1524,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2021,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 7
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1533,65 +1539,75 @@
         "year": 2022,
         "paper": "csat",
         "n": 79,
-        "dropped": 1
+        "dropped": 1,
+        "hm": 14
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2022,
         "paper": "gs1",
         "n": 99,
-        "dropped": 1
+        "dropped": 1,
+        "hm": 8
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2023,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 11
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2023,
         "paper": "gs1",
         "n": 99,
-        "dropped": 1
+        "dropped": 1,
+        "hm": 47
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2024,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 5
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2024,
         "paper": "gs1",
         "n": 97,
-        "dropped": 3
+        "dropped": 3,
+        "hm": 18
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2025,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 10
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2025,
         "paper": "gs1",
-        "n": 100
+        "n": 100,
+        "hm": 27
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2026,
         "paper": "csat",
-        "n": 80
+        "n": 80,
+        "hm": 10
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2026,
         "paper": "gs1",
         "n": 99,
-        "dropped": 1
+        "dropped": 1,
+        "hm": 2
       }
     ],
     "chapters": {

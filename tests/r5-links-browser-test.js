@@ -32,7 +32,7 @@ const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
   return !auth.hidden && p && !p.hidden;
 }, name, { timeout }).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
-  for (const [name, v] of Object.entries(values)) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
+  for (const [name, v] of Object.entries(values)) if (!(panel === "signup" && ["birthYear", "country", "grade"].includes(name))) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
 };
 const outbox = (page) => page.evaluate(() => SATPREP_ACCOUNT.backend.outbox());
 async function mail(page, to, re, tries = 40) {

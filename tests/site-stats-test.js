@@ -303,18 +303,23 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   // ── Accounts: sign-ups by method, deletions, held ──
   let ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
   check(ac.totals.email === 1 && ac.totals.google === 1 && ac.totals.signups === 2, "accounts: sign-ups today by method (Auth's provider; the admin's own sign-up left out: 1 email, 1 Google)", ac.totals);
-  const kid = await mk("kid-google@school.test", {}, "google");   // a Google sign-up, no birth year yet
+  // One-step sign-up (20261209000001_one_step_signup.sql): a sign-up counts once its email is
+  // confirmed or it is Google's, with no birth year; only an unconfirmed one stays unfinished.
+  const kid = await mk("kid-google@school.test", {}, "google");   // a Google sign-up, no birth year: counted
   await db.query("delete from auth.users where id = $1", [kid]);
   const gone = await mk("gone@school.test", { birth_year: Y - 33, country: "IN" }, "email");
   await db.query("delete from auth.users where id = $1", [gone]);
   const oldUnfinished = await mk("old@school.test", {}, "email");
   await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [oldUnfinished]);
   await db.query("select public.purge_unfinished_signups()");
+  const unconf = await mk("unconfirmed@school.test", {}, "email", true);   // never confirmed, then deleted
+  await db.query("delete from auth.users where id = $1", [unconf]);
+  const kept = (await one("select count(*)::int n from auth.users where id = $1", [oldUnfinished])).n;
   ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
-  check(ac.totals.unfinished_signups_deleted === 2 && ac.totals.deleted === 1 && ac.totals.signups === 3 && ac.totals.started_not_finished === 2 && ac.totals.still_unfinished === 0 && !("under18_stopped" in ac.totals),
-    "accounts (20261206000001_real_signups.sql): sign-ups are finished accounts only (3); a Google sign-up deleted with no birth year and the day-old purge are unfinished sign-ups deleted (started, not finished: 2), never sign-ups; a finished account deleted is a deletion", ac.totals);
+  check(ac.totals.signups === 5 && ac.totals.email === 3 && ac.totals.google === 2 && ac.totals.deleted === 2 && ac.totals.unfinished_signups_deleted === 1 && ac.totals.started_not_finished === 1 && ac.totals.still_unfinished === 0 && kept === 1 && !("under18_stopped" in ac.totals),
+    "accounts (20261206000001 and 20261209000001 one-step sign-up): sign-ups are confirmed or Google accounts, with or without a birth year (5: 3 email, 2 Google); the Google one and a finished account deleted are deletions (2); only a never-confirmed sign-up deleted is unfinished (1); the purge leaves a day-old account without a birth year alone", { ...ac.totals, kept });
   const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@school.test', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
-  check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 2, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
+  check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 3, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
   await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
   await db.exec("alter table public.profiles disable trigger profiles_adults_only");
   await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 16]);
@@ -401,7 +406,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   let mn = await money(day(-6), today);
   check(Number(mn.costs.total) === 1800.5 && Number(mn.costs.by_category.ads) === 1500.5 && mn.costs.entries.length === 2 && mn.costs.by_month.length >= 1 && mn.costs.entries_all_time === 3,
     "money: costs in the dates, by category and month, and the entries", mn.costs);
-  check(mn.signups === 3 && Number(mn.cost_per_signup) === Number((1800.5 / 3).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
+  check(mn.signups === 5 && Number(mn.cost_per_signup) === Number((1800.5 / 5).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
   check(Number(mn.revenue.verified_inr) === 0 && mn.revenue.payments === 0 && mn.revenue.recorded_all_time === 0, "money: no payments, no revenue");
   await db.query(`insert into public.payments (payer_id, beneficiary_id, plan, pack_id, billing, period, rzp_order_id, amount_paise, currency, status, paid_at) values
     ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A1', 99900, 'INR', 'paid', now()),

@@ -108,8 +108,9 @@ async function practiceHome(page, id) {
   await page.waitForFunction((x) => { const h = document.getElementById("examHome"); const p = document.getElementById("ehPractice");
     return h && !h.hidden && p && !p.hidden && self.RUNNER && RUNNER.pack() && RUNNER.pack().id === x && p.querySelector(".pf-series"); }, { timeout: 30000 }, id);
 }
+// A visitor's exam page: UPSC's signed-out landing (core/landing.js, since 2026-11-29), else the sign-up card.
 async function guestHome(page) {
-  await page.waitForFunction(() => { const g = document.getElementById("pfGuest"); return g && g.getClientRects().length > 0; }, { timeout: 30000 });
+  await page.waitForFunction(() => { const g = document.getElementById("lpFive") || document.getElementById("pfGuest"); return g && g.getClientRects().length > 0; }, { timeout: 30000 });
 }
 const state = (page) => page.evaluate(() => ({
   flag: localStorage.getItem("examstdy.preview"), nocount: localStorage.getItem("examstdy.nocount"), owner: localStorage.getItem("satprep:owner"),
@@ -172,7 +173,7 @@ async function browserChecks() {
     check(exitHref === "/upsc-pre/?preview=off", "the banner's Exit preview link goes to ?preview=off on this page", exitHref);
     const tokenInStorage = await page.evaluate((t) => Object.keys(localStorage).some(k => String(localStorage.getItem(k)).includes(t)) || Object.keys(sessionStorage).some(k => String(sessionStorage.getItem(k)).includes(t)), TEST_TOKEN);
     check(!tokenInStorage, "the token is kept nowhere in the browser's storage");
-    check(!(await page.$("#pfGuest")), "upsc-pre: no sign-up card or free-question offer");
+    check(!(await page.$("#pfGuest")) && !(await page.$("#lpFive")), "upsc-pre: no sign-up card, landing or free-question offer");
     await L.shot(page, "preview-1440-upsc", false);
     const c1440 = await covers(page, "#ehTitle");
     check(!c1440.missing && !c1440.covered, "1440 px: the banner covers no content (workspace heading below it)", c1440);
@@ -274,11 +275,11 @@ async function browserChecks() {
     await guestHome(page);
     await page.waitForFunction(() => self.TRACK && TRACK.sent().includes("page_view"), { timeout: 5000 }).catch(() => {});
     s = await state(page);
-    const offer = await page.$eval("#pfGuest", el => el.textContent);
+    const offer = await page.$eval("#lpFive, #pfGuest", el => el.textContent);
     const guestAfter = await page.evaluate(() => localStorage.getItem("satprep:guest"));
     check(!s.flag && !s.banner && s.search === "" && s.guest && !s.deviceGuest && s.previewHelper === false, "?preview=off: preview ends, the parameter is stripped, the normal guest is back", s);
     const qs = await page.evaluate(() => document.querySelectorAll("#pfQuiz:not([hidden]) .choice, #pfQuiz:not([hidden]) .pf-choice").length);
-    check(/Sign up or sign in to practise/.test(offer) && !/without an account/.test(offer) && qs === 0 && guestAfter === guestBefore, "?preview=off: the sign-up card again (sign up first, no question); satprep:guest untouched by preview", { offer: offer.slice(0, 120), qs, guestBefore, guestAfter });
+    check(/Prelims 5/.test(offer) && !/without an account/.test(offer) && qs === 0 && guestAfter === guestBefore, "?preview=off: the visitor's landing again (sign up first: no practice set); satprep:guest untouched by preview", { offer: offer.slice(0, 120), qs, guestBefore, guestAfter });
     check(s.nocount === null && s.blocked === null && sunk.some(e => e.type === "page_view"), "?preview=off: counting is back on (preview had turned it on, so it turns it off again)", { nocount: s.nocount, blocked: s.blocked, sunk: sunk.map(e => e.type) });
     const ov2 = await L.overflowReport(page);
     check(ov2.scrollWidth <= ov2.vw, "after preview: no horizontal overflow", ov2.scrollWidth);
@@ -329,7 +330,7 @@ async function browserChecks() {
     check(kind === "supabase" && sb.length === 0 && blockedSb.length === 0, "strict network: with a Supabase project configured, preview asks nothing of it (no request, no attempt)", { kind, sb: sb.slice(0, 5), blockedSb: blockedSb.slice(0, 5) });
     check(log2.errors.length === 0, "strict network: no page errors in preview", log2.errors);
     await p2.goto(BASE + "upsc-pre/?preview=off", { waitUntil: "load" });
-    await p2.waitForFunction(() => document.body.dataset.screen === "auth" || !!document.querySelector("#pfGuest"), { timeout: 30000 }).catch(() => {});
+    await p2.waitForFunction(() => document.body.dataset.screen === "auth" || !!document.querySelector("#pfGuest, #lpFive"), { timeout: 30000 }).catch(() => {});
     await L.sleep(1500);
     check(sb.length + blockedSb.length > 0, "strict network (control): without preview the same page does try that project", { sb: sb.length, blockedByCsp: blockedSb.length });
   } finally {

@@ -44,7 +44,8 @@ scenarios.fresh = async () => {
     await sleep(150);
     return page.evaluate(() => ({ err: document.getElementById("onboardError").hidden ? null : document.getElementById("onboardError").textContent, screen: ["onboarding", "landing"].filter(i => !document.getElementById(i).hidden)[0] }));
   };
-  for (const t of [239, 245, 1441, 1450, 100, -10, 0, "12.5", "1240.5"]) {
+  // The default scale is PSAT/NMSQT & PSAT 10, 320-1520 (PSAT 8/9's 240-1440 left the site, owner 2026-11-29).
+  for (const t of [319, 325, 1521, 1530, 100, -10, 0, "12.5", "1240.5"]) {
     const r = await tryGoal("", t);
     check(r.screen === "onboarding" && r.err, `onboarding rejects target ${t}`, r);
   }

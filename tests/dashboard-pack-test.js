@@ -91,9 +91,13 @@ function nodeChecks() {
   const g = sat.onboarding.grade;
   const prior = { options: g.options, levels: g.levelPrior };
   const inputs = [8, 9, 10, 11, 12, null, undefined, 7, 13, "9", "8", 0, NaN, {}, []];
-  check(inputs.every(x => C.gradeLevel(x, prior) === C.gradeLevel(x) && C.isGrade(x, prior) === C.isGrade(x)), "SAT levelPrior = the old grade → level table (and the same grades accepted)");
+  // Grades 8 and 9 left with PSAT 8/9 (owner, 2026-11-29): the prior no longer accepts them (they
+  // start at the default level, like no grade); every other input is as the old table.
+  const kept = inputs.filter(x => x !== 8 && x !== 9);
+  check(kept.every(x => C.gradeLevel(x, prior) === C.gradeLevel(x) && C.isGrade(x, prior) === C.isGrade(x)) && [8, 9].every(x => !C.isGrade(x, prior) && C.gradeLevel(x, prior) === C.gradeLevel(null, prior)),
+    "SAT levelPrior = the old grade → level table for grades 10-12 (and the same grades accepted); 8 and 9 no longer accepted");
   const rec = { tier: null, sets: [{ d: "2026-10-01", n: 10, c: 9, th: 1.2 }] };
-  check(inputs.every(x => JSON.stringify(C.levelState(rec, x, "2026-10-05", prior)) === JSON.stringify(C.levelState(rec, x, "2026-10-05"))), "levelState with the SAT prior = without");
+  check(kept.every(x => JSON.stringify(C.levelState(rec, x, "2026-10-05", prior)) === JSON.stringify(C.levelState(rec, x, "2026-10-05"))), "levelState with the SAT prior = without (grades 10-12 and the rest)");
   const stage = { options: ["class11", "class12", "dropper"], levels: { class11: "easy", class12: "medium", dropper: "medium-hard" } };
   check(C.gradeLevel("dropper", stage) === "medium-hard" && C.levelState(undefined, "class11", "2026-10-05", stage).from === "grade" && C.levelState(undefined, "x", "2026-10-05", stage).from === "default", "a stage prior (class11 / class12 / dropper) sets the starting level");
 
@@ -137,8 +141,8 @@ function scenario(seed) {
   const pick = (a) => a[Math.floor(R() * a.length)];
   const fr = () => Math.round(R() * 10000) / 10000;
   const list = (n) => Array.from({ length: n }, fr);
-  const test = pick(["psat89", "psat", "sat"]);
-  const scale = { psat89: [120, 720], psat: [160, 760], sat: [200, 800] }[test];
+  const test = pick(["psat", "sat"]);
+  const scale = { psat: [160, 760], sat: [200, 800] }[test];
   const days = [];
   const nDays = seed % 7 === 0 ? 0 : Math.floor(R() * 20);
   for (let i = 0; i < nDays; i++) {
@@ -162,7 +166,7 @@ function scenario(seed) {
     };
     const rw = sec(), math = sec();
     if (rw.f === undefined || math.f === undefined) { delete rw.f; delete math.f; }
-    tests.push([back, { test: pick(["psat89", "psat", "sat"]), sections: { rw, math } }]);
+    tests.push([back, { test: pick(["psat", "sat"]), sections: { rw, math } }]);
   }
   const lvRec = () => {
     if (R() < 0.4) return undefined;
@@ -179,7 +183,7 @@ function scenario(seed) {
       difficulty: pick(["easy", "medium", "hard"]), spr: m && R() < 0.25, isCorrect: R() < 0.6, index: i };
   });
   return {
-    profile: { test, onboarded: true, grade: pick([null, 8, 9, 10, 11, 12, "9"]), targetScore: target, testDate: R() < 0.5 ? null : { ahead: Math.floor(R() * 90) - 10 } },
+    profile: { test, onboarded: true, grade: pick([null, 10, 11, 12, "11"]), targetScore: target, testDate: R() < 0.5 ? null : { ahead: Math.floor(R() * 90) - 10 } },
     days, tests, level: { rw: lvRec(), math: lvRec() },
     responses: { rw: resp(rwN), math: resp(mathN) }, answers, inProgress: R() < 0.15,
   };

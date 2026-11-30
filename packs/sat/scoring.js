@@ -1,5 +1,5 @@
 /*
- * SAT scoring configuration (PSAT 8/9, PSAT/NMSQT & PSAT 10, SAT): the numbers
+ * SAT scoring configuration (PSAT/NMSQT & PSAT 10, SAT): the numbers
  * core/scoring.js scores the SAT pack with. CONFIG and SCALES are irt.js's, moved
  * here verbatim (platform E1.5); irt.js keeps the IRT global the page and the
  * tests use, built from this file and the engine.
@@ -18,7 +18,7 @@
   const S = root.SCORING || (typeof require === "function" ? require("../../core/scoring.js") : null);
 
   const CONFIG = {
-    // ── Test blueprint (every test: SAT, PSAT/NMSQT & PSAT 10, PSAT 8/9) ──
+    // ── Test blueprint (every test: SAT, PSAT/NMSQT & PSAT 10) ──
     // Reading and Writing: 2 modules × 27 questions, 32 minutes each.
     // Math: 2 modules × 22 questions, 35 minutes each.
     // Each module includes PRETEST unscored questions (2 here, 4 per section in
@@ -32,12 +32,10 @@
     // Math by test, of 40 scored questions:
     //   SAT                    14 / 14 / 6 / 6   (≈ 35% / 35% / 15% / 15%)
     //   PSAT/NMSQT & PSAT 10   14 / 13 / 8 / 5   (≈ 35% / 32.5% / 20% / 12.5%)
-    //   PSAT 8/9               17 /  8 / 10 / 5  (≈ 42.5% / 20% / 25% / 12.5%)
     // (Algebra / Advanced Math / Problem-Solving and Data Analysis / Geometry and Trigonometry)
     mathDomains: {
       sat:    { algebra: [7, 7], advanced: [7, 7], psda: [3, 3], geometry: [3, 3] },
       psat:   { algebra: [7, 7], advanced: [7, 6], psda: [4, 4], geometry: [2, 3] },
-      psat89: { algebra: [9, 8], advanced: [4, 4], psda: [5, 5], geometry: [2, 3] },
     },
     // Typed answers (student-produced responses) per Math module, pretest
     // included: 6 + 5 = 11 of 44, about a quarter, as on the test.
@@ -134,6 +132,8 @@
   };
 
   // Section scales (min, max) of each test.
+  // psat89: PSAT 8/9 left the site (owner, 2026-11-29); its scale stays only to
+  // draw results taken on it before then.
   const SCALES = {
     psat89: { min: 120, max: 720 },
     psat: { min: 160, max: 760 },
@@ -187,7 +187,7 @@
 
   // Operational questions per domain in a module (n = 1 or 2) of a test.
   function domainCounts(section, testKey, n) {
-    const table = section === "math" ? (CONFIG.mathDomains[testKey] || CONFIG.mathDomains.psat89) : CONFIG.rwDomains;
+    const table = section === "math" ? (CONFIG.mathDomains[testKey] || CONFIG.mathDomains.psat) : CONFIG.rwDomains;
     const out = {};
     for (const [k, v] of Object.entries(table)) out[k] = v[n - 1];
     return out;

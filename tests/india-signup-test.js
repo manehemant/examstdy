@@ -1,31 +1,31 @@
 #!/usr/bin/env node
 /*
- * Sign-ups in India only (owner, 2026-11-21: "Whole site: India only" for
- * now). Visitors anywhere browse every exam; new accounts only for a country
- * in consent.js SIGNUP_COUNTRIES / the database's signup_countries().
+ * Sign-ups and countries. Until 2026-11-29 new accounts were for India only
+ * (owner, 2026-11-21); the landing release's one-step sign-up (owner: "Make it
+ * one step") asks no country, so student sign-ups are open everywhere. The
+ * database's signup_countries() stays India only for profiles that ARE given a
+ * country with a birth year (the parent's family account form).
  *
  *   node tests/india-signup-test.js [unit] [sql] [browser]
  *
- *   unit     the JS list and the SQL list agree (one change opens a country);
+ *   unit     the JS list and the SQL list agree (India, for the parent form);
  *            no "for adults" / "adults only" / "18 and over" framing in the
- *            app's copy or the privacy notice; the privacy notice says
- *            accounts are open to students in India
+ *            app's copy or the privacy notice; the privacy notice says anyone
+ *            can sign up and no age or country is asked, and no longer says
+ *            accounts are for India only
  *   sql      every migration in PGlite, the production switch (family
- *            accounts on) included: an adult in India signs up; an adult in
- *            the US or the UK is refused (region_closed, no auth user kept);
- *            complete_profile() after a Google sign-up refuses another
- *            country and accepts India; a parent sign-up in India works; an
- *            account made outside India BEFORE the migration keeps working
- *            (syncs, its birth year can still be corrected, other fields change)
+ *            accounts on) included: an adult in India with a birth year signs
+ *            up; a profile given another country with a birth year is still
+ *            refused (region_closed, no auth user kept); a sign-up with no
+ *            country from anywhere is accepted and counted once confirmed;
+ *            complete_profile() still refuses another country; a parent
+ *            sign-up in India works; an account made outside India BEFORE
+ *            keeps working (syncs, its birth year can still be corrected)
  *   browser  the site at BASE_URL (default http://127.0.0.1:5500/) with the
- *            mock: another country at the age step gets the "region" panel
- *            before the age is looked at (an under-18 year leaves no
- *            satprep:minor-seen), with no account made; Keep browsing returns to
- *            the exam; Change it, then India: sign-up; the time zone asks once
- *            "Is your country right?" both ways; a Google sign-in finished with
- *            another country is deleted and says so; an account from outside
- *            India made before (the autologin test account, US) opens and syncs;
- *            no 18-and-over wording on the visitor pages, the age step or the panel
+ *            mock: an exam's sign-up card has no India-only line; the sign-up
+ *            panel has no country or birth year; an email sign-up from a US
+ *            time zone makes an account; an account from outside India made
+ *            before (the autologin test account, US) opens and syncs
  */
 const fs = require("fs");
 const path = require("path");
@@ -40,6 +40,7 @@ const parts = process.argv.slice(2);
 const want = (p) => parts.length === 0 || parts.includes(p);
 // ("adults-only" alone is an error code's name, not copy.)
 const FRAMING_RE = /for adults|adults only|18 and over/i;
+const INDIA_ONLY_RE = /open to students in India|India for now|Open to students in India/;
 
 function unit() {
   const C = require(path.join(ROOT, "consent.js"));
@@ -47,7 +48,7 @@ function unit() {
   const m = /function public\.signup_countries\(\)[\s\S]*?select array\[([^\]]*)\]::text\[\]/.exec(sql);
   const sqlList = m ? m[1].split(",").map(x => x.trim().replace(/'/g, "")).filter(Boolean) : null;
   check(JSON.stringify(sqlList) === JSON.stringify([...C.SIGNUP_COUNTRIES]) && JSON.stringify([...C.SIGNUP_COUNTRIES]) === '["IN"]',
-    "the sign-up countries: consent.js SIGNUP_COUNTRIES and the migration's signup_countries() agree (India only)", { js: C.SIGNUP_COUNTRIES, sql: sqlList });
+    "the countries for profiles given one (the parent form): consent.js SIGNUP_COUNTRIES and the migration's signup_countries() agree (India)", { js: C.SIGNUP_COUNTRIES, sql: sqlList });
   check(C.signupOpen("IN") && !C.signupOpen("US") && !C.signupOpen("GB") && !C.signupOpen("") && !C.signupOpen(undefined), "consent.js signupOpen: India yes; the US, the UK and nothing no");
   // User-facing strings only (comments are left out).
   const strings = (src) => (src.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'/g) || []).join("\n");
@@ -58,8 +59,12 @@ function unit() {
   const hits = Object.entries(files).flatMap(([f, t]) => (t.match(new RegExp(".{0,60}(?:" + FRAMING_RE.source + ").{0,40}", "gi")) || []).map(x => f + ": " + x.trim()));
   check(hits.length === 0, "no 'for adults' / 'adults only' / '18 and over' framing in the app's copy or the privacy notice", hits.slice(0, 6));
   const priv = files["privacy.html"];
-  check(/Accounts are open to students in India for now/.test(priv) && /isn't for children under 13/.test(priv) && /Outside India:/.test(priv) && /Accounts made before keep working/.test(priv),
-    "privacy.html: accounts open to students in India for now (with India's age rules), not under 13, outside India no new accounts and existing ones keep working");
+  check(/Anyone can make a free account/.test(priv) && /We don't ask your age or country when you sign up/.test(priv) && /isn't for children under 13/.test(priv) && !INDIA_ONLY_RE.test(priv) && !/Outside India:/.test(priv),
+    "privacy.html: anyone can sign up, no age or country asked, not under 13; no India-only line left");
+  const app = files["account.js"] + files["core/runner.js"] + files["core/workspace.js"] + files["index.html"];
+  // Allowed: the server's region_closed message (only a parent form with another country can get it) and the parent form's note.
+  const hits2 = (app.match(new RegExp(".{0,40}(?:" + INDIA_ONLY_RE.source + ").{0,30}", "g")) || []).filter(x => !/We'll open other cou|parents and guardians/.test(x));
+  check(hits2.length === 0, "no India-only sign-up line in the app's copy (the region_closed message and the parent form's note stay)", hits2.slice(0, 4));
 }
 
 async function pg({ upTo } = {}) {
@@ -117,10 +122,12 @@ async function sql() {
   if (counting) await confirm(g);
   const cpUS = await as(g, () => q("select public.complete_profile($1, 'US', null, null, null) s", [Y - 30]));
   check(!!cpUS.error && /region_closed/.test(cpUS.error) && (await q("select birth_year from public.profiles where id = $1", [g])).rows[0].birth_year === null, "sql: complete_profile() refuses another country (nothing saved)", cpUS.error);
-  if (counting) check((await counted(g)) === 0, "sql (with 20261206 real sign-ups): an email-link sign-up refused for another country isn't counted");
+  if (counting) check((await counted(g)) === 1, "sql (one-step sign-up, 20261209): an email-link sign-up is counted once confirmed, without a birth year (the refused country changes nothing)");
   const cpIN = await as(g, () => q("select public.complete_profile($1, 'IN', 12, null, null) s", [Y - 30]));
   check(!cpIN.error && cpIN.rows[0].s === "not_required", "sql: complete_profile() accepts India", cpIN.error);
-  if (counting) check((await counted(g)) === 1, "sql (with 20261206 real sign-ups): the email-link sign-up is counted once complete_profile() gives it an Indian birth year");
+  if (counting) check((await counted(g)) === 1, "sql: still counted once after complete_profile() gives it an Indian birth year");
+  const nowhere = await mk("us-onestep@example.com", { timezone: "America/New_York" });
+  check(!nowhere.error && (await q("select consent_status from public.profiles where id = $1", [nowhere.rows[0].id])).rows[0].consent_status === "not_required", "sql: a one-step sign-up (no country, from anywhere) is accepted", nowhere.error);
   // The account made outside India before keeps working.
   check((await q("select public.can_sync($1) v", [usOld])).rows[0].v === true && (await q("select public.account_held($1) v", [usOld])).rows[0].v === false, "sql: the US account made before still syncs and isn't held");
   const by = await as(usOld, () => q("select public.update_my_birth_year($1) r", [Y - 31]));
@@ -142,11 +149,6 @@ async function browser() {
     await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, hook || { backend: "mock", features: { firstVisit: true } });
     return { page, log };
   };
-  const panelOf = (page) => page.evaluate(() => {
-    if (document.getElementById("authScreen").hidden) return "app";
-    const p = [...document.querySelectorAll("#authScreen [data-panel]")].find(x => !x.hidden);
-    return p ? p.dataset.panel : null;
-  });
   const waitPanel = (page, n, timeout = 15000) => page.waitForFunction((n) => {
     const auth = document.getElementById("authScreen");
     if (n === "app") return auth && auth.hidden && !document.getElementById("appMain").hidden;
@@ -164,89 +166,27 @@ async function browser() {
     r.onupgradeneeded = () => r.result.createObjectStore("kv");
     r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("db"); t.onsuccess = () => res(Object.values((t.result || {}).users || {}).map(u => u.email)); t.onerror = () => res([]); };
   }));
-  const toAge = async (page, exam) => {
-    await page.goto(BASE + (exam ? "" : ""), { waitUntil: "networkidle0" });
-    await page.waitForSelector(".exam-option", { timeout: 30000 });
-    await page.click('.exam-option[data-exam="neet"]');
-    await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
-    const card = await page.$eval("#pfGuest", e => e.innerText);
-    await page.click('#pfGuest [data-guest-act="signup"]');
-    await waitPanel(page, "signup");
-    return card;
-  };
   try {
-    // 1. Another country (time zone agrees): the region panel, nothing kept, age not looked at.
+    // 1. A visitor from New York: the exam's card, the one-step sign-up, an account.
     {
       const { page, log } = await open({ tz: "America/New_York" });
-      const card = await toAge(page);
-      check(/open to students in India/.test(card) && !FRAMING_RE.test(card), "visitor: the exam's sign-up card says accounts are open to students in India (no 18-and-over line)", card);
-      const age = await page.$eval('[data-panel="signup"]', e => e.innerText);
-      check(!FRAMING_RE.test(age), "the age step: no 18-and-over wording", age);
-      await fill(page, "signup", { birthYear: Y - 15, country: "US" });
-      await submit(page, "signup");
-      check(await waitPanel(page, "region"), "US (time zone agrees): the region panel at once");
-      const reg = await page.evaluate(() => ({ text: document.querySelector('[data-panel="region"]').innerText, seen: localStorage.getItem("satprep:minor-seen"), inputs: document.querySelectorAll('[data-panel="region"] input, [data-panel="region"] select').length }));
-      check(/open to students in India for now/.test(reg.text) && /open other countries soon/.test(reg.text) && /keep browsing/i.test(reg.text) && !FRAMING_RE.test(reg.text) && !/under 18|years old|age/i.test(reg.text.replace(/pages?/gi, "")) && reg.inputs === 0,
-        "the region panel: kind, India only for now, keep browsing; nothing about age; no fields", reg.text);
-      check(reg.seen === null, "another country: the age isn't looked at (no satprep:minor-seen for a 15-year-old's year)", reg.seen);
-      check((await mockUsers(page)).length === 0, "another country: no account on the (mock) server");
-      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "region panel: no horizontal scroll");
-      await page.click('[data-panel="region"] [data-act="region-browse"]');
-      check(await waitPanel(page, "app") && await page.evaluate(() => !document.getElementById("examHome").hidden), "Keep browsing: back to the exam page");
-      // Change the country: India, an adult: sign-up.
-      await page.click('#pfGuest [data-guest-act="signup"]');
-      await waitPanel(page, "signup");
-      await fill(page, "signup", { birthYear: Y - 30, country: "US" });
-      await submit(page, "signup");
-      await waitPanel(page, "region");
-      await page.click('[data-panel="region"] [data-act="age-change"]');
-      check(await waitPanel(page, "signup"), "Change it: back to the age step");
-      await fill(page, "signup", { birthYear: Y - 30, country: "IN" });
-      await submit(page, "signup");
-      // Time zone (New York) vs India: asked once, then on.
-      await sleep(300);
-      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="signup"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
-      check(/Is your country right\?/.test(ask) && /outside India/.test(ask) && (await panelOf(page)) === "signup", "India chosen with a time zone outside India: asked once 'Is your country right?'", ask);
-      await submit(page, "signup");
-      check(await waitPanel(page, "signup"), "pressed again: on to the sign-up form");
-      await fill(page, "signup", { email: "in-adult@example.com", password: "adult-pass-1" });
-      await submit(page, "signup");
-      check(await waitPanel(page, "check-email"), "India, 30: the account is made (confirm your email)");
-      check((await mockUsers(page)).includes("in-adult@example.com"), "the (mock) server has the account");
-      check(log.errors.length === 0, "no page errors (region panel and sign-up)", log.errors);
-    }
-    // 2. Time zone in India, another country chosen: asked once, then the region panel.
-    {
-      const { page } = await open({ tz: "Asia/Kolkata" });
-      await toAge(page);
-      await fill(page, "signup", { birthYear: Y - 30, country: "AE" });
-      await submit(page, "signup");
-      await sleep(300);
-      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="signup"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
-      check(/Is your country right\?/.test(ask) && /in India/.test(ask), "another country with a time zone in India: asked once 'Is your country right?'", ask);
-      await submit(page, "signup");
-      check(await waitPanel(page, "region"), "pressed again with the same country: the region panel");
-    }
-    // 3. Google (mock), finished with another country: that sign-in is deleted.
-    {
-      const { page } = await open({ tz: "Europe/London" });
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await page.waitForSelector(".exam-option", { timeout: 30000 });
-      await page.evaluate(() => SATPREP_GUEST.signIn());
-      await waitPanel(page, "signin");
-      await page.click('[data-panel="signin"] [data-act="google"]');
-      await waitPanel(page, "google-mock");
-      await fill(page, "google-mock", { email: "g-uk@example.com" });
-      await submit(page, "google-mock");
-      check(await waitPanel(page, "complete", 20000), "Google: the profile step (birth year and country)");
-      await fill(page, "complete", { birthYear: Y - 30, country: "GB", grade: 12 });
-      await submit(page, "complete");
-      check(await waitPanel(page, "region", 20000), "Google finished with the UK: the region panel");
-      const started = await page.evaluate(() => !document.querySelector('[data-panel="region"] [data-region-started]').hidden);
-      const users = await mockUsers(page);
-      check(started && !users.includes("g-uk@example.com"), "the Google sign-in is deleted, and the panel says so", { started, users });
+      await page.click('.exam-option[data-exam="neet"]');
+      await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
+      const card = await page.$eval("#pfGuest", e => e.innerText);
+      check(!INDIA_ONLY_RE.test(card) && !FRAMING_RE.test(card), "visitor: the exam's sign-up card has no India-only or 18-and-over line", card);
+      await page.click('#pfGuest [data-guest-act="signup"]');
+      await waitPanel(page, "signup");
+      const f = await page.evaluate(() => [...document.querySelectorAll('[data-panel="signup"] input, [data-panel="signup"] select')].filter(e => e.getClientRects().length).map(e => e.name));
+      check(JSON.stringify(f) === '["email","password"]', "the sign-up panel: email and password, no country or birth year", f);
+      await fill(page, "signup", { email: "ny-adult@example.com", password: "adult-pass-1" });
+      await submit(page, "signup");
+      check(await waitPanel(page, "check-email"), "a sign-up from a US time zone: the account is made (confirm your email)");
+      check((await mockUsers(page)).includes("ny-adult@example.com"), "the (mock) server has the account");
+      check(log.errors.length === 0, "no page errors (sign-up)", log.errors);
     }
-    // 4. An account from outside India made before (the autologin account is a US adult): it opens and syncs.
+    // 2. An account from outside India made before (the autologin account is a US adult): it opens and syncs.
     {
       const { page, log } = await open({ hook: { backend: "mock", autologin: "9", exam: "sat" } });
       await page.goto(BASE, { waitUntil: "networkidle0" });

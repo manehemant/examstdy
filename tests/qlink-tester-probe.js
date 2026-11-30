@@ -29,7 +29,9 @@ const SRC = (() => {
     if (l.includes('"' + FULL + '"')) return JSON.parse(l);
   }
 })();
-const SECRETS = [SRC.content.en.explanation.slice(0, 50), SRC.content.en.hint.slice(0, 40)].concat(SRC.content.en.why.filter(Boolean).map(w => w.slice(0, 40)));
+// The payload's teaser (landing release, 2026-11-29) is the explanation's first ≤140 characters,
+// shown blurred: the secret is the explanation past it.
+const SECRETS = [SRC.content.en.explanation.slice(160, 210), SRC.content.en.hint.slice(0, 40)].concat(SRC.content.en.why.filter(Boolean).map(w => w.slice(0, 40)));
 const BANNED = /early practice|chapters so far|being added|not covered yet|limited coverage|full syllabus|\beasy\b|18\+|adults? only|not affiliated/i;
 
 const SRV = { requests: [] };
@@ -45,7 +47,8 @@ async function newPage(ctx, viewport) {
     try { log.bodies.push({ url: u, body: await res.text() }); } catch (_) {}
   });
   page._dialogAction = "accept";
-  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true } });
+  // noLanding: the plain question-link card (UPSC's signed-out page is the landing since 2026-11-29; tests/landing-v2-test.js).
+  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true }, noLanding: true });
   await page.setViewport(viewport || { width: 1280, height: 800 });
   return { page, log };
 }
@@ -58,7 +61,7 @@ const waitPanel = (page, n, timeout = 20000) => page.waitForFunction((n) => {
   return !auth.hidden && p && !p.hidden;
 }, { timeout }, n).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
-  for (const [name, v] of Object.entries(values)) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
+  for (const [name, v] of Object.entries(values)) if (!(panel === "signup" && ["birthYear", "country", "grade"].includes(name))) await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
     el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }, String(v));
 };
@@ -154,7 +157,7 @@ scenarios.guest = async () => {
       info(`guest ${tag}: label="${a.label}" px=${JSON.stringify(a.px)} headings=${JSON.stringify(a.headings)}`);
       check(a.label === "UPSC Prelims 2024, GS Paper I, Q6", `guest ${tag}: label`, a.label);
       check(/Himalayan rivers/.test(a.stem) && a.opts.length === 4, `guest ${tag}: stem + 4 options`, a.opts);
-      check(a.signupText.includes("Create a free account to see the answer and the explanation") && /India/.test(a.signupText), `guest ${tag}: sign-up card text`, a.signupText);
+      check(a.signupText.includes("Create a free account to see the answer and the explanation") && !/India/.test(a.signupText), `guest ${tag}: sign-up card text (no country line: one-step sign-up)`, a.signupText);
       check(!a.guestCard && !a.run && !a.quizShown, `guest ${tag}: no other question / set`);
       check(a.scroll <= 0, `guest ${tag}: no horizontal scroll`, a.scroll);
       check(a.clipped.length === 0, `guest ${tag}: nothing clipped in the card`, a.clipped);

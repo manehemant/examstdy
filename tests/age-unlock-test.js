@@ -3,9 +3,8 @@
  * Age entry unlock (owner, 2026-11-19), in Chrome on a Render-like build with
  * the mock backend (minor accounts on, as in production):
  *   - no device lock: an old "satprep:age-entry" is removed on load and never
- *     written again; after an under-18 entry, Sign up asks for the birth year
- *     again and an adult year goes on to the sign-up form (no "already
- *     entered on this device");
+ *     written again; since one-step sign-up (2026-11-29) no birth year is asked
+ *     at all, and an account without one has no Birth year field in Settings;
  *   - an email that already has an account: no second account and no email;
  *     the sign-in form says "You already have an account with this email",
  *     with the email filled in and "Forgot password?" (which carries it);
@@ -38,6 +37,8 @@ const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
 }, { timeout }, name).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
   for (const [name, v] of Object.entries(values)) {
+    // One-step sign-up (landing release, 2026-11-29): the sign-up panel has no birth year, country or grade.
+    if (panel === "signup" && ["birthYear", "country", "grade"].includes(name)) continue;
     await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => {
       if (el.type === "checkbox") el.checked = val === "true"; else el.value = val;
       el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -69,20 +70,9 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(page, "examPicker");
     check(await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "an old device age entry (satprep:age-entry) is removed on load");
-    await startSignUp(page);
-    await fill(page, "signup", { birthYear: year - 12, country: "IN" });
-    await submit(page, "signup");
-    check(await waitPanel(page, "adult-only"), "an under-13 year (India): the adult-only panel (routing unchanged; sign-ups are in India only)");
-    const seen = await page.evaluate(() => ({ flag: localStorage.getItem("satprep:minor-seen"), minor: SATPREP_ACCOUNT.minorHere(), keys: Object.keys(localStorage).filter(k => /age|birth|minor/i.test(k)) }));
-    check(seen.flag === "1" && seen.minor === true && seen.keys.join() === "satprep:minor-seen", "compliance C3: an under-18 entry leaves only satprep:minor-seen = \"1\" (no year or country); tracking treats the browser as a minor's", seen);
-    await page.click("[data-act=guest-back]");
-    check(await startSignUp(page), "Sign up again asks for the birth year again (an under-18 entry doesn't stick)");
-    await fill(page, "signup", { birthYear: year - 30, country: "IN" });
-    await submit(page, "signup");
-    const toSignup = await waitPanel(page, "signup");
-    const ageErr = await page.$eval('[data-panel="signup"] [data-error]', e => (e.hidden ? "" : e.textContent));
-    check(toSignup && !/already entered/i.test(ageErr) && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null,
-      "then an adult year goes on to the sign-up form: no 'already entered on this device', nothing kept on the device", ageErr);
+    // One-step sign-up (2026-11-29): no birth year on the sign-up screen, so no age entry at all.
+    check(await startSignUp(page), "Sign up opens the one-step sign-up");
+    check(!(await page.$('[data-panel="signup"] [name="birthYear"]')) && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "no birth year asked, nothing about age kept on the device");
     const EMAIL = "adult-age@example.com";
     await fill(page, "signup", { email: EMAIL, password: "correct-horse-1" });
     await submit(page, "signup");
@@ -90,7 +80,6 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const m = await mailLink(page, EMAIL, /Confirm your ExamStdy email/);
     await page.goto(m.links[0].url, { waitUntil: "networkidle0" });
     check(await waitPanel(page, "app", 30000), "confirmed and signed in");
-    check(await page.evaluate(() => localStorage.getItem("satprep:minor-seen")) === null, "compliance C3: the flag never blocked the sign-up, and an adult account signing in clears it");
 
     // ── 2. The same email again: no second account ──
     await page.evaluate(() => SATPREP_ACCOUNT.backend.signOut());
@@ -118,6 +107,18 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     check(await page.evaluate(() => document.querySelector('[data-panel="signin"] [data-note]').textContent) === "Sign in to pick up where you left off.", "opening Sign in normally shows the usual line again");
 
     // ── 3. Settings, Birth year ──
+    // An account without a birth year (one-step sign-up) gets no birth-year field or prompt.
+    await page.goto(BASE, { waitUntil: "networkidle0" });
+    await waitPanel(page, "app", 30000);
+    await page.evaluate(() => document.getElementById("settingsBtn").click());
+    await sleep(500);
+    check(await page.evaluate(() => document.getElementById("acctBirth").hidden), "Settings: no Birth year field for an account without one (age is parked)");
+    // The field is for accounts that already hold a year (made before 2026-11-29): one, in the mock.
+    await page.evaluate((y) => new Promise((res) => {
+      const rq = indexedDB.open("satprep-mock", 1);
+      rq.onsuccess = () => { const st = rq.result.transaction("kv", "readwrite").objectStore("kv"); const g = st.get("db");
+        g.onsuccess = () => { const db = g.result; for (const id of Object.keys(db.users)) if (db.users[id].email === "adult-age@example.com") Object.assign(db.profiles[id], { birthYear: y, country: "IN" }); st.put(db, "db").onsuccess = () => res(); }; };
+    }), year - 30);
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await waitPanel(page, "app", 30000);
     await page.evaluate(() => document.getElementById("settingsBtn").click());
@@ -159,16 +160,9 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await pp.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, HOOK);
     await pp.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(pp, "examPicker");
-    await startSignUp(pp);
-    await fill(pp, "signup", { birthYear: year - 15, country: "IN" });
-    await submit(pp, "signup");
-    await waitPanel(pp, "parent-needed");
-    await pp.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    await waitPanel(pp, "parent-signup");
+    // A parent account made before (no screen reaches the parent sign-up since 2026-11-29): through the backend.
     const PEMAIL = "parent-age@example.com";
-    await fill(pp, "parent-signup", { email: PEMAIL, password: "parent-pass-1", birthYear: year - 40, country: "IN", agree: "true" });
-    await submit(pp, "parent-signup");
-    await waitPanel(pp, "check-email");
+    await pp.evaluate((e, y) => SATPREP_ACCOUNT.backend.signUpParent({ email: e, password: "parent-pass-1", birthYear: y, country: "IN" }), PEMAIL, year - 40);
     const pm = await mailLink(pp, PEMAIL, /Confirm your ExamStdy email/);
     await pp.goto(pm.links[0].url, { waitUntil: "networkidle0" });
     check(await waitPanel(pp, "parent", 30000), "a parent signs up and opens the parent page");

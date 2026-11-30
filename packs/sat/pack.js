@@ -1,5 +1,5 @@
 /*
- * The SAT exam pack (PSAT 8/9, PSAT/NMSQT & PSAT 10, SAT): registers
+ * The SAT exam pack (PSAT/NMSQT & PSAT 10, SAT; PSAT 8/9 left the site 2026-11-29): registers
  * packs/sat/pack.json with core/exam-packs.js, plus the hooks for what JSON
  * can't say.
  *
@@ -31,7 +31,7 @@
     "version": "2026.11",
     "status": "live",
     "names": { "en": "PSAT and SAT practice" },
-    "description": { "en": "Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests." },
+    "description": { "en": "Reading and Writing, and Math practice for the PSAT/NMSQT®, PSAT™ 10 and SAT® tests." },
     "tagline": { "en": "Sharper every set, stronger on test day." },
     "trademark": { "file": "supabase/functions/_shared/brand.js", "marks": "SATPREP_BRAND.MARKS", "notice": "SATPREP_BRAND.trademarkNotice" },
     "languages": {
@@ -47,24 +47,18 @@
     "facts": { "source": "College Board public descriptions of the Digital SAT Suite (approximations; see irt.js)", "verifiedOn": null },
     "onboarding": {
       "grade": {
-        "options": [8, 9, 10, 11, 12],
-        "test": { "8": "psat89", "9": "psat89", "10": "psat", "11": "sat", "12": "sat" },
-        "levelPrior": { "8": "easy", "9": "medium", "10": "medium-hard", "11": "hard", "12": "hard" }
+        "options": [10, 11, 12],
+        "test": { "10": "psat", "11": "sat", "12": "sat" },
+        "levelPrior": { "10": "medium-hard", "11": "hard", "12": "hard" }
       },
       "examDate": true,
       "target": { "kind": "scaled" }
     },
     "variants": [
       {
-        "id": "psat89",
-        "name": "PSAT 8/9",
-        "default": true,
-        "sectionScale": { "min": 120, "max": 720 }
-      },
-      {
         "id": "psat",
         "name": "PSAT/NMSQT & PSAT 10",
-        "default": false,
+        "default": true,
         "sectionScale": { "min": 160, "max": 760 }
       },
       {
