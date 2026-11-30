@@ -52,3 +52,10 @@
   | 28 Nov | 27.0 / 1,895 / 55 / 31 / 8 | 29.5 / 1,444 / 52 / 51 / 47 | 28.8 / 1,644 / 24 / 23 / 6 | 85.3 |
 
   - **Stall:** hourly account spend shows delivery stopped on 26 Nov at about 10:00 IST (₹1 that hour, nothing after) and restarted on 27 Nov at 12:00 IST. Meta's activity log shows "Account billed" ₹310 on 25 Nov 08:19 IST and on 27 Nov 10:07 IST. Delivery resumed within the hour after the 27 Nov charge. It was not learning (no learning_stage_info or issues), not the account spending limit (₹1,438.88 of ₹4,200), not a rejection (all ads ACTIVE, no review feedback, no edits since 22 Nov) and not the schedule (ends 6 Dec). The most likely cause is a billing hold: the ₹310 threshold was reached and the card charge didn't clear until 27 Nov morning. Meta then caught up, and 27 Nov spent ₹455, over the ₹300/day budget total (Meta allows up to 75% over on a day). The unbilled balance at 28 Nov was ₹150.03, so the next ₹310 charge is due within about a day.
+- **2026-11-29 to 30: ad set kept at three v3q ads; old ads stay paused (owner decision).** The owner asked to run only ads linked to the current flow and to disable older ones. A ₹75/day per ad set (to fit four ads within the ₹300 cap) was refused by Meta: "must be more than ₹94.67" (Graph API code 100). The owner then chose "Keep three as they are":
+  - Running at ₹100/day each, ₹300/day in total: UPSC FB a-v3-q (adset 120251134745660061), UPSC IG a-v3-q (adset 120251134747040061) and MPSC IG b-v3-q (adset 120251134747370061).
+  - MPSC FB (campaign 120251134747700061) stays paused, and b-v3 120251134748270061 is confirmed paused.
+  - All a-v3, b-v3 and v1 ads stay paused.
+  - No budget changed.
+  - `meta_ads.py` now refuses budgets below ₹95/day (MIN_DAILY_INR) before calling Meta (commits f64bff0e and caaaf083, test tests/meta-ads-budget-floor-test.js). It shipped with landing-v2.
+- **2026-11-30 19:46 IST: landing-v2 live on examstdy.com (873d3b58).** The v3q ads' question links now open the new landing: five past-paper questions, a score card and one-step sign-up with email and password only. There were no ad changes.
