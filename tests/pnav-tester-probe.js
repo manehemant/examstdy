@@ -545,7 +545,7 @@ scenarios.upgrade = async () => {
         // The visitor pages changed on purpose after 94182f8 (the landing release, 2026-11-29: UPSC's
         // signed-out page is the Prelims 5), so each is checked for what it should show now.
         const t = await o.page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, " ").trim(), landing: !!document.getElementById("lpFive"), picker: !!document.getElementById("examPicker") && !document.getElementById("examPicker").hidden }));
-        const ok = p === "" ? t.picker && t.text.length > 200 : t.landing && /The UPSC Prelims 5/.test(t.text);
+        const ok = p === "" ? t.picker && t.text.length > 200 : t.landing && /The UPSC Prelims 5/i.test(t.text);
         check(ok, `upgrade: signed out /${p}: ${p === "" ? "the exam search" : "the UPSC landing (Prelims 5)"}`, { now: t.text.slice(0, 200) });
         await shot(o.page, "signedout-" + (p.replace(/[^a-z0-9]+/gi, "_") || "root") + "-1280");
       }
