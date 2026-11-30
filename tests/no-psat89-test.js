@@ -21,9 +21,9 @@
  *            1080 of 320-1520); the SAT footer keeps the College Board notice
  *   fit      the test selects (goal screen and Settings) show every test name
  *            in full, "PSAT/NMSQT® & PSAT™ 10" being the longest, at 1280x800,
- *            1440x900 and 768x1024 with the root font at 16px and at the owner's
- *            large 19px, and at 360x740 at 16px (tester 2026-11-30: it was cut
- *            off at 1280)
+ *            1440x900, 768x1024 and 360x740 with Settings > Text size at Medium
+ *            and at Large, and from 768 wide with a 19px root too (tester
+ *            2026-11-30: it was cut off at 1280)
  *   node tests/no-psat89-test.js [static] [browser] [fit]
  */
 const fs = require("fs");
@@ -152,22 +152,24 @@ async function fit() {
   try {
     const page = await browser.newPage();
     for (const [w, h] of [[1280, 800], [1440, 900], [768, 1024], [360, 740]]) {
-      for (const root of w < 768 ? ["16px"] : ["16px", "19px"]) {
+      for (const size of w < 768 ? ["m", "l"] : ["m", "l", "19px"]) {
         await page.setViewport({ width: w, height: h });
         await page.goto(BASE, { waitUntil: "load" });
         await page.waitForFunction(() => typeof showScreen === "function" && typeof openSettings === "function", { timeout: 40000 });
-        const rows = await page.evaluate(async (root, fitSrc) => {
+        const rows = await page.evaluate(async (size, fitSrc) => {
           const fitNow = new Function("return (" + fitSrc + ")()");
-          document.documentElement.style.fontSize = root;
+          // Text size as Settings sets it (applySettings: data-font-size), or a 19px root.
+          if (/px$/.test(size)) document.documentElement.style.fontSize = size;
+          else localStorage.setItem("sat-prep-settings", JSON.stringify({ theme: "light", fontSize: size })), applySettings(loadSettings());
           showScreen("onboarding"); await new Promise(r => setTimeout(r, 300));
           const goal = fitNow();
           openSettings(); await new Promise(r => setTimeout(r, 300));
           const set = fitNow();
           return goal.concat(set);
-        }, root, selectFit.toString());
+        }, size, selectFit.toString());
         const ids = [...new Set(rows.map(x => x.id))].sort().join(",");
         const cut = rows.filter(x => x.have < x.need);
-        check(ids === "onboardTest,settingsTest" && cut.length === 0, `${w}x${h}, root ${root}: the goal screen's and Settings' test selects show every test name in full`, { ids, cut, psat: rows.filter(x => /NMSQT/.test(x.text)) });
+        check(ids === "onboardTest,settingsTest" && cut.length === 0, `${w}x${h}, ${{ m: "text size Medium", l: "text size Large" }[size] || "root " + size}: the goal screen's and Settings' test selects show every test name in full`, { ids, cut, psat: rows.filter(x => /NMSQT/.test(x.text)) });
       }
     }
   } finally { await browser.close(); server.close(); }

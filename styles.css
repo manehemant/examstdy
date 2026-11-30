@@ -2153,6 +2153,8 @@ body.panel-open .app { margin-right: var(--panel-w, min(440px, 46vw)); }
 /* Topic chips: one column on narrow screens with large text. */
 @media (max-width: 420px) {
   :root[data-font-size="l"] .topic-list { grid-template-columns: 1fr; }
+  /* Large text on a phone: a little less side padding, so the test select shows "PSAT/NMSQT® & PSAT™ 10" in full. */
+  :root[data-font-size="l"] .settings-form { padding-left: 1rem; padding-right: 1rem; }
 }
 
 /* Question tools: icons only on narrow screens, so the row (and Submit) never wraps. */
