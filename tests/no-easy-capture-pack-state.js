@@ -2,10 +2,13 @@
 /* Tester helper (no-easy, 25bbcb7): a pre-floor pack state built on the PRODUCTION
    build (9b31e0e) through its UI, for JEE Main and NEET: a chapter set at Easy (the
    select still has Easy there) answered all wrong (missed easy weak spots), a saved
-   practice choice, today's plan. Writes every xp.* / sat-prep-* key to
-   tests/fixtures/no-easy-old-pack-state.json.
+   practice choice, today's plan. Writes every xp.* / sat-prep-* key to a temp copy
+   ($TMPDIR/no-easy-old-pack-state.json, or CAPTURE_OUT), never over the tracked
+   tests/fixtures/no-easy-old-pack-state.json: to refresh the fixture, review the copy
+   and move it there by hand (tester 2026-11-30).
    BASE_URL=http://127.0.0.1:5542/ node tests/no-easy-capture-pack-state.js */
-const fs = require("fs"); const path = require("path");
+const fs = require("fs"); const os = require("os"); const path = require("path");
+const OUT = process.env.CAPTURE_OUT || path.join(os.tmpdir(), "no-easy-old-pack-state.json");
 const L = require("./lib"); const { sleep } = L;
 async function answerAllWrong(page) {
   for (let i = 0; i < 40; i++) {
@@ -51,7 +54,8 @@ async function answerAllWrong(page) {
     summary[id] = { series: key, levels: lv };
   }
   const state = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(xp\.|sat-prep-)/.test(k)) o[k] = localStorage.getItem(k); } return o; });
-  fs.writeFileSync(path.join(__dirname, "fixtures", "no-easy-old-pack-state.json"), JSON.stringify(state, null, 1));
+  fs.writeFileSync(OUT, JSON.stringify(state, null, 1));
+  summary.out = OUT;
   summary.keys = Object.keys(state).filter(k => /^xp\./.test(k));
   summary.mistakes = Object.fromEntries(Object.entries(state).filter(([k]) => /mistakes/.test(k)).map(([k, v]) => [k, Object.values(JSON.parse(v)).flat().length]));
   summary.errors = log.errors;
