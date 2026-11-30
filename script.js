@@ -1950,7 +1950,7 @@ function showResults() {
 // progress (its module 2 can't be built without the removed blueprint).
 const TESTS = PACK_VIEWS.tests;
 const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat"
-const LEGACY_TESTS = { psat89: { name: "Earlier practice test (120–720 scale)", min: 120, max: 720 } };
+const LEGACY_TESTS = { psat89: { name: "Earlier practice test (120–720 scale)", min: 120, max: 720, legacy: true } };
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -1961,6 +1961,12 @@ function markedName(t) {
   return B && B.markTest ? B.markTest(t.name) : t.name;
 }
 
+// A full test's title: "<test> practice test" with its marks, or a retired
+// scale's own name, which already says what it is (tester 2026-11-30: not
+// "Earlier practice test (120–720 scale) practice test").
+function testTitle(t) {
+  return t.legacy ? t.name : markedName(t) + " practice test";
+}
 function testInfo(key) {
   return TESTS[key] || LEGACY_TESTS[key] || TESTS[DEFAULT_TEST];
 }
@@ -3629,7 +3635,7 @@ function showTestIntro() {
   const mod = fullTest.modules[fullTest.mod];
   const plan = TEST_MODULES[fullTest.mod];
   const started = mod.ids.length > 0;
-  document.getElementById("tiLabel").textContent = markedName(testInfo(fullTest.test)) + " practice test";
+  document.getElementById("tiLabel").textContent = testTitle(testInfo(fullTest.test));
   document.getElementById("tiTitle").textContent = moduleLabel(mod);
   document.getElementById("tiFacts").textContent = plan.count + " questions · " +
     (started ? formatClock(mod.remainingMs) + " left" : plan.minutes + " minutes") +
@@ -4130,7 +4136,7 @@ function showTestReport(entry) {
   const t = testInfo(entry.test);
   const irt = isIrtScored(entry);
   const rw = testSectionScaled(entry, "rw"), math = testSectionScaled(entry, "math");
-  document.getElementById("trTitle").textContent = markedName(t) + " practice test";
+  document.getElementById("trTitle").textContent = testTitle(t);
   document.getElementById("trDate").textContent = "Taken " + entry.date;
   document.getElementById("trTotal").textContent = rw + math;
   document.getElementById("trTotalRange").textContent = "/" + t.max * 2;
@@ -4143,9 +4149,9 @@ function showTestReport(entry) {
   const shortNote = shortMods.length ? " " + shortMods.map(m => SECTION_LABELS[m.section] + " Module " + m.n + (m.tier === "harder" ? " (Harder)" : "") + " had " + m.mixShort.hard[1] + " of its " + m.mixShort.hard[0] + " hard questions replaced by easier ones").join("; ") +
     ": our bank has few hard questions there for now, so that part was easier than the real test and the estimate is less precise." : "";
   document.getElementById("trNote").textContent = (irt
-    ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
+    ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + (t.legacy ? "College Board" : t.name) + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
-      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.") + shortNote;
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + (t.legacy ? "College Board" : t.name) + " score.") + shortNote;
   document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];

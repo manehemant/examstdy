@@ -113,10 +113,19 @@ async function browser() {
           const legacy = testInfo("psat89");
           localStorage.setItem("sat-prep-fulltest", JSON.stringify({ v: 1, test: "psat89", mod: 0, modules: [{}, {}, {}, {}] }));
           const ft = loadFullTest();
-          return { test: r.test, target: r.targetScore, grade: r.grade, name: testInfo(r.test).name, legacy: legacy.max, legacyName: legacy.name, ft, ftKept: localStorage.getItem("sat-prep-fulltest") };
+          // A past PSAT 8/9 result's report: the title reads once (tester 2026-11-30).
+          let report = null;
+          try {
+            showTestReport({ id: "old-1", test: "psat89", date: "2026-11-01", sections: { rw: { correct: 30, total: 54, route: "harder", f: 0.6, lo: 0.52, hi: 0.68 }, math: { correct: 28, total: 44, route: "harder", f: 0.62, lo: 0.54, hi: 0.7 } }, modules: [], questions: [] });
+            report = document.getElementById("trTitle").textContent;
+          } catch (e) { report = "error: " + e.message; }
+          return { test: r.test, target: r.targetScore, grade: r.grade, name: testInfo(r.test).name, legacy: legacy.max, legacyName: legacy.name, ft, ftKept: localStorage.getItem("sat-prep-fulltest"),
+            titles: [testTitle(legacy), testTitle(testInfo("psat")), testTitle(testInfo("sat"))], report };
         });
         check(p.test === "psat" && p.target === 1080 && p.name === "PSAT/NMSQT & PSAT 10" && p.grade === null && p.legacy === 720 && p.legacyName === "Earlier practice test (120–720 scale)" && p.ft === null && p.ftKept === null,
           "a stored PSAT 8/9 profile opens on PSAT/NMSQT & PSAT 10, its target moved by position (1000 -> 1080), grade 9 no longer a choice; a past PSAT 8/9 result draws on its own scale under a generic name; a PSAT 8/9 test left in progress is discarded", p);
+        check(JSON.stringify(p.titles) === JSON.stringify(["Earlier practice test (120–720 scale)", "PSAT/NMSQT® & PSAT™ 10 practice test", "SAT® practice test"]) && p.report === "Earlier practice test (120–720 scale)",
+          "a past PSAT 8/9 result's report title reads 'Earlier practice test (120–720 scale)' once (not '... practice test practice test'); live tests keep '<test> practice test'", { titles: p.titles, report: p.report });
       } finally { await browser.close(); }
     }
   } finally { server.close(); }
