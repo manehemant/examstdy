@@ -124,6 +124,10 @@ async function fullTest(page) {
 async function snapshot(page) {
   return page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
 }
+// The old build's default test is PSAT 8/9, which left the site on 2026-11-29: a PSAT 8/9 test left
+// in progress is discarded on upgrade (script.js loadFullTest). The resume checks run on the same
+// half-done test marked PSAT/NMSQT & PSAT 10 (its modules don't depend on the scale).
+const asPsatInProgress = (page) => page.evaluate(() => { const t = JSON.parse(localStorage.getItem("sat-prep-fulltest")); t.test = "psat"; localStorage.setItem("sat-prep-fulltest", JSON.stringify(t)); });
 async function gotoDay(page, d) { await page.evaluate((ms) => window.__setOffset(ms), d * DAY); await page.reload({ waitUntil: "networkidle0" }); }
 
 const scen = {};
@@ -153,6 +157,8 @@ scen.upgrade = async () => {
   await answerModule(page, 8, 10);
   await page.evaluate(() => { goToQuestion(1); toggleFlag(); goToQuestion(12); toggleStrike(0); toggleStrike(2); toggleFlag(); goToQuestion(4); });
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");
+  const psat89InProgress = JSON.parse(await page.evaluate(() => localStorage.getItem("sat-prep-fulltest")));
+  await asPsatInProgress(page);
   const before = await snapshot(page);
   const ft = JSON.parse(before["sat-prep-fulltest"]);
   const inProgIds = ft.modules[ft.mod].ids;
@@ -244,6 +250,11 @@ scen.upgrade = async () => {
   info(`finished 2B test report: ${rows.all} rows, ${rows.retired} retired (expected ${retiredInTest}); e.g. "${rows.text}"`);
   check(gone === 0 && rows.retired === retiredInTest && rows.all === finished.modules.reduce((n, m) => n + m.ids.length, 0), "finished test report lists every question; the retired ones say so (no error rows)", { gone, rows, retiredInTest });
   if (retiredInTest) check(/retired in a question-bank update/.test(rows.text) && /Answered|No answer/.test(rows.text), "a retired row says what happened and how it was answered", rows.text);
+  // The old build's own PSAT 8/9 test left in progress: discarded cleanly (removed, no Resume).
+  await page.evaluate((t) => localStorage.setItem("sat-prep-fulltest", JSON.stringify(t)), psat89InProgress);
+  await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
+  const disc = await page.evaluate(() => ({ kept: localStorage.getItem("sat-prep-fulltest"), resume: !document.getElementById("ftResume").hidden }));
+  check(psat89InProgress.test === "psat89" && disc.kept === null && !disc.resume, "a PSAT 8/9 test left in progress (the old build's default) is discarded on upgrade: removed, no Resume", { was: psat89InProgress.test, disc });
   check(log.errors.length === 0, "no page errors through the upgrade", log.errors);
   await L.shot(page, "p3-upgrade-report");
   await browser.close();
@@ -264,6 +275,7 @@ scen.resume = async () => {
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");
   // put two renamed structure questions into the saved module (as buildModule could have)
   await page.evaluate((ids) => { const t = JSON.parse(localStorage.getItem("sat-prep-fulltest")); t.modules[0].ids[20] = ids[0]; t.modules[0].ids[21] = ids[1]; localStorage.setItem("sat-prep-fulltest", JSON.stringify(t)); }, structIds);
+  await asPsatInProgress(page);
   deploy(NEW_PUB);
   await page.reload({ waitUntil: "networkidle0" });
   await page.waitForFunction(() => !document.getElementById("updateBanner").hidden, { timeout: 30000 }).catch(() => {});
