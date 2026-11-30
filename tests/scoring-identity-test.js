@@ -30,11 +30,15 @@ function check(cond, name, detail) {
   return cond;
 }
 
-// The route cuts were re-simulated on purpose for the difficulty floor (owner,
+// Two changes on purpose, given to the old file too: the route cuts were re-simulated for the difficulty floor (owner,
 // 2026-11-20; packs/sat/scoring.js routeCut): the old file gets the same cuts,
 // so everything else is still compared with it exactly.
 const OLD_SRC = execFileSync("git", ["show", OLD_REF + ":irt.js"], { cwd: ROOT, encoding: "utf8" })
-  .replace("routeCut: { rw: -0.1, math: 0.15 },", "routeCut: { rw: -0.13, math: 0.13 },");
+  .replace("routeCut: { rw: -0.1, math: 0.15 },", "routeCut: { rw: -0.13, math: 0.13 },")
+  // PSAT 8/9 left the site on purpose (owner, 2026-11-29): no PSAT 8/9 math blueprint, and a
+  // test without one takes PSAT/NMSQT & PSAT 10's (its scale stays, for past results).
+  .replace("      psat89: { algebra: [9, 8], advanced: [4, 4], psda: [5, 5], geometry: [2, 3] },\n", "")
+  .replace("CONFIG.mathDomains[testKey] || CONFIG.mathDomains.psat89", "CONFIG.mathDomains[testKey] || CONFIG.mathDomains.psat");
 // The old file's IIFE binds its root to `self`: hand it a private object.
 function loadOld() { const r = {}; new Function("self", "module", OLD_SRC)(r, undefined); return r.IRT; }
 const OLD = loadOld();

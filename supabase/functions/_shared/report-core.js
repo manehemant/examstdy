@@ -102,7 +102,10 @@ export function buildSummary(digest, day) {
     const r = days[addDays(day, -i)];
     if (r && (num(r.q) > 0 || num(r.secs) >= 60)) activeDays++;
   }
-  const test = digest && digest.test && typeof digest.test.name === "string" ? digest.test : { key: "psat", name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 };
+  let test = digest && digest.test && typeof digest.test.name === "string" ? digest.test : { key: "psat", name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 };
+  // A digest synced before PSAT 8/9 left the site (2026-11-29) keeps its 120-720 numbers under a
+  // generic name: the College Board notice no longer names that mark (compliance N1).
+  if (test.key === "psat89") test = Object.assign({}, test, { name: "practice (120–720 scale)" });
   const s = digest && digest.streak && typeof digest.streak === "object" ? digest.streak : null;
   return {
     day,

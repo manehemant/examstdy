@@ -43,7 +43,13 @@ function reference() {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(code + "\nthis.R = {" + NAMES.join(", ") + "};", ctx);
-  return describe(ctx.R);
+  // PSAT 8/9 left the site on purpose (owner, 2026-11-29): no psat89 test, PSAT/NMSQT & PSAT 10 is
+  // the default, and grades 8 and 9 are no longer offered (10 takes PSAT/NMSQT & PSAT 10).
+  const R = ctx.R;
+  delete R.TESTS.psat89;
+  R.DEFAULT_TEST = "psat";
+  delete R.GRADE_TEST[8]; delete R.GRADE_TEST[9];
+  return describe(R);
 }
 
 // Runs in Node and in the page (stringified): what must stay identical.

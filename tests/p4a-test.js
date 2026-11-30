@@ -28,6 +28,8 @@ async function fresh(seed, viewport) {
   await sleep(300);
   return { browser, page, log };
 }
+// A user from before grades, on PSAT 8/9 (which left the site on 2026-11-29): the profile opens on
+// PSAT/NMSQT & PSAT 10, the target 1000 moved by position to 1080.
 const OLD_USER = { "sat-prep-profile": JSON.stringify({ test: "psat89", testDate: null, targetScore: 1000, onboarded: true }) };
 const profile = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-profile") || "{}"));
 async function playSet(page, section, right) {
@@ -62,14 +64,14 @@ scen.onboard = async () => {
   const { browser, page, log } = await fresh({});
   check((await L.screen(page)).includes("onboarding"), "a new user sees onboarding");
   const options = await page.$$eval("#onboardGrade option", os => os.map(o => o.value));
-  check(options.join() === ",8,9,10,11,12", "grade choices 8–12", options);
+  check(options.join() === ",10,11,12", "grade choices 10–12 (grades 8 and 9 left with PSAT 8/9)", options);
   const follow = [];
-  for (const g of ["8", "9", "10", "11", "12"]) { await page.select("#onboardGrade", g); follow.push(await page.$eval("#onboardTest", s => s.value)); }
-  check(follow.join() === "psat89,psat89,psat,sat,sat", "the test follows the grade (8–9 PSAT 8/9, 10 PSAT/NMSQT, 11–12 SAT)", follow);
-  await page.select("#onboardTest", "psat89");
+  for (const g of ["10", "11", "12"]) { await page.select("#onboardGrade", g); follow.push(await page.$eval("#onboardTest", s => s.value)); }
+  check(follow.join() === "psat,sat,sat", "the test follows the grade (10 PSAT/NMSQT, 11–12 SAT)", follow);
+  await page.select("#onboardTest", "psat");
   await page.select("#onboardGrade", "11");
   const kept = await page.evaluate(() => ({ test: document.getElementById("onboardTest").value, note: document.querySelector("#onboardForm [data-grade-note]").hidden ? null : document.querySelector("#onboardForm [data-grade-note]").textContent }));
-  check(kept.test === "psat89" && /usually take the SAT test/.test(kept.note || ""), "a test picked by hand stays; the grade only offers its scale", kept);
+  check(kept.test === "psat" && /usually take the SAT test/.test(kept.note || ""), "a test picked by hand stays; the grade only offers its scale", kept);
   await L.shot(page, "p4a-onboard-1440", false);
   await page.click("#onboardForm [data-grade-switch]");
   check(await page.$eval("#onboardTest", s => s.value) === "sat", "the offer's button switches the test");
@@ -81,10 +83,10 @@ scen.onboard = async () => {
   check(!/SAT-level/i.test(await page.evaluate(() => document.body.innerText)), "the UI doesn't claim SAT-level content");
   // Skip with a grade keeps it
   const s2 = await fresh({});
-  await s2.page.select("#onboardGrade", "8");
+  await s2.page.select("#onboardGrade", "10");
   await s2.page.click("#onboardSkip"); await L.waitScreen(s2.page, "landing");
   const p2 = await profile(s2.page);
-  check(p2.grade === 8 && p2.test === "psat89", "Skip keeps the grade and the test it set", p2);
+  check(p2.grade === 10 && p2.test === "psat", "Skip keeps the grade and the test it set", p2);
   await s2.browser.close();
   check(log.errors.length === 0, "no page errors", log.errors);
   await browser.close();
@@ -98,27 +100,27 @@ scen.prompt = async () => {
   await L.shot(page, "p4a-prompt-1440", false);
   await page.click('.gp-grade[data-grade="11"]'); await sleep(200);
   const offer = await page.evaluate(() => ({ text: document.getElementById("gradeOfferText").textContent, sw: document.getElementById("gradeOfferSwitch").textContent, keep: document.getElementById("gradeOfferKeep").textContent, focus: document.activeElement.id }));
-  check(/grade 11 usually take the SAT test/.test(offer.text) && offer.sw === "Switch to the SAT scale" && offer.keep === "Keep the PSAT 8/9 scale", "grade 11 on PSAT 8/9: the SAT scale is offered", offer);
+  check(/grade 11 usually take the SAT test/.test(offer.text) && offer.sw === "Switch to the SAT scale" && offer.keep === "Keep the PSAT/NMSQT & PSAT 10 scale", "grade 11 on PSAT/NMSQT & PSAT 10: the SAT scale is offered", offer);
   check(offer.focus === "gradeOfferText", "focus moves to the offer");
   let p = await profile(page);
-  check(p.grade === 11 && p.test === "psat89" && p.targetScore === 1000, "the grade is saved before any switch; test and target unchanged", p);
+  check(p.grade === 11 && p.test === "psat" && p.targetScore === 1080, "the grade is saved before any switch; test and target unchanged (the PSAT 8/9 profile already on PSAT/NMSQT & PSAT 10, 1000 → 1080)", p);
   await page.click("#gradeOfferKeep"); await sleep(200);
-  check(!(await L.visible(page, "#gradePrompt")) && (await profile(page)).test === "psat89", "Keep closes the prompt and keeps PSAT 8/9");
+  check(!(await L.visible(page, "#gradePrompt")) && (await profile(page)).test === "psat", "Keep closes the prompt and keeps PSAT/NMSQT & PSAT 10");
   await page.reload({ waitUntil: "networkidle0" });
   check(!(await L.visible(page, "#gradePrompt")), "asked once: not shown again after reload");
   await browser.close();
   // switch
   ({ browser, page, log } = await fresh(OLD_USER));
-  await page.click('.gp-grade[data-grade="10"]'); await sleep(200);
+  await page.click('.gp-grade[data-grade="12"]'); await sleep(200);
   await page.click("#gradeOfferSwitch"); await sleep(300);
   p = await profile(page);
   const badge = await page.$eval("#heroBadge", e => e.textContent);
-  check(p.test === "psat" && p.grade === 10 && /PSAT\/NMSQT/.test(badge), "Switch changes the scale to PSAT/NMSQT & PSAT 10 and the labels follow", { p, badge });
+  check(p.test === "sat" && p.grade === 12 && /SAT® practice/.test(badge) && !/PSAT/.test(badge), "Switch changes the scale to the SAT and the labels follow", { p, badge });
   await browser.close();
   // same scale: no offer
   ({ browser, page, log } = await fresh(OLD_USER));
-  await page.click('.gp-grade[data-grade="9"]'); await sleep(200);
-  check(!(await L.visible(page, "#gradePrompt")) && (await profile(page)).grade === 9, "grade 9 on PSAT 8/9: saved, nothing to offer, prompt closes");
+  await page.click('.gp-grade[data-grade="10"]'); await sleep(200);
+  check(!(await L.visible(page, "#gradePrompt")) && (await profile(page)).grade === 10, "grade 10 on PSAT/NMSQT & PSAT 10: saved, nothing to offer, prompt closes");
   await browser.close();
   // not now
   ({ browser, page, log } = await fresh(OLD_USER));
@@ -135,23 +137,23 @@ scen.settings = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ test: "sat", testDate: "2027-05-01", targetScore: 1300, onboarded: true, grade: 11, gradeAsked: true }) });
   await page.click("#settingsBtn"); await sleep(200);
   check(await page.$eval("#settingsGrade", s => s.value) === "11", "Settings shows the saved grade");
-  await page.select("#settingsGrade", "8"); await sleep(100);
+  await page.select("#settingsGrade", "10"); await sleep(100);
   const note = await page.evaluate(() => { const n = document.querySelector("#settingsForm [data-grade-note]"); return n.hidden ? null : n.textContent; });
-  check(/grade 8 usually take the PSAT 8\/9 test/.test(note || "") && await page.$eval("#settingsTest", s => s.value) === "sat", "changing the grade offers PSAT 8/9 but doesn't switch", note);
+  check(/grade 10 usually take the PSAT\/NMSQT & PSAT 10 test/.test(note || "") && await page.$eval("#settingsTest", s => s.value) === "sat", "changing the grade offers PSAT/NMSQT & PSAT 10 but doesn't switch", note);
   await L.shot(page, "p4a-settings-1440", false);
   // save without switching
   await page.click("#settingsForm button[type=submit]"); await sleep(200);
   let p = await profile(page);
-  check(p.grade === 8 && p.test === "sat" && p.testDate === "2027-05-01" && p.targetScore === 1300 && p.gradeAsked === true, "Save goal keeps grade 8 with SAT and the date and target", p);
+  check(p.grade === 10 && p.test === "sat" && p.testDate === "2027-05-01" && p.targetScore === 1300 && p.gradeAsked === true, "Save goal keeps grade 10 with SAT and the date and target", p);
   // now take the offer
   await page.click("#settingsForm [data-grade-switch]"); await sleep(100);
   await page.$eval("#settingsTarget", i => { i.value = "1000"; });
   await page.click("#settingsForm button[type=submit]"); await sleep(200);
   p = await profile(page);
-  check(p.test === "psat89" && p.grade === 8 && p.targetScore === 1000, "taking the offer and saving switches to PSAT 8/9", p);
+  check(p.test === "psat" && p.grade === 10 && p.targetScore === 1000, "taking the offer and saving switches to PSAT/NMSQT & PSAT 10", p);
   await page.keyboard.press("Escape"); await sleep(200);
   const lv = await page.$eval("#skillLevel", e => e.textContent);
-  check(/Math level:\s*Medium/.test(lv), "the level follows the new grade (8: Medium, the difficulty floor)", lv);
+  check(/Math level:\s*Medium–hard/.test(lv), "the level follows the new grade (10: Medium–hard)", lv);
   // clearing the grade
   await page.click("#settingsBtn"); await sleep(200);
   await page.select("#settingsGrade", ""); await page.click("#settingsForm button[type=submit]"); await sleep(200);
@@ -209,7 +211,7 @@ scen.practice = async () => {
 };
 
 scen.adapt = async () => {
-  const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ test: "psat89", onboarded: true, grade: 9, gradeAsked: true }) });
+  const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ test: "psat", onboarded: true, gradeAsked: true }) });
   for (let k = 0; k < 3; k++) await playSet(page, "math", true);
   let st = await page.evaluate(() => ({ lv: skillLevels().math, text: document.getElementById("skillLevel").textContent }));
   check(st.lv.id === "medium" && st.lv.trend === "rising" && /Math level:\s*Medium\s*↗\s*rising/.test(st.text), "three strong Math sets (30 answers): still Medium, shown as rising", st);
@@ -232,15 +234,15 @@ scen.adapt = async () => {
 
 scen.plan = async () => {
   const res = {};
-  for (const g of [8, 9, 12, null]) {
-    const p = { test: "psat89", onboarded: true, gradeAsked: true };
+  for (const g of [11, 12, null]) {
+    const p = { test: "psat", onboarded: true, gradeAsked: true };
     if (g) p.grade = g;
     const { browser, page } = await fresh({ "sat-prep-profile": JSON.stringify(p) });
     res[g] = await page.evaluate(() => currentPlan().store.tasks.filter(t => t.kind === "set").map(t => t.difficulty).join());
     await browser.close();
   }
   info(JSON.stringify(res));
-  check(res[8].split(",").every(d => d === "medium") && res[12].split(",").every(d => d === "hard") && res[9].split(",").every(d => d === "medium") && res.null === res[9], "plan sets for new topics: grade 8 and 9 medium (the floor), 12 hard, no grade medium", res);
+  check(res[11].split(",").every(d => d === "hard") && res[12].split(",").every(d => d === "hard") && res.null.split(",").every(d => d === "medium"), "plan sets for new topics: grades 11 and 12 hard, no grade medium (the floor)", res);
 };
 
 scen.focus = async () => {
@@ -274,7 +276,7 @@ scen.focus = async () => {
 };
 
 scen.wide = async () => {
-  const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ test: "psat89", onboarded: true, grade: 9, gradeAsked: true }) }, { width: 1599, height: 1000 });
+  const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ test: "psat", onboarded: true, gradeAsked: true }) }, { width: 1599, height: 1000 });
   const measure = () => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const app = r("#landing");
@@ -315,7 +317,7 @@ scen.wide = async () => {
 };
 
 scen.label = async () => {
-  const { browser, page, log } = await fresh({ ...OLD_USER, "sat-prep-profile": JSON.stringify({ test: "psat89", onboarded: true, grade: 9, gradeAsked: true }) });
+  const { browser, page, log } = await fresh({ ...OLD_USER, "sat-prep-profile": JSON.stringify({ test: "psat", onboarded: true, gradeAsked: true }) });
   const labels = {};
   for (const [section, diff] of [["math", "mixed"], ["math", "auto"], ["math", "hard"], ["rw", "mixed"], ["mixed", "mixed"], ["mixed", "auto"]]) {
     await page.click(`[data-options-for="${section}"]`); await sleep(300);
@@ -333,40 +335,40 @@ scen.label = async () => {
 };
 
 scen.target = async () => {
-  // dashboard prompt: 1000 on PSAT 8/9 (240–1440) → SAT (400–1600): 63.3% → 1160
+  // dashboard prompt: the PSAT 8/9 profile's 1000 is 1080 on PSAT/NMSQT & PSAT 10 (320–1520) → SAT (400–1600): 63.3% → 1160
   let { browser, page, log } = await fresh(OLD_USER);
-  check(await page.evaluate(() => [convertTarget(1000, "psat89", "sat"), convertTarget(1440, "psat89", "sat"), convertTarget(240, "psat89", "psat"), convertTarget(1600, "sat", "psat89"), convertTarget(1200, "psat", "psat89")].join()) === "1160,1600,320,1440,1120",
+  check(await page.evaluate(() => [convertTarget(1080, "psat", "sat"), convertTarget(1520, "psat", "sat"), convertTarget(400, "sat", "psat"), convertTarget(1600, "sat", "psat"), convertTarget(1000, "psat89", "psat")].join()) === "1160,1600,320,1520,1080",
     "convertTarget keeps the position in the range, rounds to 10, stays in range");
   await page.click('.gp-grade[data-grade="11"]'); await sleep(200);
   await page.click("#gradeOfferSwitch"); await sleep(300);
   let p = await profile(page);
   const note = await page.evaluate(() => ({ shown: !document.getElementById("goalNote").hidden, text: document.getElementById("goalNote").textContent.replace(/\s+/g, " ").trim(), target: document.getElementById("goalTarget").textContent }));
-  check(p.test === "sat" && p.targetScore === 1160, "switching from the dashboard converts the target (1000 → 1160)", p);
+  check(p.test === "sat" && p.targetScore === 1160, "switching from the dashboard converts the target (1080 → 1160)", p);
   check(note.shown && /Target changed to 1160 on the SAT scale\. Edit/.test(note.text) && /1160/.test(note.target), "the goal card says so, with Edit", note);
   await L.shot(page, "p4a-target-note-1440", false);
   await page.click("#goalNoteEdit"); await sleep(250);
   check(await page.evaluate(() => settingsDialog.open && document.getElementById("settingsTarget").value === "1160" && document.getElementById("goalNote").hidden), "Edit opens Settings at the new target and clears the note");
   // Settings: the grade note's switch converts the typed target before saving
-  await page.select("#settingsGrade", "8"); await sleep(100);
+  await page.select("#settingsGrade", "10"); await sleep(100);
   await page.click("#settingsForm [data-grade-switch]"); await sleep(100);
   const st = await page.evaluate(() => ({ v: document.getElementById("settingsTarget").value, note: document.querySelector("#settingsForm [data-target-note]").textContent, hidden: document.querySelector("#settingsForm [data-target-note]").hidden }));
-  check(st.v === "1000" && !st.hidden && /from 1160 \(SAT scale\) to 1000 on the PSAT 8\/9 scale/.test(st.note), "Settings: taking the grade's scale converts the target in the form, with a note", st);
+  check(st.v === "1080" && !st.hidden && /from 1160 \(SAT scale\) to 1080 on the PSAT\/NMSQT & PSAT 10 scale/.test(st.note), "Settings: taking the grade's scale converts the target in the form, with a note", st);
   // choosing a test by hand converts too
-  await page.select("#settingsTest", "psat"); await sleep(100);
-  check(await page.$eval("#settingsTarget", i => i.value) === "1080", "Settings: picking another test by hand converts the target");
+  await page.select("#settingsTest", "sat"); await sleep(100);
+  check(await page.$eval("#settingsTarget", i => i.value) === "1160", "Settings: picking another test by hand converts the target");
   await page.click("#settingsForm button[type=submit]"); await sleep(200);
   p = await profile(page);
-  check(p.test === "psat" && p.targetScore === 1080 && p.grade === 8, "saved on the new scale", p);
+  check(p.test === "sat" && p.targetScore === 1160 && p.grade === 10, "saved on the new scale", p);
   await browser.close();
   // onboarding: target typed, then the grade moves the test
   ({ browser, page, log } = await fresh({}));
   await page.type("#onboardTarget", "1000");
   await page.select("#onboardGrade", "11"); await sleep(100);
   const ob = await page.evaluate(() => ({ test: document.getElementById("onboardTest").value, v: document.getElementById("onboardTarget").value, note: document.querySelector("#onboardForm [data-target-note]").textContent }));
-  check(ob.test === "sat" && ob.v === "1160" && /to 1160 on the SAT scale/.test(ob.note), "onboarding: a typed target follows the grade's test, with a note", ob);
+  check(ob.test === "sat" && ob.v === "1080" && /to 1080 on the SAT scale/.test(ob.note), "onboarding: a typed target follows the grade's test (1000 on PSAT/NMSQT & PSAT 10 → 1080), with a note", ob);
   await page.click("#onboardForm button[type=submit]"); await L.waitScreen(page, "landing");
   p = await profile(page);
-  check(p.targetScore === 1160 && p.test === "sat", "onboarding saves the converted target", p);
+  check(p.targetScore === 1080 && p.test === "sat", "onboarding saves the converted target", p);
   check(log.errors.length === 0, "no page errors", log.errors);
   await browser.close();
 };

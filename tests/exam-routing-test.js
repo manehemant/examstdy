@@ -382,7 +382,7 @@ async function browserChecks() {
     await page.click('.exam-option[data-exam="sat"]');
     await waitScreen(page, "onboarding");
     const back = await page.evaluate(() => ({ ws: document.body.dataset.workspace || null, chart: document.getElementById("progressChart").parentElement.className, title: document.getElementById("chartTitle").textContent, empty: document.getElementById("chartEmpty").innerHTML }));
-    check(back.ws === null && back.chart === "dash-main" && /PSAT 8\/9/.test(back.title) && /data-empty-start/.test(back.empty), "picking SAT: SAT's goal screen; the chart is back on the SAT dashboard as it was", back);
+    check(back.ws === null && back.chart === "dash-main" && /PSAT\/NMSQT & PSAT 10/.test(back.title) && !/8\/9/.test(back.title) && /data-empty-start/.test(back.empty), "picking SAT: SAT's goal screen; the chart is back on the SAT dashboard as it was", back);
     check((await enrol(page)).activeExam === "sat", "picking SAT: activeExam sat");
     check(log.errors.length === 0 && log.failed.length === 0, "picker and workspace: no page errors or failed requests", { e: log.errors, f: log.failed });
     await ctx.close();

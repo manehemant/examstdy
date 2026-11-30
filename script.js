@@ -5248,7 +5248,13 @@ function badgeInfo(id) {
 function targetReached() {
   const p = loadProfile();
   if (p.targetScore === null) return false;
-  return loadTestHistory().some(e => e.test === p.test && testSectionScaled(e, "rw") + testSectionScaled(e, "math") >= p.targetScore);
+  // A result on a retired scale (PSAT 8/9, before 2026-11-29) counts on the profile's scale, moved by
+  // position as its target was (loadProfile); live tests count only on their own scale, as before.
+  return loadTestHistory().some(e => {
+    const total = testSectionScaled(e, "rw") + testSectionScaled(e, "math");
+    if (e.test === p.test) return total >= p.targetScore;
+    return !!LEGACY_TESTS[e.test] && convertTarget(total, e.test, p.test) >= p.targetScore;
+  });
 }
 
 // Awards every badge whose condition now holds; celebrates new ones if asked.
