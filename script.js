@@ -5250,6 +5250,10 @@ function targetReached() {
   if (p.targetScore === null) return false;
   // A result on a retired scale (PSAT 8/9, before 2026-11-29) counts on the profile's scale, moved by
   // position as its target was (loadProfile); live tests count only on their own scale, as before.
+  // An SAT goal works the same way: the legacy total goes through convertTarget straight to the
+  // SAT's 400-1600, the same position-based map that moved the target (PSAT 8/9 -> PSAT/NMSQT at
+  // loadProfile, then PSAT/NMSQT -> SAT when the test is changed in a form). Each map keeps the
+  // fraction of the scale, so both sides agree up to convertTarget's rounding to 10.
   return loadTestHistory().some(e => {
     const total = testSectionScaled(e, "rw") + testSectionScaled(e, "math");
     if (e.test === p.test) return total >= p.targetScore;
