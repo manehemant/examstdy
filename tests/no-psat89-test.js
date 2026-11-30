@@ -19,7 +19,12 @@
  *            grade 8/9; a stored PSAT 8/9 profile opens on PSAT/NMSQT &
  *            PSAT 10 with its target moved by position (1000 of 240-1440 ->
  *            1080 of 320-1520); the SAT footer keeps the College Board notice
- *   node tests/no-psat89-test.js [static] [browser]
+ *   fit      the test selects (goal screen and Settings) show every test name
+ *            in full, "PSAT/NMSQT® & PSAT™ 10" being the longest, at 1280x800,
+ *            1440x900 and 768x1024 with the root font at 16px and at the owner's
+ *            large 19px, and at 360x740 at 16px (tester 2026-11-30: it was cut
+ *            off at 1280)
+ *   node tests/no-psat89-test.js [static] [browser] [fit]
  */
 const fs = require("fs");
 const path = require("path");
@@ -131,8 +136,46 @@ async function browser() {
   } finally { server.close(); }
 }
 
+// Each option of each visible test select, against a copy of the select sized to its content
+// (width auto draws the native arrow too); the real one must be at least that wide.
+const selectFit = () => [...document.querySelectorAll("select[data-test-select]")].filter(s => s.offsetParent).flatMap(s => [...s.options].map(o => {
+  const c = s.cloneNode(false); c.removeAttribute("id"); c.appendChild(o.cloneNode(true));
+  c.style.cssText = "width:auto;min-width:0;max-width:none;position:absolute;visibility:hidden"; s.parentElement.appendChild(c);
+  const need = c.getBoundingClientRect().width; c.remove();
+  return { id: s.id, text: o.textContent, have: Math.round(s.getBoundingClientRect().width), need: Math.round(need) };
+}));
+
+async function fit() {
+  const PUB = RS.build();
+  const { server } = await RS.start({ port: PORT, dir: PUB });
+  const { browser } = await L.launch({ autologin: "10", exam: "sat" });
+  try {
+    const page = await browser.newPage();
+    for (const [w, h] of [[1280, 800], [1440, 900], [768, 1024], [360, 740]]) {
+      for (const root of w < 768 ? ["16px"] : ["16px", "19px"]) {
+        await page.setViewport({ width: w, height: h });
+        await page.goto(BASE, { waitUntil: "load" });
+        await page.waitForFunction(() => typeof showScreen === "function" && typeof openSettings === "function", { timeout: 40000 });
+        const rows = await page.evaluate(async (root, fitSrc) => {
+          const fitNow = new Function("return (" + fitSrc + ")()");
+          document.documentElement.style.fontSize = root;
+          showScreen("onboarding"); await new Promise(r => setTimeout(r, 300));
+          const goal = fitNow();
+          openSettings(); await new Promise(r => setTimeout(r, 300));
+          const set = fitNow();
+          return goal.concat(set);
+        }, root, selectFit.toString());
+        const ids = [...new Set(rows.map(x => x.id))].sort().join(",");
+        const cut = rows.filter(x => x.have < x.need);
+        check(ids === "onboardTest,settingsTest" && cut.length === 0, `${w}x${h}, root ${root}: the goal screen's and Settings' test selects show every test name in full`, { ids, cut, psat: rows.filter(x => /NMSQT/.test(x.text)) });
+      }
+    }
+  } finally { await browser.close(); server.close(); }
+}
+
 (async () => {
   if (want("static")) statics();
   if (want("browser")) await browser();
+  if (want("fit")) await fit();
   process.exit(L.summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

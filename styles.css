@@ -3200,7 +3200,7 @@ body.has-update-banner .float-dock { display: none !important; }
 
   /* ── Full-test screens between modules ── */
   .test-card { max-width: 46rem; margin: 2rem auto; padding: 2.25rem 2.5rem; }
-  .onboard-card { max-width: 34rem; margin: 3rem auto; padding: 2.5rem; }
+  .onboard-card { margin: 3rem auto; padding: 2.5rem; }
   .loading-card { margin-top: 4rem; }
 }
 
@@ -3233,6 +3233,9 @@ body.has-update-banner .float-dock { display: none !important; }
   .badges-list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   #onboardForm { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   #onboardForm > .field:first-child, #onboardForm > .field-error, #onboardForm > .onboard-actions { grid-column: 1 / -1; }
+  /* Two goal columns need the card at 42rem (not 460px): each column then has room for the longest
+     test name ("PSAT/NMSQT® & PSAT™ 10") and the select's arrow. In rem, so it still fits at a 19px root. */
+  .onboard-card { max-width: 42rem; }
 }
 
 @media (min-width: 768px) {
