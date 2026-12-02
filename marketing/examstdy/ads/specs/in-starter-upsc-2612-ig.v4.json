@@ -1,0 +1,34 @@
+{
+ "_draft_notes": [
+  "DRAFT v4 (social marketer, 2026-12-02, coordinator's instruction; owner 2026-12-02: 'OK publish the ads and turn it on. Make the entire workflow live'). New copy and new creative, so satprep-compliance-reviewer passes it before activation. Added PAUSED with add-ad into the existing ACTIVE v3 ad set: no new ad set, no budget change.",
+  "Hook: the landing-v2 'Prelims 5' (production 873d3b58). The link's ?q= opens this question first, flagged 'The question from the ad', then four of pack.json landing.five, then the score card (score with each question's paper's marking, then the newest verified published cut-off and Mains qualifiers). Checked in headless Chrome on production 2026-12-02.",
+  "Numbers: '72 seconds a question' is the landing's own sub line (pyq.papers: 100 questions in 120 minutes, for both UPSC gs1 and MPSC GS Paper I). The cut-off is named by year and category only; the card shows the figure and links its source. 'since 2016' and 'toughest' are the landing's own title (compliance GO 2026-11-29/30). No 'X% got it right' or 'most aspirants' figure: the landing shows none.",
+  "No disclaimer, age or coverage line; no 'official'; no rank, selection or score promise. English only: Marathi creative variants stay off until a native review (launch plan G7/V4). The landing text is English too.",
+  "Image is 4:5 (1080x1350) for every placement, Instagram Feed included: these questions don't fit a 1080x1080 square at large text sizes. Answer not shown. Rendered by ads/artwork/render-ads-v4.js.",
+  "Item: gs:1lxle8ppvl, UPSC Prelims 2024, GS Paper I, Q18 (series A), content/gs/pyq-upsc-2024.jsonl; key from UPSC's answer key, CS(P) 2024 GS I (key_source official); level hard (toughness 4); review status approved; no dispute or factCheck; validUntil null; not in a set; question-link payload live (content-dist/q/1lxle8ppvl.json, HTTP 200). Not one of landing.five, so the landing shows it plus the first four of the five.",
+  "Ad set: UPSC IG 120251134747040061 (campaign 120251134746970061), Instagram Feed."
+ ],
+ "name": "in-starter-upsc-2612",
+ "ad_name": "a-v4",
+ "headline": "The UPSC Prelims 5: how many can you get?",
+ "primary_text": "UPSC Prelims 2024, GS Paper I, Q18: in how many of these five groups of organisms are parasitoid species found? On the day you get 72 seconds a question. Answer it, then four more of the toughest questions UPSC has set since 2016, and see your score with UPSC's negative marking against the 2025 General cut-off. We prepare you for questions like this. Try all five, then sign up free to see why each answer is right.",
+ "description": "Five real past-paper questions. Your score.",
+ "cta": "SIGN_UP",
+ "image": "marketing/examstdy/ads/artwork/upsc-v4-feed-1080x1350.png",
+ "link": "https://examstdy.com/upsc-pre/?q=1lxle8ppvl&utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=in-starter-upsc-2612&utm_content=a-v4",
+ "age_min": 21,
+ "age_max": 35,
+ "geo": {
+  "countries": [
+   "IN"
+  ]
+ },
+ "placements": {
+  "publisher_platforms": [
+   "instagram"
+  ],
+  "instagram_positions": [
+   "stream"
+  ]
+ }
+}
