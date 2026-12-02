@@ -153,6 +153,8 @@
     if (!isObj(L)) fail("landing must be an object");
     if (!Array.isArray(L.five) || !L.five.length || L.five.length > 5 || L.five.some(x => typeof x !== "string" || !/^[a-z0-9-]+:[a-z0-9]{4,24}$/.test(x))) fail("landing.five needs one to five item IDs (bank:id)");
     if (new Set(L.five).size !== L.five.length) fail("landing.five lists an item twice");
+    // Spares stand in for one of the five on a screen where it doesn't fit (core/landing.js pick()).
+    if (L.spare !== undefined && (!Array.isArray(L.spare) || L.spare.length > 10 || L.spare.some(x => typeof x !== "string" || !/^[a-z0-9-]+:[a-z0-9]{4,24}$/.test(x) || L.five.includes(x)) || new Set(L.spare).size !== L.spare.length)) fail("landing.spare needs up to ten item IDs (bank:id), none of them in five or listed twice");
     const paper = ((json.pyq && json.pyq.papers) || []).find(p => p && p.id === L.paper);
     if (!paper) fail("landing.paper must be a pyq.papers id");
     const mk = json.marking && json.marking[paper.marking];

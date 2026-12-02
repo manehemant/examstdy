@@ -855,7 +855,7 @@ scenarios.demo = async () => {
   check(d.demo && d.fv && d.guest === "1" && d.banner && !d.auto, "demo: a new visitor gets the exam search (first-visit flow on by default), not the old guest account", d);
   // The whole flow on the mock: the exam page (sign up first: no free questions), parent sign-up, add a child, child signs in.
   await page.click('.exam-option[data-exam="upsc-pre"]');
-  await page.waitForSelector('#lpSticky [data-guest-act="signup"]');
+  await page.waitForSelector('#lpTop [data-guest-act="signup"]');
   check(!(await page.$("[data-pf-guest-try]")), "demo: no free questions without an account");
   // Answers left on this device by the old trial still move into the child who practises here.
   await seedGuest(page, "upsc-pre", 3);

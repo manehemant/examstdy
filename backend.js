@@ -536,8 +536,11 @@
   // sign-ups per day, optionally for one source, campaign or device (dim, key).
   // gst (20261204000001_cost_gst_base.sql): the ad costs marked "before GST"
   // per month (no include_own: costs aren't anyone's traffic).
+  // landing (20261210000001_landing_funnel.sql): the signed-out landing's steps,
+  // optionally for one device.
   const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats",
-    days: "admin_traffic_days", gst: "admin_cost_gst_base" };
+    days: "admin_traffic_days", gst: "admin_cost_gst_base", landing: "admin_landing_funnel" };
+  const ADMIN_DEVICES = ["mobile", "tablet", "desktop", "(unknown)"];
   const NO_OWN = ["content", "gst"];
   // An ad cost marked "before GST" (admin_cost_gst_base()'s rule): Meta's 18% GST is added on it.
   const beforeGst = (x) => x.category === "ads" && /before\s*gst/i.test(String(x.source || "") + " " + String(x.note || ""));
@@ -552,6 +555,10 @@
     if (name === "days" && x.dim != null) {
       if (!ADMIN_DIMS.includes(x.dim) || typeof x.key !== "string" || !x.key || x.key.length > 200) throw new BackendError("invalid", "invalid stats filter");
       out.p_dim = x.dim; out.p_key = x.key;
+    }
+    if (name === "landing" && x.device != null) {
+      if (!ADMIN_DEVICES.includes(x.device)) throw new BackendError("invalid", "invalid stats filter");
+      out.p_device = x.device;
     }
     return out;
   }
@@ -3155,7 +3162,7 @@
         const db = await load();
         if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
         const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminStats;
-        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null }) : hook && hook[name];
+        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null, device: a.p_device || null }) : hook && hook[name];
         out = out ? JSON.parse(JSON.stringify(out)) : { range: { from: a.p_from, to: a.p_to } };
         if (name === "money") {
           const list = (db.costs || []).filter(x => x.day >= a.p_from && x.day <= a.p_to).sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id));

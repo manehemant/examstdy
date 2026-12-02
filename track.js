@@ -13,7 +13,18 @@
  *                 qlink_answered (a question link's question answered,
  *                 core/qlink.js), signup_opened (the sign-up screen showed)
  *                 and signup_submitted (its button pressed; account.js), the
- *                 last three once per page load (TRACK.once), each with: the path, the exam, the device class (mobile,
+ *                 last three once per page load (TRACK.once); and (the
+ *                 landing funnel, 2026-12-02; 20261210000001_landing_funnel.sql)
+ *                 the signed-out landing's steps (core/landing.js: lp_shown,
+ *                 lp_q_shown, lp_answered, lp_next, lp_score_shown,
+ *                 lp_try_again, lp_signup_click) and the sign-up's outcome
+ *                 (account.js: signup_created, the sign-up went through;
+ *                 signup_error, it showed an error), each once per page load
+ *                 for each type and value. The landing's steps, signup_created
+ *                 and signup_error keep a small number (VALUED: the question
+ *                 1-5, a button's placement, the sign-up method or the kind of
+ *                 error; never more than 99); no other bare count keeps one.
+ *                 Each with: the path, the exam, the device class (mobile,
  *                 tablet, desktop: viewport and pointer), a country guessed
  *                 from the browser's time zone (consent.js), and on a page
  *                 load's first page view the referring site's host name and
@@ -67,7 +78,8 @@
  * "bare" or "full".
  *
  *   TRACK.event(type, { exam, value })   one event (other code calls this)
- *   TRACK.once(type, { exam, value })    at most once per tab (bare: per page load)
+ *   TRACK.once(type, { exam, value })    at most once per tab (bare: per page load) for
+ *                                        each type and value (a step's question n counts once each)
  *   TRACK.optOut(on), TRACK.optedOut()   "Don't count my visits"
  *   TRACK.declined()                     Do Not Track, GPC or "Don't count my visits":
  *                                        backend.js then sends no ad tags at sign-up (M0)
@@ -84,9 +96,15 @@
   const HEARTBEAT_CAP = 240;
   const TYPES = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached", "signup_started",
     "signup_completed", "sign_in", "set_completed", "mock_completed", "heartbeat",
-    "qlink_answered", "signup_opened", "signup_submitted"]);
+    "qlink_answered", "signup_opened", "signup_submitted",
+    "lp_shown", "lp_q_shown", "lp_answered", "lp_next", "lp_score_shown", "lp_try_again", "lp_signup_click",
+    "signup_created", "signup_error"]);
   const BARE = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached",
-    "qlink_answered", "signup_opened", "signup_submitted"]);
+    "qlink_answered", "signup_opened", "signup_submitted",
+    "lp_shown", "lp_q_shown", "lp_answered", "lp_next", "lp_score_shown", "lp_try_again", "lp_signup_click",
+    "signup_created", "signup_error"]);
+  // The bare counts that keep their value (0-99): which question, which button, which method or error.
+  const VALUED = new Set(["lp_q_shown", "lp_answered", "lp_next", "lp_signup_click", "signup_created", "signup_error"]);
   const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
 
   const hook = () => (root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" && root.SATPREP_TEST_HOOK.track) || null;
@@ -257,21 +275,25 @@
       const s = session();
       Object.assign(ev, { session: s.id, lang: lang(), returning: !!s.ret, own: own || team });
       if (typeof o.value === "number" && isFinite(o.value)) ev.value = Math.max(0, Math.min(10000, Math.round(o.value)));
-    }
+    } else if (VALUED.has(type) && Number.isInteger(o.value) && o.value >= 0 && o.value <= 99) ev.value = o.value;
     sent.push(type);
     return send(ev);
   }
   const bareOnce = new Set();
+  // Once for each type and value: lp_answered 1 and lp_answered 2 are two steps; a type sent
+  // without a value keeps its old key (the type alone), so a tab's list from before still works.
   function once(type, opts) {
     if (blocked()) return false;
+    const v = opts && Number.isInteger(opts.value) ? opts.value : null;
+    const key = v === null ? type : type + ":" + v;
     if (mode() === "full") {
       const s = session();
-      if (s.once.includes(type)) return false;
-      s.once.push(type);
+      if (s.once.includes(key)) return false;
+      s.once.push(key);
       saveSession(s);
     } else {
-      if (bareOnce.has(type)) return false;
-      bareOnce.add(type);
+      if (bareOnce.has(key)) return false;
+      bareOnce.add(key);
     }
     return event(type, opts);
   }
@@ -346,7 +368,7 @@
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   }
 
-  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, render: renderOptOut, sent: () => sent.slice(), TYPES, BARE, HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
+  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, render: renderOptOut, sent: () => sent.slice(), TYPES, BARE, VALUED, HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
   root.TRACK = TRACK;
   if (typeof module !== "undefined" && module.exports) module.exports = TRACK;
   else start();

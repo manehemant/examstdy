@@ -1,13 +1,13 @@
 /*
- * The signed-out exam page (landing release, 2026-11-29; owner-approved
- * mock-up): for an exam whose pack.json has a "landing" block (UPSC and MPSC
- * Prelims today; the code is the same for any pack), a visitor without an
+ * The signed-out exam page (landing release, 2026-11-29; one screen,
+ * 2026-12-02): for an exam whose pack.json has a "landing" block (UPSC and
+ * MPSC Prelims today; the code is the same for any pack), a visitor without an
  * account gets, instead of the exam pattern, syllabus and progress chart:
  *
  *   "The <Exam> Prelims 5"   five real past-paper questions (landing.five, in
  *                            order; a question link's ?q= question goes first
  *                            and the five follow, without it, five in all),
- *                            one at a time with progress dots. One tap answers:
+ *                            one at a time. One tap answers:
  *                            their option right or wrong, the correct one
  *                            marked (the payload's public key; "Marked here by
  *                            our solved key." when the key isn't the official
@@ -22,15 +22,20 @@
  *                            only the entries marked verified) as a pace on
  *                            this many questions; with none, the score alone.
  *                            No "X% of students" figure anywhere.
- *   the marketing section    a headline and, when the pack's past papers show
- *                            one, the "How many of the above" chart (counted
- *                            at build time, tools/build-content.js: the
- *                            manifest's pyq.papers hm, of every question
- *                            printed in that paper), four benefit cards and
- *                            the closing call to action.
- *   the sticky bar           "See why each answer is right [Sign up free]",
- *                            the page padded under it so it never covers an
- *                            option (also for focus scrolling).
+ *
+ * One screen, no page scroll (owner, 2026-12-02: 96% of ad visits are phones in
+ * the Facebook or Instagram browser, and the old page put the options below the
+ * fold): every state (a question, the question answered, the score card) fits
+ * 100dvh from 360x600 up, phones and desktops alike. The page's own header
+ * gives way to a slim bar (logo, "1 of 5", one Sign up); Q1 has a one-line hook
+ * (landing.hook), the others none; no sticky bar and no marketing section
+ * below (both pushed the options off the screen). fit() steps the type down
+ * (17px on phones, 19px on desktops, to a floor of 15px), tightens the spacing
+ * and, once answered, folds the options that are neither picked nor right to
+ * one line, until the page doesn't scroll. On a screen where a question still
+ * wouldn't fit at the floor, the landing shows a spare that does
+ * (landing.spare, the bank's toughest grade too) in its place; a ?q= ad
+ * question always shows, first.
  *
  * A browser that remembers an account but is signed out (account.js
  * SATPREP_GUEST.returning) reads "Sign in to see why", with Sign up beside it.
@@ -40,17 +45,29 @@
  * Every Sign up / Sign in button carries the sign-in intent of the question on
  * show ({ kind: "question", exam, q, choice }, core/intent.js), so after
  * signing up they land on it answered, with the explanation (core/qlink.js
- * open). The first answer on a page counts once as "qlink_answered" (track.js,
- * a bare count). Preview mode never gets this page (core/workspace.js gated).
+ * open). Preview mode never gets this page (core/workspace.js gated).
+ *
+ * Bare counts (track.js TRACK.once: once per page load for each type and
+ * value, no personal data; 20261210000001_landing_funnel.sql), for the admin
+ * Traffic tab's landing funnel: lp_shown (the first question drew),
+ * lp_q_shown n, lp_answered n, lp_next n, lp_score_shown, lp_try_again and
+ * lp_signup_click (value: the question n for the lock's button, 10 for the
+ * slim bar's, 20 for the score card's). The first answer on a page also counts
+ * as "qlink_answered", as before.
  *
  *   LANDING.has(pack)                  the pack has a landing block with questions
  *   LANDING.order(five, q)             the IDs to show: ?q= first, then the five, five in all
+ *   LANDING.pool(five, spare, q)       every candidate: ?q= first, the five, then the spares
+ *   LANDING.pick(ids, fits, lead)      the five to show: lead first, then those that fit, in order
+ *   LANDING.place(code)                a sign-up button's placement code ("header", "score", or a question n)
+ *   LANDING.shortLabel(label, body)    "UPSC Prelims 2024, GS Paper I, Q18" -> "Prelims 2024 · GS I · Q18"
  *   LANDING.schemeOf(pack)             { right, wrong } for the landing's paper
  *   LANDING.cutoffsOf(pack, opts)      the cut-offs that may show, newest first
  *   LANDING.score(picks, answers, s)   the total with that marking
  *   LANDING.pace(n, s, cut)            what clearing that cut-off takes on n questions
- *   LANDING.pattern(pack)              the chart's bars, or null (no clear pattern)
+ *   LANDING.pattern(pack)              the past papers' "How many" bars, or null (no clear pattern)
  *   LANDING.render(pack, q)            draws it in #ehPractice (Promise: true, or false after a fallback)
+ *   LANDING.fit()                      fits the page to the screen again (resize does it too)
  *   LANDING.intent()                   the question on show as a sign-in intent, or null
  *   LANDING.choose(i), next(), again()  the page's buttons (tests call them too)
  */
@@ -143,7 +160,6 @@
   const pace = (n, s, cut) => n * s.right * cut.marks / cut.outOf;
   const sign = (x) => (x < -0.0049 ? "−" : "+") + Math.abs(x).toFixed(2);
   const num = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(2));
-  const group = (n) => Number(n).toLocaleString("en-IN");
 
   // ── The chart (build-time counts in the manifest) ──
   function pattern(pack) {
@@ -175,8 +191,36 @@
     return { from, peak, bars };
   }
 
+  // Every candidate, in the order they're wanted: ?q= first, the five, then the spares.
+  function pool(five, spare, q) {
+    const list = (Array.isArray(five) ? five : []).concat(Array.isArray(spare) ? spare : []).map(shortId).filter(Boolean);
+    return [...new Set(q ? [q].concat(list) : list)];
+  }
+  // The five to show from those candidates: the lead (a ?q= ad question) first whatever its
+  // size, then the ones that fit this screen, in order; when too few fit, the others in order.
+  function pick(ids, fits, lead) {
+    const out = lead ? [lead] : [];
+    const rest = ids.filter(id => id !== lead);
+    for (const id of rest) if (out.length < MAX && fits(id, out.length)) out.push(id);
+    for (const id of rest) if (out.length < MAX && !out.includes(id)) out.push(id);
+    return out.slice(0, MAX);
+  }
+  // The source line, short: "UPSC Prelims 2024, GS Paper I, Q18" -> "Prelims 2024 · GS I · Q18".
+  function shortLabel(label, body) {
+    let s = String(label || "");
+    if (body && s.indexOf(body + " ") === 0) s = s.slice(body.length + 1);
+    return s.replace(/\bPaper\s+(?=[IVX]+\b)/g, "").split(/,\s*/).join(" · ");
+  }
+  // lp_signup_click's value: where the button was (a question n for the lock's).
+  const PLACES = { header: 10, score: 20 };
+  function place(code) {
+    if (PLACES[code]) return PLACES[code];
+    const n = Number(code);
+    return Number.isInteger(n) && n >= 1 && n <= MAX ? n : null;
+  }
+
   // ── The page ──
-  let st = null;   // { pack, items, picks, i, fromAd, scheme, cuts, seconds, returning }
+  let st = null;   // { pack, items, picks, i, fromAd, scheme, schemes, cuts, seconds, returning, ... }
   const returning = () => !!(root.SATPREP_GUEST && root.SATPREP_GUEST.returning);
   const letter = (k) => st.letters[k];
   const intentFor = (k) => {
@@ -188,12 +232,13 @@
     try { if (root.WORKSPACE && root.WORKSPACE.current() !== st.pack.id) return null; } catch (_) { return null; }
     return intentFor(st.i >= st.items.length ? 0 : st.i);
   }
-  // Sign-up and sign-in buttons (account.js handles [data-guest-act]); the data-intent is set by sync().
-  function ctaHtml(signupText, cls) {
-    const k = cls ? " " + cls : "";
+  // Sign-up and sign-in buttons (account.js handles [data-guest-act]); the data-intent is set by
+  // syncIntent(), data-lp-place says where it is (lp_signup_click).
+  function ctaHtml(signupText, cls, where) {
+    const k = cls ? " " + cls : "", at = ` data-lp-place="${esc(where)}"`;
     return returning()
-      ? `<button type="button" class="btn btn-primary${k}" data-guest-act="signin" data-lp-cta>Sign in to see why</button> <button type="button" class="btn btn-secondary${k}" data-guest-act="signup" data-lp-cta>Sign up</button>`
-      : `<button type="button" class="btn btn-primary${k}" data-guest-act="signup" data-lp-cta>${esc(signupText)}</button>`;
+      ? `<button type="button" class="btn btn-primary${k}" data-guest-act="signin" data-lp-cta${at}>Sign in to see why</button> <button type="button" class="btn btn-secondary${k}" data-guest-act="signup" data-lp-cta${at}>Sign up</button>`
+      : `<button type="button" class="btn btn-primary${k}" data-guest-act="signup" data-lp-cta${at}>${esc(signupText)}</button>`;
   }
   function syncIntent() {
     if (!st) return;
@@ -201,6 +246,15 @@
     for (const b of document.querySelectorAll("[data-lp-cta]")) b.dataset.intent = data;
   }
 
+  // The slim bar: the logo, "1 of 5" with its dots, and one account button.
+  function topHtml() {
+    const B = root.SATPREP_BRAND || {};
+    const cta = returning()
+      ? `<button type="button" class="btn btn-secondary lp-top-cta" data-guest-act="signin" data-lp-cta data-lp-place="header">Sign in</button>`
+      : `<button type="button" class="btn btn-primary lp-top-cta" data-guest-act="signup" data-lp-cta data-lp-place="header">Sign up</button>`;
+    return `<div class="lp-top" id="lpTop"><div class="brand lp-brand"><span class="brand-mark" aria-hidden="true">${esc(B.mark || "E")}</span><span class="brand-name">${esc(brand())}</span></div>` +
+      `<div class="lp-dots" id="lpDots" role="img"></div>${cta}</div>`;
+  }
   function dotsHtml() {
     const n = st.items.length;
     const dots = st.items.map((j, k) => {
@@ -208,15 +262,16 @@
       return `<i class="lp-dot ${cls}"></i>`;
     }).join("");
     const at = Math.min(st.i + 1, n);
-    return `<span class="lp-dots-row" aria-hidden="true">${dots}</span><span class="lp-dots-text">${st.i >= n ? "Done: " + n + " of " + n : at + " of " + n}</span>`;
+    return `<span class="lp-dots-row" aria-hidden="true">${dots}</span><span class="lp-dots-text">${at + " of " + n}</span>`;
   }
 
+  // One line: the score so far and, with a verified cut-off, the pace that clears it here.
   function scoreLine() {
     const n = st.picks.filter(Number.isInteger).length, of = maxOf(st.schemes, n);
     const total = score(st.picks, st.items.map(j => j.answer), st.schemes);
-    let html = `Your ${esc(st.body)} score so far: <b>${sign(total)}</b> of ${num(of)}.`;
+    let html = `${esc(st.body)} score: <b>${sign(total)}</b> of ${num(of)}`;
     const cut = st.cuts[0];
-    if (cut) html += ` Clearing ${esc(st.stage)} ${cut.year} took ${cut.marks.toFixed(2)} of ${num(cut.outOf)}, a pace of ${(of * cut.marks / cut.outOf).toFixed(2)} here.`;
+    if (cut) html += ` · ${cut.year} cut-off pace: ${(of * cut.marks / cut.outOf).toFixed(2)}`;
     return html;
   }
 
@@ -227,6 +282,9 @@
     const parts = t.partsHtml ? t.partsHtml(q, false) : "";
     const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}" decoding="async"></span>` : "";
     const done = Number.isInteger(st.picks[st.i]), pick = st.picks[st.i], ans = j.answer;
+    // Short choices ("Only two", "All four") sit two by two; short statements in two columns.
+    const short = !q.fig && q.options.every(o => String(o).length <= 22 && !/\$|\\\(/.test(String(o)));
+    const shortList = Array.isArray(q.statements) && q.statements.length > 2 && q.statements.every(s => String(s).length <= 24);
     const opts = q.options.map((o, k) => {
       const cls = done ? (k === ans ? " is-right" : k === pick ? " is-wrong" : "") : "";
       const mark = done ? (k === ans ? (k === pick ? "your answer, correct" : "the correct answer") : k === pick ? "your answer, not correct" : "") : "";
@@ -240,18 +298,24 @@
       const right = pick === ans;
       const keyLine = q._pyq.keySource !== "official" && root.PYQ.markedBy ? root.PYQ.markedBy(q) : "";
       const teaser = j.teaser ? j.teaser + "…" : "Each statement taken in turn, with the reasoning behind the key and the trap in every other option…";
+      // "Why D is right, and why the others are traps": the part after the comma gives way on a phone.
       const lock = String(st.lock).replace("{answer}", letter(ans));
-      after = `<p class="lp-result ${right ? "is-right" : "is-wrong"}" id="lpResult" role="status">${right ? "Correct. " + esc(letter(ans)) + " it is." : "Not quite. You chose " + esc(letter(pick)) + "; the answer is " + esc(letter(ans)) + "."}` +
+      const cut = lock.indexOf(", ");
+      const lockHtml = cut > 0 ? `${esc(lock.slice(0, cut))}<span class="lp-lock-more">${esc(lock.slice(cut))}</span>` : esc(lock);
+      after = `<div class="lp-after">` +
+        `<div class="lp-verdict"><p class="lp-result ${right ? "is-right" : "is-wrong"}" id="lpResult" role="status">${right ? "Correct. " + esc(letter(ans)) + " it is." : "Not quite. It's " + esc(letter(ans)) + "."}` +
         (keyLine ? ` <span class="ql-keyline">${esc(keyLine)}</span>` : "") + `</p>` +
+        `<button type="button" class="btn btn-primary lp-next" id="lpNext" data-lp-next>${st.i < st.items.length - 1 ? "Next question →" : "See my score →"}</button></div>` +
         `<p class="lp-running" id="lpRunning">${scoreLine()}</p>` +
         `<div class="lp-locked"><p class="lp-why" aria-hidden="true">${esc(teaser)}</p>` +
-        `<div class="lp-lockmsg"><span class="lp-lock-text"><span aria-hidden="true">🔒 </span>${esc(lock)}</span> ${ctaHtml("Sign up free to see")}</div></div>` +
-        `<div class="lp-next"><button type="button" class="btn btn-primary" id="lpNext" data-lp-next>${st.i < st.items.length - 1 ? "Next question →" : "See my score →"}</button></div>`;
+        // A remembered account gets two buttons there (Sign in to see why, Sign up): on a phone the words give way to the lock.
+        `<div class="lp-lockmsg${returning() ? " is-two" : ""}"><span class="lp-lock-text"><span aria-hidden="true">🔒 </span><span class="lp-lock-words">${lockHtml}</span></span> ${ctaHtml("Sign up free to see", "", String(st.i + 1))}</div></div></div>`;
     }
-    return `<article class="eh-card lp-card${done ? " is-answered" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
-      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1">${esc(label)}</h2>${pills}</div>` +
-      `<div class="ql-stem lp-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts">${parts}</div>` : "") +
-      `<div class="lp-options" role="group" aria-label="Answer choices">${opts}</div>${after}</article>`;
+    const full = esc(label);
+    return `<article class="lp-card${done ? " is-answered" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
+      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` +
+      `<div class="ql-stem lp-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}">${parts}</div>` : "") +
+      `<div class="lp-options${short ? " is-short" : ""}" role="group" aria-label="Answer choices">${opts}</div>${after}</article>`;
   }
   const subjectOf = (j) => st.subjects[shortId(j.id)] || "";
 
@@ -261,28 +325,25 @@
     const right = st.picks.filter((p, k) => p === answers[k]).length;
     const total = score(st.picks, answers, st.schemes);
     const pct = Math.round(total / max * 100);
-    const cut = st.cuts[0], prev = st.cuts[1];
-    let body = `<p>That's <b>${pct < 0 ? "−" + Math.abs(pct) : pct}%</b> of the marks.`;
-    let more = `<p><b>Sign up free to see every explanation</b>, then take a full ${esc(st.stage)} paper, timed, with the real marking.</p>`;
+    const cut = st.cuts[0];
+    // One line on the cut-off (the newest verified one), or the share of the marks without one.
+    let line = `That's <b>${pct < 0 ? "−" + Math.abs(pct) : pct}%</b> of the marks.`;
+    let more = `See why each answer is right, then take a full ${esc(st.stage)} paper, timed, with the real marking.`;
     if (cut) {
       const cutPct = Math.round(cut.marks / cut.outOf * 100), need = max * cut.marks / cut.outOf;
-      body += ` To clear ${esc(st.stage)} ${cut.year} (${esc(cut.category || "General")}), you needed <b>${cut.marks.toFixed(2)} of ${num(cut.outOf)} (${cutPct}%)</b>`;
-      body += prev ? `; in ${prev.year} it was ${prev.marks.toFixed(2)}.` : ".";
-      if (Number.isInteger(cut.qualified) && cut.qualified > 0) body += ` Only ${group(cut.qualified)} candidates made it through to ${esc(st.nextStage)} in ${cut.year}.`;
-      body += `</p>`;
-      body += total >= need
-        ? `<p><b>At this rate you'd be above the ${cut.year} cut-off on these ${n} questions.</b> See if you can hold that pace over a full paper.</p>`
-        : `<p><b>At this rate you'd fall ${(need - total).toFixed(2)} marks short of the cut-off on every ${num(max)}.</b> Questions like these decide who ${Number.isInteger(cut.qualified) && cut.qualified > 0 ? "makes the " + group(cut.qualified) : "gets through"}. They're learnable.</p>`;
-      more = `<p><b>Want to be on the right side of the cut-off?</b> Sign up free to see every explanation, then take the full ${cut.year} paper, timed, with the real marking.</p>`;
-    } else body += `</p>`;
+      line = `Clearing ${esc(st.stage)} ${cut.year} (${esc(cut.category || "General")}) took ${cut.marks.toFixed(2)} of ${num(cut.outOf)} (${cutPct}%): ` +
+        (total >= need ? `<b>you're above that pace on these ${n}.</b>` : `<b>you're ${(need - total).toFixed(2)} short of that pace on these ${n}.</b>`);
+      more = `See why each answer is right, then take the full ${cut.year} paper, timed, with the real marking.`;
+    }
     // Where the cut-off comes from: the exam body's own published figure (landing.cutoffNote, the entry's url).
     const note = cut && T(conf(st.pack).cutoffNote);
     const src = cut && /^https:\/\//.test(cut.url || "") ? ` <a class="lp-src-link" href="${esc(cut.url)}" target="_blank" rel="noopener noreferrer">Source</a>` : "";
     const foot = note ? `<p class="lp-score-note">${esc(note)}${src}</p>` : "";
     return `<section class="lp-score" id="lpScore" aria-labelledby="lpScoreTitle">` +
+      `<p class="lp-score-big" aria-hidden="true">${right}<span>/${n}</span></p>` +
       `<h2 id="lpScoreTitle" class="lp-score-title" tabindex="-1">You got ${right} of ${n}: ${sign(total)} out of ${num(max)} with ${esc(st.body)}'s marking.</h2>` +
-      body + more +
-      `<div class="lp-score-actions">${ctaHtml("Sign up free", "lp-on-dark")} <button type="button" class="btn btn-secondary lp-again" data-lp-again>Try again</button></div>${foot}</section>`;
+      `<p class="lp-score-line">${line}</p><p class="lp-score-more">${more}</p>` +
+      `<div class="lp-score-actions">${ctaHtml("Sign up free", "lp-on-dark", "score")} <button type="button" class="btn btn-secondary lp-again" data-lp-again>Try again</button></div>${foot}</section>`;
   }
 
   function stageHtml() {
@@ -293,65 +354,84 @@
     if (!stage || !st) return;
     dots.innerHTML = dotsHtml();
     dots.setAttribute("aria-label", st.i >= st.items.length ? "All " + st.items.length + " answered" : "Question " + (st.i + 1) + " of " + st.items.length);
+    // The hook is Q1's alone; the heading stays for screen readers on the others.
+    const hook = $("lpTitle");
+    if (hook) hook.classList.toggle("sr-only", st.i !== 0);
+    $("lpFive").classList.toggle("is-score", st.i >= st.items.length);
     stage.innerHTML = stageHtml();
     syncIntent();
+    for (const img of stage.querySelectorAll("img")) if (!img.complete) img.addEventListener("load", fit, { once: true });
+    fit();
     if (focus) { const h = $(st.i >= st.items.length ? "lpScoreTitle" : "lpLabel"); if (h) h.focus({ preventScroll: true }); }
   }
 
-  function marketingHtml(pack) {
-    const c = conf(pack);
-    const pat = pattern(pack);
-    let head = "";
-    if (pat) {
-      const pc = c.pattern;
-      const max = pat.peak || 1;
-      const bars = pat.bars.map(b => `<div class="lp-bar${b.per100 === pat.peak ? " is-peak" : ""}"><b>${b.per100}</b><i style="height:${Math.max(3, Math.round(b.per100 / max * 150))}px"></i><small>${esc(b.label)}</small></div>`).join("");
-      const said = pat.bars.map(b => b.label + ": " + b.per100).join(", ");
-      head = `<div><h2 class="lp-mk-title" id="lpMkTitle">${esc(T(pc.headline).replace("{year}", pat.from))}</h2><p class="lp-lede">${esc(T(pc.lede))}</p></div>` +
-        `<div class="lp-stat"><div class="lp-bars" role="img" aria-label="${esc("Questions per 100: " + said)}" style="grid-template-columns:repeat(${pat.bars.length},minmax(0,1fr))">${bars}</div>` +
-        `<p class="lp-cap">${esc(T(pc.caption).replace("{brand}", brand()))}</p></div>`;
-    } else if (c.intro) {
-      head = `<div><h2 class="lp-mk-title" id="lpMkTitle">${esc(T(c.intro.headline))}</h2>${c.intro.lede ? `<p class="lp-lede">${esc(T(c.intro.lede))}</p>` : ""}</div>`;
+  // ── One screen ──
+  // The steps fit() takes, roomiest first: the type size (px) on this screen, tighter spacing,
+  // and at each size (answered only) the options that are neither picked nor right folded to
+  // one line before the type gets smaller (once answered, those matter less than the size);
+  // last, answered, the statements on one line each and the stem on three.
+  function levels() {
+    const sizes = (root.innerWidth || 0) >= 1024 ? [19, 18, 17, 16, 15] : [17, 16, 15];
+    const out = [{ fs: sizes[0] }];
+    for (const fs of sizes) out.push({ fs, tight: true }, { fs, tight: true, fold: true });
+    out.push({ fs: 15, tight: true, fold: true, squeeze: true });
+    return out;
+  }
+  const over = () => { const el = document.scrollingElement || document.documentElement; return el.scrollHeight - (root.innerHeight || el.clientHeight); };
+  function apply(box, l) {
+    box.style.setProperty("--lp-fs", l.fs + "px");
+    box.classList.toggle("is-tight", !!l.tight);
+    box.classList.toggle("is-folded", !!l.fold);
+    box.classList.toggle("is-squeezed", !!l.squeeze);
+  }
+  // The roomiest step at which the page doesn't scroll (else the last); true when it fits.
+  function fit() {
+    const box = $("lpFive");
+    if (!box || !box.isConnected) return false;
+    const all = levels();
+    for (const l of all) { apply(box, l); if (over() <= 0) return true; }
+    return false;
+  }
+  let fitFrame = 0;
+  if (typeof window !== "undefined") window.addEventListener("resize", () => {
+    if (!st || fitFrame) return;
+    fitFrame = (root.requestAnimationFrame || setTimeout)(() => { fitFrame = 0; if (st) fit(); });
+  });
+  // Whether one question fits this screen at the last step, unanswered and answered (a wrong
+  // pick: the longer result line), as question pos + 1 (the hook shows on the first only).
+  // Drawn in place and put back before the browser paints.
+  function fitsHere(j, pos) {
+    const box = $("lpFive"), stage = $("lpStage"), hook = $("lpTitle");
+    const keep = { items: st.items, picks: st.picks, i: st.i, schemes: st.schemes, fromAd: st.fromAd };
+    const last = levels().slice(-1)[0];
+    try {
+      st.items = [j]; st.i = 0; st.fromAd = false; st.schemes = [schemeOfItem(st.pack, j) || st.scheme];
+      if (hook) hook.classList.toggle("sr-only", pos !== 0);
+      apply(box, last);
+      st.picks = [];
+      stage.innerHTML = cardHtml();
+      if (over() > 0) return false;
+      st.picks = [(j.answer + 1) % 4];
+      stage.innerHTML = cardHtml();
+      return over() <= 0;
+    } finally {
+      Object.assign(st, keep);
+      stage.innerHTML = "";
     }
-    const feats = (Array.isArray(c.benefits) ? c.benefits : []).map(b => `<div class="lp-feat-card"><h3>${esc(T(b.title))}</h3><p>${esc(T(b.text))}</p></div>`).join("");
-    const fin = c.final ? `<div class="lp-final"><div><h2>${esc(T(c.final.title))}</h2>${c.final.text ? `<p>${esc(T(c.final.text))}</p>` : ""}</div>${ctaHtml("Sign up free", "lp-on-dark")}</div>` : "";
-    return `<section class="lp-mk" aria-label="${esc("Why " + brand())}">${head}${feats ? `<div class="lp-feat">${feats}</div>` : ""}${fin}</section>`;
   }
 
-  function stickyHtml() {
-    return returning()
-      ? `<span class="lp-sticky-text">See why each answer is right</span> <button type="button" class="btn btn-primary" data-guest-act="signin" data-lp-cta>Sign in to see why</button> <button type="button" class="btn btn-secondary" data-guest-act="signup" data-lp-cta>Sign up</button>`
-      : `<span class="lp-sticky-text">See why each answer is right</span> <button type="button" class="btn btn-primary" data-guest-act="signup" data-lp-cta>Sign up free</button>`;
-  }
-  // The bar's height pads the page under it (and focus scrolling), so it never covers an option.
-  function padForSticky() {
-    const bar = $("lpSticky");
-    const h = bar && !bar.hidden ? Math.ceil(bar.getBoundingClientRect().height) : 0;
-    document.documentElement.style.setProperty("--lp-sticky-h", h + "px");
-    document.documentElement.style.scrollPaddingBottom = h ? (h + 16) + "px" : "";
-  }
-  function showSticky(on) {
-    let bar = $("lpSticky");
-    if (on && !bar) {
-      bar = document.createElement("div");
-      bar.id = "lpSticky";
-      bar.className = "lp-sticky";
-      const home = $("examHome");
-      if (home) home.appendChild(bar);
-    }
-    if (bar) { bar.hidden = !on; if (on) bar.innerHTML = stickyHtml(); }
-    document.body.classList.toggle("lp-on", !!on);
-    padForSticky();
-  }
-  if (typeof window !== "undefined") window.addEventListener("resize", () => { if ($("lpSticky") && !$("lpSticky").hidden) padForSticky(); });
-
-  // The page's layout while it shows (styles.css .eh.is-landing: no exam heading, pattern, syllabus or chart).
+  // The page's layout while it shows (styles.css body.lp-on: no exam heading, pattern, syllabus or chart).
   function layout(on) {
     const eh = document.querySelector("#examHome .eh");
     if (eh) eh.classList.toggle("is-landing", !!on);
-    if (!on) { showSticky(false); st = null; }
+    document.body.classList.toggle("lp-on", !!on);
+    if (!on) st = null;
   }
   const signedOut = () => !!(root.RUNNER && root.RUNNER.signedOut && root.RUNNER.signedOut());
+  // A bare count for the landing funnel (track.js: once per page load for each type and value).
+  function count(type, value) {
+    try { if (root.TRACK && st) root.TRACK.once(type, Number.isInteger(value) ? { exam: st.pack.id, value } : { exam: st.pack.id }); } catch (_) {}
+  }
 
   function render(pack, q) {
     const box = $("ehPractice");
@@ -365,33 +445,40 @@
     // ?q= first only when its payload may show in this pack; otherwise the five.
     const want = q ? root.QLINK.fetchItem(q).then(j => (root.QLINK.accept(pack, j, q) ? q : null)) : Promise.resolve(null);
     return Promise.all([want, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([lead]) => {
-      const ids = order(c.five, lead);
-      return Promise.all(ids.map(id => root.QLINK.fetchItem(id).then(j => root.QLINK.accept(pack, j, id)).catch(() => null))).then(list => ({ lead, list }));
-    }).then(({ lead, list }) => {
+      const ids = pool(c.five, c.spare, lead);
+      return Promise.all(ids.map(id => root.QLINK.fetchItem(id).then(j => root.QLINK.accept(pack, j, id)).catch(() => null))).then(list => ({ lead, ids, list }));
+    }).then(({ lead, ids, list }) => {
       if (!still()) return false;
-      const items = list.filter(Boolean);
-      if (!items.length || !scheme) { root.RUNNER.renderGuest(pack); return false; }
+      const byId = new Map();
+      ids.forEach((id, k) => { if (list[k]) byId.set(id, list[k]); });
+      const found = ids.filter(id => byId.has(id));
+      if (!found.length || !scheme) { root.RUNNER.renderGuest(pack); return false; }
       const cfg = root.PYQ.config(pack);
-      const e = cfg && cfg.exams.find(x => x.exam === items[0].pyq.exam);
+      const first = byId.get(found[0]);
+      const e = cfg && cfg.exams.find(x => x.exam === first.pyq.exam);
       const numeric = e && e.optionLabels === "numeric";
-      st = { pack, items, picks: [], i: 0, fromAd: !!lead && shortId(items[0].id) === lead, scheme, schemes: items.map(j => schemeOfItem(pack, j) || scheme), cuts: cutoffsOf(pack),
+      const leadOk = !!lead && byId.has(lead);
+      st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, scheme, schemes: [], cuts: cutoffsOf(pack),
         seconds: secondsOf(pack), body: c.body || "", stage: c.stage || "Prelims", nextStage: c.nextStage || "the next stage",
         lock: T(c.lock) || "Why {answer} is right", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
-        subjects: subjectNames(pack, items) };
-      const sub = T(c.sub).replace("{seconds}", st.seconds || "");
-      box.innerHTML = `<section class="lp" id="lpFive" aria-labelledby="lpTitle">` +
-        `<div class="lp-head"><p class="lp-kicker">${esc(T(c.kicker))}</p><h1 class="lp-title" id="lpTitle" tabindex="-1">${esc(T(c.title))}</h1>` +
-        (sub && st.seconds ? `<p class="lp-sub">${esc(sub)}</p>` : "") +
-        `<div class="lp-dots" id="lpDots" role="img"></div></div><div id="lpStage" aria-live="polite"></div></section>` + marketingHtml(pack);
+        subjects: subjectNames(pack, [...byId.values()]) };
+      const hook = T(c.hook) || T(c.kicker) || "";
+      box.innerHTML = `<section class="lp" id="lpFive" aria-labelledby="lpTitle">` + topHtml() +
+        `<h1 class="lp-hook" id="lpTitle" tabindex="-1">${esc(hook)}</h1><div class="lp-stage" id="lpStage" aria-live="polite"></div></section>`;
       layout(true);
-      showSticky(true);
+      // The five for this screen: the ad's question, then those that fit (spares stand in).
+      const chosen = pick(found, (id, pos) => fitsHere(byId.get(id), pos), leadOk ? lead : null);
+      st.items = chosen.map(id => byId.get(id));
+      st.schemes = st.items.map(j => schemeOfItem(pack, j) || scheme);
       draw();
+      count("lp_shown");
+      count("lp_q_shown", 1);
       const t = document.activeElement;
       if (!t || t === document.body || t.id === "ehTitle") $("lpTitle").focus({ preventScroll: true });
       return true;
     }).catch(err => {
       console.warn("Landing didn't load: " + (err && err.stack || err));
-      if (still()) root.RUNNER.renderGuest(pack);
+      if (still()) { layout(false); root.RUNNER.renderGuest(pack); }
       return false;
     });
   }
@@ -415,36 +502,39 @@
   // One tap answers the question on show.
   function choose(k) {
     if (!st || st.i >= st.items.length || Number.isInteger(st.picks[st.i]) || !Number.isInteger(k) || k < 0 || k > 3) return;
+    const a = document.activeElement, inCard = !!(a && a.closest && a.closest("#lpCard"));
     st.picks[st.i] = k;
     draw();
-    try { if (root.TRACK) root.TRACK.once("qlink_answered", { exam: st.pack.id }); } catch (_) {}
-    const r = $("lpResult");
-    if (r && r.scrollIntoView) { try { r.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) { r.scrollIntoView(false); } }
+    count("qlink_answered");
+    count("lp_answered", st.i + 1);
+    // The option pressed is gone (redrawn): keyboard focus moves on to Next.
+    if (inCard && $("lpNext")) $("lpNext").focus({ preventScroll: true });
   }
   function next() {
     if (!st || !Number.isInteger(st.picks[st.i])) return;
+    count("lp_next", st.i + 1);
     st.i++;
     draw({ focus: true });
-    const top = $("lpFive");
-    if (top && top.scrollIntoView) { try { top.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (_) { top.scrollIntoView(true); } }
+    if (st.i < st.items.length) count("lp_q_shown", st.i + 1); else count("lp_score_shown");
   }
   function again() {
     if (!st) return;
+    count("lp_try_again");
     st.i = 0; st.picks = [];
     draw({ focus: true });
-    const top = $("lpFive");
-    if (top && top.scrollIntoView) { try { top.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (_) { top.scrollIntoView(true); } }
   }
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {
     const t = e.target.closest && e.target;
     if (!t || !t.closest) return;
+    const cta = t.closest("#lpFive [data-lp-cta]");
+    if (cta) { const v = place(cta.dataset.lpPlace); if (v) count("lp_signup_click", v); return; }
     const o = t.closest("#lpCard [data-lp-opt]");
     if (o && !o.disabled) return choose(Number(o.dataset.lpOpt));
     if (t.closest("[data-lp-next]")) return next();
     if (t.closest("[data-lp-again]")) return again();
   });
 
-  root.LANDING = { has, order, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, intent, choose, next, again,
+  root.LANDING = { has, order, pool, pick, place, shortLabel, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again,
     state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);
