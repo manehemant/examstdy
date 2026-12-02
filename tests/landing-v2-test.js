@@ -216,9 +216,12 @@ scenarios.unit = async () => {
   // The spares too: the bank's toughest grade, official keys, in the pack, with a teaser.
   for (const [pk, list] of [["upsc-pre", spareU], ["mpsc-pre", spareM]]) for (const full of list) {
     const id = full.split(":")[1], j = JSON.parse(fs.readFileSync(path.join(dir, id + ".json"), "utf8")), it = bankItem(id);
+    const pq = (it.provenance && it.provenance.pyq) || {};
     if (!(j.packs.includes(pk) && j.keySource === "official" && it.difficulty.toughness === 4 && it.origin === "pyq" && it.review.status === "approved" && !j.fig)) bad.push("spare " + id);
+    // No contested key (owner, 2026-12-02): no dispute note, not marked key_disputed.
+    if (pq.dispute || pq.key_disputed || it.key_disputed || /disput/i.test(JSON.stringify(it.provenance || {}))) bad.push("spare " + id + " has a dispute note");
   }
-  check(bad.length === 0, "unit: every spare is an approved past-paper question of the toughest grade (4) with an official key, in its pack, no figure", bad);
+  check(bad.length === 0, "unit: every spare is an approved past-paper question of the toughest grade (4) with an official key, in its pack, no figure, and no dispute note", bad);
   for (const id of UPSC5.concat(MPSC5, spareU.concat(spareM).map(x => x.split(":")[1]))) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, id + ".json"), "utf8")), it = bankItem(id);
     const ex = it.content.en.explanation.replace(/\s+/g, " ").trim();
