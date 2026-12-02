@@ -97,7 +97,7 @@ async function walk(browser, vp, link, shots, returning) {
   if (vp.ua) await page.setUserAgent(vp.ua);
   await page.setViewport({ width: vp.w, height: vp.h, isMobile: !!vp.phone, hasTouch: !!vp.phone, deviceScaleFactor: shots ? 2 : 1 });
   const tag = `${link.link} ${vp.w}x${vp.h}${returning ? " returning" : ""}`;
-  await page.goto(BASE + link.link, { waitUntil: "networkidle0" });
+  await page.goto(BASE + link.link, { waitUntil: "networkidle0", timeout: 90000 });
   const ok = await page.waitForSelector("#lpCard", { timeout: 30000 }).then(() => true).catch(() => false);
   check(ok, `${tag}: the landing draws`);
   if (!ok) { await ctx.close(); return null; }
