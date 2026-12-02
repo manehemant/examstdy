@@ -10,9 +10,10 @@
  *     lp_try_again and the older bare counts keep none, a page view's landing
  *     mark stays; an unknown type is refused; the table itself refuses a bare
  *     row with a session-only detail; with a session they are full events;
- *   - admin_landing_funnel(): page loads and each step's count ('<type>:
- *     <value>'), our own browsers left out unless asked, one device at a time
- *     (its page loads from the device rollup), the same numbers before and
+ *   - admin_landing_funnel(): the landing pages' page loads and each step's
+ *     count ('<type>:<value>'), on the landing pages' paths only (a sign-up
+ *     elsewhere isn't counted), our own browsers left out unless asked, one
+ *     device at a time, the same numbers before and
  *     after the daily rollup (site_daily), an unknown device refused;
  *   - access: anon has no execute, a signed-in student gets not_admin.
  *   node tests/landing-funnel-sql-test.js   (PGlite: PGLITE_DIR, tests/node_modules or SATPREP_TOOLS)
@@ -87,10 +88,10 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
 
   // ── admin_landing_funnel() ──
   // Two days ago (rolled up later) and today (live): page loads and steps on two devices, one own row.
-  const ins = async (type, d, device, value, own, landing) => db.query(
-    "insert into public.site_events (ts, day, type, path, exam, device, country, value, own, session, lang, is_returning) values (($2::date + time '06:00'), $2::date, $1, '/upsc-pre/', 'upsc-pre', $3, 'IN', $4, $5, $6, $7, $8)",
+  const ins = async (type, d, device, value, own, landing, where) => db.query(
+    "insert into public.site_events (ts, day, type, path, exam, device, country, value, own, session, lang, is_returning) values (($2::date + time '06:00'), $2::date, $1, $9, 'upsc-pre', $3, 'IN', $4, $5, $6, $7, $8)",
     // Our own browser is only ever a full event (a bare count is never tagged own).
-    [type, d, device, landing ? 1 : value || 0, !!own, own ? SESSION(99) : null, own ? "en" : null, own ? false : null]);
+    [type, d, device, landing ? 1 : value || 0, !!own, own ? SESSION(99) : null, own ? "en" : null, own ? false : null, where || "/upsc-pre/"]);
   const D = day(-2);
   for (let i = 0; i < 10; i++) await ins("page_view", D, i < 7 ? "mobile" : "desktop", 0, false, true);
   for (let i = 0; i < 6; i++) await ins("lp_shown", D, i < 4 ? "mobile" : "desktop", 0);
@@ -101,25 +102,32 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await ins("signup_opened", D, "mobile", 0); await ins("signup_created", D, "mobile", 1); await ins("signup_error", D, "desktop", 2);
   await ins("lp_shown", D, "mobile", 0, true);   // our own browser
   await ins("page_view", today, "mobile", 0, false, true); await ins("lp_shown", today, "mobile", 0); await ins("lp_answered", today, "mobile", 1);
+  // Elsewhere on the site: not the landing pages' (left out of their funnel). MPSC's landing counts.
+  await ins("page_view", D, "mobile", 0, false, true, "/neet/"); await ins("page_view", D, "mobile", 0, false, false, "/upsc-pre/");
+  await ins("signup_opened", D, "mobile", 0, false, false, "/neet/"); await ins("signup_created", D, "mobile", 1, false, false, "/neet/");
+  await ins("page_view", D, "desktop", 0, false, true, "/mpsc-pre/"); await ins("lp_shown", D, "desktop", 0, false, false, "/mpsc-pre/");
   const adm = (sql, params) => as("authenticated", ADMIN, () => q(sql, params));
   const funnel = async (own, device) => {
     const r = await adm("select public.admin_landing_funnel($1::date, $2::date, $3, $4) r", [D, today, !!own, device || null]);
     return r.error ? { error: r.error } : r.rows[0].r;
   };
   const f0 = await funnel(false, null);
-  check(f0.loads === 11 && f0.steps["lp_shown:0"] === 7 && f0.steps["lp_answered:1"] === 5 && f0.steps["lp_q_shown:2"] === 1 && f0.steps["lp_answered:2"] === 1 &&
+  check(f0.loads === 12 && f0.steps["lp_shown:0"] === 8 && f0.steps["lp_answered:1"] === 5 && f0.steps["lp_q_shown:2"] === 1 && f0.steps["lp_answered:2"] === 1 &&
     f0.steps["lp_signup_click:10"] === 1 && f0.steps["lp_signup_click:20"] === 1 && f0.steps["signup_opened:0"] === 1 && f0.steps["signup_created:1"] === 1 && f0.steps["signup_error:2"] === 1,
-  "admin_landing_funnel: page loads (11) and each step by its number, live and rolled-up days together; our own browser left out", f0);
+  "admin_landing_funnel: the landing pages' page loads (12: /upsc-pre/ and /mpsc-pre/, not /neet/, not a later page view) and each step by its number, on those pages only (the /neet/ sign-up left out), live and rolled-up days together; our own browser left out", f0);
   const fOwn = await funnel(true, null);
-  check(fOwn.steps["lp_shown:0"] === 8, "admin_landing_funnel: include_own counts our own browser too", fOwn.steps);
+  check(fOwn.steps["lp_shown:0"] === 9, "admin_landing_funnel: include_own counts our own browser too", fOwn.steps);
   const fm = await funnel(false, "mobile"), fd = await funnel(false, "desktop");
-  check(fm.loads === 8 && fm.steps["lp_shown:0"] === 5 && fm.steps["lp_answered:1"] === 4 && !fm.steps["lp_signup_click:20"] && fd.loads === 3 && fd.steps["lp_shown:0"] === 2 && fd.steps["lp_answered:1"] === 1 && fd.steps["signup_error:2"] === 1 && fm.device === "mobile",
+  check(fm.loads === 8 && fm.steps["lp_shown:0"] === 5 && fm.steps["lp_answered:1"] === 4 && !fm.steps["lp_signup_click:20"] && fd.loads === 4 && fd.steps["lp_shown:0"] === 3 && fd.steps["lp_answered:1"] === 1 && fd.steps["signup_error:2"] === 1 && fm.device === "mobile",
     "admin_landing_funnel: one device at a time (its page loads and steps)", { fm, fd });
   const m1 = (await one("select public.site_stats_maintain() r")).r;
   const f1 = await funnel(false, null), fm1 = await funnel(false, "mobile");
   check(m1.rolled_days >= 1 && JSON.stringify(f1) === JSON.stringify(f0) && JSON.stringify(fm1) === JSON.stringify(fm), "admin_landing_funnel: the same numbers after the daily rollup (site_daily)", { m1, f1 });
   const daily = (await db.query("select key, events from public.site_daily where metric = 'landing' and day = $1 and not own order by key", [D])).rows;
-  check(daily.some(r => r.key === "lp_answered:1|mobile" && Number(r.events) === 3) && daily.every(r => /^[a-z_]+:\d+\|(mobile|tablet|desktop|\(unknown\))$/.test(r.key)), "rollup: the 'landing' metric's keys are '<type>:<value>|<device>' counts", daily.slice(0, 4));
+  check(daily.some(r => r.key === "lp_answered:1|mobile|/upsc-pre/" && Number(r.events) === 3) && daily.some(r => r.key === "page_view:1|mobile|/neet/") && daily.every(r => /^[a-z_]+:\d+\|(mobile|tablet|desktop|\(unknown\))\|\/[a-z0-9/_.-]*$/.test(r.key)), "rollup: the 'landing' metric's keys are '<type>:<value>|<device>|<path>' counts", daily.slice(0, 4));
+  const fu = (await adm("select public.admin_landing_funnel($1::date, $2::date, false, null, array['/upsc-pre/']) r", [D, today])).rows[0].r;
+  check(fu.loads === 11 && fu.steps["lp_shown:0"] === 7, "admin_landing_funnel: p_paths picks the pages (UPSC's alone)", fu);
+  check(/invalid filter/.test((await adm("select public.admin_landing_funnel($1::date, $1::date, false, null, array['not a path']) r", [today])).error || ""), "admin_landing_funnel: a bad path is refused");
   check(/invalid filter/.test((await funnel(false, "phablet")).error || ""), "admin_landing_funnel: an unknown device is refused");
 
   // ── Access ──

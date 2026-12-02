@@ -32,7 +32,11 @@
  * below (both pushed the options off the screen). fit() steps the type down
  * (17px on phones, 19px on desktops, to a floor of 15px), tightens the spacing
  * and, once answered, folds the options that are neither picked nor right to
- * one line, until the page doesn't scroll. On a screen where a question still
+ * their letter (the text stays for screen readers) and, last, tucks the
+ * question behind a one-line "Show question" (already read), until the page
+ * doesn't scroll. No text is ever cut short: two lines must never read the
+ * same (tester, 2026-12-02). A new question ignores a real tap for 400 ms, so
+ * the second tap of a double-tap on Next can't answer it. On a screen where a question still
  * wouldn't fit at the floor, the landing shows a spare that does
  * (landing.spare, the bank's toughest grade too) in its place; a ?q= ad
  * question always shows, first.
@@ -220,6 +224,8 @@
   }
 
   // ── The page ──
+  const GUARD_MS = 400;
+  const now = () => (root.performance && root.performance.now ? root.performance.now() : Date.now());
   let st = null;   // { pack, items, picks, i, fromAd, scheme, schemes, cuts, seconds, returning, ... }
   const returning = () => !!(root.SATPREP_GUEST && root.SATPREP_GUEST.returning);
   const letter = (k) => st.letters[k];
@@ -312,8 +318,10 @@
         `<div class="lp-lockmsg${returning() ? " is-two" : ""}"><span class="lp-lock-text"><span aria-hidden="true">🔒 </span><span class="lp-lock-words">${lockHtml}</span></span> ${ctaHtml("Sign up free to see", "", String(st.i + 1))}</div></div></div>`;
     }
     const full = esc(label);
-    return `<article class="lp-card${done ? " is-answered" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
-      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` +
+    // Answered, when nothing else makes room (fit()'s last step): the question tucked behind this.
+    const showQ = done ? `<button type="button" class="lp-showq" data-lp-showq aria-expanded="${st.showQ ? "true" : "false"}">${st.showQ ? "Hide question ▴" : "Show question ▾"}</button>` : "";
+    return `<article class="lp-card${done ? " is-answered" : ""}${st.showQ ? " is-qopen" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
+      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` + showQ +
       `<div class="ql-stem lp-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}">${parts}</div>` : "") +
       `<div class="lp-options${short ? " is-short" : ""}" role="group" aria-label="Answer choices">${opts}</div>${after}</article>`;
   }
@@ -359,6 +367,8 @@
     if (hook) hook.classList.toggle("sr-only", st.i !== 0);
     $("lpFive").classList.toggle("is-score", st.i >= st.items.length);
     stage.innerHTML = stageHtml();
+    // A question just drawn ignores real taps for a moment (the double-tap guard, see the click handler).
+    if (st.i < st.items.length && !Number.isInteger(st.picks[st.i])) st.shownAt = now();
     syncIntent();
     for (const img of stage.querySelectorAll("img")) if (!img.complete) img.addEventListener("load", fit, { once: true });
     fit();
@@ -368,13 +378,13 @@
   // ── One screen ──
   // The steps fit() takes, roomiest first: the type size (px) on this screen, tighter spacing,
   // and at each size (answered only) the options that are neither picked nor right folded to
-  // one line before the type gets smaller (once answered, those matter less than the size);
-  // last, answered, the statements on one line each and the stem on three.
+  // their letter before the type gets smaller (once answered, those matter less than the size);
+  // last, answered, the question (stem and statements) behind "Show question", unless opened.
   function levels() {
     const sizes = (root.innerWidth || 0) >= 1024 ? [19, 18, 17, 16, 15] : [17, 16, 15];
     const out = [{ fs: sizes[0] }];
     for (const fs of sizes) out.push({ fs, tight: true }, { fs, tight: true, fold: true });
-    out.push({ fs: 15, tight: true, fold: true, squeeze: true });
+    if (!(st && st.showQ)) out.push({ fs: 15, tight: true, fold: true, squeeze: true });
     return out;
   }
   const over = () => { const el = document.scrollingElement || document.documentElement; return el.scrollHeight - (root.innerHeight || el.clientHeight); };
@@ -514,13 +524,14 @@
     if (!st || !Number.isInteger(st.picks[st.i])) return;
     count("lp_next", st.i + 1);
     st.i++;
+    st.showQ = false;
     draw({ focus: true });
     if (st.i < st.items.length) count("lp_q_shown", st.i + 1); else count("lp_score_shown");
   }
   function again() {
     if (!st) return;
     count("lp_try_again");
-    st.i = 0; st.picks = [];
+    st.i = 0; st.picks = []; st.showQ = false;
     draw({ focus: true });
   }
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {
@@ -529,7 +540,11 @@
     const cta = t.closest("#lpFive [data-lp-cta]");
     if (cta) { const v = place(cta.dataset.lpPlace); if (v) count("lp_signup_click", v); return; }
     const o = t.closest("#lpCard [data-lp-opt]");
-    if (o && !o.disabled) return choose(Number(o.dataset.lpOpt));
+    // A real tap or click (detail > 0) within GUARD_MS of the question drawing is the second
+    // tap of a double-tap on Next, which sat just there: ignored. Keyboard and scripted clicks
+    // (detail 0) answer at once.
+    if (o && !o.disabled) { if (e.detail > 0 && st && now() - (st.shownAt || 0) < GUARD_MS) return; return choose(Number(o.dataset.lpOpt)); }
+    if (t.closest("#lpCard [data-lp-showq]")) { st.showQ = !st.showQ; draw(); const b = document.querySelector("#lpCard [data-lp-showq]"); if (b) b.focus({ preventScroll: true }); return; }
     if (t.closest("[data-lp-next]")) return next();
     if (t.closest("[data-lp-again]")) return again();
   });

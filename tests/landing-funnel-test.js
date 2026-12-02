@@ -217,13 +217,13 @@ scenarios.admin = async () => {
       "signup_opened:0": 12, "signup_submitted:0": 6, "signup_created:1": 3, "signup_created:2": 1, "signup_error:1": 2 } }));
     const row = (k) => m.rows.find(r => r.key === k) || {};
     check(JSON.stringify(m.rows.filter(r => r.step).map(r => r.key)) === JSON.stringify(["loads", "lp_shown", "lp_answered:1", "lp_q_shown:2", "lp_answered:2", "lp_q_shown:3", "lp_answered:3", "lp_q_shown:4", "lp_answered:4",
-      "lp_q_shown:5", "lp_answered:5", "lp_score_shown", "lp_signup_click", "signup_opened", "signup_submitted", "signup_created"]), "admin maths: the steps in order: page loads, landing shown, Q1 answered, Q2 shown/answered ... Q5 answered, score shown, sign-up tapped, opened, submitted, completed", m.rows.map(r => r.key));
-    check(row("loads").left === 300 && row("lp_shown").left === 60 && row("lp_answered:1").left === 4 && row("lp_answered:5").left === 1 && row("lp_score_shown").left === 4 && row("lp_signup_click").n === 10 && row("lp_signup_click").left === null &&
+      "lp_q_shown:5", "lp_answered:5", "lp_score_shown", "signup_opened", "signup_submitted", "signup_created"]), "admin maths: the steps in order: the landing pages' page loads, landing shown, Q1 answered, Q2 shown/answered ... Q5 answered, score shown, sign-up opened, submitted, completed (taps are not a step)", m.rows.map(r => r.key));
+    check(row("loads").left === 300 && row("lp_shown").left === 60 && row("lp_answered:1").left === 4 && row("lp_answered:5").left === 1 && row("lp_score_shown").left === 2 && row("lp_signup_click").n === 10 && row("lp_signup_click").left === null && !row("lp_signup_click").step &&
       row("signup_opened").left === 6 && row("signup_submitted").left === 2 && row("signup_created").n === 4 && row("signup_created").left === null,
-      "admin maths: who left before the next step (400 loads - 100 shown = 300; 100 - 40 = 60; ...); sign-up taps add up the places (10); none when the next step is bigger (opened from other pages)", m.rows.map(r => [r.key, r.n, r.left]));
+      "admin maths: who left before the next step, between steps only (400 loads - 100 shown = 300; 100 - 40 = 60; score 14 - opened 12 = 2); the taps (10 over the places) a detail row with no 'left'", m.rows.map(r => [r.key, r.n, r.left]));
     check(Math.abs(row("lp_answered:1").share - 0.4) < 1e-9 && row("lp_shown").share === 1 && Math.abs(row("signup_created").share - 0.04) < 1e-9, "admin maths: each step as a share of landing shown (Q1 answered 40%, completed 4%)");
-    check(JSON.stringify(m.rows.filter(r => !r.step).map(r => [r.key, r.n])) === JSON.stringify([["lp_signup_click:10", 3], ["lp_signup_click:2", 2], ["lp_signup_click:20", 5], ["lp_try_again", 4], ["signup_error:1", 2]]) && m.rows.filter(r => !r.step).every(r => r.left === null),
-      "admin maths: the detail rows (taps by place, Try again, errors by kind), no 'left'", m.rows.filter(r => !r.step).map(r => r.key));
+    check(JSON.stringify(m.rows.filter(r => !r.step).map(r => [r.key, r.n])) === JSON.stringify([["lp_signup_click", 10], ["lp_signup_click:10", 3], ["lp_signup_click:2", 2], ["lp_signup_click:20", 5], ["lp_try_again", 4], ["signup_error:1", 2]]) && m.rows.filter(r => !r.step).every(r => r.left === null),
+      "admin maths: the detail rows (all taps, taps by place, Try again, errors by kind), no 'left'", m.rows.filter(r => !r.step).map(r => r.key));
     check(m.headline.completed === 15 && m.headline.left === 85 && m.headline.signedUp === 4 && m.headline.shown === 100, "admin maths: the headline: 15 completed all 5, 85 left in between, 4 signed up", m.headline);
     const empty = await page.evaluate(() => ADMIN_DASH.landingFunnel({ loads: 0, steps: {} }));
     check(empty.rows.filter(r => r.step).every(r => r.n === 0 && r.share === null) && empty.headline.left === 0, "admin maths: no visits: zeros and no shares (no division by zero)", empty.headline);
@@ -237,7 +237,7 @@ scenarios.admin = async () => {
     const fs5 = F.steps["lp_answered:5"], fShown = F.steps["lp_shown:0"], fSigned = F.steps["signup_created:1"];
     check(shown.title === "Landing funnel" && shown.head === `${nf.format(fs5)} completed all 5, ${nf.format(fShown - fs5)} left in between, ${nf.format(fSigned)} signed up.`, "admin panel: 'Landing funnel' with the headline from the numbers", shown.head);
     const r1 = shown.rows.find(r => r[0] === "lp_answered:1");
-    check(shown.rows[0][1] === "Page loads" && shown.rows[0][2] === nf.format(F.loads) && r1 && r1[2] === nf.format(F.steps["lp_answered:1"]) && r1[3] === (F.steps["lp_answered:1"] / fShown * 100).toFixed(1) + "%" &&
+    check(shown.rows[0][1] === "Page loads of the landing pages" && shown.rows[0][2] === nf.format(F.loads) && r1 && r1[2] === nf.format(F.steps["lp_answered:1"]) && r1[3] === (F.steps["lp_answered:1"] / fShown * 100).toFixed(1) + "%" &&
       r1[4] === nf.format(F.steps["lp_answered:1"] - F.steps["lp_q_shown:2"]), "admin panel: each row's count, share of landing shown and who left before the next step", { r0: shown.rows[0], r1 });
     check(asked.length >= 1 && JSON.parse(asked[asked.length - 1][1]).device === null, "admin panel: asked for every device without a filter", asked.slice(-1));
     // A device filter: asked for that device.
@@ -247,7 +247,7 @@ scenarios.admin = async () => {
     const dev = JSON.parse(asked[asked.length - 1][1]);
     const note = await page.$eval("#trLpNote", e => e.textContent);
     const loads = await page.$eval('#trLandingTable tbody tr[data-key="loads"] td', e => e.textContent);
-    check(dev.device === "mobile" && /^Device: Phone only\. /.test(note) && loads === nf.format(FIX("landing", { from: range.from, to: range.to, device: "mobile" }).loads), "admin panel: the device filter asks for mobile only and says so", { dev, note, loads });
+    check(dev.device === "mobile" && /^Device: Phone only\. Everything here happened on the landing pages/.test(note) && loads === nf.format(FIX("landing", { from: range.from, to: range.to, device: "mobile" }).loads), "admin panel: the device filter asks for mobile only and says so", { dev, note, loads });
     // A source filter: not split, said plainly.
     const ready2 = await page.evaluate(() => Number(document.body.dataset.statsReady));
     const srcKey = await page.evaluate(() => [...document.getElementById("admFSource").options].map(o => o.value).find(Boolean));

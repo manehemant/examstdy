@@ -17,8 +17,12 @@
  *     landing pages; a ?q= question always shows first ("The question from the
  *     ad"), and where one of the five doesn't fit at 360x600 a spare
  *     (landing.spare) stands in;
+ *   - no option, statement or stem cut short, and no two visible options or
+ *     statements reading the same, in any state (tester, 2026-12-02);
  *   - at 360x600, the v4 ad links for a browser that remembers a signed-out
- *     account ("Sign in" in the slim bar, two buttons under each question).
+ *     account ("Sign in" in the slim bar, two buttons under each question);
+ *   - a double-tap (or double-click) on Next at 360x600, 390x664 and 1366x768
+ *     moves on once and leaves the next question unanswered.
  * Prints the measured fit (type size and step) of each ad question at each
  * viewport. Screenshots of the three states at 390x664: tests/screenshots/
  * landing-fit-*.png. A Render-like build (tests/route-server.js) on
@@ -75,11 +79,25 @@ const measure = (page, state) => page.evaluate((state) => {
       if (r.top < -0.5 || r.bottom > ih + 0.5 || r.left < -0.5 || r.right > iw + 0.5 || r.height < 1) out.push(s + (b.dataset.lpOpt ? "[" + b.dataset.lpOpt + "]" : "") + " " + Math.round(r.top) + "-" + Math.round(r.bottom));
     }
   }
+  // No text cut short, and no two visible options or statements reading the same (a folded
+  // option shows its letter only: its text is visually hidden, not cut).
+  const seenText = new Map(), cut = [], same = [];
+  for (const e of document.querySelectorAll("#lpCard .lp-opt-text, #lpCard .qt-item-text, #lpCard .lp-stem, #lpCard .qt-ask")) {
+    const r = e.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1 || !e.getClientRects().length) continue;
+    const cs = getComputedStyle(e);
+    if (cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) cut.push(e.textContent.slice(0, 40));
+    if (cs.webkitLineClamp && cs.webkitLineClamp !== "none" && e.scrollHeight > e.clientHeight + 1) cut.push(e.textContent.slice(0, 40));
+    if (cs.overflow === "hidden" && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) cut.push(e.textContent.slice(0, 40));
+    if (!e.matches(".lp-opt-text, .qt-item-text")) continue;
+    const text = e.innerText.replace(/\s+/g, " ").trim();
+    if (seenText.has(text)) same.push(text.slice(0, 60)); else seenText.set(text, 1);
+  }
   const box = document.getElementById("lpFive");
   const stem = document.querySelector("#lpCard .lp-stem"), opt = document.querySelector("#lpCard .lp-opt-text");
   const st = LANDING.state();
   return {
-    sh: el.scrollHeight, ih, sw: el.scrollWidth, iw, outside: out, seen,
+    sh: el.scrollHeight, ih, sw: el.scrollWidth, iw, outside: out, seen, cut, same,
     stemPx: stem ? parseFloat(getComputedStyle(stem).fontSize) : null, optPx: opt ? parseFloat(getComputedStyle(opt).fontSize) : null,
     step: box ? ["is-tight", "is-folded", "is-squeezed"].filter(c => box.classList.contains(c)).join(" ") || "roomy" : null,
     sticky: !!document.getElementById("lpSticky"), mk: !!document.querySelector(".lp-mk"), ids: st && st.ids, i: st && st.i, fromAd: st && st.fromAd,
@@ -113,6 +131,7 @@ async function walk(browser, vp, link, shots, returning) {
     const pass = m.sh <= m.ih && m.sw <= m.iw && m.outside.length === 0 && (what.endsWith("score") || (m.stemPx >= 15 && m.optPx >= 15));
     check(pass, `${tag} ${what}: fits with no page scroll, every option and button inside the screen${what.endsWith("score") ? "" : ", type at 15px or more"}`,
       { scroll: m.sh + "/" + m.ih, wide: m.sw + "/" + m.iw, outside: m.outside, stem: m.stemPx, opt: m.optPx, step: m.step, id: m.ids && m.ids[m.i] });
+    if (!what.endsWith("score")) check(m.cut.length === 0 && m.same.length === 0, `${tag} ${what}: no option, statement or stem cut short; no two visible options or statements read the same`, { cut: m.cut, same: m.same, step: m.step, id: m.ids && m.ids[m.i] });
     return pass;
   };
   let first = null;
@@ -147,6 +166,48 @@ async function walk(browser, vp, link, shots, returning) {
   return { first, fits };
 }
 
+// A double-tap (phones) or double-click (desktop) on Next: the second tap lands where the next
+// question's options are drawn, and must not answer it (core/landing.js GUARD_MS). A tap a
+// moment later does answer. Q1 to Q4, on the v4 ad links.
+async function doubleTap(browser, vp, link) {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: () => {} } }; });
+  if (vp.ua) await page.setUserAgent(vp.ua);
+  await page.setViewport({ width: vp.w, height: vp.h, isMobile: !!vp.phone, hasTouch: !!vp.phone });
+  await page.goto(BASE + link.link, { waitUntil: "networkidle0", timeout: 90000 });
+  await page.waitForSelector("#lpCard", { timeout: 30000 });
+  const tag = `${link.link} ${vp.w}x${vp.h} double-${vp.phone ? "tap" : "click"} on Next`;
+  const press = async (x, y, n) => {
+    if (vp.phone) await page.touchscreen.tap(x, y);
+    else { await page.mouse.move(x, y); await page.mouse.down({ clickCount: n }); await page.mouse.up({ clickCount: n }); }
+  };
+  let overOption = 0;
+  for (let k = 0; k < 4; k++) {
+    const o = await page.$eval('#lpCard [data-lp-opt="0"]', b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await press(o.x, o.y, 1);
+    await page.waitForSelector("#lpNext", { timeout: 5000 });
+    await L.sleep(450);
+    const n = await page.$eval("#lpNext", b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await press(n.x, n.y, 1);
+    await press(n.x, n.y, 2);
+    await L.sleep(120);
+    const hit = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return !!(e && e.closest("#lpCard [data-lp-opt]")); }, n);
+    if (hit) overOption++;
+    await L.sleep(500);
+    const st = await page.evaluate(() => LANDING.state());
+    check(st.i === k + 1 && !Number.isInteger(st.picks[k + 1]), `${tag} (Q${k + 1} to Q${k + 2}): moves on once and leaves Q${k + 2} unanswered`, { i: st.i, picks: st.picks });
+  }
+  // A tap after the moment answers as usual.
+  const o = await page.$eval('#lpCard [data-lp-opt="1"]', b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await press(o.x, o.y, 1);
+  await L.sleep(200);
+  const st = await page.evaluate(() => LANDING.state());
+  check(st.picks[4] === 1, `${tag}: a tap after the moment answers Q5`, st.picks);
+  info(`${tag}: the second tap fell on one of the next question's options ${overOption} of 4 times`);
+  await ctx.close();
+}
+
 (async () => {
   const want = process.argv.slice(2);
   const vps = want.length ? VIEWPORTS.filter(v => want.includes(v.w + "x" + v.h)) : VIEWPORTS;
@@ -164,6 +225,12 @@ async function walk(browser, vp, link, shots, returning) {
         try { r = await walk(browser, vp, link, vp.w === 390 && ["1lxle8ppvl", "yw4j5aqht4"].includes(link.q)); }
         catch (e) { check(false, `${link.link} ${vp.w}x${vp.h} crashed`, String(e && e.stack || e).slice(0, 400)); }
         if (r) table.push({ link: link.link, vp: vp.w + "x" + vp.h, ids: r.first.ids, fits: r.fits });
+      }
+    }
+    for (const link of links.filter(l => ["1lxle8ppvl", "yw4j5aqht4"].includes(l.q))) {
+      for (const vp of vps.filter(v => ["360x600", "390x664", "1366x768"].includes(v.w + "x" + v.h))) {
+        try { await doubleTap(browser, vp, link); }
+        catch (e) { check(false, `${link.link} ${vp.w}x${vp.h} double-tap crashed`, String(e && e.stack || e).slice(0, 400)); }
       }
     }
     // A remembered account's two buttons under each question, on the smallest phone.

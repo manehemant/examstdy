@@ -782,27 +782,28 @@
   }
 
   // ── The landing funnel (Traffic; core/landing.js, 20261210000001_landing_funnel.sql) ──
-  // lp: admin_landing_funnel's { loads, steps: { "<type>:<value>": count } }. Bare counts, once
-  // per page load each, so a row is how many page loads reached that step (not people).
+  // lp: admin_landing_funnel's { loads, steps: { "<type>:<value>": count } }, all on the landing
+  // pages (/upsc-pre/, /mpsc-pre/). Bare counts, once per page load each, so a row is how many
+  // page loads reached that step (not people).
   // Returns { rows, headline }: the steps in order, each with its count, its share of
-  // "Landing shown" and how many left before the next step (null when the next is bigger,
-  // e.g. sign-up opened from other pages too); then the detail rows (sign-up taps by place,
-  // Try again, sign-up errors by kind), which aren't steps (no "left"). headline: completed
-  // all five, left in between (shown, not all five), signed up (the sign-up went through).
-  const LP_PLACES = [[10, "the slim bar's Sign up"], [1, "the lock on Q1"], [2, "the lock on Q2"], [3, "the lock on Q3"], [4, "the lock on Q4"], [5, "the lock on Q5"], [20, "the score card"]];
+  // "Landing shown" and how many left before the next step (null when the next is bigger);
+  // then the detail rows, which aren't steps and get no "left": the sign-up taps (all, then by
+  // place: one page load can tap several, so taps aren't a step), Try again, sign-up errors by
+  // kind. headline: completed all five, left in between (shown, not all five), signed up (the
+  // sign-up went through on a landing page).
+  const LP_PLACES = [[10, "the slim bar's button"], [1, "the lock on Q1"], [2, "the lock on Q2"], [3, "the lock on Q3"], [4, "the lock on Q4"], [5, "the lock on Q5"], [20, "the score card"]];
   const LP_ERRORS = [[1, "email or password not accepted by the form"], [2, "the server refused or failed"], [3, "the email already has an account"]];
   function landingFunnel(lp) {
     const st = (lp && lp.steps) || {};
     const n = (k) => num(st[k]);
     const all = (type) => Object.keys(st).filter(k => k.split(":")[0] === type).reduce((t, k) => t + num(st[k]), 0);
-    const seq = [{ key: "loads", label: "Page loads", n: num(lp && lp.loads) }, { key: "lp_shown", label: "Landing shown (Q1 on screen)", n: n("lp_shown:0") }];
+    const seq = [{ key: "loads", label: "Page loads of the landing pages", n: num(lp && lp.loads) }, { key: "lp_shown", label: "Landing shown (Q1 on screen)", n: n("lp_shown:0") }];
     for (let q = 1; q <= 5; q++) {
       if (q > 1) seq.push({ key: "lp_q_shown:" + q, label: "Q" + q + " shown", n: n("lp_q_shown:" + q) });
       seq.push({ key: "lp_answered:" + q, label: "Q" + q + " answered", n: n("lp_answered:" + q) });
     }
     seq.push({ key: "lp_score_shown", label: "Score card shown", n: n("lp_score_shown:0") },
-      { key: "lp_signup_click", label: "Sign-up tapped on the landing", n: all("lp_signup_click") },
-      { key: "signup_opened", label: "Sign-up opened (any page)", n: all("signup_opened") },
+      { key: "signup_opened", label: "Sign-up opened", n: all("signup_opened") },
       { key: "signup_submitted", label: "Create account pressed", n: all("signup_submitted") },
       { key: "signup_created", label: "Sign-up completed", n: all("signup_created") });
     const shown = seq[1].n;
@@ -811,7 +812,8 @@
       return Object.assign(r, { share: ratio(r.n, shown), left: next ? (r.n >= next.n ? r.n - next.n : null) : null, step: true });
     });
     const detail = (key, label, v) => ({ key, label, n: v, share: ratio(v, shown), left: null, step: false });
-    for (const [v, where] of LP_PLACES) if (n("lp_signup_click:" + v)) rows.push(detail("lp_signup_click:" + v, "Sign-up tapped: " + where, n("lp_signup_click:" + v)));
+    rows.push(detail("lp_signup_click", "Sign-up or sign-in taps, all buttons (one page load may tap several)", all("lp_signup_click")));
+    for (const [v, where] of LP_PLACES) if (n("lp_signup_click:" + v)) rows.push(detail("lp_signup_click:" + v, "Taps on " + where, n("lp_signup_click:" + v)));
     if (n("lp_try_again:0")) rows.push(detail("lp_try_again", "Try again pressed", n("lp_try_again:0")));
     for (const [v, what] of LP_ERRORS) if (n("signup_error:" + v)) rows.push(detail("signup_error:" + v, "Sign-up error: " + what, n("signup_error:" + v)));
     const completed = n("lp_answered:5");
@@ -842,7 +844,7 @@
       { key: "left", label: "Left before the next step", num: true, nosort: true, fmt: (v, r) => (r.step && v != null ? int(v) : "–") }],
       f.rows, { rowAttrs: (r) => ({ "data-key": r.key, class: r.step ? null : "adm-sub" }), empty: "No landing visits in these dates yet." });
     note.textContent = (fil ? "Device: " + dimName("device", fil.key) + " only. " : "") +
-      "Each step counts once per page load, so these are page loads, not people. Sign-up opened, pressed and completed count every page, not only the landing.";
+      "Everything here happened on the landing pages (/upsc-pre/ and /mpsc-pre/), sign-ups included. Each step counts once per page load, so these are page loads, not people; taps are taps, not a step.";
   }
 
   // The Sign-ups tile's note: the sign-ups started and not finished, once the

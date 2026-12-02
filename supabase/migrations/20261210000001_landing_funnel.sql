@@ -33,10 +33,12 @@
 --   * site_events: the type check and the bare-count check take the nine;
 --   * track_event(): its allow-lists take them; a bare one keeps the day only
 --     (no minute), and the six above their value;
---   * site_rollup_rows(): a 'landing' metric, key '<type>:<value>|<device>'
---     (counts), for the landing's steps and the sign-up steps;
+--   * site_rollup_rows(): a 'landing' metric, key '<type>:<value>|<device>|<path>'
+--     (counts), for the landing's steps, the sign-up steps and the page loads
+--     that landed (page_view with the landing mark: 'page_view:1|...');
 --   * admin_landing_funnel(from, to, include_own, device): the admin Traffic
---     tab's landing funnel (admin.js): page loads, then each step's count.
+--     tab's landing funnel (admin.js): the landing pages' page loads, then each
+--     step's count, all counted on the landing pages' paths only (p_paths).
 -- Days already rolled up (site_daily) have no 'landing' rows: those days show
 -- 0 for every step. No grant changes for the redefined functions.
 --
@@ -239,11 +241,14 @@ language sql stable security definer set search_path = '' as $$
    group by f.day, f.own, f.step
   union all
   -- The landing funnel (20261210000001_landing_funnel.sql): each step and its number, per
-  -- device ('lp_answered:3|mobile'), counts (all visitors, bare counts too).
-  select ev.day, ev.own, 'landing', ev.type || ':' || ev.value || '|' || coalesce(ev.device, '(unknown)'), count(*)::bigint, count(distinct ev.session)::bigint, 0::bigint
+  -- device and path ('lp_answered:3|mobile|/upsc-pre/'), counts (all visitors, bare counts too);
+  -- and the page loads that landed ('page_view:1|...'), so a funnel can count its own pages only.
+  select ev.day, ev.own, 'landing', ev.type || ':' || ev.value || '|' || coalesce(ev.device, '(unknown)') || '|' || coalesce(ev.path, '(unknown)'),
+         count(*)::bigint, count(distinct ev.session)::bigint, 0::bigint
     from ev where ev.type in ('lp_shown', 'lp_q_shown', 'lp_answered', 'lp_next', 'lp_score_shown', 'lp_try_again', 'lp_signup_click',
                               'signup_opened', 'signup_submitted', 'signup_created', 'signup_error')
-   group by ev.day, ev.own, ev.type || ':' || ev.value || '|' || coalesce(ev.device, '(unknown)')
+               or (ev.type = 'page_view' and ev.value = 1)
+   group by ev.day, ev.own, ev.type || ':' || ev.value || '|' || coalesce(ev.device, '(unknown)') || '|' || coalesce(ev.path, '(unknown)')
   union all
   select a.day, a.own, 'engaged',
          case when a.engaged < 30 then '0s' when a.engaged < 60 then '30s' when a.engaged < 180 then '1m'
@@ -254,12 +259,15 @@ $$;
 
 -- The landing funnel for the admin Traffic tab (admin.js): per [from, to] (India days), from
 -- the same rows as admin_traffic_stats() (site_rows()), our own admin browsers left out unless
--- include_own; with p_device ('mobile', 'tablet', 'desktop', '(unknown)'), that device only.
---   loads   page loads that landed on the site (with a device: those from that device)
+-- include_own; with p_device ('mobile', 'tablet', 'desktop', '(unknown)'), that device only;
+-- only events on p_paths, the landing pages (default /upsc-pre/ and /mpsc-pre/, as track.js
+-- writes paths: lower case, no index.html), so sign-ups elsewhere aren't counted here.
+--   loads   page loads that landed on those pages
 --   steps   { '<type>:<value>': count }, e.g. 'lp_answered:3': 41, 'lp_shown:0': 120
 -- Source and campaign can't split it: a bare count carries no link to how its page load
 -- arrived (as admin_traffic_days()). Admin role, two-step session if set up; aggregates only.
-create or replace function public.admin_landing_funnel(p_from date, p_to date, p_include_own boolean default false, p_device text default null)
+create or replace function public.admin_landing_funnel(p_from date, p_to date, p_include_own boolean default false, p_device text default null,
+                                                       p_paths text[] default array['/upsc-pre/', '/mpsc-pre/'])
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   out jsonb;
@@ -269,22 +277,26 @@ begin
   if p_device is not null and p_device not in ('mobile', 'tablet', 'desktop', '(unknown)') then
     raise exception 'invalid filter' using errcode = '22023';
   end if;
+  if p_paths is null or cardinality(p_paths) not between 1 and 20 or exists (select 1 from unnest(p_paths) x where x !~ '^/[a-z0-9/_.-]{0,80}$') then
+    raise exception 'invalid filter' using errcode = '22023';
+  end if;
   with r as (select * from public.site_rows(p_from, p_to) a where coalesce(p_include_own, false) or not a.own),
   steps as (
     select split_part(r.key, '|', 1) as step, sum(r.events) as n
       from r where r.metric = 'landing' and (p_device is null or split_part(r.key, '|', 2) = p_device)
+       and split_part(r.key, '|', 3) = any (p_paths)
      group by 1
   )
   select jsonb_build_object(
     'range', jsonb_build_object('from', p_from, 'to', p_to, 'days', p_to - p_from + 1),
     'include_own', coalesce(p_include_own, false),
     'device', p_device,
-    'loads', case when p_device is null then coalesce((select sum(sessions) from r where metric = 'views'), 0)
-                  else coalesce((select sum(events) from r where metric = 'device' and key = p_device), 0) end,
-    'steps', coalesce((select jsonb_object_agg(step, n) from steps), '{}'::jsonb)
+    'paths', to_jsonb(p_paths),
+    'loads', coalesce((select n from steps where step = 'page_view:1'), 0),
+    'steps', coalesce((select jsonb_object_agg(step, n) from steps where step <> 'page_view:1'), '{}'::jsonb)
   ) into out;
   return out;
 end $$;
 
-revoke execute on function public.admin_landing_funnel(date, date, boolean, text) from public, anon;
-grant execute on function public.admin_landing_funnel(date, date, boolean, text) to authenticated;
+revoke execute on function public.admin_landing_funnel(date, date, boolean, text, text[]) from public, anon;
+grant execute on function public.admin_landing_funnel(date, date, boolean, text, text[]) to authenticated;

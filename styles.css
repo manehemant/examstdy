@@ -4528,7 +4528,8 @@ body[data-workspace] #settingsHelp { display: none; }
    desktops. The page's header gives way to the landing's slim bar (.lp-top) and the footer
    shrinks to one small block at the bottom. Type is --lp-fs (core/landing.js fit(): 17px on
    phones, 19px on desktops, stepped down to 15px), with .is-tight (less spacing) and
-   .is-folded (answered: the options neither picked nor right on one line) as the last steps. */
+   .is-folded (answered: the options neither picked nor right down to their letter) and .is-squeezed
+   (answered: the question behind "Show question") as the last steps. */
 .eh.is-landing > .eh-head, .eh.is-landing > .eh-chart, .eh.is-landing > #ehPattern,
 .eh.is-landing > #ehSyllabus, .eh.is-landing > #ehNotice, .eh.is-landing > #ehSoon { display: none; }
 body.lp-on #appMain { max-width: none; margin: 0; padding: 0; }
@@ -4597,13 +4598,19 @@ body.lp-on #examHome .eh-foot .eh-foot-links .tm-link { display: inline; }
 .lp-opt.is-right .lp-opt-letter { background: var(--ok-solid); color: var(--on-ok-solid); }
 .lp-opt.is-wrong { border-color: var(--bad-solid); background: var(--bad-bg); }
 .lp-opt.is-wrong .lp-opt-letter { background: var(--bad-solid); color: var(--on-bad-solid); }
-/* Answered, last step: the options that are neither picked nor right, one line each. */
-.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) { min-height: 0; padding-top: 0.1em; padding-bottom: 0.1em; }
-.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-letter { height: 1.45em; }
-/* Answered, the very last step: the question itself shorter, the statements one line each, the stem three lines (all still read out). */
-.lp.is-squeezed .lp-card.is-answered .ql-parts .qt-statement .qt-item-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.lp.is-squeezed .lp-card.is-answered .ql-stem { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+/* Answered: the options that are neither picked nor right fold to their letter, in a row (their
+   text stays for screen readers); the picked and the right one stay in full. Never cut short:
+   two cut lines could read the same. */
+.lp.is-folded .lp-card.is-answered .lp-options { display: flex; flex-flow: row wrap; }
+.lp.is-folded .lp-card.is-answered .lp-opt.is-right, .lp.is-folded .lp-card.is-answered .lp-opt.is-wrong { flex: 1 1 100%; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) { flex: 0 0 auto; width: auto; min-height: 0; padding: 0.15em; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-letter { height: 1.6em; }
+/* Answered, the very last step: the question (already read) behind one line, "Show question". */
+.lp-showq { display: none; align-self: flex-start; min-height: 44px; padding: 0 0.2em; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 0.9em; font-weight: 700; cursor: pointer; }
+.lp-showq:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }
+.lp.is-squeezed .lp-card.is-answered .lp-showq, .lp-card.is-qopen .lp-showq { display: inline-flex; align-items: center; }
+.lp.is-squeezed .lp-card.is-answered:not(.is-qopen) .lp-stem, .lp.is-squeezed .lp-card.is-answered:not(.is-qopen) .lp-parts { display: none; }
 /* After the answer: the result and Next on one row, the score line, the locked explanation. */
 .lp-after { display: flex; flex-direction: column; gap: 0.4em; }
 .lp.is-tight .lp-after { gap: 0.3em; }
