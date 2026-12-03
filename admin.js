@@ -435,7 +435,7 @@
     banner("");
     const soft = (p) => p.catch(() => null);
     try {
-      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition, days, moneyAll, moneyToday, reports, daysPrev, gstAll] = await Promise.all([
+      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition, days, moneyAll, moneyToday, reports, daysPrev, gstAll, landing] = await Promise.all([
         be.adminStats("traffic", args(r)), be.adminStats("learning", args(r)), be.adminStats("accounts", args(r)),
         be.adminStats("money", args(r)), be.adminStats("content", { from: r.from, to: r.to }),
         soft(be.adminStats("traffic", args(prev))), soft(be.adminStats("learning", args(prev))),
@@ -451,9 +451,12 @@
         fil ? soft(be.adminStats("days", Object.assign(args(prev), { dim: fil.dim, key: fil.key }))) : null,
         // Meta ads marked "before GST" per month, all of them (20261204000001_cost_gst_base.sql).
         soft(be.adminStats("gst", { from: allFrom, to: today })),
+        // The landing funnel (20261210000001_landing_funnel.sql): split by device only (a bare
+        // count carries no link to the source or campaign its page load came from).
+        !fil || fil.dim === "device" ? soft(be.adminStats("landing", Object.assign(args(r), fil ? { device: fil.key } : {}))) : null,
       ]);
       if (seq !== state.seq) return;
-      state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, daysPrev, moneyAll, moneyToday, gstAll, reports, filter: fil,
+      state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, daysPrev, moneyAll, moneyToday, gstAll, reports, landing, filter: fil,
         prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
       fillFilters(traffic);
       renderAll();
@@ -675,6 +678,7 @@
     const hidden = num(d.traffic && d.traffic.hidden_own);
     $("admHidden").textContent = state.includeOwn ? "Test traffic is included (our own visits, staff and team accounts)." : hidden ? "Hidden: " + int(hidden) + " test visit" + (hidden === 1 ? "" : "s") + "." : "No test visits to hide.";
     renderTraffic(d);
+    renderLanding(d);
     renderMoney(d);
     renderCampaigns(d);
     renderPractice(d);
@@ -775,6 +779,72 @@
       { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) }],
       src.rows, { sort: { key: "events", dir: -1 }, last: ADDED_ROW, empty: "No visits in these dates yet." });
     $("trSourcesNote").textContent = src.note;
+  }
+
+  // ── The landing funnel (Traffic; core/landing.js, 20261210000001_landing_funnel.sql) ──
+  // lp: admin_landing_funnel's { loads, steps: { "<type>:<value>": count } }, all on the landing
+  // pages (/upsc-pre/, /mpsc-pre/). Bare counts, once per page load each, so a row is how many
+  // page loads reached that step (not people).
+  // Returns { rows, headline }: the steps in order, each with its count, its share of
+  // "Landing shown" and how many left before the next step (null when the next is bigger);
+  // then the detail rows, which aren't steps and get no "left": the sign-up taps (all, then by
+  // place: one page load can tap several, so taps aren't a step), Try again, sign-up errors by
+  // kind. headline: completed all five, left in between (shown, not all five), signed up (the
+  // sign-up went through on a landing page).
+  const LP_PLACES = [[10, "the slim bar's button"], [1, "the lock on Q1"], [2, "the lock on Q2"], [3, "the lock on Q3"], [4, "the lock on Q4"], [5, "the lock on Q5"], [20, "the score card"]];
+  const LP_ERRORS = [[1, "email or password not accepted by the form"], [2, "the server refused or failed"], [3, "the email already has an account"]];
+  function landingFunnel(lp) {
+    const st = (lp && lp.steps) || {};
+    const n = (k) => num(st[k]);
+    const all = (type) => Object.keys(st).filter(k => k.split(":")[0] === type).reduce((t, k) => t + num(st[k]), 0);
+    const seq = [{ key: "loads", label: "Page loads of the landing pages", n: num(lp && lp.loads) }, { key: "lp_shown", label: "Landing shown (Q1 on screen)", n: n("lp_shown:0") }];
+    for (let q = 1; q <= 5; q++) {
+      if (q > 1) seq.push({ key: "lp_q_shown:" + q, label: "Q" + q + " shown", n: n("lp_q_shown:" + q) });
+      seq.push({ key: "lp_answered:" + q, label: "Q" + q + " answered", n: n("lp_answered:" + q) });
+    }
+    seq.push({ key: "lp_score_shown", label: "Score card shown", n: n("lp_score_shown:0") },
+      { key: "signup_opened", label: "Sign-up opened", n: all("signup_opened") },
+      { key: "signup_submitted", label: "Create account pressed", n: all("signup_submitted") },
+      { key: "signup_created", label: "Sign-up completed", n: all("signup_created") });
+    const shown = seq[1].n;
+    const rows = seq.map((r, i) => {
+      const next = seq[i + 1];
+      return Object.assign(r, { share: ratio(r.n, shown), left: next ? (r.n >= next.n ? r.n - next.n : null) : null, step: true });
+    });
+    const detail = (key, label, v) => ({ key, label, n: v, share: ratio(v, shown), left: null, step: false });
+    rows.push(detail("lp_signup_click", "Sign-up or sign-in taps, all buttons (one page load may tap several)", all("lp_signup_click")));
+    for (const [v, where] of LP_PLACES) if (n("lp_signup_click:" + v)) rows.push(detail("lp_signup_click:" + v, "Taps on " + where, n("lp_signup_click:" + v)));
+    if (n("lp_try_again:0")) rows.push(detail("lp_try_again", "Try again pressed", n("lp_try_again:0")));
+    for (const [v, what] of LP_ERRORS) if (n("signup_error:" + v)) rows.push(detail("signup_error:" + v, "Sign-up error: " + what, n("signup_error:" + v)));
+    const completed = n("lp_answered:5");
+    return { rows, headline: { shown, completed, left: Math.max(0, shown - completed), signedUp: all("signup_created") } };
+  }
+  function renderLanding(d) {
+    const box = $("trLanding"), head = $("trLpHead"), note = $("trLpNote");
+    if (!box) return;
+    const fil = d.filter;
+    if (fil && fil.dim !== "device") {
+      clear(box);
+      head.textContent = "";
+      note.textContent = "The landing's steps can't be split by " + DIM_WORDS[fil.dim] + ": each is a bare count, with nothing linking it to how its visit arrived. Choose All, or a device.";
+      return;
+    }
+    if (!d.landing) {
+      clear(box);
+      head.textContent = "";
+      note.textContent = "The server doesn't count the landing's steps yet (it needs the landing funnel update).";
+      return;
+    }
+    const f = landingFunnel(d.landing), h = f.headline;
+    head.textContent = h.shown ? int(h.completed) + " completed all 5, " + int(h.left) + " left in between, " + int(h.signedUp) + " signed up." : "";
+    table(box, "trLandingTable", [
+      { key: "label", label: "Step", nosort: true, fmt: (v, r) => (r.step ? v : "· " + v) },
+      { key: "n", label: "Count", num: true, nosort: true, fmt: v => int(v) },
+      { key: "share", label: "% of landing shown", num: true, nosort: true, fmt: (v, r) => (r.key === "loads" ? "–" : pct(v)) },
+      { key: "left", label: "Left before the next step", num: true, nosort: true, fmt: (v, r) => (r.step && v != null ? int(v) : "–") }],
+      f.rows, { rowAttrs: (r) => ({ "data-key": r.key, class: r.step ? null : "adm-sub" }), empty: "No landing visits in these dates yet." });
+    note.textContent = (fil ? "Device: " + dimName("device", fil.key) + " only. " : "") +
+      "Everything here happened on the landing pages (/upsc-pre/ and /mpsc-pre/), sign-ups included. Each step counts once per page load, so these are page loads, not people; taps are taps, not a step.";
   }
 
   // The Sign-ups tile's note: the sign-ups started and not finished, once the
@@ -1647,5 +1717,5 @@
   })();
 
   // Tests: the renderers on their own (tests/admin-dashboard-test.js).
-  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals, loadDeploys };
+  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals, loadDeploys, landingFunnel };
 })();

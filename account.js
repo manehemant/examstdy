@@ -361,7 +361,8 @@
   // how the sign-in or sign-up went (1 email and password, 2 Google or an
   // email link).
   const track = (type, opts) => { try { if (self.TRACK) self.TRACK.event(type, opts); } catch (_) {} };
-  // At most once per page load (bare counts) or tab (full events): signup_opened, signup_submitted.
+  // At most once per page load (bare counts) or tab (full events) for each type and value:
+  // signup_opened, signup_submitted, signup_created, signup_error.
   const trackOnce = (type, opts) => { try { if (self.TRACK) self.TRACK.once(type, opts); } catch (_) {} };
   // Who may ask to be emailed when a requested exam is ready (the exam
   // builder, core/workspace.js): only a signed-in adult whose account may sync
@@ -893,18 +894,22 @@
     const f = e.currentTarget;
     // A press of the button, once per page load (a bare count, track.js).
     trackOnce("signup_submitted");
+    // How it ended, as bare counts too (the landing funnel, once per page load each): signup_created
+    // (value 1: email), or signup_error (1: the form's own check, 2: the server refused or failed,
+    // 3: the email already has an account).
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
-    if (!C.isEmail(email)) { showError("signup", "Enter a valid email."); return; }
-    if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
+    if (!C.isEmail(email)) { trackOnce("signup_error", { value: 1 }); showError("signup", "Enter a valid email."); return; }
+    if (password.length < 8) { trackOnce("signup_error", { value: 1 }); showError("signup", "Use a password of at least 8 characters."); return; }
     track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password }));
       f.elements.password.value = "";
-      if (res.alreadyRegistered) return showExistingAccount(email);
+      if (res.alreadyRegistered) { trackOnce("signup_error", { value: 3 }); return showExistingAccount(email); }
       track("signup_completed", { value: 1 });
+      trackOnce("signup_created", { value: 1 });
       if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
       else await resolve();
-    } catch (err) { showError("signup", errorText(err)); }
+    } catch (err) { trackOnce("signup_error", { value: 2 }); showError("signup", errorText(err)); }
   });
 
   // A Google sign-in begun on this tab (our button, or Google's own): which
@@ -919,7 +924,7 @@
     let from = null;
     try { from = sessionStorage.getItem(GOOGLE_KEY); sessionStorage.removeItem(GOOGLE_KEY); } catch (_) { from = null; }
     if (!from || !u || u.provider !== "google" || u.role === "child" || u.role === "parent") return;
-    if (from === "signup") track("signup_completed", { value: 2 });
+    if (from === "signup") { track("signup_completed", { value: 2 }); trackOnce("signup_created", { value: 2 }); }
     backend.recordAcquisition().catch(() => {});
   }
 

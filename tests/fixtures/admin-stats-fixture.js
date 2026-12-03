@@ -4,7 +4,7 @@
  * returns what the RPC of that tab returns (admin_traffic_stats,
  * admin_learning_stats, admin_account_stats, admin_content_stats,
  * admin_money_stats; 20261119000001_site_stats.sql; admin_acquisition_stats,
- * 20261123000001_acquisition.sql; admin_traffic_days as "days",
+ * 20261123000001_acquisition.sql; admin_traffic_days as "days", admin_landing_funnel as "landing",
  * 20261203000001_dashboard_days.sql), for any dates, the same
  * every time (seeded by the day). tests/site-stats-test.js checks that the
  * real functions answer with the same keys. A few values carry markup, as a
@@ -164,7 +164,32 @@
     };
   }
 
-  const BY = { traffic, days: trafficDays, learning, accounts, content, money, acquisition };
+  // admin_landing_funnel (20261210000001_landing_funnel.sql): page loads and each step's count,
+  // made up but in funnel shape (each step no more than the one before); a device takes its share.
+  function landing(a) {
+    const t = traffic(a);
+    const share = a.device ? (SHARES.device.find(x => x[0] === a.device) || [null, 0])[1] : 1;
+    const loads = Math.round(t.totals.page_loads * share);
+    const shown = Math.round(loads * 0.62);
+    const steps = { "lp_shown:0": shown };
+    let at = shown;
+    for (let q = 1; q <= 5; q++) {
+      if (q > 1) { at = Math.round(at * 0.9); steps["lp_q_shown:" + q] = at; }
+      at = Math.round(at * (q === 1 ? 0.35 : 0.85)); steps["lp_answered:" + q] = at;
+      steps["lp_next:" + q] = Math.round(at * 0.96);
+    }
+    steps["lp_score_shown:0"] = steps["lp_next:5"];
+    steps["lp_try_again:0"] = Math.round(steps["lp_score_shown:0"] * 0.2);
+    Object.assign(steps, { "lp_signup_click:10": Math.round(shown * 0.02), "lp_signup_click:1": Math.round(shown * 0.03), "lp_signup_click:3": 2, "lp_signup_click:20": Math.round(steps["lp_score_shown:0"] * 0.3) });
+    const taps = Object.keys(steps).filter(k => /^lp_signup_click:/.test(k)).reduce((x, k) => x + steps[k], 0);
+    steps["signup_opened:0"] = taps + 3;
+    steps["signup_submitted:0"] = Math.round(taps * 0.6);
+    steps["signup_created:1"] = Math.round(taps * 0.4);
+    steps["signup_error:1"] = 2;
+    return { range: { from: a.from, to: a.to, days: days(a.from, a.to).length }, include_own: !!a.includeOwn, device: a.device || null, loads, steps };
+  }
+
+  const BY = { traffic, days: trafficDays, learning, accounts, content, money, acquisition, landing };
   function ADMIN_FIXTURE(name, args) { return BY[name] ? BY[name](args || {}) : null; }
   root.ADMIN_FIXTURE = ADMIN_FIXTURE;
   if (typeof module !== "undefined" && module.exports) module.exports = ADMIN_FIXTURE;

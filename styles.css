@@ -4522,110 +4522,157 @@ body[data-workspace] #settingsHelp { display: none; }
   .ql-opt-text { flex: 1 1 0; }
   .ql-opt-mark { flex-basis: 100%; margin-left: 2.7rem; padding-left: 0; font-size: 0.8125rem; }
 }
-/* The signed-out landing (core/landing.js; UPSC and MPSC): "The <Exam> Prelims 5", then the
-   marketing section, across the page and in place of the exam's heading, chart, pattern and
-   syllabus (.eh.is-landing). Large type (owner: body 19px, headings 28-40px): sized in em from
-   .lp / .lp-mk (19px on phones and on desktops' 15px base alike). The sticky bar pads the page
-   under it (--lp-sticky-h, core/landing.js), so it never covers an option. */
+/* The signed-out landing (core/landing.js; UPSC and MPSC): "The <Exam> Prelims 5" on ONE
+   screen (owner, 2026-12-02): a question, the question answered and the score card each fit
+   100dvh with no page scroll, from 360x600 phones (the Facebook and Instagram browsers) up to
+   desktops. The page's header gives way to the landing's slim bar (.lp-top) and the footer
+   shrinks to one small block at the bottom. Type is --lp-fs (core/landing.js fit(): 17px on
+   phones, 19px on desktops, stepped down to 15px), with .is-tight (less spacing) and
+   .is-folded (answered: the options neither picked nor right down to their letter) and .is-squeezed
+   (answered: the question behind "Show question") as the last steps. */
 .eh.is-landing > .eh-head, .eh.is-landing > .eh-chart, .eh.is-landing > #ehPattern,
 .eh.is-landing > #ehSyllabus, .eh.is-landing > #ehNotice, .eh.is-landing > #ehSoon { display: none; }
-.eh.is-landing { max-width: 68rem; }
-.lp, .lp-mk { order: -3; grid-column: 1 / -1; min-width: 0; font-size: 1.1875rem; line-height: 1.55; color: var(--ink); }
-.lp-mk { order: -2; }
-@media (min-width: 1024px) { .lp, .lp-mk { font-size: 1.2667rem; } }
-.lp { display: flex; flex-direction: column; gap: 0.9em; }
-.lp-head { display: flex; flex-direction: column; gap: 0.35em; margin-top: 0.3em; }
-.lp-kicker { margin: 0; font-size: 0.79em; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
-.lp-title { margin: 0; font-size: 2.1em; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
-.lp-title:focus, .lp-label:focus, .lp-score-title:focus { outline: none; }
-@media (max-width: 640px) { .lp-title { font-size: 1.63em; } }
-.lp-sub { margin: 0; font-size: 1.1em; color: var(--ink-soft); }
-.lp-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-top: 0.5em; }
-.lp-dots-row { display: flex; gap: 0.5em; }
-.lp-dot { display: block; width: 2em; height: 0.55em; border-radius: 99px; background: var(--track); }
+body.lp-on #appMain { max-width: none; margin: 0; padding: 0; }
+body.lp-on #examHome {
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; min-height: 100dvh;
+  padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
+}
+body.lp-on #examHome > .app-header { display: none; }
+body.lp-on #examHome > .eh { flex: 1 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; max-width: 48rem; margin: 0 auto; }
+body.lp-on #examHome > .app-foot {
+  flex: 0 0 auto; width: 100%; max-width: 48rem; margin: 0 auto; padding: 0.35rem 0 calc(0.4rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border);
+}
+body.lp-on #examHome .eh-foot .tm-notice { font-size: 12px; line-height: 1.4; color: var(--ink-muted); max-width: none; }
+body.lp-on #examHome .eh-foot .tm-notice [data-tm-line] { display: inline; }
+body.lp-on #examHome .eh-foot .eh-foot-links { display: inline; margin: 0 0 0 0.35em; }
+body.lp-on #examHome .eh-foot .eh-foot-links .tm-link { display: inline; }
+.lp { flex: 1 0 auto; display: flex; flex-direction: column; gap: 0.55em; min-width: 0; font-size: var(--lp-fs, 17px); line-height: 1.45; color: var(--ink); }
+.lp.is-tight { gap: 0.35em; }
+/* The slim bar: the logo, "1 of 5" and one account button (fixed sizes: they don't step down). */
+.lp-top { display: flex; align-items: center; gap: 0.6rem; min-height: 54px; padding: 0.3rem 0; border-bottom: 1px solid var(--border); font-size: 16px; }
+.lp-brand { flex: 0 0 auto; font-size: 17px; gap: 0.45rem; }
+.lp-brand .brand-mark { width: 30px; height: 30px; font-size: 16px; }
+.lp-dots { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 0; }
+.lp-dots-row { display: flex; gap: 4px; }
+.lp-dot { display: block; width: 14px; height: 6px; border-radius: 99px; background: var(--track); }
 .lp-dot.is-current { background: var(--accent-solid); }
 .lp-dot.is-right { background: var(--ok-solid); }
 .lp-dot.is-wrong { background: var(--bad-solid); }
-.lp-dots-text { margin-left: 0.4em; font-size: 0.9em; font-weight: 700; color: var(--ink-soft); }
-.lp-card { display: flex; flex-direction: column; gap: 0.8em; padding: 1.4em 1.5em 1.5em; border-radius: 20px; font-size: 1em; }
-@media (max-width: 640px) { .lp-card { padding: 1.05em 0.95em 1.15em; } }
-.lp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 0.6em; }
-.lp-label { margin: 0; font-size: 1.26em; line-height: 1.25; font-weight: 800; }
-.lp-pill { font-size: 0.74em; font-weight: 700; padding: 0.2em 0.7em; border-radius: 99px; background: var(--surface-3); color: var(--ink-soft); }
+.lp-dots-text { font-size: 15px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lp-top-cta { flex: 0 0 auto; min-height: 44px; padding: 0 1rem; font-size: 16px; font-weight: 700; border-radius: 10px; white-space: nowrap; }
+
+/* Q1's one-line hook (the others keep it for screen readers only). */
+.lp-hook { margin: 0.1rem 0 0; font-size: 16px; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; color: var(--accent-ink); }
+.lp-hook:focus, .lp-label:focus, .lp-score-title:focus { outline: none; }
+.lp-stage { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.lp-card { display: flex; flex-direction: column; gap: 0.55em; min-width: 0; }
+.lp.is-tight .lp-card { gap: 0.4em; }
+.lp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.lp-label { margin: 0; font-size: 14px; line-height: 1.3; font-weight: 700; color: var(--ink-soft); }
+.lp-pill { font-size: 13px; line-height: 1.4; font-weight: 700; padding: 0.05rem 0.55rem; border-radius: 99px; background: var(--surface-3); color: var(--ink-soft); }
 .lp-pill.is-hot { background: #ffe9e0; color: #8f3210; }
 :root[data-theme="dark"] .lp-pill.is-hot { background: #3d2015; color: #ffb393; }
-.lp-card .ql-stem, .lp-card .ql-parts .qt-statement, .lp-card .ql-parts .qt-list li, .lp-card .ql-parts .qt-ask, .lp-card .ql-parts .qt-pairs { font-size: 1em; }
-.lp-options { display: flex; flex-direction: column; gap: 0.6em; }
+.lp-card .ql-stem, .lp-card .ql-parts .qt-statement, .lp-card .ql-parts .qt-list li, .lp-card .ql-parts .qt-ask, .lp-card .ql-parts .qt-pairs { font-size: 1em; line-height: 1.45; }
+.lp-card .ql-parts .qt-statements, .lp-card .ql-parts .qt-lists, .lp-card .ql-parts .qt-pairs { margin-bottom: 0.4em; gap: 0.25em; }
+.lp-card .ql-parts.is-short .qt-statements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15em 1em; }
+.lp.is-tight .lp-card .ql-parts .qt-statements { margin-bottom: 0.25em; gap: 0.1em 1em; }
+.lp-options { display: flex; flex-direction: column; gap: 0.45em; }
+.lp-options.is-short { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp.is-tight .lp-options { gap: 0.35em; }
 .lp-opt {
-  display: flex; align-items: flex-start; gap: 0.75em; width: 100%; min-height: 56px; padding: 0.7em 0.85em;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; cursor: pointer;
-  text-align: left; font: inherit; font-size: 1em; line-height: 1.5; color: var(--ink); transition: border-color 0.12s ease, background 0.12s ease;
+  display: flex; align-items: center; gap: 0.6em; width: 100%; min-width: 0; min-height: 48px; padding: 0.4em 0.7em;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; cursor: pointer;
+  text-align: left; font: inherit; font-size: 1em; line-height: 1.35; color: var(--ink); transition: border-color 0.12s ease, background 0.12s ease;
 }
+.lp.is-tight .lp-opt { min-height: 44px; padding: 0.25em 0.6em; }
 .lp-opt:hover:not([disabled]) { border-color: var(--accent-solid); }
 .lp-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .lp-opt[disabled] { cursor: default; opacity: 1; }
 .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) { opacity: 0.75; }
 .lp-opt-letter {
-  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 2.1em; height: 2.1em; padding: 0 0.3em;
-  border-radius: 10px; background: var(--surface-3); color: var(--ink); font-weight: 800; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 1.8em; height: 1.8em; padding: 0 0.3em;
+  border-radius: 8px; background: var(--surface-3); color: var(--ink); font-weight: 800; white-space: nowrap;
 }
-.lp-opt-text { min-width: 0; flex: 1 1 0; overflow-wrap: anywhere; padding-top: 0.25em; }
+.lp-opt-text { min-width: 0; flex: 1 1 0; overflow-wrap: anywhere; }
 .lp-opt.is-right { border-color: var(--ok-solid); background: var(--ok-bg); }
 .lp-opt.is-right .lp-opt-letter { background: var(--ok-solid); color: var(--on-ok-solid); }
 .lp-opt.is-wrong { border-color: var(--bad-solid); background: var(--bad-bg); }
 .lp-opt.is-wrong .lp-opt-letter { background: var(--bad-solid); color: var(--on-bad-solid); }
-.lp-result { margin: 0.2em 0 0; padding: 0.75em 0.9em; border-radius: 14px; font-size: 1.05em; font-weight: 800; line-height: 1.35; }
-.lp-result.is-right { color: var(--ok-ink); background: var(--ok-bg); border: 1px solid var(--ok-border); }
-.lp-result.is-wrong { color: var(--bad-ink); background: var(--bad-bg); border: 1px solid var(--bad-border); }
-.lp-result .ql-keyline { font-size: 0.85em; }
-.lp-running { margin: 0; padding: 0.75em 0.95em; border-radius: 14px; background: var(--tint); color: var(--ink); font-size: 1.05em; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lp-running b { font-size: 1.3em; font-weight: 800; }
-.lp-locked { position: relative; overflow: hidden; min-height: 6.5em; border: 1.5px dashed var(--border); border-radius: 14px; padding: 0.85em 0.95em; }
-.lp-why { margin: 0; filter: blur(5px); user-select: none; -webkit-user-select: none; color: var(--ink-soft); }
-.lp-lockmsg { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5em 0.8em; padding: 0.6em; text-align: center; font-weight: 800; background: color-mix(in srgb, var(--surface) 60%, transparent); }
-.lp-lockmsg .btn, .lp-next .btn, .lp-score-actions .btn, .lp-final .btn, .lp-sticky .btn { font-size: 0.95em; min-height: 48px; padding: 0.6em 1.15em; border-radius: 12px; font-weight: 700; }
-.lp-next { display: flex; flex-wrap: wrap; gap: 0.6em; }
-.lp-score { order: 0; background: #1e1b3a; color: #fff; border-radius: 20px; padding: 1.5em 1.6em; display: flex; flex-direction: column; gap: 0.6em; }
-:root[data-theme="dark"] .lp-score { background: #0c0a14; border: 1px solid var(--border); }
-.lp-score-title { margin: 0; font-size: 1.85em; line-height: 1.18; font-weight: 800; letter-spacing: -0.015em; }
-@media (max-width: 640px) { .lp-score-title { font-size: 1.45em; } }
-.lp-score p { margin: 0; font-size: 1.05em; opacity: 0.92; max-width: 62ch; }
-.lp-score p.lp-score-note { font-size: 0.85em; opacity: 0.8; margin-top: 0.4em; }
-.lp-score .lp-src-link { color: #fff; font-weight: 700; }
-.lp-score-actions { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: 0.5em; }
-.lp-score .btn-primary, .lp-final .btn-primary { background: #fff; color: #1e1b3a; }
-.lp-score .btn-secondary, .lp-final .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
-/* The marketing section */
-.lp-mk { display: grid; gap: 1.3em; margin-top: 2.2em; }
-.lp-mk-title, .lp-mk h2 { margin: 0; font-size: 1.9em; line-height: 1.15; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
-@media (max-width: 640px) { .lp-mk-title, .lp-mk h2 { font-size: 1.47em; } }
-.lp-lede { margin: 0.5em 0 0; font-size: 1.1em; color: var(--ink-soft); max-width: 62ch; }
-.lp-stat { background: var(--surface); border: 1.5px solid var(--border); border-radius: 20px; padding: 1.3em 1.4em; }
-.lp-bars { display: grid; gap: 0.7em; align-items: end; height: 13em; margin-top: 0.4em; }
-.lp-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 0.35em; min-width: 0; }
-.lp-bar i { display: block; width: 100%; max-width: 70px; background: var(--accent-solid); border-radius: 10px 10px 4px 4px; }
-.lp-bar.is-peak i { background: #d9452b; }
-.lp-bar b { font-size: 1.15em; font-weight: 800; }
-.lp-bar small { font-size: 0.8em; color: var(--ink-muted); white-space: nowrap; }
-@media (max-width: 480px) { .lp-bars { gap: 0.35em; } .lp-bar small { font-size: 0.68em; } .lp-bar b { font-size: 0.95em; } }
-.lp-cap { margin: 0.7em 0 0; font-size: 0.9em; color: var(--ink-muted); }
-.lp-feat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.95em; }
-@media (max-width: 760px) { .lp-feat { grid-template-columns: minmax(0, 1fr); } }
-.lp-feat-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 1.1em 1.25em; }
-.lp-feat-card h3 { margin: 0 0 0.3em; font-size: 1.26em; line-height: 1.25; font-weight: 800; }
-.lp-feat-card p { margin: 0; color: var(--ink-soft); }
-.lp-final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9em; padding: 1.7em 1.6em; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #2a1f6b, #6a3fe0); }
-.lp-final h2 { color: #fff; font-size: 1.68em; }
-.lp-final p { margin: 0.3em 0 0; font-size: 1.05em; opacity: 0.92; }
-/* The sticky bar, and the room under the page for it */
-.lp-sticky {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.8rem;
-  padding: 0.7rem max(1rem, env(safe-area-inset-left, 0px)) calc(0.7rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border);
-  box-shadow: 0 -4px 16px rgba(30, 27, 58, 0.08); font-size: 1.0625rem; font-weight: 700; color: var(--ink);
+/* Answered: the options that are neither picked nor right fold to their letter, in a row (their
+   text stays for screen readers); the picked and the right one stay in full. Never cut short:
+   two cut lines could read the same. */
+.lp.is-folded .lp-card.is-answered .lp-options { display: flex; flex-flow: row wrap; }
+.lp.is-folded .lp-card.is-answered .lp-opt.is-right, .lp.is-folded .lp-card.is-answered .lp-opt.is-wrong { flex: 1 1 100%; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) { flex: 0 0 auto; width: auto; min-height: 0; padding: 0.15em; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lp.is-folded .lp-card.is-answered .lp-opt:not(.is-right):not(.is-wrong) .lp-opt-letter { height: 1.6em; }
+/* Answered, the very last step: the question (already read) behind one line, "Show question". */
+.lp-showq { display: none; align-self: flex-start; min-height: 44px; padding: 0 0.2em; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 0.9em; font-weight: 700; cursor: pointer; }
+.lp-showq:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }
+.lp.is-squeezed .lp-card.is-answered .lp-showq, .lp-card.is-qopen .lp-showq { display: inline-flex; align-items: center; }
+.lp.is-squeezed .lp-card.is-answered:not(.is-qopen) .lp-stem, .lp.is-squeezed .lp-card.is-answered:not(.is-qopen) .lp-parts { display: none; }
+/* After the answer: the result and Next on one row, the score line, the locked explanation. */
+.lp-after { display: flex; flex-direction: column; gap: 0.4em; }
+.lp.is-tight .lp-after { gap: 0.3em; }
+.lp-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35em 0.75em; }
+.lp-result { flex: 1 1 7em; margin: 0; font-size: 1em; font-weight: 800; line-height: 1.3; }
+.lp-result.is-right { color: var(--ok-ink); }
+.lp-result.is-wrong { color: var(--bad-ink); }
+.lp-result .ql-keyline { display: inline; margin: 0; font-size: 0.8em; font-weight: 600; }
+.lp-next, .lp-lockmsg .btn, .lp-score-actions .btn { min-height: 44px; padding: 0 1em; font-size: 0.95em; font-weight: 700; border-radius: 10px; white-space: nowrap; }
+.lp-next { flex: 0 0 auto; }
+.lp-running { margin: 0; font-size: 0.85em; line-height: 1.35; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.lp-running b { color: var(--ink); font-weight: 800; }
+.lp-locked { position: relative; overflow: hidden; border: 1.5px dashed var(--border); border-radius: 12px; }
+.lp-why { position: absolute; inset: 0; margin: 0; padding: 0.55em 0.8em; filter: blur(5px); white-space: nowrap; overflow: hidden; user-select: none; -webkit-user-select: none; color: var(--ink-soft); }
+.lp-lockmsg {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35em 0.6em; min-height: 52px; padding: 0.3em 0.35em 0.3em 0.75em;
+  font-size: 0.95em; font-weight: 800; line-height: 1.3; background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
-.lp-sticky[hidden] { display: none; }
-@media (min-width: 1024px) { .lp-sticky { font-size: 1.2rem; } }
-body.lp-on #examHome { padding-bottom: calc(var(--lp-sticky-h, 0px) + 1rem); }
+.lp-lock-text { flex: 1 1 8em; }
+@media (max-width: 560px) {
+  .lp-lock-more { display: none; }
+  .lp-lockmsg.is-two .lp-lock-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lp-lockmsg.is-two .lp-lock-text { flex: 0 0 auto; }
+  .lp-lockmsg.is-two .btn { padding: 0 0.75em; }
+}
+/* The score card: the score big, one line on the cut-off, Sign up free and Try again, the source small. */
+.lp-score { margin: auto 0; display: flex; flex-direction: column; gap: 0.5em; padding: 1.2em 1.25em; border-radius: 20px; background: #1e1b3a; color: #fff; }
+:root[data-theme="dark"] .lp-score { background: #0c0a14; border: 1px solid var(--border); }
+.lp-score p { margin: 0; }
+.lp-score-big { font-size: 3em; line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lp-score-big span { font-size: 0.5em; opacity: 0.7; }
+.lp-score-title { margin: 0; font-size: 1.15em; line-height: 1.3; font-weight: 800; }
+.lp-score-line { font-size: 1em; line-height: 1.4; }
+.lp-score-more { font-size: 0.9em; line-height: 1.4; opacity: 0.9; }
+.lp-score-actions { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: 0.2em; }
+.lp-score-actions .btn { min-height: 48px; padding: 0 1.3em; }
+.lp-score .btn-primary { background: #fff; color: #1e1b3a; }
+.lp-score .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+.lp-score .lp-score-note { font-size: 12px; line-height: 1.4; opacity: 0.8; }
+.lp-score .lp-src-link { color: #fff; font-weight: 700; }
+/* Small phones (360-400px): the slim bar, hook and source line tighter. */
+@media (max-width: 400px) {
+  .lp-top { gap: 0.45rem; min-height: 50px; padding: 0.2rem 0; }
+  .lp-dot { width: 10px; }
+  .lp-top-cta { padding: 0 0.8rem; }
+  .lp-hook { font-size: 15px; }
+  .lp-src { gap: 0.15rem 0.4rem; }
+  .lp-label { font-size: 13px; }
+  .lp-pill { font-size: 12px; padding: 0 0.45rem; }
+}
+/* Desktops (15px base): wider gaps, the card in a frame, the question in the middle of the screen. */
+@media (min-width: 1024px) {
+  body.lp-on #examHome { padding: 0 1.5rem; }
+  body.lp-on[data-shell="exam"] .app { margin-left: 0; }
+  .lp-top { min-height: 64px; }
+  .lp-hook { margin-top: 0.6rem; font-size: 20px; }
+  .lp-stage { justify-content: center; padding: 0.6rem 0 1rem; }
+  .lp-card { padding: 1.3em 1.5em; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); }
+  .lp.is-tight .lp-card { padding: 0.9em 1.2em; }
+  .lp-label { font-size: 15px; }
+  .lp-score { padding: 1.6em 1.8em; }
+}
 
 /* The revealed answer of a question link signed in without a choice (core/runner.js revealLink): no verdict colours. */
 .feedback.revealed { background: var(--tint); border-color: var(--tint-border); }

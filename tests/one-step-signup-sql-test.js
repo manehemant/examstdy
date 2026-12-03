@@ -40,7 +40,8 @@ const Y = new Date().getFullYear();
   await db.exec(STUBS);
   await db.exec("alter table auth.users add column if not exists raw_app_meta_data jsonb default '{}'::jsonb; alter table auth.users add column if not exists email_confirmed_at timestamptz;");
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files[files.length - 1] === NEW_MIG, "the new migration runs after every other one", files.slice(-2));
+  // Only the landing funnel (2026-12-02; tests/landing-funnel-sql-test.js), which changes no profile or sign-up function, sorts after it.
+  check(files.filter(f => f > NEW_MIG).join() === "20261210000001_landing_funnel.sql" && files.includes(NEW_MIG), "the new migration runs after every earlier one; only the landing funnel follows", files.slice(-3));
   const apply = async (f) => db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   for (const f of files) { if (f >= NEW_MIG) break; await apply(f); }
   const q = async (s, p) => { try { return { rows: (await db.query(s, p)).rows }; } catch (e) { return { error: e.message }; } };

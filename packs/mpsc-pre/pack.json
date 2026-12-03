@@ -1261,16 +1261,10 @@
     }
   },
   "landing": {
-    "_about": "The signed-out exam page (core/landing.js; see upsc-pre's landing._about). five: MPSC GS Paper I questions of 2017-2023 (the latest three years are kept for full papers), official key, not disputed, the highest toughness in each of five subjects (history, polity, geography, science, economy), the MPSC ad's question first. Cut-offs: State Services, Open General, Paper I (facts.md, verified 2026-11-29). No pattern chart: 'How many' questions stay at about 0-2 per 100 in every MPSC paper, so there is no change to show.",
+    "_about": "The signed-out exam page (core/landing.js; landing release 2026-11-29, one screen 2026-12-02): five real past-paper questions answered with one tap and scored with the paper's marking, then the score card, each state on one screen with no page scroll. hook: Q1's one line (the others have none). five: item IDs in order (a ?q= link's question goes first). spare: questions of the same toughest grade shown instead of one of the five on a screen where that one doesn't fit (core/landing.js pick(); never instead of a ?q= question). paper: the pyq.papers id whose minutes and count give the seconds per question and whose marking scores them. cutoffs: published General cut-offs; only entries with verified: true are shown (none: the score line only). pattern, intro, benefits, final: the marketing section's copy, not drawn since the one-screen release (kept for a later page).",
     "body": "MPSC",
-    "kicker": {
-      "en": "The MPSC Prelims 5"
-    },
-    "title": {
-      "en": "Five of the toughest questions from MPSC's recent Prelims papers. How many can you get?"
-    },
-    "sub": {
-      "en": "Real Prelims questions, word for word. {seconds} seconds each is all you get on the day."
+    "hook": {
+      "en": "The MPSC Prelims 5: how many can you get?"
     },
     "stage": "Prelims",
     "nextStage": "the State Services Main",
@@ -1284,6 +1278,12 @@
       "mh-gs:yw4j5aqht4",
       "gs:u5xjkd9ehg",
       "gs:28gry05u8x"
+    ],
+    "spare": [
+      "gs:lpaa431h4v",
+      "mh-gs:92youetcn7",
+      "mh-gs:1a2ws840pe",
+      "mh-gs:nhpe7wj0gj"
     ],
     "cutoffs": [
       {

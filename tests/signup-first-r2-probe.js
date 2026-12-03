@@ -135,10 +135,13 @@ const fill = async (page, panel, values) => {
       const { ctx, page, log } = await open(browser, [1280, 800]);
       for (const ex of ["neet", "upsc-pre", "jee-main", "mpsc-pre"]) {
         await page.goto(BASE + ex + "/", { waitUntil: "load" });
-        // UPSC and MPSC visitors get the landing (core/landing.js, 2026-11-29): its Sign up free; the others the sign-up card.
+        // UPSC and MPSC visitors get the landing (core/landing.js; one screen, 2026-12-02): its slim bar's Sign up
+        // ("Sign up free to see" only once a question is answered); the others the sign-up card's Sign up free.
         await page.waitForSelector("#pfGuest, #lpFive", { timeout: 30000 }).catch(() => {});
         const card = await page.evaluate(() => (document.getElementById("pfGuest") || document.getElementById("examHome") || {}).innerText || "");
-        check(/Sign up free/.test(card) && !BAD.test(card), `${ex} signed out: ${/upsc|mpsc/.test(ex) ? "the landing" : "the sign-up card"}, Sign up free, no trial/18+ wording`, card.slice(0, 160));
+        const landing = /upsc|mpsc/.test(ex);
+        const cta = landing ? await page.$eval("#lpTop [data-guest-act=signup]", b => b.textContent).catch(() => "") : "";
+        check((landing ? cta === "Sign up" && !!(await page.$("#lpCard .lp-opt")) : /Sign up free/.test(card)) && !BAD.test(card), `${ex} signed out: ${landing ? "the landing, its slim bar's Sign up" : "the sign-up card, Sign up free"}, no trial/18+ wording`, { cta, card: card.slice(0, 160) });
         const pyq = await page.$$eval("[data-pyq-start],[data-pyq-topic]", els => els.filter(e => e.getClientRects().length).length);
         check(pyq === 0, `${ex} signed out: no past-paper buttons on show`, pyq);
         for (const [label, fn] of [["RUNNER.start", () => { try { RUNNER.start && RUNNER.start({}); } catch (_) {} }],

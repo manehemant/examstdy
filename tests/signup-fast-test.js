@@ -124,7 +124,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx, { viewport: PHONE, ua: UA.igAndroid });
     check(await landed(page), "inapp (Instagram, Android): the question link draws");
-    await page.click('#lpSticky [data-guest-act="signup"]');
+    await page.click('#lpTop [data-guest-act="signup"]');
     check(await waitPanel(page, "signup"), "inapp (Instagram, Android): Sign up free opens the sign-up screen");
     const s = await panelLook(page, "signup");
     check(!s.google && !s.or && !s.gis, "inapp (Instagram, Android): no Google button (ours or Google's), no 'or' line, no Google script", s);
@@ -144,7 +144,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx, { viewport: { width: 390, height: 844 }, ua: UA.fbIos });
     check(await landed(page), "inapp (Facebook, iPhone): the question link draws");
-    await page.click('#lpSticky [data-guest-act="signup"]');
+    await page.click('#lpTop [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
     check(!s.google && s.help && s.ios && !s.android && /•••/.test(s.helpText) && /Open in external browser/.test(s.helpText),
@@ -157,7 +157,7 @@ scenarios.inapp = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page } = await newPage(ctx);
     check(await landed(page), "desktop: the question link draws");
-    await page.click('#lpSticky [data-guest-act="signup"]');
+    await page.click('#lpTop [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
     check(s.google && s.or && !s.help, "desktop Chrome: the Google button and 'or with email' show; no in-app helper", s);
@@ -194,9 +194,9 @@ scenarios.onescreen = async (browser) => {
     const r = await page.evaluate(() => ({ result: document.getElementById("lpResult").textContent, right: [...document.querySelectorAll("#lpCard .lp-opt.is-right")].length }));
     check(/^Correct\. D it is\.$/.test(r.result) && r.right === 1, `${tag}: tapping D answers it (right)`, r);
     await sleep(500);
-    const su = await page.evaluate(() => { const b = document.querySelector('#lpSticky [data-guest-act="signup"]').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight }; });
+    const su = await page.evaluate(() => { const b = document.querySelector('#lpTop [data-guest-act="signup"]').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight }; });
     check(su.bottom <= su.h && su.top >= 0, `${tag}: the Sign up free button is on screen after answering`, su);
-    await tap('#lpSticky [data-guest-act="signup"]');
+    await tap('#lpTop [data-guest-act="signup"]');
     check(await waitPanel(page, "signup"), `${tag}: one tap to the sign-up screen`);
     const s = await signupLook(page);
     const names = s.fields.map(f => f.name).join();
@@ -241,7 +241,7 @@ scenarios.track = async (browser) => {
   const { page } = await newPage(ctx, { viewport: PHONE, ua: UA.igAndroid });
   await landed(page);
   await page.$eval('#lpCard [data-lp-opt="1"]', b => b.click());
-  await page.click('#lpSticky [data-guest-act="signup"]');
+  await page.click('#lpTop [data-guest-act="signup"]');
   await waitPanel(page, "signup");
   await page.click('[data-panel="signup"] [data-go="signin"]');
   await page.evaluate(() => SATPREP_GUEST.signUp());
@@ -272,7 +272,7 @@ scenarios.track = async (browser) => {
 async function signUpFromLink(page, email, c) {
   await landed(page);
   await page.$eval(`#lpCard [data-lp-opt="${c}"]`, b => b.click());
-  await page.click('#lpSticky [data-guest-act="signup"]');
+  await page.click('#lpTop [data-guest-act="signup"]');
   await waitPanel(page, "signup");
   await fill(page, "signup", { email, password: PASS });
   await submit(page, "signup");
@@ -372,7 +372,7 @@ scenarios.google = async (browser) => {
     const ctx = await browser.createBrowserContext();
     const { page, log } = await newPage(ctx);
     await landed(page);
-    await page.click('#lpSticky [data-guest-act="signup"]');
+    await page.click('#lpTop [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     // A spy for Supabase's signInWithIdToken (the mock has none): counts the calls, fails like the network.
     await page.evaluate(() => { window.__idt = 0; SATPREP_ACCOUNT.backend.signInWithIdToken = async () => { window.__idt++; const e = new Error("network"); e.code = "network"; throw e; }; });

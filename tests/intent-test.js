@@ -134,8 +134,8 @@ scenarios.upsc = async () => {
   try {
     await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
     // UPSC's signed-out page is the landing (core/landing.js): its sticky bar's Sign up free.
-    await page.waitForSelector('#lpSticky [data-guest-act="signup"]', { timeout: 30000 });
-    await page.click('#lpSticky [data-guest-act="signup"]');
+    await page.waitForSelector('#lpTop [data-guest-act="signup"]', { timeout: 30000 });
+    await page.click('#lpTop [data-guest-act="signup"]');
     const p = await signUp(browser, page, "upsc@example.com");
     // The landing's buttons carry the question on show (core/landing.js): it opens in its one-question set.
     await p.waitForFunction(() => WORKSPACE.current() === "upsc-pre" && (!document.getElementById("examHome").hidden || (window.RUNNER && RUNNER.state() && RUNNER.state().spec.link)), { timeout: 20000 }).catch(() => {});

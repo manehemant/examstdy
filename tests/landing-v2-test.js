@@ -6,7 +6,9 @@
  * with the in-browser mock backend; nothing but 127.0.0.1 is requested and no
  * real account is made (test emails @example.com only).
  *
- *   unit       LANDING.order (?q= first, no duplicate, five in all), the
+ *   unit       LANDING.order (?q= first, no duplicate, five in all), pool and
+ *              pick (the spares stand in for what doesn't fit; a ?q= always
+ *              first), place (the sign-up buttons' codes), shortLabel, the
  *              marking (UPSC +2/-2/3, MPSC +2/-1/2 from pack.json), score and
  *              pace maths, verified cut-offs only (newest first), the chart
  *              from the manifest (UPSC 0/8/47/18/27/2 from 2023; MPSC none),
@@ -16,8 +18,10 @@
  *   five       /upsc-pre/ at 1280: the five in order, one tap answers (right
  *              and wrong marked, buttons off), the running UPSC score with the
  *              2025 cut-off pace, the blurred teaser, Next, the score card's
- *              maths; no 18+ or downplaying copy; one "not affiliated" line;
- *              no exam pattern, syllabus or chart; Try again; no page errors
+ *              maths (one line on the cut-off); no 18+ or downplaying copy; one
+ *              "not affiliated" line; no exam pattern, syllabus, chart or
+ *              marketing section (one screen, 2026-12-02); Try again; no page
+ *              errors
  *   qorder     ?q= of one of the five: it first, the rest after, no duplicate,
  *              "The question from the ad"; ?q= of another pack question: it
  *              first, five in all; an unknown ?q=: the five, no ad pill
@@ -26,12 +30,12 @@
  *   leak       signed out: only content-dist/q/<id>.json is fetched (no bank
  *              chunk), the page holds no explanation beyond the teaser, and the
  *              teaser is hidden from screen readers
- *   sticky     at 360x740: no horizontal scroll; the sticky bar never covers an
- *              option (focused or scrolled into view, before and after the
- *              answer) or the footer at the end of the page
+ *   onescreen  at 360x740 and 1280x800: no sticky bar, no page scroll before
+ *              and after the answer, no horizontal scroll; the slim bar's Sign
+ *              up on screen (tests/landing-fit-test.js covers every viewport)
  *   mpsc       /mpsc-pre/?q=fnetfx8kfr: the MPSC five, numeric option labels,
- *              "Why 1 is right", 72 seconds, MPSC's marking (-0.50), the 2026
- *              Open General cut-off, no chart (no clear pattern), honest intro
+ *              "Why 1 is right", MPSC's marking (-0.50), the 2026 Open General
+ *              cut-off
  *   signup     one step: no birth year, country or grade on the panel; email
  *              and password -> "Check your email" in 3 button taps from the
  *              landing; the confirmation opens the question answered with its
@@ -159,6 +163,22 @@ scenarios.unit = async () => {
   check(JSON.stringify(LANDING.order(UPSC5.map(x => "gs:" + x), null)) === JSON.stringify(UPSC5), "unit: order without ?q=: the five as listed");
   check(JSON.stringify(LANDING.order(UPSC5.map(x => "gs:" + x), "ep2k77949a")) === JSON.stringify(["ep2k77949a", "hs8k43xuyy", "lenw2y9qap", "q3i6t2e4ed", "qkowxhupfd"]), "unit: ?q= of one of the five: it first, then the rest, no duplicate");
   check(JSON.stringify(LANDING.order(UPSC5.map(x => "gs:" + x), "goi6eh9d47")) === JSON.stringify(["goi6eh9d47"].concat(UPSC5.slice(0, 4))), "unit: ?q= of another question: it first, five in all");
+  // One screen (2026-12-02): every candidate in order, then the five that fit this screen.
+  const spareU = packs["upsc-pre"].json.landing.spare, spareM = packs["mpsc-pre"].json.landing.spare;
+  check(Array.isArray(spareU) && spareU.length >= 3 && Array.isArray(spareM) && spareM.length >= 3, "unit: both packs list spares (landing.spare)", { spareU, spareM });
+  const P = LANDING.pool(UPSC5.map(x => "gs:" + x), ["gs:aaaa1111", "gs:bbbb2222"], "ep2k77949a");
+  check(JSON.stringify(P) === JSON.stringify(["ep2k77949a", "hs8k43xuyy", "lenw2y9qap", "q3i6t2e4ed", "qkowxhupfd", "aaaa1111", "bbbb2222"]), "unit: pool: ?q= first, the five without it, then the spares", P);
+  const tooLong = new Set(["lenw2y9qap", "ep2k77949a"]);
+  const positions = [];
+  const picked = LANDING.pick(P, (id, pos) => { positions.push(pos); return !tooLong.has(id); }, "ep2k77949a");
+  check(JSON.stringify(picked) === JSON.stringify(["ep2k77949a", "hs8k43xuyy", "q3i6t2e4ed", "qkowxhupfd", "aaaa1111"]), "unit: pick: the ad's question first even if it doesn't fit, then those that fit in order, a spare for the one that doesn't", picked);
+  check(positions[0] === 1, "unit: pick asks about each candidate at its position (the first after the ad's is question 2)", positions);
+  const none = LANDING.pick(["a1aa", "b2bb", "c3cc", "d4dd", "e5ee", "f6ff"], () => false, null);
+  check(JSON.stringify(none) === JSON.stringify(["a1aa", "b2bb", "c3cc", "d4dd", "e5ee"]), "unit: pick: when none fits, the first five in order (never fewer than five)", none);
+  check(LANDING.place("header") === 10 && LANDING.place("score") === 20 && LANDING.place("3") === 3 && LANDING.place("1") === 1 && LANDING.place("6") === null && LANDING.place("x") === null,
+    "unit: place: the slim bar 10, the score card 20, the lock on question n: n (1-5)");
+  check(LANDING.shortLabel("UPSC Prelims 2024, GS Paper I, Q18", "UPSC") === "Prelims 2024 · GS I · Q18" && LANDING.shortLabel("MPSC Prelims 2022, GS Paper I, Q86", "MPSC") === "Prelims 2022 · GS I · Q86",
+    "unit: shortLabel: 'Prelims 2024 · GS I · Q18'", LANDING.shortLabel("UPSC Prelims 2024, GS Paper I, Q18", "UPSC"));
   const su = LANDING.schemeOf(packs["upsc-pre"]), sm = LANDING.schemeOf(packs["mpsc-pre"]);
   check(su.right === 2 && Math.abs(su.wrong - 2 / 3) < 1e-12, "unit: UPSC GS marking +2, -2/3 (exactly a third)", su);
   check(sm.right === 2 && sm.wrong === 0.5, "unit: MPSC Paper I marking +2, -0.5 (the current quarter)", sm);
@@ -193,12 +213,21 @@ scenarios.unit = async () => {
     if (j.teaser) { withTeaser++; if (j.teaser.length > BC.TEASER_MAX) bad.push(f + ": teaser " + j.teaser.length); }
   }
   check(n > 2000 && bad.length === 0 && withTeaser > n * 0.95, `unit: ${n} question-link payloads: teasers of at most ${BC.TEASER_MAX} characters, no explanation, hint, why or key field`, { bad: bad.slice(0, 5), withTeaser });
-  for (const id of UPSC5.concat(MPSC5)) {
+  // The spares too: the bank's toughest grade, official keys, in the pack, with a teaser.
+  for (const [pk, list] of [["upsc-pre", spareU], ["mpsc-pre", spareM]]) for (const full of list) {
+    const id = full.split(":")[1], j = JSON.parse(fs.readFileSync(path.join(dir, id + ".json"), "utf8")), it = bankItem(id);
+    const pq = (it.provenance && it.provenance.pyq) || {};
+    if (!(j.packs.includes(pk) && j.keySource === "official" && it.difficulty.toughness === 4 && it.origin === "pyq" && it.review.status === "approved" && !j.fig)) bad.push("spare " + id);
+    // No contested key (owner, 2026-12-02): no dispute note, not marked key_disputed.
+    if (pq.dispute || pq.key_disputed || it.key_disputed || /disput/i.test(JSON.stringify(it.provenance || {}))) bad.push("spare " + id + " has a dispute note");
+  }
+  check(bad.length === 0, "unit: every spare is an approved past-paper question of the toughest grade (4) with an official key, in its pack, no figure, and no dispute note", bad);
+  for (const id of UPSC5.concat(MPSC5, spareU.concat(spareM).map(x => x.split(":")[1]))) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, id + ".json"), "utf8")), it = bankItem(id);
     const ex = it.content.en.explanation.replace(/\s+/g, " ").trim();
     if (!(ex.startsWith(j.teaser) && j.teaser.length < ex.length * 0.6 && j.teaser.length >= 60)) bad.push(id);
   }
-  check(bad.length === 0, "unit: the ten landing questions' teasers are the explanation's first words, well under its length", bad);
+  check(bad.length === 0, "unit: the ten landing questions' and the spares' teasers are the explanation's first words, well under its length", bad);
   check(BC.teaserOf("One two three four five six") === "One two three" && BC.teaserOf("") === "", "unit: a short explanation gives at most half its words");
 };
 
@@ -208,13 +237,14 @@ scenarios.five = async (browser) => {
   check(await landed(page, "upsc-pre/"), "five: /upsc-pre/ signed out draws the Prelims 5");
   const st = await lp(page);
   check(JSON.stringify(st.ids) === JSON.stringify(UPSC5) && !st.fromAd, "five: the five in pack order, no ad pill without ?q=", st);
-  const head = await page.evaluate(() => ({ kicker: document.querySelector(".lp-kicker").textContent, h1: document.getElementById("lpTitle").textContent, sub: document.querySelector(".lp-sub").textContent,
+  const head = await page.evaluate(() => ({ h1: document.getElementById("lpTitle").textContent, kicker: !!document.querySelector(".lp-kicker, .lp-sub"),
+    top: document.getElementById("lpTop").innerText.replace(/\s+/g, " ").trim(), header: getComputedStyle(document.querySelector("#examHome > .app-header")).display,
     hidden: ["ehPattern", "ehSyllabus", "progressChart"].map(id => { const e = document.getElementById(id); return !e || e.getClientRects().length === 0; }), h1s: document.querySelectorAll("#examHome h1").length - [...document.querySelectorAll("#examHome h1")].filter(h => !h.getClientRects().length).length }));
-  check(head.kicker === "The UPSC Prelims 5" && head.h1 === "Five of the toughest questions UPSC has set since 2016. How many can you get?" && head.sub === "Real Prelims questions, word for word. 72 seconds each is all you get on the day.",
-    "five: kicker, heading and sub as approved (72 seconds from the pack)", head);
+  check(head.h1 === "The UPSC Prelims 5: how many can you get?" && !head.kicker, "five: Q1's one-line hook (landing.hook), no kicker or sub", head);
+  check(head.top === "E ExamStdy 1 of 5 Sign up" && head.header === "none", "five: the slim bar (logo, 1 of 5, Sign up) in place of the page's header", head);
   check(head.hidden.every(Boolean) && head.h1s === 1, "five: no exam pattern, syllabus or progress chart for a visitor; one visible h1", head);
-  const label = await page.$eval("#lpLabel", e => e.textContent);
-  check(label === "UPSC Prelims 2023, GS Paper I, Q45", "five: the source line (UPSC Prelims 2023, GS Paper I, Q45)", label);
+  const label = await page.$eval("#lpLabel", e => ({ text: e.textContent, full: e.getAttribute("aria-label") }));
+  check(label.text === "Prelims 2023 · GS I · Q45" && label.full === "UPSC Prelims 2023, GS Paper I, Q45", "five: the source line short (Prelims 2023 · GS I · Q45), in full for screen readers", label);
   // Q1: wrong (B); Q2: right (A); Q3 wrong; Q4 right; Q5 wrong.
   const answers = [3, 0, 1, 3, 2], picks = [1, 0, 0, 3, 0];
   await tap(page, picks[0]);
@@ -222,8 +252,8 @@ scenarios.five = async (browser) => {
     result: document.getElementById("lpResult").textContent, running: document.getElementById("lpRunning").textContent, lock: document.querySelector(".lp-lockmsg").innerText, why: document.querySelector(".lp-why").textContent,
     blur: getComputedStyle(document.querySelector(".lp-why")).filter, next: document.getElementById("lpNext").textContent, dots: document.querySelector(".lp-dots-text").textContent,
     intent: JSON.parse(document.querySelector(".lp-lockmsg [data-guest-act]").dataset.intent) }));
-  check(a1.dis && a1.right === "-W-R" && a1.result === "Not quite. You chose B; the answer is D.", "five: one tap answers: B wrong, D right, the buttons off, the result line", a1);
-  check(a1.running === "Your UPSC score so far: −0.67 of 2. Clearing Prelims 2025 took 92.66 of 200, a pace of 0.93 here.", "five: running box with UPSC marking and the 2025 cut-off pace", a1.running);
+  check(a1.dis && a1.right === "-W-R" && a1.result === "Not quite. It's D.", "five: one tap answers: B wrong, D right, the buttons off, the result line", a1);
+  check(a1.running === "UPSC score: −0.67 of 2 · 2025 cut-off pace: 0.93", "five: the running score with UPSC marking and the 2025 cut-off pace, one line", a1.running);
   check(/🔒/.test(a1.lock) && /Why D is right, and why the others are traps/.test(a1.lock) && /Sign up free to see/.test(a1.lock) && /blur/.test(a1.blur) && a1.why.length > 40, "five: blurred teaser and '🔒 Why D is right, and why the others are traps' with Sign up free", a1);
   check(a1.next === "Next question →" && a1.dots === "1 of 5", "five: 'Next question →', dots 1 of 5", a1);
   check(a1.intent.kind === "question" && a1.intent.exam === "upsc-pre" && a1.intent.q === "hs8k43xuyy" && a1.intent.choice === 1, "five: the sign-up button carries the question and their choice as the intent", a1.intent);
@@ -232,12 +262,12 @@ scenarios.five = async (browser) => {
   check(last === "See my score →", "five: after the fifth, 'See my score →'", last);
   const run5 = await page.$eval("#lpRunning", e => e.textContent);
   // 2 right, 3 wrong: 4 - 3 x 2/3 = 2.00; pace on 5 = 10 x 92.66/200 = 4.63.
-  check(run5 === "Your UPSC score so far: +2.00 of 10. Clearing Prelims 2025 took 92.66 of 200, a pace of 4.63 here.", "five: after five: +2.00 of 10, pace 4.63", run5);
+  check(run5 === "UPSC score: +2.00 of 10 · 2025 cut-off pace: 4.63", "five: after five: +2.00 of 10, pace 4.63", run5);
   await next(page);
   const sc = await page.$eval("#lpScore", e => e.innerText);
-  check(/You got 2 of 5: \+2\.00 out of 10 with UPSC's marking\./.test(sc) && /That's 20% of the marks\./.test(sc) && /To clear Prelims 2025 \(General\), you needed 92\.66 of 200 \(46%\); in 2024 it was 87\.98\./.test(sc) &&
-    /Only 14,161 candidates made it through to Mains in 2025\./.test(sc) && /fall 2\.63 marks short of the cut-off on every 10/.test(sc) && /take the full 2025 paper, timed, with the real marking/.test(sc) && /CSAT must also reach 33%/.test(sc),
-    "five: the score card (2 of 5, +2.00 of 10, 20%, 2025 cut-off 92.66 (46%), 2024 87.98, 14,161 to Mains, 2.63 short, the cut-off note)", sc);
+  check(/You got 2 of 5: \+2\.00 out of 10 with UPSC's marking\./.test(sc) && /Clearing Prelims 2025 \(General\) took 92\.66 of 200 \(46%\): you're 2\.63 short of that pace on these 5\./.test(sc) &&
+    /take the full 2025 paper, timed, with the real marking/.test(sc) && /CSAT must also reach 33%/.test(sc) && !/candidates|in 2024 it was/.test(sc),
+    "five: the score card (2 of 5, +2.00 of 10, one line on the 2025 cut-off: 92.66 (46%), 2.63 short; the cut-off note)", sc);
   const dots = await page.evaluate(() => [...document.querySelectorAll(".lp-dot")].map(d => d.classList.contains("is-right") ? "R" : d.classList.contains("is-wrong") ? "W" : "-").join(""));
   check(dots === "WRWRW", "five: dots green and red per answer", dots);
   const all = await visibleText(page);
@@ -248,18 +278,18 @@ scenarios.five = async (browser) => {
     const r = links.map(l => l.getBoundingClientRect());
     return { size: parseFloat(getComputedStyle(f.querySelector(".tm-notice")).fontSize), texts: links.map(l => l.textContent), oneLine: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2, h: Math.round(f.getBoundingClientRect().height) };
   });
-  check(fl.size >= 18 && fl.oneLine && JSON.stringify(fl.texts) === '["Privacy notice","Trademarks"]' && fl.h < 200, "five: the footer is one compact block at about 19px: the not-affiliated line, then 'Privacy notice · Trademarks' on one line", fl);
+  check(fl.size >= 12 && fl.oneLine && JSON.stringify(fl.texts) === '["Privacy notice","Trademarks"]' && fl.h < 60, "five: the footer is one small block at the bottom of the screen: the not-affiliated line, then 'Privacy notice · Trademarks' (one screen, 2026-12-02)", fl);
   check((all.match(/not affiliated/gi) || []).length === 1 && /not affiliated with, endorsed by or connected to the Union Public Service Commission \(UPSC\)/.test(foot), "five: one 'not affiliated' line, in the footer", foot);
-  const mk = await page.evaluate(() => ({ h2: [...document.querySelectorAll(".lp-mk h2")].map(h => h.textContent), cards: document.querySelectorAll(".lp-feat-card").length, bars: document.querySelectorAll(".lp-bar").length }));
-  check(mk.h2[0] === "UPSC changed the paper in 2023. Are you practising for questions like these?" && mk.h2.includes("Your first full Prelims paper is waiting.") && mk.cards === 4 && mk.bars === 6, "five: the marketing section (headline, 6-bar chart, 4 cards, final CTA)", mk);
+  const mk = await page.evaluate(() => ({ mk: document.querySelectorAll(".lp-mk, .lp-feat-card, .lp-bar").length, sticky: !!document.getElementById("lpSticky"), scroll: document.scrollingElement.scrollHeight - innerHeight }));
+  check(mk.mk === 0 && !mk.sticky && mk.scroll <= 0, "five: no marketing section and no sticky bar; the score card fits the screen", mk);
   await page.click("[data-lp-again]");
   const again = await lp(page);
   check(again.i === 0 && again.picks.length === 0 && await page.$("#lpCard .lp-opt:not([disabled])"), "five: Try again starts over");
   // All five right: above the pace (compliance B1: no claim beyond these questions).
   for (let k = 0; k < 5; k++) { await tap(page, answers[k]); await next(page); }
   const pass = await page.$eval("#lpScore", e => e.innerText);
-  check(/You got 5 of 5: \+10\.00 out of 10/.test(pass) && /At this rate you'd be above the 2025 cut-off on these 5 questions\. See if you can hold that pace over a full paper\./.test(pass) && !/among the few|get through\./.test(pass),
-    "five: all right: 'above the 2025 cut-off on these 5 questions. See if you can hold that pace over a full paper.' (no 'among the few')", pass);
+  check(/You got 5 of 5: \+10\.00 out of 10/.test(pass) && /you're above that pace on these 5\./.test(pass) && !/among the few|get through\./.test(pass),
+    "five: all right: 'you're above that pace on these 5.' (no claim beyond these questions)", pass);
   const ev = await page.evaluate(() => (window.__ev || []).filter(e => e.type === "qlink_answered").length);
   check(ev === 1, "five: the first answer counts once (qlink_answered, a bare count)", ev);
   check(errs(log).length === 0, "five: no page errors", errs(log).slice(0, 3));
@@ -289,7 +319,7 @@ scenarios.nocutoff = async (browser) => {
   await page.waitForSelector("#lpCard");
   await tap(page, 3);
   const run = await page.$eval("#lpRunning", e => e.textContent);
-  check(run === "Your UPSC score so far: +2.00 of 2.", "nocutoff: the score line only", run);
+  check(run === "UPSC score: +2.00 of 2", "nocutoff: the score line only", run);
   for (let k = 1; k < 5; k++) { await next(page); await tap(page, 0); }
   await next(page);
   const sc = await page.$eval("#lpScore", e => e.innerText);
@@ -319,40 +349,28 @@ scenarios.leak = async (browser) => {
   await ctx.close();
 };
 
-scenarios.sticky = async (browser) => {
+scenarios.onescreen = async (browser) => {
   const ctx = await browser.createBrowserContext();
   const { page, log } = await newPage(ctx, { viewport: PHONE });
-  check(await landed(page, "upsc-pre/?q=lenw2y9qap"), "sticky (360): landing");
-  const covered = (stage) => page.evaluate(async (stage) => {
-    const bar = document.getElementById("lpSticky").getBoundingClientRect();
-    const out = [];
-    for (const b of document.querySelectorAll("#lpCard .lp-opt")) {
-      for (const how of ["focus", "end"]) {
-        window.scrollTo(0, 0);
-        if (how === "focus") { if (b.disabled) continue; b.focus(); } else b.scrollIntoView({ block: "end" });
-        await new Promise(r => setTimeout(r, 60));
-        const r = b.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.bottom - 4, innerHeight - 1));
-        if (r.bottom > bar.top + 0.5 || !b.contains(hit)) out.push(stage + " " + how + " " + b.dataset.lpOpt + " bottom " + Math.round(r.bottom) + " bar " + Math.round(bar.top));
-      }
+  check(await landed(page, "upsc-pre/?q=lenw2y9qap"), "onescreen (360): landing");
+  const look = (stage) => page.evaluate((stage) => {
+    const ih = innerHeight, out = [];
+    for (const b of document.querySelectorAll("#lpCard .lp-opt, #lpTop [data-lp-cta], #lpNext")) {
+      const r = b.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > ih) out.push(stage + " " + (b.dataset.lpOpt || b.id || b.textContent.trim()) + " " + Math.round(r.top) + "-" + Math.round(r.bottom));
     }
-    window.scrollTo(0, document.documentElement.scrollHeight);
-    await new Promise(r => setTimeout(r, 60));
-    const foot = document.querySelector("#examHome .app-foot .tm-link").getBoundingClientRect();
-    if (foot.bottom > bar.top + 0.5) out.push(stage + " footer under the bar");
-    return { out, wide: document.documentElement.scrollWidth > innerWidth, bar: Math.round(bar.height), text: document.getElementById("lpSticky").innerText };
+    return { out, scroll: document.scrollingElement.scrollHeight - ih, wide: document.documentElement.scrollWidth > innerWidth, sticky: !!document.getElementById("lpSticky") };
   }, stage);
-  const before = await covered("unanswered");
-  check(before.out.length === 0 && !before.wide, "sticky (360): before the answer, no option (focused or scrolled into view) and not the footer under the bar; no horizontal scroll", before);
-  check(/See why each answer is right/.test(before.text) && /Sign up free/.test(before.text), "sticky: 'See why each answer is right [Sign up free]'", before.text);
+  const before = await look("unanswered");
+  check(before.out.length === 0 && before.scroll <= 0 && !before.wide && !before.sticky, "onescreen (360): no sticky bar; before the answer the page doesn't scroll and every option and the slim bar's Sign up are on screen", before);
   await tap(page, 0);
-  const after = await covered("answered");
-  check(after.out.length === 0 && !after.wide, "sticky (360): after the answer too", after);
+  const after = await look("answered");
+  check(after.out.length === 0 && after.scroll <= 0 && !after.wide, "onescreen (360): after the answer too, with Next on screen", after);
   await page.setViewport({ width: 1280, height: 800 });
-  await sleep(200);
-  const desk = await covered("desktop");
-  check(desk.out.length === 0 && !desk.wide, "sticky (1280): the same on a desktop", desk);
-  check(errs(log).length === 0, "sticky: no page errors", errs(log).slice(0, 3));
+  await sleep(300);
+  const desk = await look("desktop");
+  check(desk.out.length === 0 && desk.scroll <= 0 && !desk.wide, "onescreen (1280): the same on a desktop", desk);
+  check(errs(log).length === 0, "onescreen: no page errors", errs(log).slice(0, 3));
   await ctx.close();
 };
 
@@ -362,22 +380,20 @@ scenarios.mpsc = async (browser) => {
   check(await landed(page, "mpsc-pre/?q=fnetfx8kfr&utm_source=fb"), "mpsc: landing");
   const st = await lp(page);
   check(JSON.stringify(st.ids) === JSON.stringify(MPSC5) && st.fromAd, "mpsc: the MPSC five, the ad's question first", st);
-  const h = await page.evaluate(() => ({ k: document.querySelector(".lp-kicker").textContent, h1: document.getElementById("lpTitle").textContent, sub: document.querySelector(".lp-sub").textContent,
-    letters: [...document.querySelectorAll("#lpCard .lp-opt-letter")].map(e => e.textContent), label: document.getElementById("lpLabel").textContent, pill: document.querySelector("#lpCard .lp-pill").textContent }));
-  check(h.k === "The MPSC Prelims 5" && /toughest questions from MPSC's recent Prelims papers/.test(h.h1) && /72 seconds/.test(h.sub) && h.letters.join("") === "1234" && h.label === "MPSC Prelims 2022, GS Paper I, Q86" && h.pill === "Maharashtra history",
-    "mpsc: kicker, heading, 72 seconds, numeric labels 1-4, the source line, the subject pill", h);
+  const h = await page.evaluate(() => ({ h1: document.getElementById("lpTitle").textContent,
+    letters: [...document.querySelectorAll("#lpCard .lp-opt-letter")].map(e => e.textContent), label: document.getElementById("lpLabel").textContent, full: document.getElementById("lpLabel").getAttribute("aria-label"), pill: document.querySelector("#lpCard .lp-pill").textContent }));
+  check(h.h1 === "The MPSC Prelims 5: how many can you get?" && h.letters.join("") === "1234" && h.label === "Prelims 2022 · GS I · Q86" && h.full === "MPSC Prelims 2022, GS Paper I, Q86" && h.pill === "Maharashtra history",
+    "mpsc: the hook, numeric labels 1-4, the source line, the subject pill", h);
   await tap(page, 1);
   const a = await page.evaluate(() => ({ r: document.getElementById("lpResult").textContent, run: document.getElementById("lpRunning").textContent, lock: document.querySelector(".lp-lock-text").textContent }));
-  check(a.r === "Not quite. You chose 2; the answer is 1." && a.run === "Your MPSC score so far: −0.50 of 2. Clearing Prelims 2026 took 98.00 of 200, a pace of 0.98 here." && /Why 1 is right$/.test(a.lock.trim()),
+  check(a.r === "Not quite. It's 1." && a.run === "MPSC score: −0.50 of 2 · 2026 cut-off pace: 0.98" && /Why 1 is right$/.test(a.lock.trim()),
     "mpsc: MPSC marking (-0.50), the 2026 Open General cut-off pace, 'Why 1 is right' (no claim about notes on the other options)", a);
-  const mk = await page.evaluate(() => ({ bars: document.querySelectorAll(".lp-bar").length, h2: document.querySelector(".lp-mk h2").textContent, cards: [...document.querySelectorAll(".lp-feat-card h3")].map(e => e.textContent) }));
-  check(mk.bars === 0 && mk.h2 === "Ten years of real MPSC papers, ready when you are." && mk.cards.length === 4 && !mk.cards.some(c => /wrong option/i.test(c)), "mpsc: no chart, the honest intro, four cards without the per-option claim", mk);
   for (let k = 1; k < 5; k++) { await next(page); await tap(page, 0); }
   await next(page);
   const sc = await page.$eval("#lpScore", e => e.innerText);
   // Each question with its own paper's marking (compliance A2): 2022 Q1 wrong -0.50, 2019 Q2 wrong -2/3, 2023 Q3 right +2, 2020 Q4 wrong -2/3, 2022 Q5 right +2 = +2.17.
-  check(/You got 2 of 5: \+2\.17 out of 10 with MPSC's marking/.test(sc) && /To clear Prelims 2026 \(Open General\), you needed 98\.00 of 200 \(49%\); in 2025 it was 116\.00\./.test(sc) && /Only 4,013 candidates made it through to the State Services Main in 2026\./.test(sc),
-    "mpsc: each question scored with its own paper's marking (+2.17: the 2019 and 2020 wrong answers cost a third), MPSC's 2026 figures, 'the State Services Main'", sc);
+  check(/You got 2 of 5: \+2\.17 out of 10 with MPSC's marking/.test(sc) && /Clearing Prelims 2026 \(Open General\) took 98\.00 of 200 \(49%\): you're 2\.73 short of that pace on these 5\./.test(sc),
+    "mpsc: each question scored with its own paper's marking (+2.17: the 2019 and 2020 wrong answers cost a third), MPSC's 2026 Open General cut-off in one line", sc);
   const all = await visibleText(page);
   check(!BAD_WORDS.test(all) && (all.match(/not affiliated/gi) || []).length === 1, "mpsc: no 18+ or downplaying copy; one 'not affiliated' line", (all.match(BAD_WORDS) || [])[0]);
   check(errs(log).length === 0, "mpsc: no page errors", errs(log).slice(0, 3));
@@ -533,9 +549,9 @@ scenarios.returning = async (browser) => {
   // The ad click.
   check(await landed(page, "upsc-pre/?q=hs8k43xuyy&utm_source=fb"), "returning: a remembered, signed-out browser gets the landing (not the sign-in screen)", owned);
   const r = await page.evaluate(() => ({ auth: !document.getElementById("authScreen").hidden, scores: localStorage.getItem("xp.upsc-pre.scores"), owner: localStorage.getItem("satprep:owner"),
-    stash: Object.keys(localStorage).filter(k => k.startsWith("satprep:stash:")), sticky: document.getElementById("lpSticky").innerText, account: !!localStorage.getItem("satprep:account") }));
+    stash: Object.keys(localStorage).filter(k => k.startsWith("satprep:stash:")), top: document.getElementById("lpTop").innerText, account: !!localStorage.getItem("satprep:account") }));
   check(!r.auth && r.scores === null && r.owner === "-" && r.stash.includes("satprep:stash:" + uid) && r.account, "returning: the device's progress is set aside (not readable on the page), the account still remembered", r);
-  check(/Sign in to see why/.test(r.sticky) && /Sign up/.test(r.sticky), "returning: the bar reads 'Sign in to see why' with Sign up", r.sticky);
+  check(/Sign in/.test(r.top) && !/Sign up/.test(r.top), "returning: the slim bar's one button reads 'Sign in'", r.top);
   await tap(page, 1);
   const lock = await page.$eval(".lp-lockmsg", e => e.innerText);
   check(/Sign in to see why/.test(lock) && /Sign up/.test(lock), "returning: the teaser's CTA reads 'Sign in to see why' (plus Sign up)", lock);

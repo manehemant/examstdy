@@ -952,16 +952,10 @@
       }
     },
     "landing": {
-      "_about": "The signed-out exam page (core/landing.js, landing release 2026-11-29): five real past-paper questions answered with one tap and scored with the paper's marking, then the marketing section. five: item IDs in order (a ?q= link's question goes first). paper: the pyq.papers id whose minutes and count give the seconds per question and whose marking scores them. cutoffs: published General cut-offs; only entries with verified: true are shown (none: the score line only). pattern: the 'How many of the above' chart, counted at build time (tools/build-content.js, the manifest's pyq.papers hm); it shows only when the counts have a clear pattern.",
+      "_about": "The signed-out exam page (core/landing.js; landing release 2026-11-29, one screen 2026-12-02): five real past-paper questions answered with one tap and scored with the paper's marking, then the score card, each state on one screen with no page scroll. hook: Q1's one line (the others have none). five: item IDs in order (a ?q= link's question goes first). spare: questions of the same toughest grade shown instead of one of the five on a screen where that one doesn't fit (core/landing.js pick(); never instead of a ?q= question). paper: the pyq.papers id whose minutes and count give the seconds per question and whose marking scores them. cutoffs: published General cut-offs; only entries with verified: true are shown (none: the score line only). pattern, intro, benefits, final: the marketing section's copy, not drawn since the one-screen release (kept for a later page).",
       "body": "UPSC",
-      "kicker": {
-        "en": "The UPSC Prelims 5"
-      },
-      "title": {
-        "en": "Five of the toughest questions UPSC has set since 2016. How many can you get?"
-      },
-      "sub": {
-        "en": "Real Prelims questions, word for word. {seconds} seconds each is all you get on the day."
+      "hook": {
+        "en": "The UPSC Prelims 5: how many can you get?"
       },
       "stage": "Prelims",
       "nextStage": "Mains",
@@ -975,6 +969,12 @@
         "gs:q3i6t2e4ed",
         "gs:ep2k77949a",
         "gs:qkowxhupfd"
+      ],
+      "spare": [
+        "gs:he13q31amk",
+        "gs:7nwidbb6wu",
+        "gs:w27trq5z1x",
+        "gs:52t9sa9b7g"
       ],
       "cutoffs": [
         {
