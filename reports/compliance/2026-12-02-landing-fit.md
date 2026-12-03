@@ -93,3 +93,42 @@ No new external requests. The diff adds no new domain, script, font, pixel or SD
 1. Should landing questions be dispute-free (finding 2)? If yes, replace spare gs:lgpe8ba1zq.
 2. Are 2024 papers acceptable as landing spares, or do the latest three years stay reserved for full papers (finding 3)?
 3. Deploy order (not a compliance issue): the migration is not applied anywhere. Until the owner runs `supabase db push`, the server refuses the new event types (`track_event` returns 'invalid') and the admin panel says it "doesn't count the landing's steps yet". Nothing leaks either way.
+
+## Delta 237637e1 (2026-12-03)
+
+**Verdict: GO** (CLEAR WITH NOTES). No BLOCK and no fix-soon items.
+
+**Scope:** `git diff 716c3311 237637e1` on `landing-fit` (60cbb4fb, 237637e1): `admin.html`, `admin.js`, `core/landing.js`, `index.html`, `packs/registry.js`, `packs/upsc-pre/pack.{js,json}`, `privacy.html`, `styles.css`, `sw.js`, `supabase/migrations/20261210000001_landing_funnel.sql`, and eight test files. Re-ran offline: `landing-funnel-sql-test` (16/16), `landing-funnel-test` (34/34), `phase4c-unit-test` (276/276).
+
+### D1. Privacy notice vs. what is stored, now that path is in the rollup (no action)
+
+- **Rule:** DPDP Act 2023 s.5 (notice); GDPR art. 13. Source: https://www.meity.gov.in/data-protection-framework
+- **Change:** `site_rollup_rows()` now keys the `landing` metric as `<type>:<value>|<device>|<path>` and adds landed page loads (`page_view` with value 1) to it.
+- **Matches:** the notice already lists "the page's address (without anything after "?" except our campaign tags)" for every anonymous count, and the rollup already kept path for page views (the `path` metric in `20261208000001_funnel_steps.sql`). The `page_view` landing mark (value 1) is also not new: it comes from that earlier migration. Daily totals are still counts per day, device and path, with no tab numbers, so "daily totals, which don't include the tabs' random numbers, for 25 months" still holds. No new field, storage, or retention period.
+- **Finding 4 closed:** `privacy.html:87` now says "a sign-up or sign-in button there pressed" and "which sign-up or sign-in button". The privacy pin test was updated and the date was kept, which is right for a wording correction.
+
+### D2. admin_landing_funnel stays admin-only; p_paths is validated (no action)
+
+- **Where:** the end of `20261210000001_landing_funnel.sql`.
+- **Verified:** it is still `security definer` with `search_path = ''`, and `perform public.admin_require()` is still its first statement (admin role plus two-step session). `p_paths` must be non-null, hold 1 to 20 entries, and each entry must match `^/[a-z0-9/_.-]{0,80}$`; anything else raises `invalid filter` (22023). It is used only as an `= any(p_paths)` equality filter on a bound array, so it can't inject SQL. Grants moved to the new signature `(date, date, boolean, text, text[])`: revoked from public and anon, granted to authenticated. Output is still aggregates only; the new `paths` key just echoes the filter. The test confirms that anon has no execute and a student gets `not_admin`.
+- **Note:** the migration header says it is applied nowhere, so no orphaned 4-argument overload exists. If a scratch database ever applied the 716c3311 version, drop `admin_landing_funnel(date, date, boolean, text)` there (it is still admin-gated, so this is not a leak).
+
+### D3. Replacement spare gs:w27trq5z1x (no action)
+
+- **Record:** `content/gs/pyq-upsc-2021.jsonl`. UPSC CS(P) 2021, GS Paper I, series A, Q63 (moringa and tamarind statements), `origin: pyq`.
+- **Checked:** `review.status` approved (owner, 2026-11-22). `key_source: official`, with the UPSC answer-key URL (Internet Archive copy). `difficulty.toughness` 4 (the toughest grade). `notes` empty, no dispute, `fig` null, `retired` null. The key is option 2, "3, 4 and 5", and the explanation agrees with it. The question is labelled with its year and paper (owner rule: past papers). The disputed gs:lgpe8ba1zq is no longer in either pack's landing list. The new unit check enforces "approved, toughness 4, official key, no figure, no dispute note" for every spare. Finding 2 is closed and open question 1 is resolved.
+- **Limit:** I couldn't fetch the archived answer-key PDF from this environment, so the key is checked against the bank record (`key_source: official`), not re-read from the PDF.
+
+### D4. New copy against the owner's rules (no action)
+
+- New visible strings: "Show question ▾" / "Hide question ▴" (landing). Admin-only labels: "Page loads of the landing pages", "Sign-up or sign-in taps, all buttons ...", "Taps on the slim bar's button", and the funnel note. None of them says "official", promises a score or rank, downplays coverage, or adds an age, 18+, "not affiliated" or coverage line. No SAT, PSAT or College Board mark is added.
+- Folded options keep their text for screen readers (visually hidden, not removed), and nothing is cut off with an ellipsis, so no answer text is shown misleadingly truncated.
+- The 400 ms tap guard is UI only. It sends no new event and collects no data.
+
+### External requests (delta)
+
+None added. The diff has no new domain, script, font, pixel, SDK or URL.
+
+### Open questions (delta)
+
+- Open question 2 (2024 papers as landing spares) still stands. Open question 3 (deploy order: the owner runs `supabase db push` for 20261210000001) still stands, now with the 5-argument signature.
