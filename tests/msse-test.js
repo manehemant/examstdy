@@ -193,6 +193,9 @@ function nodeChecks(site) {
   const old = by("MSCE PUP Class 5", 2025);
   check(old.filter(q => q._levels["msse-4"] === "easy").every(q => !PY.inPractice(p4, q)) && old.filter(q => q._levels["msse-4"] !== "easy").every(q => PY.inPractice(p4, q)),
     "practice: old Class 5 questions are open (reserveRecentYears 0 for that exam), except those rated easy (practice.pyq.floor)");
+  const med = old.find(q => q._levels["msse-4"] !== "easy");
+  check(!!med && !PY.inPractice(p4, Object.assign({}, med, { _toughness: 1 })) && PY.inPractice(p4, Object.assign({}, med, { _toughness: 2 })),
+    "practice: an old question that plays easy (toughness 1) under a medium label stays out of practice too (owner's no-easy rule)");
   const show = all.find(q => q._id === FX.SHOWCASE), other = by("MSCE PSE Class 4", 2026, q => q._id !== FX.SHOWCASE && !p4.json.landing.five.concat(p4.json.landing.spare || []).includes(q._id))[0];
   check(show && PY.linkable(p4, show) && other && !PY.linkable(p4, other), "?q= links: a reserved April 2026 question shows only when the landing lists it (the ads' " + FX.SHOWCASE + ")");
   check(p4.json.landing.five[0] === FX.SHOWCASE && p4.json.landing.five.length === 5 && p4.json.landing.five.every(id => { const q = all.find(x => x._id === id); return q && !q._pyq.shift; }),

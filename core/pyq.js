@@ -326,10 +326,12 @@
   // May practice (daily plan, sets, mocks, topic sets) show q? Full papers ignore this.
   // A disputed official key (or no correct option): kept in full papers, scored by the official key, never in practice.
   function isDisputed(q) { return !!(q && q._pyq && q._pyq.keyDisputed); }
-  // practice.pyq.floor: a past question rated easy stays out of practice too (the difficulty floor).
+  // practice.pyq.floor: a past question rated easy stays out of practice too (the difficulty floor),
+  // and so does one that plays easy (toughness 1) under a medium label (the scholarship exams'
+  // old papers, owner's no-easy rule).
   function belowFloor(p, q) {
     const f = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true;
-    return f && ((q._levels && q._levels[p.id]) || q._difficulty) === "easy";
+    return f && (((q._levels && q._levels[p.id]) || q._difficulty) === "easy" || q._toughness === 1);
   }
   // A question link (?q=, core/qlink.js; the landing's ad questions) to a question of a reserved
   // year: shown, unless the pack says practice.pyq.linkReserved "landing" (the scholarship exams,
