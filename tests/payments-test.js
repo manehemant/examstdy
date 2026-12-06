@@ -630,7 +630,7 @@ async function browserChecks() {
     const b = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
     // No autologin: the family accounts are made on the mock (kept in IndexedDB).
     const np = b.browser.newPage.bind(b.browser);
-    b.browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, legacyMinorRules: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
+    b.browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", paused: false, persist: true, legacyMinorRules: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
     // legacyMinorRules (backend.js legacyMinors): the 16-year-old's account below is one made before the family picker.
     try { await family(b.browser, BASE); } finally { await b.browser.close(); }
   } finally { server.close(); }

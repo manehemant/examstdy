@@ -255,7 +255,7 @@ async function browserChecks() {
       try { ctx = await make(); break; } catch (e) { if (i >= 4 || !/Session with given id not found/.test(String(e && e.message))) throw e; await L.sleep(500); }
     }
     const page = await ctx.newPage();
-    await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock", autologin: "9", ...(opts.hook || {}) });
+    await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock", paused: false, autologin: "9", ...(opts.hook || {}) });
     if (opts.viewport) await page.setViewport(opts.viewport);
     const log = L.instrument(page);
     return { ctx, page, log };

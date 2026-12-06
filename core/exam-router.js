@@ -27,10 +27,22 @@
  * default for a new pack.json, is on no picker or switcher, has no path, and
  * a stored active exam naming it is ignored.
  *
+ * A paused pack (registry paused: true, from pack.json "paused"; owner,
+ * 2026-12-06: the civil-services exams, UPSC and MPSC, are paused) is offered
+ * nowhere either: not in catalog(), so no picker card, search hit, popular
+ * link or switcher entry. Its path and aliases still parse (parse().paused),
+ * and resolve() returns { exam: null, paused: id } for them and for a stored
+ * active exam naming it: core/workspace.js shows the paused message there,
+ * with the way to another exam. Nothing stored is changed. Deleting
+ * "paused": true from the pack.json (then node tools/build-packs.js) brings
+ * the exam back everywhere.
+ *
  * Which exam opens (resolve()):
  *   1. the path names one (/neet/...)                         source "path"
+ *      (a paused exam's path: { exam: null, paused }            "paused")
  *   2. else the stored active exam (STORAGE_KEYS.readActiveExam: the
  *      activeExam field of xp.pf.enrol, synced with the account) "profile"
+ *      (a paused one: { exam: null, paused }                    "paused")
  *   3. else someone with SAT progress from before E1.8 (scores, mistakes,
  *      seen questions, a finished goal screen, practice tests): SAT  "sat-user"
  *   4. else nothing: the root shows the exam picker             "picker"
@@ -42,11 +54,12 @@
  *
  *   EXAM_ROUTER.catalog()           every offered pack (EXAM_CATALOG, packs/registry.js,
  *                                   without hidden ones)
- *   EXAM_ROUTER.entry(id)           its catalogue entry, or null (hidden or unknown)
- *   EXAM_ROUTER.parse(pathname)     { lang, exam, alias, rest, root }
+ *   EXAM_ROUTER.entry(id)           its catalogue entry, or null (hidden, paused or unknown)
+ *   EXAM_ROUTER.paused(id)          whether it is a paused exam
+ *   EXAM_ROUTER.parse(pathname)     { lang, exam, paused, alias, rest, root }
  *   EXAM_ROUTER.pathFor(id, lang)   "/neet/" (or "/hi/neet/"); "/" for SAT and GRE
  *   EXAM_ROUTER.hasPath(id)         whether the exam has its own path
- *   EXAM_ROUTER.resolve(opts)       { exam, source } (opts: pathname, storage, satUser, hookExam)
+ *   EXAM_ROUTER.resolve(opts)       { exam, source, paused? } (opts: pathname, storage, satUser, hookExam)
  *   EXAM_ROUTER.activeExam(storage) / setActiveExam(storage, id)
  *   EXAM_ROUTER.loadPack(id)        Promise of the registered pack (loads its pack.js once)
  *   EXAM_ROUTER.loadMath()          Promise of MATH_RENDER with KaTeX loaded (non-SAT workspaces only)
@@ -63,22 +76,32 @@
   const NO_PATH = Object.freeze(["sat", "gre"]);
   const OFFERED = Object.freeze(["live", "beta", "soon"]);
 
-  function catalog() { return (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status)); }
+  const listed = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status));
+  // Tests only (SATPREP_TEST_HOOK.paused === false): the paused exams as offered,
+  // so the suites of their archived pages (the landing, question links) keep
+  // running against the code that comes back when the pause ends.
+  const unpaused = () => !!(root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" && root.SATPREP_TEST_HOOK.paused === false);
+  function catalog() { return listed().filter(e => e.paused !== true || unpaused()); }
+  function paused(id) { return !unpaused() && listed().some(e => e.id === id && e.paused === true); }
   function entry(id) { return catalog().find(e => e.id === id) || null; }
   function hasPath(id) { return !!entry(id) && !NO_PATH.includes(id); }
 
   // /hi/jee/anything -> { lang: "hi", exam: "jee-main", alias: "jee", rest: "anything", root: false }.
   // root: no exam segment (/, /index.html, /hi/); an unknown first segment
   // (including sat and gre, which have no path) is neither an exam nor the root.
+  // A paused exam's path (or alias) gives paused: its id, and exam null.
   function parse(pathname) {
     const segs = String(pathname || "/").split("/").filter(Boolean);
     let lang = null;
     if (segs.length && LANGS.includes(segs[0])) lang = segs.shift();
     const first = segs[0] || "";
-    const out = { lang, exam: null, alias: null, rest: segs.slice(1).join("/"), root: false };
+    const out = { lang, exam: null, paused: null, alias: null, rest: segs.slice(1).join("/"), root: false };
     if (!first || first === "index.html") { out.root = true; out.rest = ""; return out; }
+    const alias = Object.prototype.hasOwnProperty.call(ALIASES, first) ? ALIASES[first] : null;
     if (hasPath(first)) out.exam = first;
-    else if (Object.prototype.hasOwnProperty.call(ALIASES, first) && hasPath(ALIASES[first])) { out.exam = ALIASES[first]; out.alias = first; }
+    else if (alias && hasPath(alias)) { out.exam = alias; out.alias = first; }
+    else if (paused(first) && !NO_PATH.includes(first)) out.paused = first;
+    else if (alias && paused(alias) && !NO_PATH.includes(alias)) { out.paused = alias; out.alias = first; }
     return out;
   }
 
@@ -101,8 +124,14 @@
     const o = opts || {};
     const p = parse(o.pathname !== undefined ? o.pathname : root.location && root.location.pathname);
     if (p.exam) return { exam: p.exam, source: "path", lang: p.lang };
+    if (p.paused) return { exam: null, paused: p.paused, source: "paused", lang: p.lang };
     const stored = activeExam(o.storage);
     if (stored) return { exam: stored, source: "profile", lang: p.lang };
+    // A student whose chosen exam is paused: the paused message, their choice kept.
+    const K = keys();
+    let raw = null;
+    try { raw = K && o.storage ? K.readActiveExam(o.storage) : null; } catch (_) { raw = null; }
+    if (raw && paused(raw)) return { exam: null, paused: raw, source: "paused", lang: p.lang };
     if (o.satUser && entry("sat")) return { exam: "sat", source: "sat-user", lang: p.lang };
     // Automated suites written for SAT (SATPREP_TEST_HOOK.exam, see tests/lib.js):
     // what a root visit opens when nothing is stored. Writes nothing; real
@@ -174,11 +203,12 @@
     if (!root.location || !root.history || !root.history.replaceState) return;
     const p = parse(root.location.pathname);
     if (!p.alias) return;
-    const want = pathFor(p.exam, p.lang) + p.rest;
+    // A paused exam has no pathFor (no path is offered), but its own address stays canonical.
+    const want = (p.exam ? pathFor(p.exam, p.lang) : (p.lang ? "/" + p.lang : "") + "/" + p.paused + "/") + p.rest;
     try { root.history.replaceState(root.history.state, "", want + root.location.search + root.location.hash); } catch (_) {}
   }
 
-  const EXAM_ROUTER = { ALIASES, LANGS, NO_PATH, OFFERED, MATH_SRC, catalog, entry, hasPath, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, loadMath, features, replaceCanonical };
+  const EXAM_ROUTER = { ALIASES, LANGS, NO_PATH, OFFERED, MATH_SRC, catalog, entry, paused, hasPath, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, loadMath, features, replaceCanonical };
   root.EXAM_ROUTER = EXAM_ROUTER;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_ROUTER;
 })(typeof self !== "undefined" ? self : globalThis);

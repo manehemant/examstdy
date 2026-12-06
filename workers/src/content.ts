@@ -77,9 +77,12 @@ export function packChapters(repo: string): { packs: { id: string; status: strin
       const json = JSON.parse(fs.readFileSync(pj, "utf8"));
       try { load(path.join(repo, "packs", id, "pack.js")); } catch { continue; }
       if (!P.get(id)) continue;
-      packs.push({ id, status: String(json.status || "beta"), name: P.text(json.names && json.names.full) || id });
+      // A paused pack (pack.json "paused": true, the site's own switch; owner, 2026-12-06)
+      // reads as status "paused": the ranking skips it (scoring.ts SKIPPED).
+      const status = json.paused === true ? "paused" : String(json.status || "beta");
+      packs.push({ id, status, name: P.text(json.names && json.names.full) || id });
       for (const sec of P.syllabus(id)) for (const sub of sec.subjects) for (const ch of sub.chapters) {
-        chapters.push({ pack: id, status: String(json.status || "beta"), subject: sub.id, chapter: ch.id, bank: bankOf(ch.id), weight: typeof ch.weight === "number" ? ch.weight : 0, name: ch.name });
+        chapters.push({ pack: id, status, subject: sub.id, chapter: ch.id, bank: bankOf(ch.id), weight: typeof ch.weight === "number" ? ch.weight : 0, name: ch.name });
       }
     }
     return { packs, chapters };

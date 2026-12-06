@@ -50,7 +50,9 @@ const NAMES_RE = block("names");
 // holds legal-process notes, trademark.source internal file paths.
 // contentHold (E2.5 compliance F1) holds the pack's questions back from the
 // build (tools/build-content.js); its reason is a note for us.
-const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold"]];
+// paused (owner, 2026-12-06: civil-services exams paused) is the registry's
+// to say (catalog below), so pausing or resuming a pack leaves its pack.js as it is.
+const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold"], ["paused"]];
 // pack.json as published: as written when it has none of INTERNAL, else
 // without them (re-serialised, two-space indent).
 function published(text) {
@@ -260,6 +262,10 @@ function catalog(opts) {
       // its reason): a parent's exam checklist offers neither kind (parent.js).
       minorsExpected: !!(p.audience && p.audience.minorsExpected === true),
       ...(p.contentHold ? { contentHold: true } : {}),
+      // A paused pack (pack.json "paused": true; owner, 2026-12-06): on no picker,
+      // search or link, and its address shows the paused message
+      // (core/exam-router.js). Deleting the line in pack.json brings it back.
+      ...(p.paused === true ? { paused: true } : {}),
       // Its content hash: a changed pack is fetched again, not taken from the HTTP cache.
       script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id, opts)).digest("hex").slice(0, 8),
     };
@@ -272,8 +278,9 @@ function registrySource(opts) {
  * \`node tools/build-packs.js\` from packs/<id>/pack.json: never edit by hand.
  * practice "ready": the pack has reviewed, runnable content (pack.js embeds
  * its content manifest); "soon": its workspace shows the pattern and syllabus.
- * core/exam-router.js reads it; a pack's own pack.js is loaded only when its
- * workspace opens.
+ * paused: true (pack.json "paused"): offered nowhere; its address shows the
+ * paused message. core/exam-router.js reads it; a pack's own pack.js is
+ * loaded only when its workspace opens.
  */
 (function (root) {
   "use strict";

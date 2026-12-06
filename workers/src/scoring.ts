@@ -49,14 +49,19 @@ export interface ScoreInput {
   banksWithSyllabus: Set<string>;
   busyChapters: Set<string>;                           // chapters with an unfinished batch
   target: number;
-  packStatus?: Record<string, string>;                 // pack -> status ("hidden" packs are skipped)
+  packStatus?: Record<string, string>;                 // pack -> status ("hidden" and "paused" packs are skipped)
 }
+
+// Packs the ranking leaves out: hidden ones, and paused ones (content.ts
+// packChapters: pack.json "paused"), whose chapters get no work unless a pack
+// still offered uses them too (and then only for that pack's demand).
+export const SKIPPED = ["hidden", "paused"];
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 export function scoreCandidates(inp: ScoreInput): Candidate[] {
-  const packs = [...new Set(inp.chapters.map(c => c.pack))].filter(p => (inp.packStatus || {})[p] !== "hidden");
+  const packs = [...new Set(inp.chapters.map(c => c.pack))].filter(p => !SKIPPED.includes((inp.packStatus || {})[p]));
   const views = new Map(inp.signals.exam_traffic.map(t => [t.exam, Number(t.views) || 0]));
   const tTotal = packs.reduce((s, p) => s + (views.get(p) || 0) + 10, 0) || 1;
   const traffic = new Map(packs.map(p => [p, ((views.get(p) || 0) + 10) / tTotal]));

@@ -407,7 +407,7 @@ async function edge() {
 async function mock() {
   global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
   global.CONSENT = require(path.join(ROOT, "consent.js"));
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  global.SATPREP_TEST_HOOK = { backend: "mock", paused: false, autologin: "9" };
   require(path.join(ROOT, "core", "storage-keys.js"));
   require(path.join(ROOT, "supabase", "functions", "_shared", "family-core.js"));
   loadSearch();
@@ -437,7 +437,7 @@ async function mock() {
   const ex = await be.exportMyData();
   check(Array.isArray(ex.exam_requests), "mock: the data download has exam_requests", ex.exam_requests);
   // An under-18 account from before the switch: no waiter.
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", consent: "pending" };
+  global.SATPREP_TEST_HOOK = { backend: "mock", paused: false, autologin: "9", consent: "pending" };
   const be2 = B.create();
   await be2.init();
   const k = await be2.requestExamBuild("CAT", true);
@@ -476,7 +476,7 @@ async function browser() {
     const page = await browser.newPage();
     const log = L.instrument(page);
     if (opts.viewport.width < 600) await page.emulate({ viewport: { ...opts.viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, userAgent: await browser.userAgent() });
-    if (!opts.signedIn) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign({}, window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true } });
+    if (!opts.signedIn) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign({}, window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", paused: false, features: { firstVisit: true } });
     // A known under-18 on this device: a child practised here (satprep:known-minor; the device's age entry is gone, owner 2026-11-19).
     if (opts.minor) await page.evaluateOnNewDocument(() => { try { localStorage.setItem("satprep:known-minor", "1"); } catch (_) {} });
     await page.goto(BASE, { waitUntil: "networkidle0" });

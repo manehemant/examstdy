@@ -94,7 +94,7 @@ async function newPage(browser, viewport) {
   page._dialogAction = "accept";
   // noLanding: the plain question-link card a pack without a landing gets (UPSC and MPSC have one,
   // core/landing.js, tests/landing-v2-test.js), so this suite still covers core/qlink.js's card.
-  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true }, noLanding: true });
+  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", paused: false, features: { firstVisit: true }, noLanding: true });
   await page.setViewport(viewport || { width: 1280, height: 900 });
   return { page, log };
 }

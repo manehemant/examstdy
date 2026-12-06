@@ -28,6 +28,10 @@
  *                the exam grid, "How it works", the dark "Built for focused
  *                practice" band, a closing call to action and the footer; the
  *                visitor-only parts are .home-guest (styles.css).
+ *   paused       #examPaused, for a paused exam (core/exam-router.js paused;
+ *                owner, 2026-12-06): its address (an ad's ?q= link too) and a
+ *                student's stored choice of it show one plain message and the
+ *                way to another exam (showPaused). Nothing stored is changed.
  * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
  * then hides the SAT-only goal fields and the tour links (styles.css). It is
  * absent in the SAT workspace, so SAT's pages are exactly as before.
@@ -123,6 +127,7 @@
     const satUser = root.SATPREP_NO_SAT_DEFAULT ? false : o.satUser;
     const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
     root.EXAM_ROUTE = r;
+    if (r.paused) { showPaused(r.paused); return null; }
     // The history entry remembers its exam, so Back to the root (SAT and GRE
     // have no path) reopens the exam that was on show there.
     if (r.exam) { try { history.replaceState(Object.assign({}, history.state, { exam: r.exam }), ""); } catch (_) {} }
@@ -392,6 +397,32 @@
     sendBuild(ask, intent.notify);
   }
 
+  // ── A paused exam (#examPaused) ──
+  // One message where the exam would load, no sign-up offer and no promises.
+  // A visitor goes to the home page; a signed-in student picks another exam
+  // there (their account, progress and stored choice stay as they are until
+  // they do). The button is a link to "/" that opens the picker in place.
+  function showPaused(id) {
+    current = null;
+    restoreChart();
+    setWorkspaceAttr(null);
+    if (root.QLINK) root.QLINK.firstOnPage(false);
+    if (root.LANDING) root.LANDING.layout(false);
+    $("examPaused").dataset.exam = id;
+    $("pausedText").textContent = guest()
+      ? "Practice for this exam is paused. See the other exams on the home page."
+      : "Practice for this exam is paused. Your account and progress are saved. Choose another exam to keep practising.";
+    $("pausedGo").textContent = guest() ? "Go to the home page" : "Choose another exam";
+    root.showScreen("examPaused");
+    $("pausedTitle").focus({ preventScroll: true });
+  }
+  function leavePaused() {
+    const p = R().parse(location.pathname);
+    // Off the paused address (and its ?q=), so a reload shows the home page.
+    if (!p.root) { try { history.pushState({}, "", (p.lang ? "/" + p.lang : "") + "/"); } catch (_) {} }
+    showPicker();
+  }
+
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
   // is open, in the registry's order, with its stage. One tap opens it as a
   // card does (choose): the exam's overview with its sign-up card.
@@ -406,6 +437,23 @@
     }).join("");
     const note = $("homeCtaNote");
     if (note) note.textContent = ("Practice starts with a free account, so your progress is saved from the first question. " + under18()).trim();
+    renderFootExams();
+  }
+  // The footer's "Exams" links: the same exams, those with a path first and SAT
+  // (no path, compliance F1) last, so a paused exam leaves the footer too.
+  function renderFootExams() {
+    const nav = $("footExams");
+    if (!nav) return;
+    for (const a of nav.querySelectorAll("a[data-quick-exam]")) a.remove();
+    const list = R().catalog().filter(e => practiceStage(e) !== "soon" && SHORT[e.id]);
+    const ordered = list.filter(e => !R().NO_PATH.includes(e.id)).concat(list.filter(e => R().NO_PATH.includes(e.id)));
+    for (const e of ordered) {
+      const a = document.createElement("a");
+      a.href = R().NO_PATH.includes(e.id) ? "#exams" : e.id + "/";
+      a.dataset.quickExam = e.id;
+      a.textContent = e.id === "sat" ? "PSAT™ and SAT® practice" : SHORT[e.id];
+      nav.appendChild(a);
+    }
   }
 
   // In-page links on the home page ([data-home-jump]): scroll to the section
@@ -984,6 +1032,7 @@
     if (opt) { choose(opt.dataset.exam); return; }
     if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
     if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
+    if (e.target.closest && e.target.closest("#pausedGo")) { e.preventDefault(); leavePaused(); return; }
     if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
     const my = e.target.closest && e.target.closest("[data-my-exam],[data-my-exam-remove],#myExamsAdd");
     if (my) {
@@ -1059,8 +1108,11 @@
   // remembers, else (at the root) the stored exam. SAT and GRE live at the root.
   root.addEventListener("popstate", (e) => {
     const p = R().parse(location.pathname);
+    if (p.paused) { showPaused(p.paused); return; }
     let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
     if (!id && p.root) id = R().activeExam(localStorage);
+    // Forward from a paused address to the root: the home page.
+    if (!id && p.root && document.body.dataset.screen === "examPaused") { showPicker(); return; }
     if (!id || id === current) return;
     if (id === "sat" && !gated()) openSat(); else openExam(id);
   });
@@ -1075,5 +1127,5 @@
     else if (r.exam) openExam(r.exam);
   });
 
-  root.WORKSPACE = { start, showPicker, choose, openExam, openSat, current: () => current, syncSwitcher, syncShell };
+  root.WORKSPACE = { start, showPicker, showPaused, choose, openExam, openSat, current: () => current, syncSwitcher, syncShell };
 })(typeof self !== "undefined" ? self : globalThis);

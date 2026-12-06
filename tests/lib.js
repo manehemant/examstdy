@@ -368,6 +368,10 @@ async function launch(opts = {}) {
     // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
     // suites written for SAT open SAT there (opts.exam: null keeps the picker).
     if (opts.exam !== null) await page.evaluateOnNewDocument((x) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: x }); }, opts.exam || "sat");
+    // The paused exams (UPSC and MPSC, owner 2026-12-06; core/exam-router.js) as
+    // offered, so the suites of their archived pages keep testing that code;
+    // tests/civil-pause-test.js tests the pause itself (opts.paused: true keeps it).
+    if (opts.paused !== true) await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false }); });
     return page;
   };
   return { browser, userDataDir };

@@ -221,7 +221,8 @@
   }
   function currentExam() {
     try { const c = root.WORKSPACE && root.WORKSPACE.current(); if (c) return c; } catch (_) {}
-    try { const R = root.EXAM_ROUTER; const p = R && R.parse(root.location.pathname); if (p && p.exam) return p.exam; } catch (_) {}
+    // A paused exam's address (core/exam-router.js) still counts under its exam: residual ad and search visits.
+    try { const R = root.EXAM_ROUTER; const p = R && R.parse(root.location.pathname); if (p && (p.exam || p.paused)) return p.exam || p.paused; } catch (_) {}
     return null;
   }
   function landingInfo() {

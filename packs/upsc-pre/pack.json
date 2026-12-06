@@ -2,6 +2,7 @@
   "id": "upsc-pre",
   "version": "2026.11",
   "status": "beta",
+  "paused": true,
   "names": {
     "en": "UPSC Civil Services (Preliminary) Examination",
     "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"

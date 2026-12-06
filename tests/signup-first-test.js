@@ -50,7 +50,7 @@ async function open(ctx, viewport) {
     r.continue();
   });
   page._dialogAction = "accept";
-  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true } });
+  await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", paused: false, features: { firstVisit: true } });
   await page.setViewport(viewport || { width: 1280, height: 900 });
   return { page, log };
 }

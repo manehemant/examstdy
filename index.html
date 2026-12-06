@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=66" />
+  <link rel="stylesheet" href="styles.css?v=67" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -39,7 +39,7 @@
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <p class="auth-pitch" data-tagline></p>
         <ul class="auth-points">
-          <li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG</li>
+          <li>For JEE Main, JEE Advanced and NEET-UG</li>
           <li>Practice sets that follow your level, with every answer explained</li>
           <li>Full-length timed practice tests</li>
           <li>Your progress on all your devices, even offline</li>
@@ -341,7 +341,7 @@
       <div class="home-hero">
         <div class="home-wrap home-hero-row">
           <div class="home-hero-main">
-            <p class="home-eyebrow home-guest">Free practice for India's entrance and civil-services exams, and SAT® practice</p>
+            <p class="home-eyebrow home-guest">Free practice for India's entrance exams, and SAT® practice</p>
             <h1 id="homeHeadline" class="home-headline">Champion your exam.</h1>
             <p id="homeHeadlineSub" class="home-headline-sub">Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.</p>
             <h2 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h2>
@@ -349,9 +349,9 @@
             <form id="examSearchForm" class="exam-search" role="search" novalidate>
               <label for="examSearch" class="sr-only">Search for your exam</label>
               <div class="exam-search-row">
-                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
               </div>
-              <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.</p>
+              <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical) and Hindi or Marathi names work too.</p>
             </form>
             <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
             <!-- No match (core/workspace.js renderBuild): "Did you mean", or "We don't have <exam> yet" with
@@ -415,13 +415,12 @@
               <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
               <p>Adaptive exam practice with instant feedback and timed practice tests.</p>
             </div>
-            <nav class="home-foot-col" aria-labelledby="footExamsTitle">
+            <!-- Exam links: core/workspace.js renderFootExams redraws them from packs/registry.js (a paused exam has none) -->
+            <nav class="home-foot-col" id="footExams" aria-labelledby="footExamsTitle">
               <h2 id="footExamsTitle" class="home-foot-title">Exams</h2>
               <a href="jee-main/" data-quick-exam="jee-main">JEE Main</a>
               <a href="jee-adv/" data-quick-exam="jee-adv">JEE Advanced</a>
               <a href="neet/" data-quick-exam="neet">NEET-UG</a>
-              <a href="upsc-pre/" data-quick-exam="upsc-pre">UPSC Prelims</a>
-              <a href="mpsc-pre/" data-quick-exam="mpsc-pre">MPSC Prelims</a>
               <a href="#exams" data-quick-exam="sat">PSAT™ and SAT® practice</a>
             </nav>
             <nav class="home-foot-col" aria-labelledby="footSiteTitle">
@@ -476,6 +475,20 @@
         <p id="ehNotice" class="eh-notice"></p>
       </div>
       <footer class="app-foot eh-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span><span class="eh-foot-links"><a class="tm-link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks</a></span></p></footer>
+    </section>
+
+    <!-- A PAUSED EXAM (core/exam-router.js paused, core/workspace.js showPaused): its address,
+         or a student's stored choice of it, shows this one message and the way to another exam -->
+    <section id="examPaused" class="screen exam-paused" data-pf-screen hidden>
+      <header class="app-header picker-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <div class="paused">
+        <h1 id="pausedTitle" class="paused-title" tabindex="-1">This exam is paused.</h1>
+        <p id="pausedText" class="paused-text">Practice for this exam is paused. See the other exams on the home page.</p>
+        <p class="paused-actions"><a href="/" id="pausedGo" class="btn btn-primary paused-go">Go to the home page</a></p>
+      </div>
     </section>
 
     <!-- The practice bar (core/runner.js and core/mock.js, on every practice and mock screen):
@@ -1579,10 +1592,10 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=6"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=13"></script>
-  <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=14"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=8"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=30"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=31"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=27"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=16"></script>
@@ -1607,9 +1620,9 @@
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
   <script src="backend.js?v=51"></script>
-  <script src="core/plans.js?v=10"></script>
+  <script src="core/plans.js?v=11"></script>
   <script src="sync.js?v=7"></script>
   <script src="account.js?v=47"></script>
-  <script src="track.js?v=11"></script>
+  <script src="track.js?v=12"></script>
 </body>
 </html>

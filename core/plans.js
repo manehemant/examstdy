@@ -66,7 +66,7 @@
   const PC = () => root.PLANS_CORE;
   const USAGE_KEY = "xp.pf.usage";
   const PREVIEW_KEY = "satprep:paywall-preview";
-  const REGISTRY_SRC = "packs/registry.js?v=10";
+  const REGISTRY_SRC = "packs/registry.js?v=14";
   const STALE_MS = 5 * 60000;
 
   // ?paywall=preview / ?paywall=off: the preview, for this tab (no effect while FEATURES.plans is false).
@@ -229,7 +229,8 @@
     }
     return registryLoad;
   }
-  function sellable(P) { return (root.EXAM_CATALOG || []).filter(e => !PC().isFreePack(P, e.id)); }
+  // (A paused exam, registry paused: true, is on sale nowhere: core/exam-router.js.)
+  function sellable(P) { return (root.EXAM_CATALOG || []).filter(e => e.paused !== true && !PC().isFreePack(P, e.id)); }
 
   function dialog() {
     let d = $("plansDialog");

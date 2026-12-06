@@ -93,7 +93,7 @@ async function newPage(ctx, { viewport, ua, hook } = {}) {
   });
   if (ua) await page.setUserAgent(ua);
   await page.evaluateOnNewDocument((h) => {
-    window.SATPREP_TEST_HOOK = Object.assign({ backend: "mock", features: { firstVisit: true } }, h || {});
+    window.SATPREP_TEST_HOOK = Object.assign({ backend: "mock", paused: false, features: { firstVisit: true } }, h || {});
     window.SATPREP_TEST_HOOK.track = { sink: (e) => { (window.__ev = window.__ev || []).push(e); } };
   }, hook || null);
   await page.setViewport(viewport || { width: 1280, height: 900 });

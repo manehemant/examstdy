@@ -44,7 +44,7 @@ const ROOT = path.resolve(__dirname, "..");
 const PORT = Number(process.env.ONBOARD_PORT || 5641);
 const DEMO_PORT = PORT + 1;
 let BASE = process.env.BASE_URL || `http://127.0.0.1:${PORT}/`;
-const HOOK = { backend: "mock", features: { firstVisit: true, examSwitcher: true } };
+const HOOK = { backend: "mock", paused: false, features: { firstVisit: true, examSwitcher: true } };
 const WANT = process.argv.slice(2);
 const want = (s) => !WANT.length || WANT.includes(s);
 const year = new Date().getFullYear();
@@ -813,7 +813,7 @@ scenarios.child = async () => {
 // ── flag off ──
 scenarios.flagoff = async () => {
   // Both flags off through the hook (the repo's production profile has firstVisit on).
-  const { browser, page, log } = await open({ backend: "mock", features: { firstVisit: false, examSwitcher: false } });
+  const { browser, page, log } = await open({ backend: "mock", paused: false, features: { firstVisit: false, examSwitcher: false } });
   await page.goto(BASE, { waitUntil: "networkidle0" });
   check(await waitPanel(page, "signin"), "flag off: a visitor gets the sign-in screen, as before");
   check(!(await page.evaluate(() => document.body.dataset.guest)), "flag off: no guest mode");

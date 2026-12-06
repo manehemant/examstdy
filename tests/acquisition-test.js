@@ -381,6 +381,9 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     if (track !== "none") ctx.TRACK = { declined: () => track === "declined" };
     // o.minors: FEATURES.minorAccounts on (the test hook), else off as in config.js.
     if (o.minors !== undefined) ctx.SATPREP_TEST_HOOK = { features: { minorAccounts: !!o.minors } };
+    // The return to an exam's path, on the paused UPSC pack's own path (core/exam-router.js:
+    // paused: false offers it, tests only; the pause itself is tests/civil-pause-test.js).
+    ctx.SATPREP_TEST_HOOK = Object.assign(ctx.SATPREP_TEST_HOOK || {}, { paused: false });
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);

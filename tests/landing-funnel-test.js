@@ -97,7 +97,7 @@ async function newPage(browser, viewport) {
   await page.setRequestInterception(true);
   page.on("request", r => (new URL(r.url()).hostname === "127.0.0.1" || /^(data|blob):/.test(r.url()) ? r.continue() : r.abort()));
   await page.evaluateOnNewDocument(() => {
-    window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } };
+    window.SATPREP_TEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } };
   });
   await page.setViewport(viewport || { width: 1280, height: 900 });
   return { ctx, page, log };

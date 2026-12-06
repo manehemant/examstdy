@@ -46,6 +46,14 @@ test("struggle needs 5 learners; busy chapters are left out; the order is stable
   assert.ok(!s.some(c => c.key === "chapter:gs.economy"));
   assert.deepEqual(scoreCandidates(base()), scoreCandidates(base()));
 });
+test("a paused pack (pack.json paused, status \"paused\") gets no work; a chapter it shares with an offered pack keeps only that pack", () => {
+  const shared = [...chapters, ch("upsc-pre", "bio.cell", 0.5)];
+  const s = scoreCandidates({ ...base(), chapters: shared, packStatus: { "upsc-pre": "paused" } });
+  assert.ok(!s.some(c => c.packs.includes("upsc-pre")), "no candidate lists the paused pack");
+  assert.ok(!s.some(c => c.key === "chapter:gs.economy"), "its own chapters drop out");
+  assert.deepEqual(s.find(c => c.key === "chapter:bio.cell")!.packs, ["neet"]);
+  assert.deepEqual(scoreCandidates({ ...base(), packStatus: { "upsc-pre": "hidden" } }).map(c => c.key), s.map(c => c.key));
+});
 test("exam requests in 'building' become new-exam candidates scored by requests", () => {
   const s = scoreCandidates({ ...base(), signals: sig({ requests: [
     { id: "r1", name: "CUET UG", name_norm: "cuet ug", status: "building", requests: 40, pack_id: "cuet-ug", created_at: "" },

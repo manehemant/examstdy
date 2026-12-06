@@ -27,7 +27,7 @@ if (!process.env.SATPREP_MINOR_ACCOUNTS) process.env.SATPREP_MINOR_ACCOUNTS = "o
 
 const PORT = Number(process.env.AUTHC_PORT || 5747);
 const BASE = `http://127.0.0.1:${PORT}/`;
-const HOOK = { backend: "mock", authLinks: "confirm", features: { firstVisit: true, examSwitcher: true } };
+const HOOK = { backend: "mock", paused: false, authLinks: "confirm", features: { firstVisit: true, examSwitcher: true } };
 const year = new Date().getFullYear();
 
 const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
@@ -206,7 +206,7 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
     {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
-      await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true, examSwitcher: true } }; });
+      await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true, examSwitcher: true } }; });
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
       await page.evaluate(() => SATPREP_ACCOUNT.backend.signUp({ email: "oldlink@example.com", password: "correct-horse-1" }));

@@ -40,7 +40,7 @@ async function open(ctx, opts) {
     if (dnt) Object.defineProperty(Navigator.prototype, "doNotTrack", { get: () => "1", configurable: true });
     if (gpc) Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true, configurable: true });
     if (nocount) { try { localStorage.setItem("examstdy.nocount", "1"); } catch (_) {} }
-  }, { backend: "mock", features: { firstVisit: true } }, !!o.dnt, !!o.gpc, !!o.nocount);
+  }, { backend: "mock", paused: false, features: { firstVisit: true } }, !!o.dnt, !!o.gpc, !!o.nocount);
   await page.setViewport(o.viewport || { width: 1440, height: 900 });
   return { page, log };
 }

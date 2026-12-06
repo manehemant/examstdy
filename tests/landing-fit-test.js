@@ -109,7 +109,7 @@ async function walk(browser, vp, link, shots, returning) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   const log = L.instrument(page);
-  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: () => {} } }; });
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true }, track: { sink: () => {} } }; });
   await page.setRequestInterception(true);
   page.on("request", r => (new URL(r.url()).hostname === "127.0.0.1" || /^(data|blob):/.test(r.url()) ? r.continue() : r.abort()));
   if (vp.ua) await page.setUserAgent(vp.ua);
@@ -172,7 +172,7 @@ async function walk(browser, vp, link, shots, returning) {
 async function doubleTap(browser, vp, link) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
-  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: () => {} } }; });
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true }, track: { sink: () => {} } }; });
   if (vp.ua) await page.setUserAgent(vp.ua);
   await page.setViewport({ width: vp.w, height: vp.h, isMobile: !!vp.phone, hasTouch: !!vp.phone });
   await page.goto(BASE + link.link, { waitUntil: "networkidle0", timeout: 90000 });
