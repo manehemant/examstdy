@@ -217,6 +217,10 @@
   }
   const isLocalHost = () => location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const browserTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (_) { return null; } };
+  // The page's language at sign-up (core/i18n.js): saved in the new account's user metadata
+  // (lang), so Supabase Auth's emails and supabase/functions/_shared/templates.js write to the
+  // parent in it (Marathi-first screens, 2026-12-06).
+  const uiLang = () => { try { return root.I18N && root.I18N.lang() === "mr" ? "mr" : "en"; } catch (_) { return "en"; } };
 
   // ── Which backend ──
   function choose() {
@@ -314,7 +318,7 @@
     const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
     return hook.legacyMinorRules === true && minorAccounts() && choose().kind === "mock";
   }
-  // Parent accounts are for adults in India (handle_new_user() on the server).
+  // Parent accounts are India-only for now (handle_new_user() on the server).
   const PARENT_COUNTRY = "IN";
 
   // M0 launch measurement (supabase/migrations/20261123000001_acquisition.sql):
@@ -795,7 +799,7 @@
         return authSignUp({
           email, password,
           // The confirmation link comes back to the exam path they signed up on (returnUrl; returnBase for an under-18).
-          options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, ...acq } },
+          options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, lang: uiLang(), ...acq } },
         });
       },
       async signInWithPassword({ email, password }) {
@@ -803,7 +807,7 @@
       },
       async signInWithMagicLink({ email }) {
         // M0: the exam path and the link's tags come back with the sign-in link (a new account finishes there).
-        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: returnUrl(), shouldCreateUser: true } }));
+        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: returnUrl(), shouldCreateUser: true, data: { lang: uiLang() } } }));
       },
       async signInWithGoogle() {
         unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } }));

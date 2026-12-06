@@ -192,11 +192,12 @@
   // "Champion your exam.", in index.html), for visitors and signed-in students.
   const PICK_TITLE = "Which exam are you preparing for?";
 
-  // The school-medium step (scholarship exams): every string in one place, for the translation layer.
+  // The school-medium step (scholarship exams): every string in one place; each English is an
+  // entry of core/strings.js (msse.medium.*), which core/i18n.js shows in Marathi.
   const MEDIUM_TEXT = {
     title: "Your child's school medium",
     intro: "Questions, papers and the syllabus follow the medium your child studies in. Semi-English schools: choose Marathi medium.",
-    current: "School medium: ",
+    current: "School medium:",
     change: "Change",
     saved: "Saved. You can change the medium any time from this page.",
   };
@@ -656,7 +657,7 @@
     const stored = M && !gated() ? root.STORAGE_KEYS.readVariant(localStorage, pack.id) : null;
     if (!stored) { el.hidden = true; el.innerHTML = ""; return; }
     const n = (P().variantOf(J, stored) || {}).name || {};
-    el.innerHTML = esc(MEDIUM_TEXT.current) + (n.mr ? `<span lang="mr">${esc(n.mr)}</span> · ` : "") + `<span lang="en">${esc(n.en || T(n))}</span> ` +
+    el.innerHTML = `<span>${esc(MEDIUM_TEXT.current)}</span> ` + (n.mr ? `<span lang="mr">${esc(n.mr)}</span> · ` : "") + `<span lang="en">${esc(n.en || T(n))}</span> ` +
       `<button type="button" class="link-btn" data-medium-change>${esc(MEDIUM_TEXT.change)}</button>`;
     el.hidden = false;
   }

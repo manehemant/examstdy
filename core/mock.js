@@ -96,20 +96,22 @@
   };
   // What every estimate says (compliance F5's wording, for a mock).
   // The last sentence: compliance F1 on the difficulty floor (2026-11-21).
-  // The eligibility line and what follows it (the scholarship exams, 2026-12-06): one place, for the translation layer.
+  // The eligibility line and what follows it (the scholarship exams, 2026-12-06): one place; each
+  // English is an entry of core/strings.js (msse.elig.*, msse.weak.*, msse.pub.*), which
+  // core/i18n.js shows in Marathi.
   const ELIG = {
     tag: (pct) => pct + "% to be eligible",
-    intro: (pct, marks, max) => "To be eligible for a scholarship you need at least " + pct + "% in each paper" + (marks ? " (" + marks + " of " + max + ")" : "") + ".",
+    intro: (pct, marks, max) => marks ? "To be eligible for a scholarship you need at least " + pct + "% in each paper (" + marks + " of " + max + ")." : "To be eligible for a scholarship you need at least " + pct + "% in each paper.",
     ok: "Eligibility mark reached.",
     below: "Below the eligibility mark.",
     result: (got, max, pctGot, pct, need, mini) => "You scored " + got + " of " + max + " (" + pctGot + "%). At least " + pct + "% (" + need + " marks" + (mini ? " in this mini mock" : "") + ") is needed in each paper to be eligible for a scholarship.",
     histOk: " · eligibility mark reached",
-    histBelow: " · below the eligibility mark",
+    histBelow: " · below the eligibility mark",   // " · " parts: core/i18n.js translates each
     weakTitle: "What to practise next",
     weakIntro: "The topics where this paper cost you the most marks.",
     weakGo: "Practise",
     weakNone: "No weak topic in this paper: keep going with the full papers.",
-    publishedTitle: (body) => body + "'s published results",
+    publishedTitle: "MSCE's published results",
     published: (r) => r.exam + ": " + num(r.appeared) + " appeared, " + num(r.eligible) + " (" + r.eligiblePercent + "%) eligible, " + num(r.scholarships) + " scholarships awarded.",
     cutoffs: (year) => "Cut-off marks " + year + " (MSCE, PDF)",
   };
@@ -1061,7 +1063,7 @@
     if (!pub.length && !R.cutoffs) return "";
     const src = (id) => (((p.json.facts || {}).sources || {})[id] || {}).url || "";
     const cut = R.cutoffs && src(R.cutoffs.source) ? `<p class="mk-note"><a href="${esc(src(R.cutoffs.source))}" target="_blank" rel="noopener">${esc(ELIG.cutoffs(R.cutoffs.year))}</a></p>` : "";
-    return `<section class="mk-published" id="mkResPublished"><h3 class="mk-sub">${esc(ELIG.publishedTitle("MSCE"))}</h3>` +
+    return `<section class="mk-published" id="mkResPublished"><h3 class="mk-sub">${esc(ELIG.publishedTitle)}</h3>` +
       pub.map(r => `<p class="mk-note">${esc(ELIG.published(r))}</p>`).join("") + cut + `</section>`;
   }
   function reviewItem(p, q, it, i, sec) {

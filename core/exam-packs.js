@@ -20,7 +20,7 @@
  *                                          chapters (weight) and their topics (only
  *                                          the variant's subjects when it's given)
  *   EXAM_PACKS.check(packJson, hooks)      throws on a pack the views can't use
- *   EXAM_PACKS.text(v)                     a name written as "x" or { en: "x" }
+ *   EXAM_PACKS.text(v)                     a name written as "x" or { en: "x", mr: ... }, in the page's language
  *   EXAM_PACKS.factValue(v)                a fact written as { value, source,
  *                                          verifiedOn } (or plainly) -> its value
  *   EXAM_PACKS.variantOf(json, id)         the variant with that id, else the default
@@ -75,8 +75,13 @@
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const isNum = (v) => typeof v === "number" && Number.isFinite(v);
   const isPosInt = (v) => Number.isInteger(v) && v > 0;
-  // Names a pack writes as plain strings or as { en: ... }.
-  function text(v) { return isObj(v) ? (typeof v.en === "string" ? v.en : "") : (typeof v === "string" ? v : ""); }
+  // Names a pack writes as plain strings or as { en: ..., mr: ... }: the page's language
+  // (core/i18n.js) when the pack has it, else English.
+  function text(v) {
+    if (!isObj(v)) return typeof v === "string" ? v : "";
+    const lang = root.I18N && typeof root.I18N.lang === "function" ? root.I18N.lang() : "en";
+    return typeof v[lang] === "string" && v[lang] ? v[lang] : (typeof v.en === "string" ? v.en : "");
+  }
   // A fact written as { value, source, verifiedOn } (the exam-pattern lane's
   // form for facts with their own source), or plainly.
   function factValue(v) { return isObj(v) && "value" in v && ("source" in v || "verifiedOn" in v) ? v.value : v; }

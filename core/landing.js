@@ -85,6 +85,10 @@
   const MAX = 5;
   const shortId = (id) => String(id || "").slice(String(id || "").indexOf(":") + 1);
   const conf = (pack) => (pack && pack.json && pack.json.landing && typeof pack.json.landing === "object" ? pack.json.landing : null);
+  // The page's words in the visitor's language (core/i18n.js, core/strings.js), with
+  // Devanagari digits in Marathi (N); English when the language layer isn't loaded (node tests).
+  const L = (key, vals) => (root.I18N ? root.I18N.t(key, vals) : key);
+  const N = (x) => (root.I18N ? root.I18N.num(x) : String(x));
 
   function has(pack) {
     // Tests only: the plain question-link card (core/qlink.js) a pack without a landing gets.
@@ -243,7 +247,7 @@
   function ctaHtml(signupText, cls, where) {
     const k = cls ? " " + cls : "", at = ` data-lp-place="${esc(where)}"`;
     return returning()
-      ? `<button type="button" class="btn btn-primary${k}" data-guest-act="signin" data-lp-cta${at}>Sign in to see why</button> <button type="button" class="btn btn-secondary${k}" data-guest-act="signup" data-lp-cta${at}>Sign up</button>`
+      ? `<button type="button" class="btn btn-primary${k}" data-guest-act="signin" data-lp-cta${at}>${esc(L("lp.signinWhy"))}</button> <button type="button" class="btn btn-secondary${k}" data-guest-act="signup" data-lp-cta${at}>${esc(L("common.signup"))}</button>`
       : `<button type="button" class="btn btn-primary${k}" data-guest-act="signup" data-lp-cta${at}>${esc(signupText)}</button>`;
   }
   function syncIntent() {
@@ -256,10 +260,10 @@
   function topHtml() {
     const B = root.SATPREP_BRAND || {};
     const cta = returning()
-      ? `<button type="button" class="btn btn-secondary lp-top-cta" data-guest-act="signin" data-lp-cta data-lp-place="header">Sign in</button>`
-      : `<button type="button" class="btn btn-primary lp-top-cta" data-guest-act="signup" data-lp-cta data-lp-place="header">Sign up</button>`;
+      ? `<button type="button" class="btn btn-secondary lp-top-cta" data-guest-act="signin" data-lp-cta data-lp-place="header">${esc(L("common.signin"))}</button>`
+      : `<button type="button" class="btn btn-primary lp-top-cta" data-guest-act="signup" data-lp-cta data-lp-place="header">${esc(L("common.signup"))}</button>`;
     return `<div class="lp-top" id="lpTop"><div class="brand lp-brand"><span class="brand-mark" aria-hidden="true">${esc(B.mark || "E")}</span><span class="brand-name">${esc(brand())}</span></div>` +
-      `<div class="lp-dots" id="lpDots" role="img"></div>${cta}</div>`;
+      `<div class="lp-dots" id="lpDots" role="img"></div>${root.I18N ? root.I18N.switchHtml() : ""}${cta}</div>`;
   }
   function dotsHtml() {
     const n = st.items.length;
@@ -268,16 +272,16 @@
       return `<i class="lp-dot ${cls}"></i>`;
     }).join("");
     const at = Math.min(st.i + 1, n);
-    return `<span class="lp-dots-row" aria-hidden="true">${dots}</span><span class="lp-dots-text">${at + " of " + n}</span>`;
+    return `<span class="lp-dots-row" aria-hidden="true">${dots}</span><span class="lp-dots-text">${esc(L("lp.of", { at, n }))}</span>`;
   }
 
   // One line: the score so far and, with a verified cut-off, the pace that clears it here.
   function scoreLine() {
     const n = st.picks.filter(Number.isInteger).length, of = maxOf(st.schemes, n);
     const total = score(st.picks, st.items.map(j => j.answer), st.schemes);
-    let html = `${esc(st.body)} score: <b>${sign(total)}</b> of ${num(of)}`;
+    let html = L(st.body ? "lp.score" : "lp.scoreSimple", { body: esc(st.body), total: "<b>" + N(sign(total)) + "</b>", of: num(of) });
     const cut = st.cuts[0];
-    if (cut) html += ` · ${cut.year} cut-off pace: ${(of * cut.marks / cut.outOf).toFixed(2)}`;
+    if (cut) html += " · " + L("lp.pace", { year: cut.year, pace: (of * cut.marks / cut.outOf).toFixed(2) });
     return html;
   }
 
@@ -293,37 +297,37 @@
     const shortList = Array.isArray(q.statements) && q.statements.length > 2 && q.statements.every(s => String(s).length <= 24);
     const opts = q.options.map((o, k) => {
       const cls = done ? (k === ans ? " is-right" : k === pick ? " is-wrong" : "") : "";
-      const mark = done ? (k === ans ? (k === pick ? "your answer, correct" : "the correct answer") : k === pick ? "your answer, not correct" : "") : "";
+      const mark = done ? (k === ans ? (k === pick ? L("lp.mine.right") : L("lp.theRight")) : k === pick ? L("lp.mine.wrong") : "") : "";
       return `<button type="button" class="lp-opt${cls}" data-lp-opt="${k}"${done ? " disabled" : ""}>` +
-        `<span class="lp-opt-letter" aria-hidden="true">${esc(letter(k))}${done && k === ans ? " ✓" : ""}</span><span class="sr-only">Option ${esc(letter(k))}: </span>` +
+        `<span class="lp-opt-letter" aria-hidden="true">${esc(letter(k))}${done && k === ans ? " ✓" : ""}</span><span class="sr-only">${esc(L("lp.option", { letter: letter(k) }))} </span>` +
         `<span class="lp-opt-text">${Q.textHtml(q, o)}</span>${mark ? `<span class="sr-only"> (${esc(mark)})</span>` : ""}</button>`;
     }).join("");
-    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">The question from the ad</span>` : "");
+    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">${esc(L("lp.fromAd"))}</span>` : "");
     let after = "";
     if (done) {
       const right = pick === ans;
       const keyLine = q._pyq.keySource !== "official" && root.PYQ.markedBy ? root.PYQ.markedBy(q) : "";
-      const teaser = j.teaser ? j.teaser + "…" : "Each statement taken in turn, with the reasoning behind the key and the trap in every other option…";
+      const teaser = j.teaser ? j.teaser + "…" : L("lp.teaser");
       // "Why D is right, and why the others are traps": the part after the comma gives way on a phone.
-      const lock = String(st.lock).replace("{answer}", letter(ans));
+      const lock = String(st.lock || L("lp.lock")).replace("{answer}", letter(ans));
       const cut = lock.indexOf(", ");
       const lockHtml = cut > 0 ? `${esc(lock.slice(0, cut))}<span class="lp-lock-more">${esc(lock.slice(cut))}</span>` : esc(lock);
       after = `<div class="lp-after">` +
-        `<div class="lp-verdict"><p class="lp-result ${right ? "is-right" : "is-wrong"}" id="lpResult" role="status">${right ? "Correct. " + esc(letter(ans)) + " it is." : "Not quite. It's " + esc(letter(ans)) + "."}` +
+        `<div class="lp-verdict"><p class="lp-result ${right ? "is-right" : "is-wrong"}" id="lpResult" role="status">${esc(L(right ? "lp.right" : "lp.wrong", { letter: letter(ans) }))}` +
         (keyLine ? ` <span class="ql-keyline">${esc(keyLine)}</span>` : "") + `</p>` +
-        `<button type="button" class="btn btn-primary lp-next" id="lpNext" data-lp-next>${st.i < st.items.length - 1 ? "Next question →" : "See my score →"}</button></div>` +
+        `<button type="button" class="btn btn-primary lp-next" id="lpNext" data-lp-next>${esc(L(st.i < st.items.length - 1 ? "lp.next" : "lp.seeScore"))}</button></div>` +
         `<p class="lp-running" id="lpRunning">${scoreLine()}</p>` +
         `<div class="lp-locked"><p class="lp-why" aria-hidden="true">${esc(teaser)}</p>` +
         // A remembered account gets two buttons there (Sign in to see why, Sign up): on a phone the words give way to the lock.
-        `<div class="lp-lockmsg${returning() ? " is-two" : ""}"><span class="lp-lock-text"><span aria-hidden="true">🔒 </span><span class="lp-lock-words">${lockHtml}</span></span> ${ctaHtml("Sign up free to see", "", String(st.i + 1))}</div></div></div>`;
+        `<div class="lp-lockmsg${returning() ? " is-two" : ""}"><span class="lp-lock-text"><span aria-hidden="true">🔒 </span><span class="lp-lock-words">${lockHtml}</span></span> ${ctaHtml(L("lp.signupSee"), "", String(st.i + 1))}</div></div></div>`;
     }
     const full = esc(label);
     // Answered, when nothing else makes room (fit()'s last step): the question tucked behind this.
-    const showQ = done ? `<button type="button" class="lp-showq" data-lp-showq aria-expanded="${st.showQ ? "true" : "false"}">${st.showQ ? "Hide question ▴" : "Show question ▾"}</button>` : "";
+    const showQ = done ? `<button type="button" class="lp-showq" data-lp-showq aria-expanded="${st.showQ ? "true" : "false"}">${esc(L(st.showQ ? "lp.hideQ" : "lp.showQ"))}</button>` : "";
     return `<article class="lp-card${done ? " is-answered" : ""}${st.showQ ? " is-qopen" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
       `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` + showQ +
       `<div class="ql-stem lp-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}">${parts}</div>` : "") +
-      `<div class="lp-options${short ? " is-short" : ""}" role="group" aria-label="Answer choices">${opts}</div>${after}</article>`;
+      `<div class="lp-options${short ? " is-short" : ""}" role="group" aria-label="${esc(L("common.answerChoices"))}">${opts}</div>${after}</article>`;
   }
   const subjectOf = (j) => st.subjects[shortId(j.id)] || "";
 
@@ -335,23 +339,23 @@
     const pct = Math.round(total / max * 100);
     const cut = st.cuts[0];
     // One line on the cut-off (the newest verified one), or the share of the marks without one.
-    let line = `That's <b>${pct < 0 ? "−" + Math.abs(pct) : pct}%</b> of the marks.`;
-    let more = `See why each answer is right, then take a full ${esc(st.stage)} paper, timed, with the real marking.`;
+    let line = L("lp.share", { pct: "<b>" + N((pct < 0 ? "−" + Math.abs(pct) : pct) + "%") + "</b>" });
+    let more = L("lp.more", { stage: esc(st.stage) });
     if (cut) {
       const cutPct = Math.round(cut.marks / cut.outOf * 100), need = max * cut.marks / cut.outOf;
-      line = `Clearing ${esc(st.stage)} ${cut.year} (${esc(cut.category || "General")}) took ${cut.marks.toFixed(2)} of ${num(cut.outOf)} (${cutPct}%): ` +
-        (total >= need ? `<b>you're above that pace on these ${n}.</b>` : `<b>you're ${(need - total).toFixed(2)} short of that pace on these ${n}.</b>`);
-      more = `See why each answer is right, then take the full ${cut.year} paper, timed, with the real marking.`;
+      line = L("lp.cut", { stage: esc(st.stage), year: cut.year, category: esc(cut.category || L("lp.general")), marks: cut.marks.toFixed(2), outOf: num(cut.outOf), pct: cutPct }) + " " +
+        "<b>" + (total >= need ? L("lp.above", { n }) : L("lp.short", { gap: (need - total).toFixed(2), n })) + "</b>";
+      more = L("lp.moreYear", { year: cut.year });
     }
     // Where the cut-off comes from: the exam body's own published figure (landing.cutoffNote, the entry's url).
     const note = cut && T(conf(st.pack).cutoffNote);
-    const src = cut && /^https:\/\//.test(cut.url || "") ? ` <a class="lp-src-link" href="${esc(cut.url)}" target="_blank" rel="noopener noreferrer">Source</a>` : "";
+    const src = cut && /^https:\/\//.test(cut.url || "") ? ` <a class="lp-src-link" href="${esc(cut.url)}" target="_blank" rel="noopener noreferrer">${esc(L("lp.source"))}</a>` : "";
     const foot = note ? `<p class="lp-score-note">${esc(note)}${src}</p>` : "";
     return `<section class="lp-score" id="lpScore" aria-labelledby="lpScoreTitle">` +
-      `<p class="lp-score-big" aria-hidden="true">${right}<span>/${n}</span></p>` +
-      `<h2 id="lpScoreTitle" class="lp-score-title" tabindex="-1">You got ${right} of ${n}: ${sign(total)} out of ${num(max)} with ${esc(st.body)}'s marking.</h2>` +
+      `<p class="lp-score-big" aria-hidden="true">${N(right)}<span>/${N(n)}</span></p>` +
+      `<h2 id="lpScoreTitle" class="lp-score-title" tabindex="-1">${esc(L(st.body ? "lp.got" : "lp.gotSimple", { right, n, total: sign(total), max: num(max), body: st.body }))}</h2>` +
       `<p class="lp-score-line">${line}</p><p class="lp-score-more">${more}</p>` +
-      `<div class="lp-score-actions">${ctaHtml("Sign up free", "lp-on-dark", "score")} <button type="button" class="btn btn-secondary lp-again" data-lp-again>Try again</button></div>${foot}</section>`;
+      `<div class="lp-score-actions">${ctaHtml(L("common.signupFree"), "lp-on-dark", "score")} <button type="button" class="btn btn-secondary lp-again" data-lp-again>${esc(L("lp.again"))}</button></div>${foot}</section>`;
   }
 
   function stageHtml() {
@@ -361,7 +365,7 @@
     const stage = $("lpStage"), dots = $("lpDots");
     if (!stage || !st) return;
     dots.innerHTML = dotsHtml();
-    dots.setAttribute("aria-label", st.i >= st.items.length ? "All " + st.items.length + " answered" : "Question " + (st.i + 1) + " of " + st.items.length);
+    dots.setAttribute("aria-label", st.i >= st.items.length ? L("lp.allAnswered", { n: st.items.length }) : L("lp.qOf", { n: st.i + 1, total: st.items.length }));
     // The hook is Q1's alone; the heading stays for screen readers on the others.
     const hook = $("lpTitle");
     if (hook) hook.classList.toggle("sr-only", st.i !== 0);
@@ -449,7 +453,7 @@
     if (!box || !has(pack)) return Promise.resolve(false);
     const c = conf(pack);
     const scheme = schemeOf(pack);
-    box.innerHTML = `<p class="pf-home-note ql-loading" role="status">Loading the questions…</p>`;
+    box.innerHTML = `<p class="pf-home-note ql-loading" role="status">${esc(L("common.loadingThe"))}</p>`;
     box.hidden = false;
     const still = () => root.WORKSPACE && root.WORKSPACE.current() === pack.id && signedOut();
     // ?q= first only when its payload may show in this pack; otherwise the five.
@@ -470,7 +474,7 @@
       const leadOk = !!lead && byId.has(lead);
       st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, scheme, schemes: [], cuts: cutoffsOf(pack),
         seconds: secondsOf(pack), body: c.body || "", stage: c.stage || "Prelims", nextStage: c.nextStage || "the next stage",
-        lock: T(c.lock) || "Why {answer} is right", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
+        lock: T(c.lock) || "", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, [...byId.values()]) };
       const hook = T(c.hook) || T(c.kicker) || "";
       box.innerHTML = `<section class="lp" id="lpFive" aria-labelledby="lpTitle">` + topHtml() +
@@ -549,7 +553,20 @@
     if (t.closest("[data-lp-again]")) return again();
   });
 
-  root.LANDING = { has, order, pool, pick, place, shortLabel, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again,
+  // The language changed (core/i18n.js): the slim bar and the stage again in it; the
+  // visitor's answers and place stay. The hook is the pack's own words (landing.hook).
+  function relabel() {
+    const top = $("lpTop");
+    if (!st || !top) return;
+    const tpl = document.createElement("template");
+    tpl.innerHTML = topHtml();
+    top.replaceWith(tpl.content.firstChild);
+    const hook = $("lpTitle"), c = conf(st.pack);
+    if (hook && c) hook.textContent = T(c.hook) || T(c.kicker) || hook.textContent;
+    draw();
+  }
+
+  root.LANDING = { has, order, pool, pick, place, shortLabel, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
     state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);

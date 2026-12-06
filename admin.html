@@ -22,7 +22,7 @@
   <title>Insights</title>
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=66" />
+  <link rel="stylesheet" href="styles.css?v=69" />
   <style>
     .adm { width: 100%; max-width: 1600px; margin: 0 auto; padding: 1rem clamp(0.75rem, 2.5vw, 2rem) 3rem; display: flex; flex-direction: column; gap: 1rem; box-sizing: border-box; }
     .adm h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
@@ -296,8 +296,8 @@
           <div class="adm-kpis" id="trKpis"></div>
         </section>
         <section class="adm-card" aria-labelledby="trTrendTitle">
-          <h2 id="trTrendTitle">Daily visits and practice starts</h2>
-          <p id="trTrendNote">How many visits the site had each day, and how many of them started practising (answered a first question).</p>
+          <h2 id="trTrendTitle">Daily visits and signed-in practice starts</h2>
+          <p id="trTrendNote">How many visits the site had each day, and how many answered a first question in practice after signing in. Answers on the landing page count in the Practice started tile, not in this line.</p>
           <div class="adm-legend" id="trLegend"></div>
           <div class="adm-chart" id="trTrend"></div>
           <details class="adm-details"><summary>Show as a table</summary><div id="trTrendTable"></div></details>
@@ -405,7 +405,7 @@
         <section class="adm-card" aria-labelledby="lnExamsTitle">
           <h2 id="lnExamsTitle">Which exams people practise</h2>
           <label class="adm-exam-pick">Exam <select id="lnExamPick"><option value="">All exams</option><option value="msse">Scholarship exams (Class 4 and 7)</option><option value="msse-4">Class 4 only</option><option value="msse-7">Class 7 only</option></select></label>
-          <p>Picked: counted visits that opened the exam, signed in or not. Sets and mocks finished: in visits where an adult had signed in or given an adult birth year. Students: accounts that practised it. None of these count a browser known to be an under-18's, one with Do Not Track or Global Privacy Control on, or one that turned counting off.</p>
+          <p>Picked: counted visits that opened the exam, signed in or not. Sets and mocks finished: in fully counted visits (someone signed in, or gave a birth year at sign-up). Students: accounts that practised it. None of these count a browser known to be a minor's, one with Do Not Track or Global Privacy Control on, or one that turned counting off.</p>
           <div id="lnExams"></div>
         </section>
       </div>
@@ -459,14 +459,14 @@
           <section class="adm-card" aria-labelledby="trPagesTitle"><h2 id="trPagesTitle">Top pages</h2><p>Pages looked at most.</p><div id="trPages"></div></section>
           <section class="adm-card" aria-labelledby="trEngagedTitle">
             <h2 id="trEngagedTitle">Time spent on a visit</h2>
-            <p>Signed-in adults only: how long the tab was open and in front.</p>
+            <p>Fully counted visits only: how long the tab was open and in front.</p>
             <div class="adm-bars" id="trEngaged"></div>
           </section>
         </div>
         <div class="adm-grid-3">
           <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device</h2><div class="adm-bars" id="trDevice"></div></section>
           <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country</h2><p>Guessed from the browser's time zone.</p><div class="adm-bars" id="trCountry"></div></section>
-          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language</h2><p>Signed-in adults only.</p><div class="adm-bars" id="trLang"></div></section>
+          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language</h2><p>Fully counted visits only.</p><div class="adm-bars" id="trLang"></div></section>
         </div>
         <section class="adm-card" aria-labelledby="trTagsTitle">
           <h2 id="trTagsTitle">Links and tags in detail</h2>
@@ -560,20 +560,20 @@
       </div>
 
       <footer class="adm-foot" data-stats>
-        <p>About these numbers: visits are counted on our own server, with no cookies. We count visits, not people: nothing links one visit to the next, so there is no "visitors" number. Nothing at all is counted from a browser known to be an under-18's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Practice and account numbers are totals only (child accounts appear only as a count). Revenue is payments the server checked with Razorpay. Days are India days.</p>
+        <p>About these numbers: visits are counted on our own server, with no cookies. We count visits, not people: nothing links one visit to the next, so there is no "visitors" number. Nothing at all is counted from a browser known to be a minor's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Practice and account numbers are totals only (child accounts appear only as a count). Revenue is payments the server checked with Razorpay. Days are India days.</p>
       </footer>
     </div>
   </main>
   <script src="config.js?v=14"></script>
   <script src="supabase/functions/_shared/brand.js?v=24"></script>
   <script src="consent.js?v=13"></script>
-  <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=51"></script>
-  <script src="core/exam-packs.js?v=8"></script>
+  <script src="core/storage-keys.js?v=9"></script>
+  <script src="backend.js?v=53"></script>
+  <script src="core/exam-packs.js?v=10"></script>
   <script src="core/loader.js?v=5"></script>
-  <script src="packs/registry.js?v=15"></script>
+  <script src="packs/registry.js?v=16"></script>
   <script src="core/report.js?v=3"></script>
   <script src="core/math-render.js?v=1"></script>
-  <script src="admin.js?v=20"></script>
+  <script src="admin.js?v=22"></script>
 </body>
 </html>

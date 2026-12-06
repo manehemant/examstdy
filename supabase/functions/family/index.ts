@@ -95,10 +95,11 @@ Deno.serve(async (req) => {
     if (st === "invalid") return fail(req, 400, "link-expired", "This link has expired or was already used. Ask for a new one.");
     return fail(req, 403, "invalid", "Only a parent account has a parent PIN");
   };
-  const pinChangedMail = async (to: string | null | undefined, how: "password" | "link") => {
+  // lang: the account's language (user_metadata.lang, set at sign-up from the page's; templates.js).
+  const pinChangedMail = async (to: string | null | undefined, how: "password" | "link", lang?: unknown) => {
     if (!to) return;
     const site = siteUrl();
-    await sendEmail({ to, ...parentPinChangedEmail({ when: new Date().toISOString(), how, appUrl: site, privacyUrl: `${site}privacy.html` }) }).catch(() => null);
+    await sendEmail({ to, ...parentPinChangedEmail({ when: new Date().toISOString(), how, appUrl: site, privacyUrl: `${site}privacy.html`, lang: typeof lang === "string" ? lang : undefined }) }).catch(() => null);
   };
   // (a) The account password, entered again: the function signs in with it to
   // check it (that sign-in's own session is ended at once), then sets the PIN.
@@ -120,7 +121,7 @@ Deno.serve(async (req) => {
     const { data: r } = await admin.rpc("parent_pin_reset_apply", { p_parent: parent.id, p_session: sessionKeyOf(req, parent), p_pin: String(body.pin ?? ""), p_route: "password", p_claim: claim });
     const bad = pinAnswer(r);
     if (bad) return bad;
-    await pinChangedMail(parent.email, "password");
+    await pinChangedMail(parent.email, "password", parent.user_metadata?.lang);
     return json(req, { ok: true });
   }
   // (b) A one-time link to the parent's confirmed email (30 minutes, once).
@@ -134,7 +135,7 @@ Deno.serve(async (req) => {
     if (tErr) { await admin.rpc("parent_pin_reset_finish", { p_claim: claim, p_outcome: "failed" }); return fail(req, 500, "unknown", "Couldn't make the link"); }
     const site = siteUrl();
     // The token rides in the address's fragment (never sent to a server in logs).
-    const sent = await sendEmail({ to: parent.email, ...parentPinResetEmail({ link: `${site}#pinreset=${token}`, privacyUrl: `${site}privacy.html` }) });
+    const sent = await sendEmail({ to: parent.email, ...parentPinResetEmail({ link: `${site}#pinreset=${token}`, privacyUrl: `${site}privacy.html`, lang: typeof parent.user_metadata?.lang === "string" ? parent.user_metadata.lang : undefined }) });
     if (sent.error) return fail(req, 502, "email-failed", "We couldn't send the email. Try again in a moment.");
     return json(req, { sent: true });
   }
@@ -147,7 +148,7 @@ Deno.serve(async (req) => {
     const bad = pinAnswer(r);
     if (bad) return bad;
     const { data: u } = await admin.auth.admin.getUserById(r.parent);
-    await pinChangedMail(u?.user?.email, "link");
+    await pinChangedMail(u?.user?.email, "link", u?.user?.user_metadata?.lang);
     return json(req, { ok: true, signedIn: !!caller && caller.id === r.parent });
   }
 

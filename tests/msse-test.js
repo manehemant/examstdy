@@ -228,9 +228,12 @@ async function browserChecks(site) {
   };
   const visibleScreen = (page, id) => page.waitForFunction((x) => { const s = document.getElementById(x); return s && !s.hidden; }, { timeout: 30000 }, id);
   try {
-    for (const vp of [{ width: 1366, height: 768, tag: "1366" }, { width: 390, height: 664, tag: "390" }]) {
+    // 1366 in English (the language switch's choice), 390 in Marathi (the scholarship packs' default).
+    for (const vp of [{ width: 1366, height: 768, tag: "1366", lang: "en" }, { width: 390, height: 664, tag: "390", lang: "mr" }]) {
       const { browser } = await L.launch({ exam: null, viewport: { width: vp.width, height: vp.height } });
       const page = await browser.newPage();
+      if (vp.lang === "en") await page.evaluateOnNewDocument(() => { try { localStorage.setItem("examstdy.lang", "en"); } catch (_) {} });
+      const mr = vp.lang === "mr";
       watch(page, "signed-in " + vp.tag);
       await page.goto(BASE, { waitUntil: "load" });
       await visibleScreen(page, "examPicker");
@@ -252,8 +255,10 @@ async function browserChecks(site) {
       await page.click('[data-medium="en"]');
       await page.waitForFunction(() => !document.getElementById("ehMedium").hidden && document.querySelector("#ehPractice .pf-home, #pfPlan, [data-pf-auto]"), { timeout: 15000 });
       const after = await page.evaluate(() => ({ stored: JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}").variants, line: document.getElementById("ehMedium").textContent, syl: document.getElementById("ehSyllabusBody").textContent }));
-      check(after.stored && after.stored["msse-4"] === "en" && /English medium/.test(after.line) && /Change/.test(after.line) && !/Marathi \(first language\)/.test(after.syl) && /English \(first language\)/.test(after.syl),
-        `${vp.tag}: English medium is stored with the account's choice; the workspace names it with Change; the syllabus is the English-medium one`, after);
+      const okLine = mr ? /शाळेचे माध्यम:/.test(after.line) && /इंग्रजी माध्यम/.test(after.line) && /बदला/.test(after.line) && !/मराठी \(प्रथम भाषा\)/.test(after.syl) && /इंग्रजी \(प्रथम भाषा\)/.test(after.syl)
+        : /English medium/.test(after.line) && /Change/.test(after.line) && !/Marathi \(first language\)/.test(after.syl) && /English \(first language\)/.test(after.syl);
+      check(after.stored && after.stored["msse-4"] === "en" && okLine,
+        `${vp.tag} (${vp.lang}): English medium is stored with the account's choice; the workspace names it with Change; the syllabus is the English-medium one`, after);
       // Change back to Marathi medium.
       await page.click("[data-medium-change]");
       await page.waitForSelector('#ehMediumCard [data-medium="mr"]');
@@ -288,8 +293,11 @@ async function browserChecks(site) {
       await page.click("#mkDlgSubmit");
       await visibleScreen(page, "mkResults");
       const res = await page.evaluate(() => ({ marks: document.getElementById("mkResMarks").textContent, qual: document.getElementById("mkResQual").textContent, weak: !!document.getElementById("mkResWeak"), pub: (document.getElementById("mkResPublished") || {}).textContent || "", lost: !!document.getElementById("mkResLost"), est: document.getElementById("mkResEstimate").hidden }));
-      check(/64 of 150/.test(res.marks) && /Eligibility mark reached/.test(res.qual) && /40%/.test(res.qual) && !res.lost && res.est, `${vp.tag}: the paper is marked +2/0 (32 right, 8 wrong: 64 of 150), the 40% eligibility line reached, no negative marks`, res);
-      check(res.weak && /26 April 2026/.test(res.pub) && /6,57,382/.test(res.pub) && /26\.87%/.test(res.pub), `${vp.tag}: results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
+      const marksOk = mr ? /१५० पैकी ६४/.test(res.marks) && /पात्रतेचे गुण मिळाले/.test(res.qual) && /४०%/.test(res.qual) : /64 of 150/.test(res.marks) && /Eligibility mark reached/.test(res.qual) && /40%/.test(res.qual);
+      check(marksOk && !res.lost && res.est, `${vp.tag}: the paper is marked +2/0 (32 right, 8 wrong: 64 of 150), the 40% eligibility line reached, no negative marks`, res);
+      const pubOk = mr ? /२६ एप्रिल २०२६/.test(res.pub) && /६,५७,३८२/.test(res.pub) && /२६\.८७%/.test(res.pub) && /परीक्षा परिषदेने जाहीर केलेले निकाल/.test(res.pub)
+        : /26 April 2026/.test(res.pub) && /6,57,382/.test(res.pub) && /26\.87%/.test(res.pub);
+      check(res.weak && pubOk, `${vp.tag} (${vp.lang}): results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
       await overflow(page, vp.tag + " results");
       if (vp.tag === "1366") await L.shot(page, "msse-results-1366", true);
       await browser.close();
