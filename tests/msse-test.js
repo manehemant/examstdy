@@ -36,6 +36,7 @@
  * after picking (signed in), stored and changeable; the variant's syllabus;
  * a maths question in Marathi and English; a full April 2026 paper marked
  * +2/0 with the eligibility line, weak topics and MSCE's published figures;
+ * the admin dashboard's launch-day start and Class 4 / Class 7 split;
  * a visitor's /msse-4/ landing with the ads' ?q= question; 1366×768 and
  * 390×664 with no horizontal scroll; no console errors.
  */
@@ -267,7 +268,7 @@ async function browserChecks(site) {
       await visibleScreen(page, "pfQuiz");
       await page.waitForSelector("#pfQuiz .qt-bi", { timeout: 15000 });
       const bi = await page.evaluate(() => ({ stem: [...document.querySelectorAll("#pfQuiz .question-text .qt-bi, #pfQuiz .qt-bi")].slice(0, 2).map(e => e.getAttribute("lang")), opt: [...document.querySelectorAll("#pfOptions .option-text")][0].querySelectorAll(".qt-bi").length }));
-      check(bi.stem.join() === "mr,en" && bi.opt === 2, `${vp.tag}: a Marathi-medium maths question shows Marathi then English (stem and choices)`, bi);
+      check(bi.stem.join() === "mr,en" && bi.opt === 2, `${vp.tag}: a Marathi-medium maths question shows Marathi then English (stem and choices; a choice the same in both shows once)`, bi);
       await overflow(page, vp.tag + " question");
       if (vp.tag === "390") await L.shot(page, "msse-question-390", false);
 
@@ -288,9 +289,61 @@ async function browserChecks(site) {
       await visibleScreen(page, "mkResults");
       const res = await page.evaluate(() => ({ marks: document.getElementById("mkResMarks").textContent, qual: document.getElementById("mkResQual").textContent, weak: !!document.getElementById("mkResWeak"), pub: (document.getElementById("mkResPublished") || {}).textContent || "", lost: !!document.getElementById("mkResLost"), est: document.getElementById("mkResEstimate").hidden }));
       check(/64 of 150/.test(res.marks) && /Eligibility mark reached/.test(res.qual) && /40%/.test(res.qual) && !res.lost && res.est, `${vp.tag}: the paper is marked +2/0 (32 right, 8 wrong: 64 of 150), the 40% eligibility line reached, no negative marks`, res);
-      check(res.weak && /26 April 2026/.test(res.pub) && /657,382/.test(res.pub) && /26\.87%/.test(res.pub), `${vp.tag}: results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
+      check(res.weak && /26 April 2026/.test(res.pub) && /6,57,382/.test(res.pub) && /26\.87%/.test(res.pub), `${vp.tag}: results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
       await overflow(page, vp.tag + " results");
       if (vp.tag === "1366") await L.shot(page, "msse-results-1366", true);
+      await browser.close();
+    }
+
+    // The admin dashboard: presets start at the launch day (pinned to 10 days ago here); a custom
+    // range still reaches older days; Class 4 and Class 7 side by side, and the exam filter.
+    {
+      const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+      const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+      const start = addDays(istToday(), -10);
+      const { browser } = await L.launch({ exam: null, viewport: { width: 1366, height: 768 }, hook: { persist: true } });
+      const page = await browser.newPage();
+      watch(page, "admin");
+      const FIXSRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-stats-fixture.js"), "utf8");
+      await page.evaluateOnNewDocument(FIXSRC + `;
+        window.__ranges = [];
+        window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { dashStart: "${start}", adminStats: (n, a) => {
+          if (n === "traffic") window.__ranges.push(a.from + ".." + a.to);
+          const d = ADMIN_FIXTURE(n, a);
+          if (n === "traffic" && d && d.top) d.top.exam = (d.top.exam || []).concat([{ key: "msse-4", events: 120, sessions: 100, value: 40 }, { key: "msse-7", events: 80, sessions: 70, value: 25 }]);
+          if (n === "traffic" && d && d.top) d.top.mock = (d.top.mock || []).concat([{ key: "msse-4", events: 6 }, { key: "msse-7", events: 3 }]);
+          if (n === "learning" && d) d.by_exam = (d.by_exam || []).concat([{ exam: "msse-4", learners: 30, sets: 90, sat_full_tests: 0 }, { exam: "msse-7", learners: 20, sets: 50, sat_full_tests: 0 }]);
+          return d;
+        } });`);
+      await page.goto(BASE, { waitUntil: "load" });
+      await page.waitForFunction(() => window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.backend, { timeout: 30000 });
+      await page.evaluate(() => { localStorage.setItem("examstdy.admin", "1"); return SATPREP_ACCOUNT.backend.mockGrantAdmin(); });
+      await page.goto(BASE + "admin.html", { waitUntil: "load" });
+      const ready = (n) => page.waitForFunction((k) => Number(document.body.dataset.statsReady || 0) > k, { timeout: 30000 }, n).then(() => page.evaluate(() => Number(document.body.dataset.statsReady)));
+      let n = await ready(0);
+      await page.click('[data-range="30"]');
+      n = await ready(n);
+      const r30 = await page.evaluate(() => ({ label: document.getElementById("admRangeLabel").textContent, last: window.__ranges[window.__ranges.length - 2] || "" }));
+      check(/since launch/.test(r30.label) && (await page.evaluate((st) => window.__ranges.some(x => x.startsWith(st + "..")), start)),
+        "admin: the 30-day preset starts at the launch day (DASH_START), labelled since launch", r30);
+      await page.click('[data-range="custom"]');
+      await page.evaluate((f, t) => { document.getElementById("admFrom").value = f; document.getElementById("admTo").value = t; }, addDays(istToday(), -60), addDays(istToday(), -40));
+      await page.click("#admApply");
+      n = await ready(n);
+      check(await page.evaluate((f) => window.__ranges.some(x => x.startsWith(f + "..")), addDays(istToday(), -60)), "admin: a custom range before the launch still loads (old data stays reachable)");
+      await page.click('[data-range="7"]');
+      n = await ready(n);
+      await page.click("#tab-practice");
+      await page.waitForSelector("#lnMsse .adm-kpi", { timeout: 10000 });
+      const split = await page.$$eval("#lnMsse .adm-kpi", els => els.map(e => e.querySelector(".adm-kpi-label").textContent + "=" + e.querySelector(".adm-kpi-value").textContent));
+      check(split.join("|") === "Class 4: picked=120|Class 4: sets finished=40|Class 4: students=30|Class 7: picked=80|Class 7: sets finished=25|Class 7: students=20", "admin: Class 4 and Class 7 side by side (picked, sets finished, students)", split);
+      await page.select("#lnExamPick", "msse-7");
+      const rows = await page.$$eval("#lnExams tbody tr", els => els.map(e => e.dataset.exam));
+      check(rows.join() === "msse-7", "admin: the exam filter shows Class 7 only in the exam table", rows);
+      await page.select("#lnExamPick", "msse");
+      const rows2 = await page.$$eval("#lnExams tbody tr", els => els.map(e => e.dataset.exam).sort());
+      check(rows2.join() === "msse-4,msse-7", "admin: the scholarship filter shows both classes", rows2);
+      await overflow(page, "1366 admin");
       await browser.close();
     }
 

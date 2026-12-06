@@ -72,10 +72,13 @@ export const DEFAULT_WEBFETCH = [
   "iitd.ac.in", "*.iitd.ac.in", "indiacode.nic.in", "sci.gov.in", "main.sci.gov.in", "censusindia.gov.in", "mospi.gov.in", "eci.gov.in", "isro.gov.in",
 ];
 
-// The owner's focus (2026-11-21): UPSC and MPSC first, GRE second, NEET and
-// JEE Main a small share, nothing else. A candidate's score is multiplied by
-// the largest weight of the packs it serves; weight 0 drops it.
-export const DEFAULT_FOCUS: Record<string, number> = { "upsc-pre": 1, "mpsc-pre": 1, gre: 0.6, neet: 0.25, "jee-main": 0.25, "jee-adv": 0, sat: 0 };
+// The owner's focus (2026-12-06): the Maharashtra scholarship exams only
+// (msse-4 Class 4 and msse-7 Class 7, whose chapters live in the msse-math,
+// msse-intel, msse-mr and msse-en banks), nothing else. Before: UPSC and MPSC
+// first, GRE second, NEET and JEE Main a small share (2026-11-21). A
+// candidate's score is multiplied by the largest weight of the packs it
+// serves; weight 0, or a pack not in the map, drops it.
+export const DEFAULT_FOCUS: Record<string, number> = { "msse-4": 1, "msse-7": 1 };
 export function parseFocus(v: string | undefined): Record<string, number> {
   if (!v) return { ...DEFAULT_FOCUS };
   const o = JSON.parse(v) as Record<string, unknown>;
@@ -87,7 +90,7 @@ export function parseFocus(v: string | undefined): Record<string, number> {
   }
   return out;
 }
-export const HOLD_REASON = "on hold: current focus is UPSC, MPSC and GRE";
+export const HOLD_REASON = "on hold: current focus is the Maharashtra scholarship exams";
 
 const num = (v: string | undefined, d: number, min = 0, max = Number.MAX_SAFE_INTEGER): number => {
   const n = v === undefined || v === "" ? d : Number(v);

@@ -53,7 +53,9 @@ async function main() {
   ];
   fs.writeFileSync(fixture, JSON.stringify(data));
   const env = { ...process.env, MOCK_CLAUDE: "1", FIXTURE: fixture, REPO_URL: origin, WORK_DIR: path.join(tmp, "work"), DAILY_BUDGET_USD: "40", BUILD_MIN_ITEM_USD: "2",
-    MAX_BATCHES_PER_NIGHT: "2", MOCK_STEP_COST_USD: "0.30", NEW_EXAMS: "on", GITHUB_TOKEN: "", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", RESEND_API_KEY: "", ANTHROPIC_API_KEY: "" };
+    MAX_BATCHES_PER_NIGHT: "2", MOCK_STEP_COST_USD: "0.30", NEW_EXAMS: "on", GITHUB_TOKEN: "",
+    // The fixture repo is origin/phase-4c's content (no scholarship banks): the earlier focus map, so the run has chapters to rank.
+    FOCUS_WEIGHTS: JSON.stringify({ "upsc-pre": 1, "mpsc-pre": 1, gre: 0.6, neet: 0.25, "jee-main": 0.25, "jee-adv": 0, sat: 0 }), SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", RESEND_API_KEY: "", ANTHROPIC_API_KEY: "" };
   const db = () => new FixtureDb(fixture);
   const runJob = async (job: keyof typeof JOB_FNS, extra: Record<string, string> = {}) => {
     const deps = makeDeps(job, true, { ...env, ...extra }, true);

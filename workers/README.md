@@ -94,14 +94,16 @@ ships exactly that patch.
    Trigger Run, then `examstdy-agents-build`. Watch the logs; a batch appears
    in the Approvals tab when the build finishes.
 
-**Focus (owner, 2026-11-21):** the night builder works on UPSC and MPSC
-first, GRE second, NEET and JEE Main as a small share, and nothing else.
-`FOCUS_WEIGHTS` (prioritise; JSON, default
-`{"upsc-pre":1,"mpsc-pre":1,"gre":0.6,"neet":0.25,"jee-main":0.25,"jee-adv":0,"sat":0}`)
+**Focus (owner, 2026-12-06):** the night builder works on the Maharashtra
+scholarship exams only (msse-4 and msse-7: the msse-math, msse-intel, msse-mr
+and msse-en banks), and nothing else (before: UPSC and MPSC first, GRE second,
+NEET and JEE Main a small share, 2026-11-21).
+`FOCUS_WEIGHTS` (prioritise; JSON, default `{"msse-4":1,"msse-7":1}`; a value
+set on Render overrides the default, so remove an old one there)
 multiplies each chapter's score by the largest weight of the packs it serves;
 0, or a pack not in the map, drops it. `NEW_EXAMS` (prioritise and build;
 default `off`): exam requests are still checked, but a real exam stays
-`queued` with the reason "on hold: current focus is UPSC, MPSC and GRE"
+`queued` with the reason "on hold: current focus is the Maharashtra scholarship exams"
 (the requester still sees "queued"), isn't checked again, and no new-exam
 batch is built. Set `NEW_EXAMS=on` to build new exams again. Run
 `supabase/migrations/20261121000001_exam_hold.sql` first (it lets a queued

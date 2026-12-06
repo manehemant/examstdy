@@ -397,8 +397,14 @@
           <div class="adm-chart" id="lnTrend"></div>
           <details class="adm-details"><summary>Show as a table</summary><div id="lnDays"></div></details>
         </section>
+        <section class="adm-card" aria-labelledby="lnMsseTitle">
+          <h2 id="lnMsseTitle">Scholarship exams: Class 4 and Class 7</h2>
+          <p>The same counts as the table below, for the two classes side by side. Visits and sign-ups aren't split by exam.</p>
+          <div class="adm-kpis" id="lnMsse"></div>
+        </section>
         <section class="adm-card" aria-labelledby="lnExamsTitle">
           <h2 id="lnExamsTitle">Which exams people practise</h2>
+          <label class="adm-exam-pick">Exam <select id="lnExamPick"><option value="">All exams</option><option value="msse">Scholarship exams (Class 4 and 7)</option><option value="msse-4">Class 4 only</option><option value="msse-7">Class 7 only</option></select></label>
           <p>Picked: counted visits that opened the exam, signed in or not. Sets and mocks finished: in visits where an adult had signed in or given an adult birth year. Students: accounts that practised it. None of these count a browser known to be an under-18's, one with Do Not Track or Global Privacy Control on, or one that turned counting off.</p>
           <div id="lnExams"></div>
         </section>
@@ -559,15 +565,15 @@
     </div>
   </main>
   <script src="config.js?v=14"></script>
-  <script src="supabase/functions/_shared/brand.js?v=23"></script>
+  <script src="supabase/functions/_shared/brand.js?v=24"></script>
   <script src="consent.js?v=13"></script>
   <script src="core/storage-keys.js?v=8"></script>
   <script src="backend.js?v=51"></script>
   <script src="core/exam-packs.js?v=8"></script>
   <script src="core/loader.js?v=5"></script>
-  <script src="packs/registry.js?v=10"></script>
+  <script src="packs/registry.js?v=15"></script>
   <script src="core/report.js?v=3"></script>
   <script src="core/math-render.js?v=1"></script>
-  <script src="admin.js?v=19"></script>
+  <script src="admin.js?v=20"></script>
 </body>
 </html>

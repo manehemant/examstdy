@@ -38,6 +38,8 @@ const REVIEW_LOG = [
 const idOf = (bank, key) => bank + ":" + BigInt("0x" + crypto.createHash("sha256").update(bank + "|" + key).digest("hex").slice(0, 15)).toString(36).padStart(10, "0").slice(-10);
 
 function readPack(root, id) { return JSON.parse(fs.readFileSync(path.join(root, "packs", id, "pack.json"), "utf8")); }
+// Devanagari digits, as the Marathi booklets print numbers.
+const DEV = (x) => String(x).replace(/[0-9]/g, d => "०१२३४५६७८९"[d]).replace(/^-/, "−");
 const T = (v, l) => (v && typeof v === "object" ? v[l] || v.en : v);
 
 // syllabus.json per bank: the union of both packs' chapters (pack order), topics by id.
@@ -66,7 +68,7 @@ function mathQ(n) {
   const opts = [ans, ans + 1 + (n % 3), ans - 1 - (n % 2), ans + 10];
   return {
     en: { stem: `Q${n}. What is ${a} ${sign} ${b}?`, options: opts.map(String), explanation: `${a} ${sign} ${b} = ${ans}.` },
-    mr: { stem: `प्र${n}. ${a} ${sign} ${b} किती?`, options: opts.map(String), explanation: `${a} ${sign} ${b} = ${ans}.` },
+    mr: { stem: `प्र${n}. ${a} ${sign} ${b} किती?`, options: opts.map(DEV), explanation: `${a} ${sign} ${b} = ${ans}.` },
     correct: 0,
   };
 }
@@ -76,7 +78,7 @@ function intelQ(n) {
   const opts = [ans, ans + d, ans - 1, ans + 2];
   return {
     en: { stem: `S${n}. Which number comes next: ${terms.join(", ")}, ?`, options: opts.map(String), explanation: `Each term is ${d} more than the one before, so the next is ${terms[3]} + ${d} = ${ans}.` },
-    mr: { stem: `मा${n}. पुढील संख्या कोणती: ${terms.join(", ")}, ?`, options: opts.map(String), explanation: `प्रत्येक पद आधीच्यापेक्षा ${d} ने मोठे, म्हणून पुढील पद ${terms[3]} + ${d} = ${ans}.` },
+    mr: { stem: `मा${n}. पुढील संख्या कोणती: ${terms.join(", ")}, ?`, options: opts.map(DEV), explanation: `प्रत्येक पद आधीच्यापेक्षा ${d} ने मोठे, म्हणून पुढील पद ${terms[3]} + ${d} = ${ans}.` },
     correct: 0,
   };
 }
