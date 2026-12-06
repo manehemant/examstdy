@@ -2656,7 +2656,8 @@
       "pyq": {
         "reserveRecentYears": 1,
         "floor": true,
-        "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06). floor: past-paper questions rated easy stay out of topic and daily practice (owner rule 2026-11-20); full papers show the paper as printed."
+        "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06). floor: past-paper questions rated easy stay out of topic and daily practice (owner rule 2026-11-20); full papers show the paper as printed. linkReserved \"landing\": a question link (?q=) shows a reserved-year question only when the landing list names it (the ad showcase exception, coordinator 2026-12-06); it still counts in the full papers.",
+        "linkReserved": "landing"
       }
     },
     "pyq": {
@@ -2822,7 +2823,11 @@
         "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
       "stage": "the scholarship exam",
-      "nextStage": "the merit list"
+      "nextStage": "the merit list",
+      "include": [
+        "msse-math:7f0q5zl0je"
+      ],
+      "includeNote": "Ads 1 and 4 link here (April 2026, Paper 1, Q27): always in the landing list (tools/landing-five.js)."
     }
   };
   // END pack.json

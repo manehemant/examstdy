@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+/*
+ * The scholarship exams (msse-4 Class 4, msse-7 Class 7; 2026-12-06).
+ *
+ *   node tests/msse-test.js          Node checks, then the browser
+ *   node tests/msse-test.js node     Node checks only
+ *
+ * The content is the test-only fixture (tests/fixtures/msse-content.js),
+ * written into a temp copy of this tree and built there by its own tools
+ * (build-content, landing-five, build-packs), so the real build, translations
+ * and manifests run; nothing is written into the repo.
+ *
+ * Node:
+ *   - packs: registered first in the registry, featured with their two titles;
+ *     check() accepts them; variants[].subjects, onboarding.medium and
+ *     languages.default are read (and a bad one refused); syllabus(id, variant);
+ *     SCOPES, the mock backend and the migration seed the packs and banks;
+ *   - variant: the runner's chapters and sections follow the stored medium
+ *     (Marathi medium: Marathi first language + English third; English medium
+ *     the other way round), stored in xp.pf.enrol with the account's choice;
+ *   - marking: Paper 1 = first language 25 + maths 50, Paper 2 = third
+ *     language 25 + intelligence 50, 75 questions and 90 minutes each, 150
+ *     marks; +2 right, 0 wrong (no negative), 0 blank; a two-answer item
+ *     (optionMarks) gives 2 for either keyed option; the 40% eligibility line
+ *     per paper (60 of 150); per section and per topic; weak topics;
+ *   - past papers: a medium's sitting is its shift plus the shared questions;
+ *     April 2026 is reserved for full papers; old Class 5 papers are open to
+ *     practice except the easy ones (floor); the full paper keeps easy ones;
+ *     a ?q= link to a reserved question only when the landing lists it;
+ *   - landing: hidden without content (no landing block in the repo), written
+ *     by tools/landing-five.js from approved content with the ads' question first;
+ *   - both languages: core/qtypes.js bothHtml shows Marathi then English for
+ *     maths with a translation, and one language for a language item.
+ * Browser (a Render-like build of the fixture tree, tests/route-server.js,
+ * port MSSE_PORT, default 5591): the picker's featured cards, the medium step
+ * after picking (signed in), stored and changeable; the variant's syllabus;
+ * a maths question in Marathi and English; a full April 2026 paper marked
+ * +2/0 with the eligibility line, weak topics and MSCE's published figures;
+ * a visitor's /msse-4/ landing with the ads' ?q= question; 1366×768 and
+ * 390×664 with no horizontal scroll; no console errors.
+ */
+"use strict";
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const L = require("./lib");
+const { check, info } = L;
+const FX = require("./fixtures/msse-content.js");
+
+const ROOT = L.ROOT;
+const PORT = Number(process.env.MSSE_PORT || 5591);
+const NODE_ONLY = process.argv[2] === "node";
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+
+// ── The fixture site ──
+function buildSite() {
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-msse-"));
+  L.copyTree(ROOT, site, [".git", "node_modules", "public", "reports", "marketing", "screenshots", "ops", "content-test", "content-preview", ".claude"]);
+  const r = FX.write(site);
+  const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
+  run([path.join(site, "tools", "build-content.js")]);
+  const lf = run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]);
+  run([path.join(site, "tools", "build-packs.js")]);
+  info("fixture site " + site + ": " + r.items + " items in " + r.banks.join(", ") + "; " + lf.trim().split("\n").join(" | "));
+  return site;
+}
+
+function loadModules(root) {
+  global.self = globalThis;
+  global.document = { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } };
+  global.addEventListener = () => {};
+  const mem = {};
+  global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; }, key: (i) => Object.keys(mem)[i], get length() { return Object.keys(mem).length; }, clear: () => { for (const k of Object.keys(mem)) delete mem[k]; } };
+  global.localDateString = (d) => { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  for (const f of ["core/storage-keys.js", "core/scoring.js"]) require(path.join(root, f));
+  global.SPR = require(path.join(root, "spr.js"));
+  require(path.join(root, "core", "qtypes.js"));
+  require(path.join(root, "core", "exam-packs.js"));
+  require(path.join(root, "core", "loader.js"));
+  global.VARIETY = require(path.join(root, "core", "variety.js"));
+  global.dashSeries = (p) => (p.json.dashboard.series || []).map(x => ({ key: x.key, label: x.key, inTotal: true, weight: 1 }));
+  require(path.join(root, "core", "runner.js"));
+  require(path.join(root, "core", "mock.js"));
+  require(path.join(root, "core", "pyq.js"));
+  for (const id of ["msse-4", "msse-7"]) require(path.join(root, "packs", id, "pack.js"));
+  return mem;
+}
+// Every question of a pack's build, decoded as the page decodes it.
+function allQuestions(root, id) {
+  const st = global.LOADER.forPack(id);
+  return [].concat(...st.manifest.chunks.map(c => st.expand(c.id, readJson(path.join(root, "content-dist", c.file))).questions));
+}
+
+function nodeRepoChecks() {
+  // The repo as it is (no msse content yet).
+  const reg = fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8");
+  const cat = JSON.parse(/EXAM_CATALOG = (\[[\s\S]*?\n  \]);/.exec(reg)[1]);
+  check(cat[0].id === "msse-4" && cat[1].id === "msse-7" && cat.slice(0, 2).every(e => e.featured === true && e.status === "beta" && e.title && /शिष्यवृत्ती परीक्षा – इयत्ता [४७]/.test(e.title.mr) && /^Scholarship Exam – Class [47]$/.test(e.title.en)),
+    "registry: msse-4 and msse-7 come first, featured, titled \"शिष्यवृत्ती परीक्षा – इयत्ता ४ / ७\" (and in English)", cat.slice(0, 2));
+  for (const id of ["msse-4", "msse-7"]) {
+    const j = readJson(path.join(ROOT, "packs", id, "pack.json"));
+    check(j.landing === undefined, `${id}: no landing block without approved content, so the landing stays hidden and unlinked`);
+    check(j.audience.signUpBy === "parent" && j.languages.default === "mr" && j.onboarding.medium.options.join() === "mr,en", `${id}: parent sign-up, Marathi by default, school medium Marathi or English`);
+    const s = JSON.stringify(j);
+    check(!/18\+|adults? only|coming soon|early practice|so far|not covered yet/i.test(s), `${id}: pack.json has no 18+, coverage or downplaying wording`);
+  }
+  const K = require(path.join(ROOT, "core", "storage-keys.js"));
+  const sql = fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => /msse/.test(f));
+  const text = sql.map(f => fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8")).join("\n");
+  check(sql.length === 1 && sql[0] > "20261210000001" && ["msse-4", "msse-7", "msse-math", "msse-intel", "msse-mr", "msse-en"].every(x => K.SCOPES.packs.concat(K.SCOPES.banks).includes(x) && text.includes("'" + x + "'")),
+    "storage: SCOPES and one migration (" + sql.join(", ") + ", after 20261210000001) seed the two packs and four banks", sql);
+}
+
+function nodeChecks(site) {
+  const mem = loadModules(site);
+  const EP = global.EXAM_PACKS, K = global.STORAGE_KEYS, M = global.MOCK, PY = global.PYQ, R = global.RUNNER, Q = global.QTYPES;
+  const p4 = EP.get("msse-4"), p7 = EP.get("msse-7");
+  check(!!p4 && !!p7, "packs: msse-4 and msse-7 register (EXAM_PACKS.check accepts them)");
+
+  // Schema fields.
+  check(JSON.stringify(EP.variantSubjects(p4.json, "mr")) === JSON.stringify(["mr-fl", "math", "en-tl", "intel"]) && JSON.stringify(EP.variantSubjects(p4.json, "en")) === JSON.stringify(["en-fl", "math", "mr-tl", "intel"]),
+    "variants: Marathi medium = Marathi first language, maths, English third language, intelligence; English medium the other way round");
+  check(EP.mediumVariant(p4.json, "mr") === "mr" && EP.mediumVariant(p4.json, "en") === "en" && EP.mediumVariant(p4.json, "hi") === null, "onboarding.medium: mr -> mr, en -> en, anything else -> none");
+  const syl = (v) => EP.syllabus("msse-4", v).map(s => s.id + ":" + s.subjects.map(x => x.id).join("+")).join(" ");
+  check(syl("en") === "p1:en-fl+math p2:mr-tl+intel" && syl("mr") === "p1:mr-fl+math p2:en-tl+intel", "syllabus(id, variant): only the variant's subjects (" + syl("mr") + " | " + syl("en") + ")");
+  const bad = (mut) => { const j = JSON.parse(JSON.stringify(p4.json)); mut(j); j.id = "msse-x"; try { EP.check(j); return false; } catch (_) { return true; } };
+  check(bad(j => { j.variants[0].subjects.push("physics"); }) && bad(j => { j.variants[0].subjects = ["math", "intel"]; }) && bad(j => { j.onboarding.medium.variant.en = "hi"; }) && bad(j => { j.languages.default = "hi"; }),
+    "check(): refuses an unknown variant subject, a paper section the variant doesn't take, a medium with no variant, a default language outside languages.ui");
+
+  // The variant follows the stored medium.
+  check(EP.needsMedium("msse-4") && EP.activeVariant("msse-4") === "mr", "medium: none stored -> the medium step is needed; the default variant (Marathi) meanwhile");
+  const subjectsOf = () => [...new Set(Object.values(R.ctxFor(p4).chapter).map(c => c.subject))].sort().join(",");
+  const secsOf = () => R.ctxFor(p4).sections.map(s => s.subject).join(",");
+  check(subjectsOf() === "en-tl,intel,math,mr-fl" && secsOf() === "mr-fl,math,en-tl,intel", "runner (Marathi medium): chapters of Marathi first language, maths, English third language, intelligence; paper sections likewise", { s: subjectsOf(), secs: secsOf() });
+  K.writeVariant(localStorage, "msse-4", "en");
+  const enrol = JSON.parse(localStorage.getItem(K.ACTIVE_EXAM.key));
+  check(enrol.variants && enrol.variants["msse-4"] === "en" && !EP.needsMedium("msse-4") && EP.activeVariant("msse-4") === "en", "medium: stored in xp.pf.enrol (variants), with the account's exam choice", enrol);
+  check(subjectsOf() === "en-fl,intel,math,mr-tl" && secsOf() === "en-fl,math,mr-tl,intel", "runner (English medium): English first language and Marathi third language instead", { s: subjectsOf(), secs: secsOf() });
+  check(JSON.stringify(Object.keys(K.readVariants(localStorage))) === '["msse-4"]' && (() => { try { K.writeVariant(localStorage, "msse-4", "Bad Id"); return false; } catch (_) { return true; } })(), "storage: a bad variant id is refused");
+  K.writeVariant(localStorage, "msse-4", "mr");
+
+  // Papers and marking.
+  const papers = M.papers(p4);
+  check(JSON.stringify(papers.map(x => [x.key, x.minutes, x.sections.map(s => s.id + s.count).join("+"), M.fullMax(p4, x)])) === JSON.stringify([["p1", 90, "fl25+math50", 150], ["p2", 90, "tl25+intel50", 150]]),
+    "papers: Paper 1 = first language 25 + maths 50, Paper 2 = third language 25 + intelligence 50; 90 minutes and 150 marks each", papers.map(x => x.sections.map(s => s.id + s.count)));
+  const q1 = M.qualifyingOf(p4, papers[0]), q2 = M.qualifyingOf(p4, papers[1]);
+  check(q1 && q2 && q1.kind === "eligibility" && q1.minPercent === 40 && q1.minMarks === 60 && q2.minMarks === 60, "eligibility: 40% (60 of 150) in each paper");
+
+  // Past papers.
+  const all = allQuestions(site, "msse-4");
+  const sitMr = PY.sittings(p4).map(s => [s.exam, s.year, s.paper, s.shift, s.n].join("|"));
+  check(JSON.stringify(sitMr) === JSON.stringify(["MSCE PSE Class 4|2026|Paper 1|marathi-medium|75", "MSCE PSE Class 4|2026|Paper 2|marathi-medium|75", "MSCE PUP Class 5|2025|Paper 1||10"]),
+    "past papers (Marathi medium): one 75-question sitting per paper (its language shift + shared maths/intelligence), plus the old Class 5 paper", sitMr);
+  const key1 = PY.sittings(p4)[0].key;
+  const pl = PY.planFor(p4, key1, all);
+  const shifts = [...new Set(pl.questions.map(q => q._pyq.shift || "shared"))].sort().join(",");
+  check(pl.n === 75 && pl.sections.map(s => s.id + s.qs.length).join("+") === "fl25+math50" && shifts === "marathi-medium,shared" && pl.sections[0].name && pl.sections[0].subject === "mr-fl",
+    "full paper (Marathi medium, Paper 1): fl 25 Marathi-medium + maths 50 shared, in printed order, sections named from the variant paper", { n: pl.n, shifts, sec: pl.sections.map(s => [s.id, s.name, s.subject]) });
+  check(pl.questions.some(q => (q._levels["msse-4"]) === "easy"), "full paper: shows the paper as printed, easy questions included");
+  check(M.qualifyingOf(p4, pl.paper) && M.qualifyingOf(p4, pl.paper).kind === "eligibility", "full paper: the eligibility line applies (variantPaper p1)");
+
+  // Score a full paper: Q1-30 right (Q16 by its second keyed option), Q31-45 wrong, the rest blank.
+  const live = { id: "mx", paper: key1, label: "P1", mini: false, want: 75, minutes: 90, startedAt: Date.now() - 1000, endsAt: Date.now() + 1e6,
+    sec: pl.questions.map(q => pl.sections.findIndex(s => s.qs.includes(q))), ans: [], mark: pl.questions.map(() => 0), qMs: pl.questions.map(() => 1000), secMs: [0, 0] };
+  const two = pl.questions.find(q => q._pyq.optionMarks);
+  check(!!two && JSON.stringify(two._pyq.optionMarks) === "[2,2,0,0]", "two-answer item: P1 Q16 carries optionMarks [2, 2, 0, 0] (MSCE's \"1 OR 2\")");
+  pl.questions.forEach((q, i) => {
+    const n = q._pyq.n;
+    live.ans[i] = n <= 30 ? (q === two ? 1 : q.correct) : n <= 45 ? (q.correct + 2) % 4 : null;
+  });
+  let e = M.score(p4, pl.paper, live, pl.questions, pl.sections);
+  check(e.total.marks === 60 && e.total.cor === 30 && e.total.wrong === 15 && e.total.max === 150, "marking: 30 right × 2 = 60, 15 wrong × 0 (no negative), 30 blank × 0; of 150", e.total);
+  check(e.items[pl.questions.indexOf(two)][3] === 2 && e.items[pl.questions.indexOf(two)][4] === "c", "two-answer item: the second keyed option earns the full 2 marks");
+  check(e.qual && e.qual.kind === "eligibility" && e.qual.ok === true && e.qual.need === 60, "eligibility: 60 of 150 is exactly 40%: reached", e.qual);
+  const sec = e.sections.map(s => s.id + ":" + s.marks + "/" + s.max).join(" ");
+  check(sec === "fl:50/50 math:10/100", "per section: first language 25 right = 50/50; maths Q26-30 right = 10/100", sec);
+  // One mark fewer: the second option of Q16 wrong instead.
+  live.ans[pl.questions.indexOf(two)] = 2;
+  e = M.score(p4, pl.paper, live, pl.questions, pl.sections);
+  check(e.total.marks === 58 && e.qual.ok === false, "two-answer item: an unkeyed option earns 0; 58 of 150 is below the eligibility line", { marks: e.total.marks, qual: e.qual });
+  const byId = new Map(pl.questions.map(q => [q._id, q]));
+  const weak = M.weakTopics(p4, e, byId);
+  check(weak.length >= 1 && weak.length <= 3 && weak.every(w => w.marks / w.max < 0.6) && weak.every(w => R.ctxFor(p4).order.includes(w.id)), "weak topics: up to three practicable topics under 60% of their marks, the lowest first", weak);
+
+  // What practice may draw.
+  const by = (exam, year, pred) => all.filter(q => q._pyq && q._pyq.exam === exam && q._pyq.year === year && (!pred || pred(q)));
+  check(by("MSCE PSE Class 4", 2026).every(q => !PY.inPractice(p4, q)), "practice: April 2026 questions are reserved for the full papers");
+  const old = by("MSCE PUP Class 5", 2025);
+  check(old.filter(q => q._levels["msse-4"] === "easy").every(q => !PY.inPractice(p4, q)) && old.filter(q => q._levels["msse-4"] !== "easy").every(q => PY.inPractice(p4, q)),
+    "practice: old Class 5 questions are open (reserveRecentYears 0 for that exam), except those rated easy (practice.pyq.floor)");
+  const show = all.find(q => q._id === FX.SHOWCASE), other = by("MSCE PSE Class 4", 2026, q => q._id !== FX.SHOWCASE && !p4.json.landing.five.concat(p4.json.landing.spare || []).includes(q._id))[0];
+  check(show && PY.linkable(p4, show) && other && !PY.linkable(p4, other), "?q= links: a reserved April 2026 question shows only when the landing lists it (the ads' " + FX.SHOWCASE + ")");
+  check(p4.json.landing.five[0] === FX.SHOWCASE && p4.json.landing.five.length === 5 && p4.json.landing.five.every(id => { const q = all.find(x => x._id === id); return q && !q._pyq.shift; }),
+    "landing: tools/landing-five.js puts the ads' question first, then the hardest shared questions", p4.json.landing.five);
+  const LF = require(path.join(site, "tools", "landing-five.js"));
+  check(LF.landingFor(p7.json, []) === null, "landing: no approved question -> no landing block (hidden)");
+
+  // Both languages.
+  const mq = all.find(q => q._section && q._section.startsWith("msse-math.") && !q._pyq);
+  mq.tr = { mr: { question: "प्रश्न", options: ["१", "२", "३", "४"], explanation: "स्पष्टीकरण" } };
+  Q.bilingual({ order: ["mr", "en"], test: () => true });
+  const html = Q.bothHtml(mq, "question"), oh = Q.bothHtml(mq, "options", 1);
+  check(/^<span class="qt-bi" lang="mr">प्रश्न<\/span><span class="qt-bi qt-bi-en" lang="en">/.test(html) && /lang="mr">२</.test(oh), "both languages: Marathi first, then English, each in its lang", html);
+  const lq = all.find(q => q._section && q._section.startsWith("msse-mr."));
+  check(!/qt-bi/.test(Q.bothHtml(lq, "question")), "both languages: a language-section question (no translation) shows its own language only");
+  Q.bilingual(null);
+  check(!/qt-bi/.test(Q.bothHtml(mq, "question")), "both languages: off for other packs");
+  return mem;
+}
+
+// ── Browser ──
+async function browserChecks(site) {
+  const RS = require("./route-server");
+  const pub = L.renderBuild(site);
+  check(["msse-4", "msse-7"].every(d => fs.existsSync(path.join(pub, d, "index.html"))) && !fs.readdirSync(pub).some(f => /fixture/.test(f)), "build: /msse-4/ and /msse-7/ exist (render.yaml); no fixture file is published");
+  const { server } = await RS.start({ port: PORT, dir: pub });
+  const BASE = "http://127.0.0.1:" + PORT + "/";
+  const errors = [];
+  const watch = (page, who) => {
+    page.on("pageerror", err => errors.push(who + ": " + err.message));
+    page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errors.push(who + ": " + m.text()); });
+  };
+  const overflow = async (page, label) => {
+    const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    check(r.sw <= r.cw + 1, `layout ${label}: no horizontal scroll (${r.sw} ≤ ${r.cw})`, r);
+  };
+  const visibleScreen = (page, id) => page.waitForFunction((x) => { const s = document.getElementById(x); return s && !s.hidden; }, { timeout: 30000 }, id);
+  try {
+    for (const vp of [{ width: 1366, height: 768, tag: "1366" }, { width: 390, height: 664, tag: "390" }]) {
+      const { browser } = await L.launch({ exam: null, viewport: { width: vp.width, height: vp.height } });
+      const page = await browser.newPage();
+      watch(page, "signed-in " + vp.tag);
+      await page.goto(BASE, { waitUntil: "load" });
+      await visibleScreen(page, "examPicker");
+      const cards = await page.$$eval("#examList .exam-option", els => els.slice(0, 3).map(e => ({ id: e.dataset.exam, featured: e.classList.contains("is-featured"), name: (e.querySelector(".exam-option-name") || {}).textContent, lang: (e.querySelector(".exam-option-name") || { getAttribute() {} }).getAttribute("lang"), en: (e.querySelector(".exam-option-title-en") || {}).textContent })));
+      check(cards[0].id === "msse-4" && cards[1].id === "msse-7" && cards[0].featured && cards[0].lang === "mr" && cards[0].name === "शिष्यवृत्ती परीक्षा – इयत्ता ४" && cards[1].name === "शिष्यवृत्ती परीक्षा – इयत्ता ७" && cards[0].en === "Scholarship Exam – Class 4" && !cards[2].featured,
+        `${vp.tag}: the picker leads with the two classes, in Marathi with the English under it`, cards);
+      await overflow(page, vp.tag + " picker");
+      if (vp.tag === "1366") await L.shot(page, "msse-picker-1366", false);
+
+      // Pick Class 4: the school medium comes first.
+      await page.click('.exam-option[data-exam="msse-4"]');
+      await visibleScreen(page, "examHome");
+      await page.waitForSelector("#ehMediumCard [data-medium]", { timeout: 15000 });
+      const step = await page.evaluate(() => ({ opts: [...document.querySelectorAll("[data-medium]")].map(b => b.dataset.medium + ":" + b.textContent), plan: !!document.getElementById("pfPlan"), path: location.pathname, fs: parseFloat(getComputedStyle(document.body).fontSize), h: parseFloat(getComputedStyle(document.getElementById("ehTitle")).fontSize), h2: parseFloat(getComputedStyle(document.getElementById("ehMediumTitle")).fontSize) }));
+      check(step.opts.length === 2 && /^mr:मराठी माध्यम/.test(step.opts[0]) && /^en:इंग्रजी माध्यम|^en:.*English medium/.test(step.opts[1]) && !step.plan, `${vp.tag}: after picking, the medium step (Marathi / English medium) shows before any practice`, step);
+      check(step.fs >= 18.5 && step.h >= 28 && step.h <= 40 && step.h2 >= 28 && step.h2 <= 40, `${vp.tag}: large type in the scholarship workspace (body ${step.fs}px, headings ${step.h}px / ${step.h2}px)`, step);
+      await overflow(page, vp.tag + " medium step");
+      if (vp.tag === "390") await L.shot(page, "msse-medium-390", false);
+      await page.click('[data-medium="en"]');
+      await page.waitForFunction(() => !document.getElementById("ehMedium").hidden && document.querySelector("#ehPractice .pf-home, #pfPlan, [data-pf-auto]"), { timeout: 15000 });
+      const after = await page.evaluate(() => ({ stored: JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}").variants, line: document.getElementById("ehMedium").textContent, syl: document.getElementById("ehSyllabusBody").textContent }));
+      check(after.stored && after.stored["msse-4"] === "en" && /English medium/.test(after.line) && /Change/.test(after.line) && !/Marathi \(first language\)/.test(after.syl) && /English \(first language\)/.test(after.syl),
+        `${vp.tag}: English medium is stored with the account's choice; the workspace names it with Change; the syllabus is the English-medium one`, after);
+      // Change back to Marathi medium.
+      await page.click("[data-medium-change]");
+      await page.waitForSelector('#ehMediumCard [data-medium="mr"]');
+      await page.click('[data-medium="mr"]');
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}").variants || {})["msse-4"] === "mr", { timeout: 10000 });
+      await overflow(page, vp.tag + " workspace");
+      if (vp.tag === "1366") await L.shot(page, "msse-workspace-1366", false);
+
+      // A maths set: Marathi and English together.
+      const mathCh = await page.evaluate(() => RUNNER.ctxFor(EXAM_PACKS.get("msse-4")).order.find(c => c.startsWith("msse-math.")));
+      await page.evaluate((ch) => RUNNER.start({ series: "p1", chapters: [ch], difficulty: "auto", length: 5, label: "fixture" }), mathCh);
+      await visibleScreen(page, "pfQuiz");
+      await page.waitForSelector("#pfQuiz .qt-bi", { timeout: 15000 });
+      const bi = await page.evaluate(() => ({ stem: [...document.querySelectorAll("#pfQuiz .question-text .qt-bi, #pfQuiz .qt-bi")].slice(0, 2).map(e => e.getAttribute("lang")), opt: [...document.querySelectorAll("#pfOptions .option-text")][0].querySelectorAll(".qt-bi").length }));
+      check(bi.stem.join() === "mr,en" && bi.opt === 2, `${vp.tag}: a Marathi-medium maths question shows Marathi then English (stem and choices)`, bi);
+      await overflow(page, vp.tag + " question");
+      if (vp.tag === "390") await L.shot(page, "msse-question-390", false);
+
+      // A full April 2026 paper (Paper 1), answered and submitted.
+      await page.evaluate(() => WORKSPACE.openExam("msse-4"));
+      await page.waitForSelector("[data-pyq-start]", { timeout: 15000 });
+      const key = await page.$eval("[data-pyq-start]", b => b.dataset.pyqStart);
+      await page.evaluate((k) => PYQ.startPaper(k), key);
+      await visibleScreen(page, "mkTest");
+      await page.waitForFunction(() => MOCK.state() && MOCK.state().questions.length === 75, { timeout: 15000 });
+      await page.evaluate(() => {
+        const r = MOCK.state();
+        r.questions.forEach((q, i) => { if (i < 40) r.live.ans[i] = i < 32 ? q.correct : (q.correct + 1) % 4; });
+      });
+      await page.click("#mkSubmitBtn");
+      await page.waitForSelector("#mkDlgSubmit", { visible: true });
+      await page.click("#mkDlgSubmit");
+      await visibleScreen(page, "mkResults");
+      const res = await page.evaluate(() => ({ marks: document.getElementById("mkResMarks").textContent, qual: document.getElementById("mkResQual").textContent, weak: !!document.getElementById("mkResWeak"), pub: (document.getElementById("mkResPublished") || {}).textContent || "", lost: !!document.getElementById("mkResLost"), est: document.getElementById("mkResEstimate").hidden }));
+      check(/64 of 150/.test(res.marks) && /Eligibility mark reached/.test(res.qual) && /40%/.test(res.qual) && !res.lost && res.est, `${vp.tag}: the paper is marked +2/0 (32 right, 8 wrong: 64 of 150), the 40% eligibility line reached, no negative marks`, res);
+      check(res.weak && /26 April 2026/.test(res.pub) && /657,382/.test(res.pub) && /26\.87%/.test(res.pub), `${vp.tag}: results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
+      await overflow(page, vp.tag + " results");
+      if (vp.tag === "1366") await L.shot(page, "msse-results-1366", true);
+      await browser.close();
+    }
+
+    // A visitor: /msse-4/ is the landing (five questions); the ads' ?q= question first.
+    {
+      const { browser } = await L.launch({ exam: null, autologin: false, viewport: { width: 390, height: 664 } });
+      const page = await browser.newPage();
+      watch(page, "visitor");
+      await page.goto(BASE + "msse-4/?q=" + FX.SHOWCASE.split(":")[1], { waitUntil: "load" });
+      await page.waitForFunction(() => document.body.classList.contains("lp-on") || document.querySelector(".lp, #lp, [data-lp]"), { timeout: 20000 }).catch(() => null);
+      const lp = await page.evaluate(() => ({ has: !!(window.LANDING && LANDING.has(EXAM_PACKS.get("msse-4"))), text: (document.querySelector("#ehPractice") || {}).textContent || "", medium: !!document.getElementById("ehMediumCard") }));
+      check(lp.has && /Q27/.test(lp.text) && !lp.medium, "visitor: /msse-4/?q=<the ads' question> shows the landing with that April 2026 question first; no medium step for a visitor", lp.text.slice(0, 200));
+      await overflow(page, "390 landing");
+      await L.shot(page, "msse-landing-390", false);
+      await browser.close();
+    }
+  } finally {
+    await new Promise(r => server.close(r));
+  }
+  check(errors.length === 0, "no console errors or page errors", errors);
+}
+
+(async () => {
+  nodeRepoChecks();
+  const site = buildSite();
+  nodeChecks(site);
+  if (!NODE_ONLY) await browserChecks(site);
+  L.summary();
+})().catch(err => { console.error(err); process.exit(1); });

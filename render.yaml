@@ -22,8 +22,8 @@
 # Platform E1.8: core/tour.js (first-time guidance: the dashboard tour and
 # "Where do I find…?") is a shell file too.
 # Platform E1.8, exam paths (owner, 2026-11-15: one origin, paths not
-# subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/ and /mpsc-pre/ (the
-# pack ids). Each is a real file, a copy of index.html the build puts at
+# subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/, /mpsc-pre/, and the
+# scholarship exams' /msse-4/ and /msse-7/ (2026-12-06) (the pack ids). Each is a real file, a copy of index.html the build puts at
 # public/<id>/index.html (the page has <base href="/">, so its assets load from
 # the root), and each gets the app's headers. Render serves /<id>/ from that
 # directory index and redirects /<id> to /<id>/ itself. No routes: Render's
@@ -105,7 +105,7 @@ services:
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
       if [ -d content-dist ]; then cp -R content-dist public/; fi &&
       mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js supabase/functions/_shared/family-core.js supabase/functions/_shared/plans-core.js supabase/functions/_shared/plans.json public/supabase/functions/_shared/ &&
-      for d in jee-main jee-adv neet upsc-pre mpsc-pre; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
+      for d in jee-main jee-adv neet upsc-pre mpsc-pre msse-4 msse-7; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
       cp -R redirects/. public/ &&
       cp admin.html admin.js public/ &&
       mkdir -p public/auth/confirm && cp auth/confirm/index.html public/auth/confirm/ && cp auth-confirm.js public/ &&
@@ -226,6 +226,18 @@ services:
         name: Cache-Control
         value: no-cache
       - path: /mpsc-pre/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /msse-4/*
+        name: Cache-Control
+        value: no-cache
+      - path: /msse-4/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /msse-7/*
+        name: Cache-Control
+        value: no-cache
+      - path: /msse-7/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html

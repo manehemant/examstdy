@@ -28,6 +28,10 @@
  *                                          (variants[].subjects), or null: all of them
  *   EXAM_PACKS.mediumVariant(json, medium) the variant onboarding.medium maps a school
  *                                          medium to, or null
+ *   EXAM_PACKS.activeVariant(id)           the variant this student practises: the one
+ *                                          stored at onboarding, else the default
+ *   EXAM_PACKS.needsMedium(id)             true while a pack with onboarding.medium has
+ *                                          no medium stored (core/workspace.js asks it)
  *
  * Variant subjects and school medium (the scholarship packs, msse-4 and msse-7,
  * 2026-12-06): variants[].subjects lists the syllabus subjects a variant takes
@@ -421,6 +425,26 @@
     return v && v.id === M.variant[medium] ? v.id : null;
   }
 
+  // The stored variant (STORAGE_KEYS.readVariant; xp.pf.enrol), when the pack
+  // has it; else the default. Storage may be unavailable: then the default.
+  function storedVariant(id) {
+    const pack = get(id);
+    if (!pack) return null;
+    let v = null;
+    try { v = root.STORAGE_KEYS && root.localStorage ? root.STORAGE_KEYS.readVariant(root.localStorage, id) : null; } catch (_) { v = null; }
+    return v && (pack.json.variants || []).some(x => x && x.id === v) ? v : null;
+  }
+  function activeVariant(id) {
+    const pack = get(id);
+    if (!pack) return null;
+    const dflt = variantOf(pack.json, null);
+    return storedVariant(id) || (dflt ? dflt.id : null);
+  }
+  function needsMedium(id) {
+    const pack = get(id);
+    return !!(pack && pack.json.onboarding && pack.json.onboarding.medium) && !storedVariant(id);
+  }
+
   function register(json, hooks) {
     check(json, hooks);
     packs[json.id] = { id: json.id, json, hooks: hooks || {}, model: model(json, hooks) };
@@ -559,7 +583,7 @@
     }));
   }
 
-  const EXAM_PACKS = { ACTIVE, QTYPE_NAMES, register, get, active, views, syllabus, check, text, factValue, variantOf, variantSubjects, mediumVariant };
+  const EXAM_PACKS = { ACTIVE, QTYPE_NAMES, register, get, active, views, syllabus, check, text, factValue, variantOf, variantSubjects, mediumVariant, activeVariant, needsMedium };
   root.EXAM_PACKS = EXAM_PACKS;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_PACKS;
 })(typeof self !== "undefined" ? self : globalThis);

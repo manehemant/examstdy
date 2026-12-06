@@ -37,7 +37,10 @@
  * marks, numeric answers without negative marks), attempted / correct / wrong /
  * unattempted, accuracy and time, per section and per subject; for a
  * qualifying paper (CSAT) whether it reached the qualifying share, shown as
- * qualifying; for a full-length mock only, a rough practice estimate for the
+ * qualifying; for a paper with an eligibility line (the scholarship exams:
+ * 40% of each paper, scoring.qualifying[paper] kind "eligibility") whether
+ * it reached it, with the topics to practise next and the conducting body's
+ * own published results, labelled with their year; for a full-length mock only, a rough practice estimate for the
  * paper (a mini mock shows the marks it scored and nothing scaled up; owner
  * decision on compliance F2); the chapters it covered; a review of every
  * question with its explanation. Each finished full-length mock is a diamond
@@ -93,6 +96,26 @@
   };
   // What every estimate says (compliance F5's wording, for a mock).
   // The last sentence: compliance F1 on the difficulty floor (2026-11-21).
+  // The eligibility line and what follows it (the scholarship exams, 2026-12-06): one place, for the translation layer.
+  const ELIG = {
+    tag: (pct) => pct + "% to be eligible",
+    intro: (pct, marks, max) => "To be eligible for a scholarship you need at least " + pct + "% in each paper" + (marks ? " (" + marks + " of " + max + ")" : "") + ".",
+    ok: "Eligibility mark reached.",
+    below: "Below the eligibility mark.",
+    result: (got, max, pctGot, pct, need, mini) => "You scored " + got + " of " + max + " (" + pctGot + "%). At least " + pct + "% (" + need + " marks" + (mini ? " in this mini mock" : "") + ") is needed in each paper to be eligible for a scholarship.",
+    histOk: " · eligibility mark reached",
+    histBelow: " · below the eligibility mark",
+    weakTitle: "What to practise next",
+    weakIntro: "The topics where this paper cost you the most marks.",
+    weakGo: "Practise",
+    weakNone: "No weak topic in this paper: keep going with the full papers.",
+    publishedTitle: (body) => body + "'s published results",
+    published: (r) => r.exam + ": " + num(r.appeared) + " appeared, " + num(r.eligible) + " (" + r.eligiblePercent + "%) eligible, " + num(r.scholarships) + " scholarships awarded.",
+    cutoffs: (year) => "Cut-off marks " + year + " (MSCE, PDF)",
+  };
+  const num = (n) => { try { return Number(n).toLocaleString("en-IN"); } catch (_) { return String(n); } };
+  const WEAK_MAX = 3;          // topics listed under "What to practise next"
+  const WEAK_BELOW = 0.6;      // a topic is weak below this share of its marks
   const ROUGH = "Rough practice estimate: our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
 
   let pack = null;      // the pack on show
@@ -127,8 +150,10 @@
       set: s.set && s.set.childQtype ? s.set : null, written: qtype.every(x => x === "written"),
     };
   }
+  // The student's variant (EXAM_PACKS.activeVariant: the scholarship exams' school medium), else the default.
+  function variantOfPack(p) { const J = p.json; return (P().activeVariant && P().variantOf(J, P().activeVariant(p.id))) || defaultVariant(J); }
   function papers(p) {
-    const J = p.json, v = defaultVariant(J), paper = J.paper || {};
+    const J = p.json, v = variantOfPack(p), paper = J.paper || {};
     const romanize = (id) => String(id).replace(/^p/, "");
     if (Array.isArray(v.papers)) {
       return v.papers.map(x => ({ key: x.id, name: "Paper " + romanize(x.id), minutes: Number(x.minutes) || Number(paper.minutesPerPaper) || 0,
@@ -151,7 +176,10 @@
   // The full paper's marks (every section's count at its scheme's top mark).
   function fullMax(p, paper) { return paper.sections.filter(s => !s.written).reduce((a, s) => a + s.count * maxOf(p, s), 0); }
   // A qualifying paper (UPSC and MPSC CSAT): scoring.qualifying[subject] with a minimum share.
+  // A paper with an eligibility line (scholarship exams): scoring.qualifying[paper id] with kind "eligibility".
   function qualifyingOf(p, paper) {
+    const own = ((p.json.scoring || {}).qualifying || {})[paper.variantPaper || paper.key];
+    if (own && typeof own === "object" && own.kind === "eligibility" && Number.isFinite(own.minPercent)) return { minPercent: own.minPercent, minMarks: Number.isFinite(own.minMarks) ? own.minMarks : null, kind: "eligibility" };
     const secs = paper.sections.filter(s => !s.written);
     if (secs.length !== 1) return null;
     const q = ((p.json.scoring || {}).qualifying || {})[secs[0].subject];
@@ -160,6 +188,7 @@
   // The paper whose marks decide merit when another one is only qualifying.
   function meritNote(p, paper) {
     if ((p.json.scoring || {}).model !== "qualifying" || qualifyingOf(p, paper)) return "";
+    if (papers(p).some(x => (qualifyingOf(p, x) || {}).kind === "eligibility")) return "";
     const q = papers(p).find(x => qualifyingOf(p, x));
     return q ? "In the exam, this paper's marks decide the cut-off, for candidates who reach the qualifying mark in " + q.name.replace(/\s*\(.*\)$/, "") + "." : "";
   }
@@ -361,7 +390,7 @@
       const marks = [...new Set(counted.map(s => markingText(schemeOf(p, s))).filter(Boolean))];
       const q = qualifyingOf(p, paper);
       const head = `<div class="mk-paper-head"><h3 class="mk-paper-name">${esc(paper.name)}</h3>` +
-        (q ? `<span class="mk-tag mk-tag-qual">Qualifying</span>` : "") + `</div>`;
+        (q ? `<span class="mk-tag mk-tag-qual">${esc(q.kind === "eligibility" ? ELIG.tag(q.minPercent) : "Qualifying")}</span>` : "") + `</div>`;
       const facts = `<p class="mk-paper-facts">${counted.length > 1 ? counted.length + " sections · " : ""}${pl.want} questions · ${esc(minutesText(paper.minutes))}${paper.sectionTimed ? " (timed per section)" : ""} · ${esc(fullMax(p, paper))} marks</p>` +
         (marks.length ? `<p class="mk-paper-marking">Marking: ${esc(marks.join("; "))}.</p>` : "");
       let action;
@@ -378,7 +407,7 @@
     const done = store.done.slice(-5).reverse();
     const hist = done.length
       ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
-        `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
+        `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.kind === "eligibility" ? (e.qual.ok ? ELIG.histOk : ELIG.histBelow) : e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
         `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
       : "";
     if (!list && !hist) return "";
@@ -432,7 +461,7 @@
     });
   }
   function introHtml(p, paper, pl) {
-    const J = p.json, v = defaultVariant(J), q = qualifyingOf(p, paper);
+    const J = p.json, v = variantOfPack(p), q = qualifyingOf(p, paper);
     const rows = pl.sections.filter(s => !s.written).map((s, i) => `<tr><th scope="row">${esc(s.name)}</th>` +
       `<td data-label="Questions">${s.qs.length}</td>` +
       `<td data-label="Types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
@@ -444,7 +473,8 @@
       `<dl class="eh-tiles mk-tiles">${tiles.map(([a, b]) => `<div class="eh-tile"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` +
       `<div class="eh-table-wrap"><table class="eh-table mk-table"><caption>${esc(T(v.name) || "Pattern")}</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th>${paper.sectionTimed ? '<th scope="col">Time</th>' : ""}</tr></thead><tbody>${rows}</tbody></table></div>` +
       (left.length ? `<p class="mk-note">Not in this mock: ${esc(left.map(s => s.name).join(", "))}, ${left.length > 1 ? "which are" : "which is"} answered in writing.</p>` : "") +
-      (q ? `<p class="mk-note mk-qual-note">This paper is qualifying: in the exam you need at least ${q.minPercent}% of its marks${q.minMarks ? " (" + q.minMarks + " of " + fullMax(p, paper) + ")" : ""}; its marks don't count toward the merit list.</p>` : "") +
+      (q && q.kind === "eligibility" ? `<p class="mk-note mk-qual-note">${esc(ELIG.intro(q.minPercent, q.minMarks, fullMax(p, paper)))}</p>` : "") +
+      (q && q.kind !== "eligibility" ? `<p class="mk-note mk-qual-note">This paper is qualifying: in the exam you need at least ${q.minPercent}% of its marks${q.minMarks ? " (" + q.minMarks + " of " + fullMax(p, paper) + ")" : ""}; its marks don't count toward the merit list.</p>` : "") +
       (meritNote(p, paper) ? `<p class="mk-note">${esc(meritNote(p, paper))}</p>` : "") +
       `<p class="mk-note">The paper follows the exam's sections and question types, with questions spread across the chapters in our question bank by their share of the syllabus.</p>` +
       `<h2 class="eh-card-title">How it works</h2><ul class="mk-rules">` +
@@ -864,6 +894,7 @@
     if (q) {
       const need = round2(total.max * q.minPercent / 100);
       qual = { minPercent: q.minPercent, need, got: total.marks, max: total.max, ok: total.marks >= need - 1e-9, fullNeed: q.minMarks, fullMax: fm };
+      if (q.kind === "eligibility") qual.kind = "eligibility";
     }
     // A full-length mock's own marks on the paper (with the rough caveat on
     // screen); a mini mock gets no figure scaled up to the full paper.
@@ -940,7 +971,12 @@
     $("mkResTiles").innerHTML = tiles.map(([a, b, id]) => `<div class="eh-tile" id="${id}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
     // Qualifying paper: reached or not, shown as qualifying.
     const qual = $("mkResQual");
-    if (e.qual) {
+    if (e.qual && e.qual.kind === "eligibility") {
+      const pct = e.qual.max > 0 ? Math.round(1000 * e.qual.got / e.qual.max) / 10 : 0;
+      qual.className = "mk-qual " + (e.qual.ok ? "is-ok" : "is-below");
+      qual.innerHTML = `<b>${esc(e.qual.ok ? ELIG.ok : ELIG.below)}</b> ` + esc(ELIG.result(marksText(e.qual.got), e.qual.max, pct, e.qual.minPercent, e.qual.need, e.mini));
+      qual.hidden = false;
+    } else if (e.qual) {
       const pct = e.qual.max > 0 ? Math.round(1000 * e.qual.got / e.qual.max) / 10 : 0;
       qual.className = "mk-qual " + (e.qual.ok ? "is-ok" : "is-below");
       qual.innerHTML = `<b>${e.qual.ok ? "Qualifying mark reached" : "Below the qualifying mark"}.</b> This paper is qualifying: you scored ${esc(marksText(e.qual.got))} of ${esc(e.qual.max)} (${pct}%), and ${e.qual.minPercent}% (${esc(e.qual.need)} marks${e.mini ? " in this mini mock" : ""}) is needed` +
@@ -953,7 +989,7 @@
     if (mn) notes.push(mn);
     $("mkResNote").textContent = notes.join(" ");
     const estEl = $("mkResEstimate");
-    if (e.pyq) { estEl.textContent = ""; estEl.hidden = true; }
+    if (e.pyq || (e.qual && e.qual.kind === "eligibility")) { estEl.textContent = ""; estEl.hidden = true; }
     else if (!e.mini && e.est && !e.qual) {
       estEl.textContent = "For the full paper: about " + e.est.marks + " of " + e.est.max + " marks. " + ROUGH;
       estEl.hidden = false;
@@ -966,7 +1002,7 @@
       `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSections"><caption>By section</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Unattempted</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${secRows}</tbody></table></div>` +
       (e.subjects.length > 1 || e.subjects.length !== e.sections.length
         ? `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSubjects"><caption>By subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Accuracy</th><th scope="col">Marks</th></tr></thead><tbody>${subRows}</tbody></table></div>` : "") +
-      topicTable(p, e, byId);
+      topicTable(p, e, byId) + (e.qual && e.qual.kind === "eligibility" ? weakHtml(p, e, byId) + publishedHtml(p) : "");
     // Review, by section.
     const groups = [];
     e.items.forEach((it, i) => {
@@ -995,6 +1031,39 @@
       `<tr><th scope="row">${esc(r.name)}</th>${cell("Questions", r.n)}${cell("Attempted", r.att)}${cell("Correct", r.cor)}${cell("Wrong", r.wrong)}${cell("Marks", marksText(r.marks) + " / " + round2(r.max))}${cell("Time", clock(r.secs))}</tr>`).join("");
     return `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResTopics"><caption>By topic</caption><thead><tr><th scope="col">Topic</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
+  // The topics that cost the most marks (share of their marks below WEAK_BELOW, the lowest first),
+  // each with a button to practise it (core/runner.js chapter practice).
+  function weakTopics(p, e, byId) {
+    const C = ctx(p), rows = new Map(), paper = paperOf(p, e.paper) || { sections: [] };
+    for (const it of e.items || []) {
+      const q = byId && byId.get(it[0]);
+      const ch = q && C.chapter[q._section];
+      if (!ch) continue;
+      const r = rows.get(ch.id) || { id: ch.id, name: ch.name, marks: 0, max: 0, n: 0 };
+      r.n++; r.max += maxOf(p, paper.sections[it[1]] || {});
+      if (it[4] !== "b") r.marks += it[3];
+      rows.set(ch.id, r);
+    }
+    return [...rows.values()].filter(r => r.max > 0 && r.marks / r.max < WEAK_BELOW && C.order.includes(r.id))
+      .sort((a, b) => a.marks / a.max - b.marks / b.max || b.max - a.max).slice(0, WEAK_MAX);
+  }
+  function weakHtml(p, e, byId) {
+    const list = weakTopics(p, e, byId);
+    return `<section class="mk-weak" id="mkResWeak"><h3 class="mk-sub">${esc(ELIG.weakTitle)}</h3>` +
+      (list.length ? `<p class="mk-note">${esc(ELIG.weakIntro)}</p><ul class="mk-weak-list">` +
+        list.map(r => `<li><span class="mk-weak-name">${esc(r.name)}</span> <span class="mk-weak-marks">${esc(marksText(round2(r.marks)) + " / " + round2(r.max))}</span>` +
+          ` <button type="button" class="btn btn-secondary mk-weak-go" data-mk-practise="${esc(r.id)}">${esc(ELIG.weakGo)}</button></li>`).join("") + `</ul>`
+        : `<p class="mk-note">${esc(ELIG.weakNone)}</p>`) + `</section>`;
+  }
+  // The conducting body's own figures (pack.json results: published, cutoffs), each with its year; nothing predicted.
+  function publishedHtml(p) {
+    const R = p.json.results || {}, pub = Array.isArray(R.published) ? R.published : [];
+    if (!pub.length && !R.cutoffs) return "";
+    const src = (id) => (((p.json.facts || {}).sources || {})[id] || {}).url || "";
+    const cut = R.cutoffs && src(R.cutoffs.source) ? `<p class="mk-note"><a href="${esc(src(R.cutoffs.source))}" target="_blank" rel="noopener">${esc(ELIG.cutoffs(R.cutoffs.year))}</a></p>` : "";
+    return `<section class="mk-published" id="mkResPublished"><h3 class="mk-sub">${esc(ELIG.publishedTitle("MSCE"))}</h3>` +
+      pub.map(r => `<p class="mk-note">${esc(ELIG.published(r))}</p>`).join("") + cut + `</section>`;
+  }
   function reviewItem(p, q, it, i, sec) {
     const kind = { c: "correct", w: "wrong", p: "partial", b: "blank" }[it[4]] || "blank";
     const marks = it[3], secs = it[5], marked = !!it[6];
@@ -1014,7 +1083,7 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !saved, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") +
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.bothHtml(q, "explanation")}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") +
       (root.REPORT ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: p.id }) : "") + `</div></details></li>`;
   }
 
@@ -1033,6 +1102,13 @@
     }));
   }
   // Whether a pack offers mocks (its practice is ready).
+  // "Practise" under What to practise next: a set on that topic, at the student's level.
+  function practiseTopic(chapter) {
+    if (!pack || !root.RUNNER) return;
+    const C = ctx(pack), ch = C.chapter[chapter];
+    if (!ch) return;
+    root.RUNNER.start({ pack: pack.id, series: ch.series, chapters: [chapter], difficulty: "auto", label: ch.name + " · Auto" });
+  }
   function available(p) { return !!(p && p.id !== "sat" && root.RUNNER && root.RUNNER.hasContent(p.id)); }
 
   // ── Wiring ──
@@ -1050,11 +1126,12 @@
     else if (pack) root.WORKSPACE.openExam(pack.id);
   });
   document.addEventListener("click", (e) => {
-    const el = e.target.closest && e.target.closest("[data-mk-open],[data-mk-resume],[data-mk-review],[data-mk-q],[data-mk-sec],#mkIntroStart,#mkIntroBack,#mkSaveNext,#mkMarkNext,#mkClear,#mkPrev,#mkNext,#mkSubmitBtn,#mkLeave,#mkDlgBack,#mkDlgSubmit,#mkDlgLeave,#mkResHome,#mkResReview");
+    const el = e.target.closest && e.target.closest("[data-mk-open],[data-mk-resume],[data-mk-review],[data-mk-practise],[data-mk-q],[data-mk-sec],#mkIntroStart,#mkIntroBack,#mkSaveNext,#mkMarkNext,#mkClear,#mkPrev,#mkNext,#mkSubmitBtn,#mkLeave,#mkDlgBack,#mkDlgSubmit,#mkDlgLeave,#mkResHome,#mkResReview");
     if (!el) return;
     if (el.dataset.mkOpen) { if (!pack && root.RUNNER) pack = root.RUNNER.pack(); open(el.dataset.mkOpen); return; }
     if (el.dataset.mkResume) { if (!pack && root.RUNNER) pack = root.RUNNER.pack(); resume(el.dataset.mkResume); return; }
     if (el.dataset.mkReview) { if (!pack && root.RUNNER) pack = root.RUNNER.pack(); reviewPast(el.dataset.mkReview); return; }
+    if (el.dataset.mkPractise) { practiseTopic(el.dataset.mkPractise); return; }
     if (el.id === "mkIntroStart") startFromIntro();
     else if (el.id === "mkIntroBack") root.WORKSPACE.openExam(pack.id);
     else if (el.id === "mkResHome") root.WORKSPACE.openExam(pack.id);
@@ -1133,7 +1210,7 @@
   })();
 
   root.MOCK = {
-    papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf,
+    papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf, weakTopics,
     state: () => run, last: () => last, intro: () => intro, ROUGH, STATES,
     states: () => (run ? run.live.ids.map((_, i) => stateOf(i)) : []),
     keyOf, pack: () => pack, markingText,

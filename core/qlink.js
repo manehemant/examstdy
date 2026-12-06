@@ -115,6 +115,8 @@
     if (!root.RUNNER || !root.RUNNER.hasContent(pack.id)) return null;
     const cfg = root.PYQ && root.PYQ.config(pack);
     if (!cfg || !j.pyq || !cfg.exams.some(e => e.exam === j.pyq.exam)) return null;
+    // A reserved year's question where the pack shows only its landing's showcase ones (core/pyq.js linkable).
+    if (root.PYQ.linkable && !root.PYQ.linkable(pack, { _id: j.id, _pyq: { exam: j.pyq.exam, year: j.pyq.year } })) return null;
     return j;
   }
   // The payload's keySource as core/pyq.js names it (provenance.pyq.key_source).

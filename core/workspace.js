@@ -32,6 +32,15 @@
  *                owner, 2026-12-06): its address (an ad's ?q= link too) and a
  *                student's stored choice of it show one plain message and the
  *                way to another exam (showPaused). Nothing stored is changed.
+ *   medium       the scholarship exams (msse-4, msse-7; 2026-12-06): featured
+ *                at the top of the picker under their own titles (pack.json
+ *                picker, via the registry), and once a signed-in parent opens
+ *                one with no school medium stored, #ehPractice asks it first
+ *                (pack.json onboarding.medium). The answer is stored with the
+ *                account's exam choice (STORAGE_KEYS.writeVariant, synced) and
+ *                picks the variant: its subjects, papers and syllabus. #ehMedium
+ *                then names it, with a way to change it. Visitors see the
+ *                default variant's overview and the sign-up card.
  * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
  * then hides the SAT-only goal fields and the tour links (styles.css). It is
  * absent in the SAT workspace, so SAT's pages are exactly as before.
@@ -183,6 +192,15 @@
   // "Champion your exam.", in index.html), for visitors and signed-in students.
   const PICK_TITLE = "Which exam are you preparing for?";
 
+  // The school-medium step (scholarship exams): every string in one place, for the translation layer.
+  const MEDIUM_TEXT = {
+    title: "Your child's school medium",
+    intro: "Questions, papers and the syllabus follow the medium your child studies in. Semi-English schools: choose Marathi medium.",
+    current: "School medium: ",
+    change: "Change",
+    saved: "Saved. You can change the medium any time from this page.",
+  };
+
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
@@ -220,15 +238,21 @@
         : "We don't have " + buildLabel(view) + " yet. You can request it.";
     }
     renderBuild(view);
-    list.innerHTML = shown.map(e => {
+    // Featured exams (pack.json picker.featured: the scholarship exams) lead the list, under their own titles.
+    const ordered = view ? shown : shown.filter(e => e.featured).concat(shown.filter(e => !e.featured));
+    list.innerHTML = ordered.map(e => {
       const stage = practiceStage(e);
       // Only an exam with no practice yet has a badge ("Coming soon") and a note;
       // only one with practice has its tagline (pack.json tagline, via the registry).
       const badge = stage === "soon" ? `<span class="exam-badge">Coming soon</span>` : "";
       const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now." : "";
       const tagline = stage === "soon" ? "" : e.tagline || "";
-      return `<li><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
-        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` + badge +
+      const title = e.featured && e.title && typeof e.title === "object" ? e.title : null;
+      const name = title
+        ? (title.mr ? `<span class="exam-option-name" lang="mr">${esc(title.mr)}</span>` : "") + (title.en ? `<span class="exam-option-title-en" lang="en">${esc(title.en)}</span>` : "")
+        : `<span class="exam-option-name">${esc(markedName(e.name))}</span>`;
+      return `<li${title ? ' class="is-featured"' : ""}><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}${title ? " is-featured" : ""}" data-exam="${esc(e.id)}">` +
+        name + badge +
         (tagline ? `<span class="exam-option-tagline">${esc(tagline)}</span>` : "") +
         `<span class="exam-option-desc">${esc(e.description)}</span>` +
         (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
@@ -522,6 +546,7 @@
     if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
     $("ehMeta").textContent = "";
+    if ($("ehMedium")) { $("ehMedium").hidden = true; $("ehMedium").innerHTML = ""; }
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
     $("ehSoon").hidden = isReady(id);
     $("ehPatternBody").innerHTML = "";
@@ -554,8 +579,10 @@
     $("ehMeta").textContent = [long !== T(J.names) ? long : "", soon].filter(Boolean).join(" · ");
     syncFooter(pack.id);
     moveChart(pack);
-    $("ehPatternBody").innerHTML = patternHtml(J);
-    const syl = P().syllabus(pack.id);
+    // The student's variant (the scholarship exams' school medium; the default until one is stored).
+    const variant = P().activeVariant ? P().activeVariant(pack.id) : null;
+    $("ehPatternBody").innerHTML = patternHtml(J, variant);
+    const syl = P().variantSubjects && P().variantSubjects(J, variant) ? P().syllabus(pack.id, variant) : P().syllabus(pack.id);
     $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
     $("ehSyllabusNote").textContent = weightNotes(syl);
     // The exam body's notice is the footer's one line (syncFooter), not repeated here.
@@ -580,6 +607,15 @@
       else root.RUNNER.renderGuest(pack);
       return;
     }
+    // A pack that asks the school medium (onboarding.medium) asks it first, once.
+    if (P().needsMedium && P().needsMedium(pack.id)) {
+      $("ehSoon").hidden = true;
+      $("ehPractice").hidden = false;
+      $("ehPractice").innerHTML = mediumHtml(J);
+      syncShell();
+      return;
+    }
+    syncMedium(pack);
     $("ehSoon").hidden = ready;
     $("ehPractice").hidden = !ready;
     if (ready) {
@@ -597,6 +633,50 @@
       }
     } else $("ehPractice").innerHTML = "";
     syncShell();
+  }
+
+  // ── The school medium (pack.json onboarding.medium) ──
+  // Each option names its variant in both languages the pack has (Marathi first).
+  function mediumHtml(J) {
+    const M = J.onboarding.medium;
+    const opts = M.options.map(o => {
+      const v = P().variantOf(J, M.variant[o]) || {}, n = v.name || {};
+      return `<li><button type="button" class="btn btn-secondary eh-medium-opt" data-medium="${esc(o)}">` +
+        (n.mr ? `<span class="eh-medium-mr" lang="mr">${esc(n.mr)}</span>` : "") + `<span class="eh-medium-en" lang="en">${esc(n.en || T(n) || o)}</span></button></li>`;
+    }).join("");
+    return `<section class="eh-card eh-medium-card" id="ehMediumCard" aria-labelledby="ehMediumTitle"><h2 id="ehMediumTitle" class="eh-card-title" tabindex="-1">${esc(MEDIUM_TEXT.title)}</h2>` +
+      `<p class="eh-text">${esc(MEDIUM_TEXT.intro)}</p><ul class="eh-medium-list">${opts}</ul></section>`;
+  }
+  // #ehMedium: the stored medium and "Change" (the pack's medium step again).
+  function syncMedium(pack) {
+    const el = $("ehMedium"), J = pack.json, M = J.onboarding && J.onboarding.medium;
+    if (!el) return;
+    const stored = M && !gated() ? root.STORAGE_KEYS.readVariant(localStorage, pack.id) : null;
+    if (!stored) { el.hidden = true; el.innerHTML = ""; return; }
+    const n = (P().variantOf(J, stored) || {}).name || {};
+    el.innerHTML = esc(MEDIUM_TEXT.current) + (n.mr ? `<span lang="mr">${esc(n.mr)}</span> · ` : "") + `<span lang="en">${esc(n.en || T(n))}</span> ` +
+      `<button type="button" class="link-btn" data-medium-change>${esc(MEDIUM_TEXT.change)}</button>`;
+    el.hidden = false;
+  }
+  function pickMedium(medium) {
+    const pack = current && P().get(current);
+    if (!pack || gated()) return;
+    const v = P().mediumVariant(pack.json, medium);
+    if (!v) return;
+    try { root.STORAGE_KEYS.writeVariant(localStorage, pack.id, v); } catch (err) { console.warn("Medium wasn't saved: " + (err && err.message || err)); }
+    renderExam(pack);
+    const n = $("pfHomeNote");
+    if (n) { n.textContent = MEDIUM_TEXT.saved; n.hidden = false; }
+    $("ehTitle").focus({ preventScroll: true });
+  }
+  function changeMedium() {
+    const pack = current && P().get(current);
+    if (!pack || !pack.json.onboarding || !pack.json.onboarding.medium) return;
+    $("ehSoon").hidden = true;
+    $("ehPractice").hidden = false;
+    $("ehPractice").innerHTML = mediumHtml(pack.json);
+    const h = $("ehMediumTitle");
+    if (h) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
   }
 
   // SAT for a guest: SAT practice runs in script.js, which saves as it goes,
@@ -715,9 +795,9 @@
   const tableHead = `<thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th></tr></thead>`;
 
   // The paper's sections: [{ paper: label or null, minutes, sections }].
-  function paperGroups(J) {
+  function paperGroups(J, variant) {
     const paper = J.paper || {};
-    const v = (J.variants || []).find(x => x.default) || {};
+    const v = (J.variants || []).find(x => x.id === variant) || (J.variants || []).find(x => x.default) || {};
     if (Array.isArray(v.papers)) return v.papers.map(p => ({ paper: "Paper " + String(p.id).replace(/^p/, ""), minutes: p.minutes, sections: p.sections || [] }));
     const secs = F(paper.sections);
     return Array.isArray(secs) ? [{ paper: null, minutes: null, sections: secs }] : [];
@@ -727,10 +807,11 @@
   // questions, marks, negative marking), one line of mode / body / source, and
   // the per-section detail folded away ("See the full pattern"): a table per
   // paper on wider screens, a stacked list on phones (styles.css).
-  function patternHtml(J) {
+  // variant: the student's (the default when none is given).
+  function patternHtml(J, variant) {
     const paper = J.paper || {};
-    const v = (J.variants || []).find(x => x.default) || {};
-    const groups = paperGroups(J);
+    const v = (J.variants || []).find(x => x.id === variant) || (J.variants || []).find(x => x.default) || {};
+    const groups = paperGroups(J, variant);
     const all = [].concat(...groups.map(g => g.sections));
     const schemes = J.marking || {};
     const tiles = [];
@@ -1034,6 +1115,8 @@
     if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
     if (e.target.closest && e.target.closest("#pausedGo")) { e.preventDefault(); leavePaused(); return; }
     if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
+    const med = e.target.closest && e.target.closest("[data-medium],[data-medium-change]");
+    if (med) { if (med.hasAttribute("data-medium-change")) changeMedium(); else pickMedium(med.dataset.medium); return; }
     const my = e.target.closest && e.target.closest("[data-my-exam],[data-my-exam-remove],#myExamsAdd");
     if (my) {
       if (my.id === "myExamsAdd") { if (typeof root.closeSettings === "function") root.closeSettings(); showPicker(); return; }

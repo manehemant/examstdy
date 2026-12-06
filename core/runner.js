@@ -130,9 +130,15 @@
   // ── The pack, as this runner needs it ──
   // { id, json, store, series: [{ key, label, subjects, chapters }], chapter: { id: { name, subject, series, bank, count } },
   //   model (SCORING.model), priors, sections (paper sections of the default variant) }
+  // variant: the student's (EXAM_PACKS.activeVariant: the school medium of the
+  // scholarship exams). A pack whose variants list their subjects keeps only
+  // those chapters, and its sections are that variant's papers'.
   function ctx(p) {
-    if (ctxCache[p.id]) return ctxCache[p.id];
-    const J = p.json, store = root.LOADER.forPack(p.id), M = store.manifest;
+    const variant = P().activeVariant ? P().activeVariant(p.id) : null;
+    const cacheKey = p.id + "|" + (variant || "");
+    if (ctxCache[cacheKey]) return languages(ctxCache[cacheKey]);
+    const J = p.json, M = root.LOADER.forPack(p.id).manifest;
+    const only = P().variantSubjects ? P().variantSubjects(J, variant) : null;
     const syl = P().syllabus(p.id);
     const chapterName = {};
     for (const sec of syl) for (const sub of sec.subjects) for (const c of sub.chapters) chapterName[c.id] = c.name;
@@ -150,7 +156,7 @@
     const chapter = {};
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
-      if (!subject) continue;
+      if (!subject || (only && !only.includes(subject))) continue;
       let n = 0, all = 0;
       for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (FLOOR().servable(level)) n += k; }
       if (!all) continue;
@@ -158,27 +164,56 @@
     }
     const order = [];
     for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t] && chapter[t].count) order.push(t);
+    const bi = bilingualOf(J, variant, chapter);
+    const store = bi ? bilingualStore(root.LOADER.forPack(p.id), bi) : root.LOADER.forPack(p.id);
     const out = {
-      id: p.id, json: J, store, chapter, order, subjectName,
+      id: p.id, json: J, store, chapter, order, subjectName, variant, bi,
       // total: the series' chapters in the syllabus (with questions or not; tests, never shown).
       series: series.map(x => {
-        const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects;
+        const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects.filter(sub => !only || only.includes(sub));
         const total = p.model.subjects.filter(s => subs.includes(s.id)).reduce((a, s) => a + s.topics.length, 0);
         return { key: x.key, label: x.label, chapters: order.filter(c => chapter[c].series === x.key), total };
       }),
       banks: [...new Set(Object.values(chapter).map(c => c.bank))],
-      sections: paperSections(J),
+      sections: paperSections(J, variant),
       unscored: (J.scoring || {}).model === "irt-scaled",
     };
     const irt = J.irt || {};
     out.model = root.SCORING.model({ grid: { min: -4, max: 4, step: 0.05 }, thetaSpan: irt.thetaSpan || 2.2, practiceReach: irt.practiceReach || 1.0 });
     out.priors = { bByDifficulty: LEVEL_B, bJitter: 0.25, aDefault: 1, cByQtype: irt.cByQtype || {}, qtypeOf: (q) => root.QTYPES.of(q).name };
-    return (ctxCache[p.id] = out);
+    return languages(ctxCache[cacheKey] = out);
   }
 
-  // The default variant's paper sections (every paper's, for JEE Advanced).
-  function paperSections(J) {
-    const v = (J.variants || []).find(x => x.default) || {};
+  // Both languages together (pack.json languages.bilingual: the scholarship
+  // exams' Marathi-medium maths and intelligence test, which the booklets print
+  // in Marathi and English): { order, lang, chapters } for this variant, else
+  // null. Questions of those chapters load their translation (q.tr[lang]) with
+  // the chapter, and core/qtypes.js shows both while this pack is in use.
+  function bilingualOf(J, variant, chapter) {
+    const B = (J.languages || {}).bilingual;
+    if (!B || !Array.isArray(B.variants) || !B.variants.includes(variant) || !Array.isArray(B.order)) return null;
+    const lang = B.order.find(l => l !== "en");
+    const chapters = new Set(Object.keys(chapter).filter(c => (B.subjects || []).includes(chapter[c].subject)));
+    return lang && chapters.size ? { order: B.order.slice(), lang, chapters } : null;
+  }
+  // The pack's chunk store, whose ensureChunks also loads those chapters'
+  // translations (a missing or failed one: that question in English only).
+  function bilingualStore(base, bi) {
+    const store = Object.create(base);
+    store.ensureChunks = (ids) => base.ensureChunks(ids).then(list => {
+      const want = (ids || []).filter(id => bi.chapters.has(id) && (base.manifest.chunks.find(c => c.id === id) || {}).langs && base.manifest.chunks.find(c => c.id === id).langs[bi.lang]);
+      return Promise.all(want.map(id => base.loadLang(id, bi.lang).catch(err => console.warn("Translation didn't load: " + (err && err.message || err))))).then(() => list);
+    });
+    return store;
+  }
+  function languages(C) {
+    if (root.QTYPES && root.QTYPES.bilingual) root.QTYPES.bilingual(C.bi ? { order: C.bi.order, test: q => C.bi.chapters.has(q._section) } : null);
+    return C;
+  }
+
+  // A variant's paper sections (every paper's, for JEE Advanced); the default variant's when none is given.
+  function paperSections(J, variant) {
+    const v = (J.variants || []).find(x => x.id === variant) || (J.variants || []).find(x => x.default) || {};
     if (Array.isArray(v.papers)) return [].concat(...v.papers.map(x => x.sections || []));
     const s = F((J.paper || {}).sections);
     return Array.isArray(s) ? s : [];
@@ -219,10 +254,11 @@
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
   // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
-  // year, the full papers' reserved years included; never an outdated one or one with a disputed key.
+  // year, the full papers' reserved years included (core/pyq.js linkable: for some packs only the
+  // landing's showcase questions); never an outdated one or one with a disputed key.
   function loadLinked(C, chapters) {
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] &&
-      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q)))));
+      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q) || (root.PYQ.linkable && !root.PYQ.linkable(pack, q))))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -526,7 +562,7 @@
     const marks = C.unscored || a.revealed ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
     $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
-    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes + reportHtml(q);
+    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.bothHtml(q, "explanation")}</div>` + parts.notes + reportHtml(q);
     $("pfSubmit").hidden = true;
     $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
@@ -888,7 +924,7 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.bothHtml(q, "explanation")}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
   }
   // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }

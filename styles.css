@@ -5091,3 +5091,55 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .pyq-topic { margin-bottom: 0.25rem; }
 .qt-asof { display: block; width: fit-content; margin: -0.25rem 0 0.5rem; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); border-left: 3px solid var(--yellow); padding: 0.05rem 0.5rem; }
 .pyq-dispute { margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--yellow); background: var(--tint); border-radius: 4px; font-size: 0.92rem; color: var(--ink-soft); }
+
+/* ── Scholarship exams (msse-4, msse-7; 2026-12-06) ──
+   Large type for parents and young children (owner rule: body about 19px,
+   headings 28-40px, diagrams scaled up): the whole page is scaled from the
+   root while one of these workspaces is open (its practice and mock screens
+   too), so every rem-sized rule grows together; the font-size setting still
+   scales on top. */
+:root:has(body[data-workspace^="msse-"]) { font-size: 118.75%; }
+:root[data-font-size="s"]:has(body[data-workspace^="msse-"]) { font-size: 106.875%; }
+:root[data-font-size="l"]:has(body[data-workspace^="msse-"]) { font-size: 136.5625%; }
+body[data-workspace^="msse-"] .eh-title,
+body[data-workspace^="msse-"] .pf-res-title,
+body[data-workspace^="msse-"] #mkResTitle { font-size: 1.75rem; line-height: 1.2; }
+body[data-workspace^="msse-"] .eh-card-title { font-size: 1.5rem; line-height: 1.25; }
+body[data-workspace^="msse-"] .mk-sub { font-size: 1.2rem; }
+/* Figures: as wide as the column allows (up to 36rem), never upscaled past the page. */
+body[data-workspace^="msse-"] .qt-fig img { width: min(100%, 36rem); max-width: 100%; }
+body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
+
+/* Both languages together (core/qtypes.js bothHtml): Marathi, then English under it. */
+.qt-bi { display: block; }
+.qt-bi + .qt-bi { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed var(--border); }
+.qt-bi-en { color: var(--ink-soft); }
+.option-text .qt-bi + .qt-bi { margin-top: 0.15rem; padding-top: 0.15rem; }
+:lang(mr) { line-height: 1.6; }
+
+/* The picker's featured exams (pack.json picker.featured): first, full width, the Marathi title large. */
+.exam-list > li.is-featured { grid-column: 1 / -1; }
+.exam-option.is-featured { border-width: 2px; border-color: var(--accent-ink); }
+.exam-option.is-featured .exam-option-name { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.3; }
+.exam-option-title-en { grid-area: tagline; font-weight: 700; font-size: 1.05rem; color: var(--accent-ink); }
+.home .exam-option.is-featured { min-height: 0; }
+@media (min-width: 768px) {
+  .exam-list > li.is-featured { grid-column: auto; }
+  body[data-shell="picker"] .home .exam-list > li.is-featured { grid-column: span 1; }
+}
+
+/* The school-medium step (core/workspace.js mediumHtml) and the line naming it. */
+.eh-medium-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 640px) { .eh-medium-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.eh-medium-opt { width: 100%; min-height: 4.5rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; text-align: left; padding: 0.9rem 1.1rem; white-space: normal; }
+.eh-medium-mr { font-size: 1.25rem; font-weight: 800; }
+.eh-medium-en { font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); }
+.eh-medium { margin: 0.25rem 0 0; font-size: 0.95rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.eh-medium[hidden] { display: none; }
+
+/* Mock results: what to practise next, and MSCE's published figures. */
+.mk-weak-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.mk-weak-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; }
+.mk-weak-name { font-weight: 700; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.mk-weak-marks { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.mk-weak, .mk-published { margin-top: 1.25rem; }

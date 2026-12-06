@@ -132,7 +132,32 @@
   }
   function stemHtml(q) {
     const t = of(q);
-    return pyqHtml(q) + (t.stemHtml ? t.stemHtml(q) : textHtml(q, q.question)) + figHtml(q.fig);
+    return pyqHtml(q) + (t.stemHtml ? t.stemHtml(q) : bothHtml(q, "question")) + figHtml(q.fig);
+  }
+
+  // Two languages together (the scholarship exams' Marathi-medium maths and
+  // intelligence test, printed in Marathi and English on facing pages): while
+  // the runner or the mock has set it (bilingual({ order: ["mr", "en"], test })),
+  // an item that passes test and has the other language's translation
+  // (q.tr.mr, core/loader.js loadLang) shows each text in both, in that order,
+  // each in its own lang. Language-section items have no translation, so they
+  // show only their own language. null: one language, as before.
+  let BI = null;
+  function bilingual(spec) { BI = spec && Array.isArray(spec.order) ? spec : null; }
+  function otherText(q) {
+    if (!BI || !q || !q.tr) return null;
+    const lang = BI.order.find(l => l !== "en");
+    return lang && q.tr[lang] && (!BI.test || BI.test(q)) ? { lang, t: q.tr[lang] } : null;
+  }
+  // One text field of q (or option i of a list field) as HTML, in both languages when on.
+  function bothHtml(q, field, i, render) {
+    const draw = render || ((s) => textHtml(q, s));
+    const pick = (o) => (i === undefined ? o[field] : Array.isArray(o[field]) ? o[field][i] : undefined);
+    const en = pick(q), other = otherText(q);
+    const mine = other ? pick(other.t) : undefined;
+    if (!other || mine === undefined || mine === null || mine === "" || mine === en) return draw(en);
+    const part = { en: `<span class="qt-bi qt-bi-en" lang="en">${draw(en)}</span>`, [other.lang]: `<span class="qt-bi" lang="${esc(other.lang)}">${draw(mine)}</span>` };
+    return BI.order.map(l => part[l] || "").join("");
   }
   // A previous-year question's source line (core/pyq.js labelFor), e.g.
   // "UPSC Prelims 2023, GS Paper I, Q12".
@@ -217,7 +242,7 @@
       btn.className = "option";
       btn.setAttribute("data-idx", i);
       btn.setAttribute("aria-pressed", "false");
-      btn.innerHTML = `<span class="option-letter" title="Press ${L}${i < 9 ? " or " + (i + 1) : ""}">${L}</span><span class="option-text">${textHtml(q, opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
+      btn.innerHTML = `<span class="option-letter" title="Press ${L}${i < 9 ? " or " + (i + 1) : ""}">${L}</span><span class="option-text">${q.options === options ? bothHtml(q, "options", i) : textHtml(q, opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
       btn.addEventListener("click", () => UI.select(i));
       const strike = doc.createElement("button");
       strike.type = "button";
@@ -314,7 +339,7 @@
         else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
         const L = lab(a, i);
         const note = platform(a) ? (a.whyText && a.whyText[i]) || "" : a.why && a.why[i] ? UI.rationaleText(a.why[i], opt) : "";
-        return `<div class="${cls}"><span class="detail-letter">${L}</span><span>${textHtml(a, opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
+        return `<div class="${cls}"><span class="detail-letter">${L}</span><span>${platform(a) ? bothHtml(a, "options", i) : textHtml(a, opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
           `${note ? '<span class="detail-why">' + textHtml(a, note) + '</span>' : ''}</span></div>`;
       }).join("");
     },
@@ -947,9 +972,9 @@
   // say "nothing to answer". stimulusHtml(o) is the same for a question or its
   // answer record.
   function stimulusHtml(o) {
-    const text = o.stimulus !== undefined ? o.stimulus : o.passage;
-    if (!text) return "";
-    return String(text).split(/\n\s*\n/).map(p => `<p class="qt-para">${textHtml(o, p.trim())}</p>`).join("");
+    const field = o.stimulus !== undefined ? "stimulus" : "passage";
+    if (!o[field]) return "";
+    return bothHtml(o, field, undefined, (text) => String(text || "").split(/\n\s*\n/).map(p => `<p class="qt-para">${textHtml(o, p.trim())}</p>`).join(""));
   }
   register("set", {
     typed: false,
@@ -1207,7 +1232,7 @@
     return x;
   }
 
-  const QTYPES = { register, get, of, ofRecord, letter, optionKeys, ui, METHODS, platform, textHtml, stemHtml, result, recordExtra, roman, QC_OPTIONS };
+  const QTYPES = { register, get, of, ofRecord, letter, optionKeys, ui, METHODS, platform, textHtml, stemHtml, bilingual, bothHtml, result, recordExtra, roman, QC_OPTIONS };
   root.QTYPES = QTYPES;
   if (typeof module !== "undefined" && module.exports) module.exports = QTYPES;
 })(typeof self !== "undefined" ? self : globalThis);
