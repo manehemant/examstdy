@@ -41,7 +41,9 @@
  * allowlist), so no new key or SQL is needed; the rest of the enrolment object
  * (variant, stage, exam date, target per exam) is for later and is kept as it
  * is when activeExam changes. It is written only when the student picks an
- * exam (the picker, or the switcher in Settings), never on a visit.
+ * exam (the picker, or the switcher in Settings), never on a visit. Its
+ * "variants" field ({ pack: variant }, readVariant/writeVariant) holds a
+ * pack's variant chosen at onboarding: the scholarship exams' school medium.
  *
  * Platform practice (core/runner.js, E2.5) writes the new packs' keys of the
  * existing kinds only: xp.<pack>.(scores|level|plan|practice) and
@@ -127,8 +129,9 @@
 
   // Seed of public.packs and public.banks (and the mock's tables).
   const SCOPES = Object.freeze({
-    packs: Object.freeze(["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"]),
-    banks: Object.freeze(["sat-r", "sat-w", "sat-m", "phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"]),
+    packs: Object.freeze(["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre", "msse-4", "msse-7"]),
+    banks: Object.freeze(["sat-r", "sat-w", "sat-m", "phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v",
+      "msse-math", "msse-intel", "msse-mr", "msse-en"]),
   });
 
   const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
@@ -248,6 +251,29 @@
   }
   function removeMyExam(storage, id) { return writeMyExams(storage, readMyExams(storage).filter(x => x !== id)); }
 
+  // A pack's variant chosen at onboarding (the scholarship exams' school medium,
+  // 2026-12-06): the "variants" field of the same xp.pf.enrol object, { packId:
+  // variantId }, lww and synced with the account's exam choice (no new key or
+  // SQL). Written when the student (a parent, for these exams) picks the
+  // medium, never on a visit. Which ids a pack has is core/exam-packs.js's.
+  const VARIANTS_FIELD = "variants";
+  const VARIANT_RE = /^[a-z0-9][a-z0-9-]{0,19}$/;
+  function readVariants(storage) {
+    const v = readEnrol(storage)[VARIANTS_FIELD];
+    const out = {};
+    if (v && typeof v === "object" && !Array.isArray(v)) for (const [k, x] of Object.entries(v)) if (SCOPE_RE.test(k) && k !== PLATFORM_SCOPE && typeof x === "string" && VARIANT_RE.test(x)) out[k] = x;
+    return out;
+  }
+  function readVariant(storage, pack) { return readVariants(storage)[pack] || null; }
+  function writeVariant(storage, pack, variant) {
+    if (typeof pack !== "string" || !SCOPE_RE.test(pack) || pack === PLATFORM_SCOPE) throw new Error("bad exam id: " + pack);
+    if (typeof variant !== "string" || !VARIANT_RE.test(variant)) throw new Error("bad variant id: " + variant);
+    const enrol = readEnrol(storage);
+    const cur = readVariants(storage);
+    if (cur[pack] === variant) return true;
+    try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [VARIANTS_FIELD]: { ...cur, [pack]: variant } })); return true; } catch (_) { return false; }
+  }
+
   const STORAGE_KEYS = {
     LEGACY_PREFIX, XP_PREFIX, PLATFORM_SCOPE, SCOPE_PATTERN, MERGE_CLASS, PACK_KINDS, BANK_KINDS, PLATFORM_KINDS,
     LEGACY, LEGACY_STRATEGY, LEGACY_LOCAL_ONLY, LEGACY_KEEP_ON_SIGN_OUT, LEGACY_ID_KEYS, PLATFORM_WIDE,
@@ -255,6 +281,7 @@
     isManaged, describe, strategyFor, keyShapeOk, serverKeyOk, packKey, bankKey, platformKey,
     ACTIVE_EXAM, readActiveExam, writeActiveExam,
     MY_EXAMS_FIELD, readMyExams, writeMyExams, addMyExam, removeMyExam,
+    VARIANTS_FIELD, readVariants, readVariant, writeVariant,
   };
   root.STORAGE_KEYS = STORAGE_KEYS;
   if (typeof module !== "undefined" && module.exports) module.exports = STORAGE_KEYS;

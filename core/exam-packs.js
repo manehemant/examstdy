@@ -16,12 +16,27 @@
  *                                          core/exam-router.js's, platform E1.8)
  *   EXAM_PACKS.views(id)                   new objects in the shapes script.js has
  *                                          always used (see views() below)
- *   EXAM_PACKS.syllabus(id)                the syllabus to show: papers, subjects,
- *                                          chapters (weight) and their topics
+ *   EXAM_PACKS.syllabus(id, variant?)      the syllabus to show: papers, subjects,
+ *                                          chapters (weight) and their topics (only
+ *                                          the variant's subjects when it's given)
  *   EXAM_PACKS.check(packJson, hooks)      throws on a pack the views can't use
  *   EXAM_PACKS.text(v)                     a name written as "x" or { en: "x" }
  *   EXAM_PACKS.factValue(v)                a fact written as { value, source,
  *                                          verifiedOn } (or plainly) -> its value
+ *   EXAM_PACKS.variantOf(json, id)         the variant with that id, else the default
+ *   EXAM_PACKS.variantSubjects(json, id)   the syllabus subjects that variant takes
+ *                                          (variants[].subjects), or null: all of them
+ *   EXAM_PACKS.mediumVariant(json, medium) the variant onboarding.medium maps a school
+ *                                          medium to, or null
+ *
+ * Variant subjects and school medium (the scholarship packs, msse-4 and msse-7,
+ * 2026-12-06): variants[].subjects lists the syllabus subjects a variant takes
+ * (Marathi medium: Marathi first language, maths, English third language,
+ * intelligence test), so practice, mocks and the syllabus of an English-medium
+ * student never show Marathi first-language chapters. onboarding.medium
+ * ({ options, variant: { medium: variant id } }) is how the student's school
+ * medium picks the variant (core/workspace.js asks it). languages.default is
+ * the pack's starting language (core/i18n.js reads it), one of languages.ui.
  *
  * Syllabus model: subjects own the topic order (and match the data files:
  * reading, writing, math); sections are what a test scores (rw, math), each
@@ -83,7 +98,10 @@
       if (!sec) {
         const ps = paperSections.find(s => s && s.id === paper);
         const own = syl.find(x => x.subject === paper);
-        sec = byPaper[paper] = { id: paper, name: (ps && text(ps.name)) || (own && text(own.name)) || paper, subjects: [], domains: [] };
+        // Multi-paper exams (paper.sectionsFrom): the default variant's paper of that id names it.
+        const dv = (json.variants || []).find(v => v && v.default) || {};
+        const vp = Array.isArray(dv.papers) ? dv.papers.find(x => x && x.id === paper) : null;
+        sec = byPaper[paper] = { id: paper, name: (ps && text(ps.name)) || (vp && text(vp.name)) || (own && text(own.name)) || paper, subjects: [], domains: [] };
         sections.push(sec);
       }
       sec.subjects.push(e.subject);
@@ -136,7 +154,8 @@
       }
     }
     for (const t of Object.keys(seen)) if (!placed[t]) fail("topic " + t + " is in no domain");
-    checkVariants(json, fail);
+    checkVariants(json, fail, subjects);
+    checkOnboarding(json, fail);
     checkPaper(json, subjects, fail);
     checkMarking(json, fail);
     checkSources(json, fail);
@@ -169,12 +188,19 @@
     if (L.pattern !== undefined && !(isObj(L.pattern) && typeof L.pattern.exam === "string" && typeof L.pattern.paper === "string" && text(L.pattern.headline))) fail("landing.pattern needs exam, paper and a headline");
   }
 
-  function checkVariants(json, fail) {
+  function checkVariants(json, fail, subjects) {
     if (!Array.isArray(json.variants) || !json.variants.some(v => v && v.default)) fail("needs a default variant");
     const ids = {};
     for (const v of json.variants) {
       if (!isObj(v) || typeof v.id !== "string" || ids[v.id]) fail("variant ids must be unique strings");
       ids[v.id] = true;
+      // The subjects a variant takes: known ones, each once; and its papers' sections only from them.
+      if (v.subjects !== undefined) {
+        if (!Array.isArray(v.subjects) || !v.subjects.length || v.subjects.some(s => typeof s !== "string" || !subjects[s]) || new Set(v.subjects).size !== v.subjects.length) fail("variant " + v.id + ": subjects must list known syllabus subjects, each once");
+        for (const p of Array.isArray(v.papers) ? v.papers : []) for (const sec of (p && p.sections) || []) {
+          if (sec && typeof sec.subject === "string" && subjects[sec.subject] && !v.subjects.includes(sec.subject)) fail("variant " + v.id + " paper " + p.id + ": section " + sec.id + " is on a subject the variant doesn't take");
+        }
+      }
       for (const k of ["sectionScale", "totalScale"]) {
         const sc = v[k];
         if (sc !== undefined && sc !== null && !(isObj(sc) && isNum(sc.min) && isNum(sc.max) && sc.min < sc.max)) fail("variant " + v.id + ": " + k + " needs min < max (or null)");
@@ -189,6 +215,17 @@
         }
       }
     }
+  }
+
+  // onboarding.medium (a school medium -> a variant) and languages.default.
+  function checkOnboarding(json, fail) {
+    const M = json.onboarding && json.onboarding.medium;
+    if (M !== undefined) {
+      if (!isObj(M) || !Array.isArray(M.options) || !M.options.length || M.options.some(o => typeof o !== "string" || !o) || !isObj(M.variant)) fail("onboarding.medium needs options and a variant map");
+      for (const o of M.options) if (!json.variants.some(v => v.id === M.variant[o])) fail("onboarding.medium: medium " + o + " maps to no variant");
+    }
+    const L = json.languages;
+    if (L && L.default !== undefined && !(typeof L.default === "string" && (!Array.isArray(L.ui) || L.ui.includes(L.default)))) fail("languages.default must be one of languages.ui");
   }
 
   // Paper sections: in paper.sections, or (multi-paper exams) in each
@@ -368,6 +405,22 @@
     if (D.locale !== undefined && typeof D.locale !== "string") fail("dashboard.locale must be a string");
   }
 
+  // A variant by id (an unknown id: the default), and the subjects it takes (null: every subject).
+  function variantOf(json, id) {
+    const vs = (json && json.variants) || [];
+    return vs.find(v => v && v.id === id) || vs.find(v => v && v.default) || vs[0] || null;
+  }
+  function variantSubjects(json, id) {
+    const v = variantOf(json, id);
+    return v && Array.isArray(v.subjects) ? v.subjects.slice() : null;
+  }
+  function mediumVariant(json, medium) {
+    const M = json && json.onboarding && json.onboarding.medium;
+    if (!isObj(M) || !Array.isArray(M.options) || !M.options.includes(medium) || !isObj(M.variant)) return null;
+    const v = variantOf(json, M.variant[medium]);
+    return v && v.id === M.variant[medium] ? v.id : null;
+  }
+
   function register(json, hooks) {
     check(json, hooks);
     packs[json.id] = { id: json.id, json, hooks: hooks || {}, model: model(json, hooks) };
@@ -476,14 +529,17 @@
   // (estimated: the conducting body publishes none). A chapter's topics are
   // the pack's own list (plan shape) or the bank's topics marked as in this
   // pack (hooks.names); none when neither is known.
-  function syllabus(id) {
+  // variant: only the subjects that variant takes (variants[].subjects), for
+  // a pack whose variants say; sections left with none are dropped.
+  function syllabus(id, variant) {
     const pack = get(id);
     if (!pack) throw new Error("no exam pack " + id);
     const names = (pack.hooks.names && pack.hooks.names.chapters) || {};
-    return pack.model.sections.map(sec => ({
+    const only = variant === undefined ? null : variantSubjects(pack.json, variant);
+    return pack.model.sections.filter(sec => !only || sec.domains.some(d => only.includes(d.id))).map(sec => ({
       id: sec.id,
       name: text(sec.name),
-      subjects: sec.domains.map(d => ({
+      subjects: sec.domains.filter(d => !only || only.includes(d.id)).map(d => ({
         id: d.id,
         name: text(d.name),
         chapters: d.topics.map(t => {
@@ -503,7 +559,7 @@
     }));
   }
 
-  const EXAM_PACKS = { ACTIVE, QTYPE_NAMES, register, get, active, views, syllabus, check, text, factValue };
+  const EXAM_PACKS = { ACTIVE, QTYPE_NAMES, register, get, active, views, syllabus, check, text, factValue, variantOf, variantSubjects, mediumVariant };
   root.EXAM_PACKS = EXAM_PACKS;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_PACKS;
 })(typeof self !== "undefined" ? self : globalThis);

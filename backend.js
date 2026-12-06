@@ -112,14 +112,18 @@
     "sat-prep-stats", "sat-prep-daily", "sat-prep-study-time", "sat-prep-activity",
     "sat-prep-profile", "sat-prep-goal", "sat-prep-practice", "sat-prep-settings",
     "sat-prep-level", "sat-prep-plan", "sat-prep-fulltest"]);
-  // public.packs / public.banks as seeded by 20261113000001_platform.sql.
-  // and 20261116000003_family_compliance.sql (the other exams, P2-P4 F9: their keys sync too).
+  // public.packs / public.banks as seeded by 20261113000001_platform.sql,
+  // 20261116000003_family_compliance.sql (the other exams, P2-P4 F9: their keys sync too)
+  // and 20261211000001_msse_packs.sql (the scholarship exams).
   const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] },
     "jee-main": { status: "beta", audienceMinAge: 0, languages: ["en"] }, "jee-adv": { status: "beta", audienceMinAge: 0, languages: ["en"] },
     neet: { status: "beta", audienceMinAge: 0, languages: ["en"] }, "upsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] },
-    "mpsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] }, gre: { status: "hidden", audienceMinAge: 0, languages: ["en"] } };
+    "mpsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] }, gre: { status: "hidden", audienceMinAge: 0, languages: ["en"] },
+    // 20261211000001_msse_packs.sql: the Class 4 and Class 7 scholarship exams and their banks.
+    "msse-4": { status: "beta", audienceMinAge: 0, languages: ["mr", "en"] }, "msse-7": { status: "beta", audienceMinAge: 0, languages: ["mr", "en"] } };
   const MOCK_BANKS = Object.fromEntries(["sat-r", "sat-w", "sat-m"].map(b => [b, { status: "live", languages: ["en"] }])
-    .concat(["phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"].map(b => [b, { status: "beta", languages: ["en"] }])));
+    .concat(["phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"].map(b => [b, { status: "beta", languages: ["en"] }]))
+    .concat(["msse-math", "msse-intel", "msse-mr", "msse-en"].map(b => [b, { status: "beta", languages: ["mr", "en"] }])));
   function progressKeyOk(key) {
     if (!KEYS) return PROGRESS_KEYS.has(key);
     return KEYS.serverKeyOk(key, { packs: Object.keys(MOCK_PACKS), banks: Object.keys(MOCK_BANKS) });

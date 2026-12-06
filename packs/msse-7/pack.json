@@ -1,7 +1,14 @@
 {
   "id": "msse-7",
   "version": "2026.12",
-  "status": "hidden",
+  "status": "beta",
+  "picker": {
+    "featured": true,
+    "title": {
+      "mr": "शिष्यवृत्ती परीक्षा – इयत्ता ७",
+      "en": "Scholarship Exam – Class 7"
+    }
+  },
   "names": {
     "en": "Upper Primary Scholarship Examination (Class 7)",
     "long": {
@@ -59,6 +66,20 @@
       "source": "msce-notif-2027",
       "verifiedOn": "2026-12-06",
       "note": "Seven media (§4.1) plus six semi-English options (medium + English, §4.2). Semi-English candidates get Paper 1 Mathematics and Paper 2 Intelligence Test in their medium and in English (§4.3). The April 2026 Marathi-medium booklets also print Mathematics and the Intelligence Test in English on facing pages (instruction 15: use the English text where the Marathi is unclear); language sections are printed only in their own language. This pack covers Marathi medium (also semi-English) and English medium."
+    },
+    "bilingual": {
+      "variants": [
+        "mr"
+      ],
+      "subjects": [
+        "math",
+        "intel"
+      ],
+      "order": [
+        "mr",
+        "en"
+      ],
+      "note": "Marathi medium (and semi-English) sees Mathematics and the Intelligence test in Marathi and English together, as MSCE prints them (content.mr then content.en); language sections show only their own language (msce-qp-2026-04, booklet instruction 15)."
     }
   },
   "audience": {
@@ -79,7 +100,8 @@
       "source": "msce-gr-2025-10-17",
       "verifiedOn": "2026-12-06",
       "note": "Maximum age on 1 June of the academic year (1 June 2026 for the 2027 exam, msce-notif-2027 §5.1). Over-age students may sit the exam but get no scholarship and no merit-list place (§5.5)."
-    }
+    },
+    "signUpBy": "parent"
   },
   "facts": {
     "file": "packs/msse/facts.md",
@@ -199,6 +221,14 @@
         "title": "Old-format Class 5 (PUP) and Class 8 (PSS) papers of 9 Feb 2025; cover instructions (Class 8: up to 20% two-correct items)",
         "date": "2025-02-09",
         "retrieved": "2026-12-06"
+      },
+      "msce-cutoff-7-2026": {
+        "url": "https://s3.ap-south-1.amazonaws.com/uat-puppss/home_page_pdf_links/2026/9150bfb7c8a9f1e972931638ff127d3a.pdf",
+        "title": "संचनिहाय कटऑफ इ. ७ वी (तालुकानिहाय), April 2026",
+        "date": "2026",
+        "retrieved": "2026-12-06",
+        "sha256": "e68d406b2dc8710d",
+        "listing": "2026-2.puppssmsce.in home"
       }
     }
   },
@@ -223,8 +253,7 @@
         "mr": "mr",
         "en": "en"
       },
-      "proposed": true,
-      "note": "Proposed field (facts.md, schema proposal 2): picks the variant the way onboarding.grade.test does for SAT."
+      "note": "The school medium decides the variant (core/workspace.js asks it after the exam is picked; saved in xp.pf.enrol variants with the account's exam choice). Semi-English is the Marathi variant."
     },
     "examDate": true,
     "target": {
@@ -2247,7 +2276,7 @@
           ]
         }
       ],
-      "note": "First language Marathi, third language English (Marathi-medium syllabus PDFs; booklets 0101/0102, 0111/0122). subjects is proposed field 1 (facts.md)."
+      "note": "First language Marathi, third language English (Marathi-medium syllabus PDFs; booklets 0101/0102, 0111/0122). subjects: the syllabus subjects this medium takes (core/exam-packs.js variantSubjects)."
     },
     {
       "id": "en",
@@ -2498,14 +2527,16 @@
         "minPercent": 40,
         "minMarks": 60,
         "source": "msce-gr-2025-10-17",
-        "verifiedOn": "2026-12-06"
+        "verifiedOn": "2026-12-06",
+        "kind": "eligibility"
       },
       "p2": {
         "minPercent": 40,
         "minMarks": 60,
         "source": "msce-gr-2025-10-17",
         "verifiedOn": "2026-12-06",
-        "officialNote": "GR §9(5): no pass/fail; students are declared eligible or not eligible for a scholarship. At least 40% in each paper is required; eligible students then get scholarships by merit within the sanctioned sets of each type, district-wise (taluka-wise for Class 7 types A-D)."
+        "officialNote": "GR §9(5): no pass/fail; students are declared eligible or not eligible for a scholarship. At least 40% in each paper is required; eligible students then get scholarships by merit within the sanctioned sets of each type, district-wise (taluka-wise for Class 7 types A-D).",
+        "kind": "eligibility"
       },
       "total": {
         "cutoff": "Per scholarship type and district (or taluka), published as a percentage of total marks after the result; ties broken by Paper 2 percentage, then older age, then first-name initial (msce-tiebreak).",
@@ -2535,7 +2566,8 @@
     "qtypeShare": {},
     "pyq": {
       "reserveRecentYears": 1,
-      "reserveNote": "Proposed: the April 2026 papers (the only new-format year) are served only as full timed papers. Owner decision; see facts.md open questions."
+      "floor": true,
+      "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06). floor: past-paper questions rated easy stay out of topic and daily practice (owner rule 2026-11-20); full papers show the paper as printed."
     }
   },
   "pyq": {
@@ -2555,7 +2587,8 @@
         "short": "PSS Class 8",
         "optionLabels": "numeric",
         "proposed": true,
-        "note": "Old-format Pre-Secondary Scholarship Examination (Class 8) papers 2017-2026 (same two-paper 75+75 structure, one class higher). Whether they are listed in this pack is an owner decision (facts.md)."
+        "note": "Old-format Pre-Secondary Scholarship Examination (Class 8) papers 2017-2026 (same two-paper 75+75 structure, one class higher). Whether they are listed in this pack is an owner decision (facts.md).",
+        "reserveRecentYears": 0
       }
     ],
     "papers": [
@@ -2578,7 +2611,8 @@
             "id": "math",
             "marking": "msse-single"
           }
-        ]
+        ],
+        "variantPaper": "p1"
       },
       {
         "id": "Paper 2",
@@ -2599,7 +2633,8 @@
             "id": "intel",
             "marking": "msse-single"
           }
-        ]
+        ],
+        "variantPaper": "p2"
       }
     ],
     "notes": [
@@ -2609,7 +2644,12 @@
       {
         "en": "Old Class 8 papers (2017-2026) include up to 20% questions with two correct options that must both be marked; those items use the msse-pss-two-correct scheme."
       }
-    ]
+    ],
+    "media": {
+      "mr": "marathi-medium",
+      "en": "english-medium"
+    },
+    "mediaNote": "Language sections are printed per medium (provenance.pyq.shift); Mathematics and the Intelligence test are shared (no shift). A medium's paper is its own shift plus the shared questions (core/pyq.js)."
   },
   "levels": {
     "ladder": [
@@ -2669,5 +2709,41 @@
   },
   "keys": {
     "prefix": "xp.msse-7."
+  },
+  "results": {
+    "published": [
+      {
+        "year": 2026,
+        "exam": "26 April 2026",
+        "registered": 462141,
+        "appeared": 433870,
+        "eligible": 118960,
+        "eligiblePercent": 27.42,
+        "scholarships": 16588,
+        "source": "msce-result-2026",
+        "verifiedOn": "2026-12-06"
+      }
+    ],
+    "note": "MSCE's own result figures only (facts.md); cut-offs are published per scholarship type and district or taluka, so no single figure is shown. No predictions.",
+    "cutoffs": {
+      "year": 2026,
+      "source": "msce-cutoff-7-2026",
+      "label": {
+        "en": "MSCE's April 2026 cut-offs for Class 7, by scholarship type and taluka (PDF)",
+        "mr": "इ. ७ वी संचनिहाय कटऑफ, एप्रिल २०२६ (MSCE, PDF)"
+      }
+    }
+  },
+  "landingFrom": {
+    "exam": "MSCE UPS Class 7",
+    "year": 2026,
+    "paper": "Paper 1",
+    "body": "MSCE",
+    "hook": {
+      "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
+      "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
+    },
+    "stage": "the scholarship exam",
+    "nextStage": "the merit list"
   }
 }

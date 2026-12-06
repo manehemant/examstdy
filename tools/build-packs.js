@@ -36,8 +36,9 @@ const ROOT = path.resolve(__dirname, "..");
 const PACKS = path.join(ROOT, "packs");
 const CONTENT = path.join(ROOT, "content");
 const REGISTRY = path.join(PACKS, "registry.js");
-// The picker's order (the owner's route list, 2026-11-15); other packs follow by id.
-const ORDER = ["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
+// The picker's order (the owner's route list, 2026-11-15; the scholarship exams first,
+// 2026-12-06: the home page's main choices); other packs follow by id.
+const ORDER = ["msse-4", "msse-7", "sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const block = (name) => new RegExp("([ \\t]*)(\\/\\/ BEGIN " + name.replace(/\./g, "\\.") + "[^\\n]*\\n)[\\s\\S]*?(\\n[ \\t]*\\/\\/ END " + name.replace(/\./g, "\\.") + ")");
 const BLOCKS = [
   { file: "pack.json", name: "PACK", idField: "id", re: block("pack.json") },
@@ -260,6 +261,9 @@ function catalog(opts) {
       // Whether under-18s are expected (pack.json audience.minorsExpected), and
       // whether its content is held back (contentHold; only that it is, never
       // its reason): a parent's exam checklist offers neither kind (parent.js).
+      // A main choice on the home page (pack.json picker: the scholarship exams), with its
+      // card title in each language it has ({ mr, en }); core/workspace.js shows these first.
+      ...(p.picker && p.picker.featured === true ? { featured: true, title: Object.fromEntries(Object.entries(p.picker.title || {}).filter(([k, v]) => /^[a-z]{2}$/.test(k) && typeof v === "string" && v)) } : {}),
       minorsExpected: !!(p.audience && p.audience.minorsExpected === true),
       ...(p.contentHold ? { contentHold: true } : {}),
       // A paused pack (pack.json "paused": true; owner, 2026-12-06): on no picker,
