@@ -48,12 +48,14 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.ROUTES_PORT || 5562);
 const NODE_ONLY = process.argv[2] === "node";
 const NEW_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
-const ALL = ["sat"].concat(NEW_PACKS);
+// The scholarship exams (2026-12-06): registered first, featured, own paths; listed once ready.
+const MSSE = ["msse-4", "msse-7"];
+const ALL = MSSE.concat(["sat"], NEW_PACKS);
 const ALIASES = { jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" };
 // A pack has practice when the approved build gave it a content manifest (E2.5).
 const hasManifest = (id) => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
 // Exams with their own path; SAT and GRE open at the root (compliance F1).
-const PATH_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
+const PATH_PACKS = ["msse-4", "msse-7", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const NO_PATH = ["sat", "gre"];
 const MARK_IN_PATH = /(^|[^a-z])(p?sat|nmsqt|gre)([^a-z]|$)/i;
 
@@ -148,7 +150,7 @@ function nodeChecks() {
     const hst = { getItem: (k) => (hs.has(k) ? hs.get(k) : null), setItem: (k, v) => hs.set(k, String(v)), removeItem: (k) => hs.delete(k) };
     hst.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "secret-pack" }));
     check(!HR.catalog().some(e => e.id === "secret-pack") && HR.entry("secret-pack") === null && HR.parse("/secret-pack/").exam === null &&
-      HR.resolve({ pathname: "/", storage: hst }).source === "picker" && HR.catalog().length === 7,
+      HR.resolve({ pathname: "/", storage: hst }).source === "picker" && HR.catalog().length === ALL.length,
       "F9: a hidden pack is not on the picker or switcher, has no path, and a stored choice of it is ignored");
   }
   check(Object.entries(ALIASES).every(([a, id]) => R.parse("/" + a + "/").exam === id && R.parse("/" + a).alias === a), "router: /jee, /upsc and /mpsc are aliases");
@@ -437,8 +439,8 @@ async function browserChecks() {
       disabled: document.getElementById("examSwitchGo").disabled,
       account: !document.getElementById("accountSettings").hidden,
     }));
-    check(s1.shown && s1.value === "neet" && s1.options.length === 7 && s1.options[0] === "PSAT™ and SAT® practice" && s1.options.every((o, i) => /coming soon/.test(o) === (i > 0 && !fs.existsSync(path.join(ROOT, "packs", s1.values[i], "manifest.json")))) && s1.disabled,
-      "switcher (flag on): in Settings, lists every exam, the current one selected", s1);
+    check(s1.shown && s1.value === "neet" && s1.options.length === 7 + MSSE.filter(hasManifest).length && s1.values.filter(v => MSSE.includes(v)).every(hasManifest) && s1.options[s1.values.indexOf("sat")] === "PSAT™ and SAT® practice" && s1.options.every((o, i) => /coming soon/.test(o) === (s1.values[i] !== "sat" && !fs.existsSync(path.join(ROOT, "packs", s1.values[i], "manifest.json")))) && s1.disabled,
+      "switcher (flag on): in Settings, lists every exam (a scholarship exam once its practice is open), the current one selected", s1);
     check(s1.goalHidden && s1.helpHidden && s1.account, "switcher: a non-SAT workspace's Settings hides SAT's goal fields and the tour links, keeps the account", s1);
     await shot(page, "switcher-1280");
     await page.select("#examSwitch", "sat");

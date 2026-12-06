@@ -940,7 +940,8 @@
     box.hidden = !on;
     if (!on) return;
     const sel = $("examSwitch");
-    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${practiceStage(e) === "soon" ? " (coming soon)" : ""}</option>`).join("");
+    // Featured exams (the scholarship exams) only once their practice is open, as on the picker.
+    sel.innerHTML = R().catalog().filter(e => !e.featured || practiceStage(e) === "ready" || e.id === current).map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${practiceStage(e) === "soon" ? " (coming soon)" : ""}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
     renderMyExams();

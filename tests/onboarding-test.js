@@ -611,7 +611,8 @@ scenarios.parent = async () => {
   await page.click(`[data-ph="exams"][data-id="${ravi.id}"]`);
   // Parent accounts phase 0: only exams that expect under-18s (minorsExpected) and aren't on content hold are offered.
   const offered = await page.$$eval('[data-ph-form="exams"] input[name=exam]', els => els.map(e => e.value));
-  check(offered.join() === "sat,jee-main,jee-adv,neet", "parent (phase 0): a child's exam checklist leaves out exams for adults (UPSC, MPSC, GRE) and held content (GRE)", offered);
+  const msseReady = ["msse-4", "msse-7"].filter(id => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json")));
+  check(offered.join() === msseReady.concat(["sat", "jee-main", "jee-adv", "neet"]).join(), "parent (phase 0): a child's exam checklist leaves out exams for adults (UPSC, MPSC, GRE), held content (GRE) and a scholarship exam until its practice is open", offered);
   await page.evaluate(() => { for (const c of document.querySelectorAll('[data-ph-form="exams"] input[name=exam]')) c.checked = c.value === "sat" || c.value === "neet"; });
   await page.click(`[data-ph-form="exams"] button[type=submit]`);
   await sleep(500);

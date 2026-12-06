@@ -74,7 +74,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       dir(csp, "frame-src") === "https://accounts.google.com/gsi/" &&
       (csp.match(/accounts\.google\.com[^\s;]*/g) || []).every(u => /^accounts\.google\.com\/gsi\/(client|style)?$/.test(u));
     const badApp = appPaths.filter(p => !gisOk(cspOf(p)));
-    check(appPaths.length === 7 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 5 exam paths) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
+    check(appPaths.length === 9 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 7 exam paths) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
     const others = cspPaths.filter(p => !appPaths.includes(p));
     const badOther = others.filter(p => /accounts\.google\.com/.test(cspOf(p)) || (p !== "/checkout.html" && dir(cspOf(p), "frame-src") !== "'none'"));
     check(others.length >= 5 && badOther.length === 0, "GIS: the other pages (confirm, privacy, admin, trademarks, checkout) allow nothing from Google, and keep frame-src 'none' (checkout: Razorpay only)", { others, badOther });
