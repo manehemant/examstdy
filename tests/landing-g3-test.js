@@ -65,6 +65,8 @@ async function guestChecks(browser) {
     for (const [w, h] of [[1440, 900], [390, 844], [360, 740]]) {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
+      // The paused UPSC and MPSC landings as offered (tests only; the pause: civil-pause-test.js).
+      await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false }); });
       await page.setViewport({ width: w, height: h });
       const errs = [];
       page.on("pageerror", e => errs.push(String(e)));
@@ -88,7 +90,7 @@ async function guestChecks(browser) {
   for (const features of [{ plans: true }, { paywall: true }]) {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
-    await page.evaluateOnNewDocument((f) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: f }); }, features);
+    await page.evaluateOnNewDocument((f) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: f, paused: false }); }, features);
     await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
     const g = await landing(page);
     check(g.nocard === null, `upsc-pre with ${JSON.stringify(features)}: no "No card needed"`, g.nocard);

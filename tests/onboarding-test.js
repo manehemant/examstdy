@@ -220,6 +220,8 @@ const scenarios = {};
 scenarios.unit = async () => {
   require(path.join(ROOT, "packs", "registry.js"));
   const S = require(path.join(ROOT, "core", "exam-search.js"));
+  // paused: false offers the paused UPSC and MPSC (tests only): their search names stay covered (the pause: civil-pause-test.js).
+  globalThis.SATPREP_TEST_HOOK = Object.assign(globalThis.SATPREP_TEST_HOOK || {}, { paused: false });
   const R = require(path.join(ROOT, "core", "exam-router.js"));
   const cat = R.catalog();
   const top = (q) => (S.search(q, cat)[0] || {}).id || null;
@@ -848,6 +850,8 @@ scenarios.demo = async () => {
   await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
   const URL0 = `http://demo.examstdy.test:${DEMO_PORT}/`;
   const page = await browser.newPage();
+  // The paused UPSC as offered (tests only; the pause: civil-pause-test.js).
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false }); });
   const log = L.instrument(page);
   await page.goto(URL0, { waitUntil: "networkidle0" });
   await L.waitScreen(page, "examPicker");
