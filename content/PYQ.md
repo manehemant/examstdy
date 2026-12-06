@@ -16,7 +16,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
   | `question_number` | yes (not on sets) | number in the printed paper |
   | `source_url` | yes | https url of the official question paper |
   | `key_source` | yes (not on sets) | `official`, `official-provisional`, or `solved` (no official key found; list for a second check) |
-  | `shift` | no | sitting within a year (JEE Main: `"2024-01-27-s1"`); each shift is its own paper |
+  | `shift` | no | sitting within a year (JEE Main: `"2024-01-27-s1"`); each shift is its own paper. MSCE scholarship papers use `"marathi-medium"` / `"english-medium"` only on questions that differ between the two media booklets; questions printed identically in both have no shift (a medium's full sitting is its shift items plus the shift-less ones; the paper builder does not assemble that yet). Official keys for a shift live in a `_pyq-keys` file with the same `shift` |
   | `section` | no | section id within the paper, matched by `pyq.papers[].sections[].id` (per-section marking) |
   | `series` | no | booklet series the text and key were taken from |
   | `key_url`, `key_note` | no | the answer key's url; anything the key page says ("A or B", a footnote) |
@@ -80,3 +80,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
 ### MPSC
 
 `packs/mpsc-pre/pack.json` uses this shape: `practice.pyq.reserveRecentYears: 3`; `pyq.exams` = MPSC State Services Prelims (`optionLabels: "numeric"`) and UPSC CSE Prelims (`listPapers: false`, so UPSC questions shared through the gs and csat banks are labelled "UPSC Prelims …" in MPSC practice but UPSC's papers aren't listed); papers `GS Paper I` (marking `mpsc-gs1`, +2 / −0.5) and `CSAT Paper II` (`mpsc-csat`, +2.5 / −0.625), with overrides for 2017–2020 (`mpsc-gs1-third`, `mpsc-csat-third`: one third deducted, as printed in those booklets). MPSC's cancelled questions are retired with `dropped: true`; decision-making questions carry `noNegative` and, where MPSC's key grades every option, `optionMarks`. Marathi question text is in `content.mr` (`tr.status: draft`): it ships once reviewed, for the language switch to come; until then the page shows English.
+
+### MSCE old format (Class 5 PUP and Class 8 PSS, 2017–2026)
+
+Practice for the Class 4 (`msse-4`) and Class 7 (`msse-7`) packs: exams `MSCE PUP Class 5` and `MSCE PSS Class 8`, files `content/msse-*/pup-pyq-<year>.jsonl` and `pss-pyq-<year>.jsonl`, key rows in `content/_pyq-keys/msce-pup|pss-<year>-p1|p2[-marathi-medium|-english-medium].json`. Questions printed identically in both media have no `shift`; language sections and anything that differs carry `marathi-medium` / `english-medium`. Old Class 8 questions with two correct options that both had to be marked (keys printed `3&4`) are `mcq-multi` items keyed with both options, checked against a `"3&4"` row (`tests/pyq-key-multi-test.js`); they score with the pack scheme `msse-pss-two-correct` (both marked = 2, anything else 0; whether one of the two earned anything is not stated by MSCE). Interim keys (all Feb 2020 Class 8 keys) use `key_source: "official-provisional"` and the items are flagged for review.
