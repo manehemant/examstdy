@@ -53,7 +53,7 @@
  * student switches, or to the root for SAT and GRE.
  *
  *   EXAM_ROUTER.catalog()           every offered pack (EXAM_CATALOG, packs/registry.js,
- *                                   without hidden ones)
+ *                                   without hidden ones, or a featured one before its practice opens)
  *   EXAM_ROUTER.entry(id)           its catalogue entry, or null (hidden, paused or unknown)
  *   EXAM_ROUTER.paused(id)          whether it is a paused exam
  *   EXAM_ROUTER.parse(pathname)     { lang, exam, paused, alias, rest, root }
@@ -76,7 +76,9 @@
   const NO_PATH = Object.freeze(["sat", "gre"]);
   const OFFERED = Object.freeze(["live", "beta", "soon"]);
 
-  const listed = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status));
+  // A featured exam (the scholarship exams) is offered only once its practice is open: until then it
+  // is like a hidden one (no card, no path, a stored choice ignored), so nobody meets a "coming soon" page.
+  const listed = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status) && !(e.featured && e.practice !== "ready"));
   // Tests only (SATPREP_TEST_HOOK.paused === false): the paused exams as offered,
   // so the suites of their archived pages (the landing, question links) keep
   // running against the code that comes back when the pause ends.

@@ -29,7 +29,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "120";
+const SHELL_VERSION = "121";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -118,7 +118,7 @@ const linkUrl = new URL("content-dist/q/", scopeUrl).href;
 // copy of index.html and each alias a meta-refresh page (render.yaml); here
 // they all get the cached index.html, which canonicalises an alias itself.
 // tests/exam-routing-test.js checks this list against packs/registry.js.
-const EXAM_PATH = /^\/(?:(?:hi|mr)\/)?(?:jee-main|jee-adv|neet|upsc-pre|mpsc-pre|jee|upsc|mpsc)(?:\/|$)/;
+const EXAM_PATH = /^\/(?:(?:hi|mr)\/)?(?:msse-4|msse-7|jee-main|jee-adv|neet|upsc-pre|mpsc-pre|jee|upsc|mpsc)(?:\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

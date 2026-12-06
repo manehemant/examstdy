@@ -102,6 +102,23 @@ function nodeRepoChecks() {
   const cat = JSON.parse(/EXAM_CATALOG = (\[[\s\S]*?\n  \]);/.exec(reg)[1]);
   check(cat[0].id === "msse-4" && cat[1].id === "msse-7" && cat.slice(0, 2).every(e => e.featured === true && e.status === "beta" && e.title && /शिष्यवृत्ती परीक्षा – इयत्ता [४७]/.test(e.title.mr) && /^Scholarship Exam – Class [47]$/.test(e.title.en)),
     "registry: msse-4 and msse-7 come first, featured, titled \"शिष्यवृत्ती परीक्षा – इयत्ता ४ / ७\" (and in English)", cat.slice(0, 2));
+  // Before its practice opens a scholarship exam is offered nowhere: no card, no /msse-4/ page (it falls
+  // back to the picker, so nobody meets a "coming soon" page); once ready it is.
+  {
+    const vm = require("vm");
+    const routerWith = (practice) => {
+      const h = { console, location: { pathname: "/" }, SATPREP_TEST_HOOK: {} }; h.self = h; vm.createContext(h);
+      vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), h);
+      vm.runInContext(reg, h);
+      for (const e of h.EXAM_CATALOG) if (e.featured) e.practice = practice;
+      vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), h);
+      return h.EXAM_ROUTER;
+    };
+    const soon = routerWith("soon"), ready = routerWith("ready");
+    check(["msse-4", "msse-7"].every(id => soon.entry(id) === null && !soon.catalog().some(e => e.id === id) && soon.parse("/" + id + "/").exam === null) &&
+      ["msse-4", "msse-7"].every(id => ready.entry(id) && ready.parse("/" + id + "/").exam === id),
+      "router: a scholarship exam before its practice opens has no card and no page (/msse-4/ opens the picker); once ready it routes");
+  }
   for (const id of ["msse-4", "msse-7"]) {
     const j = readJson(path.join(ROOT, "packs", id, "pack.json"));
     check(j.landing === undefined, `${id}: no landing block without approved content, so the landing stays hidden and unlinked`);

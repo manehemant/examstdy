@@ -133,7 +133,9 @@ function nodeChecks() {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), ctx);
   const R = ctx.EXAM_ROUTER;
   const P = (p) => JSON.stringify(R.parse(p));
-  check(PATH_PACKS.every(id => R.parse("/" + id + "/").exam === id && R.parse("/" + id).exam === id && R.parse("/" + id + "/x/y").exam === id),
+  // A scholarship exam routes once its practice opens (until then /msse-4/ opens the picker: msse-test).
+  const ROUTED = PATH_PACKS.filter(id => !MSSE.includes(id) || hasManifest(id));
+  check(ROUTED.every(id => R.parse("/" + id + "/").exam === id && R.parse("/" + id).exam === id && R.parse("/" + id + "/x/y").exam === id),
     "router: /<pack id>, /<pack id>/ and deeper paths name that exam");
   check(NO_PATH.every(id => R.parse("/" + id + "/").exam === null && !R.parse("/" + id + "/").root && R.pathFor(id) === "/" && R.pathFor(id, "hi") === "/hi/" && !R.hasPath(id) && R.entry(id)),
     "F1: SAT and GRE have no path: /sat/ and /gre/ name no exam, and their path is the root");
@@ -150,7 +152,7 @@ function nodeChecks() {
     const hst = { getItem: (k) => (hs.has(k) ? hs.get(k) : null), setItem: (k, v) => hs.set(k, String(v)), removeItem: (k) => hs.delete(k) };
     hst.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "secret-pack" }));
     check(!HR.catalog().some(e => e.id === "secret-pack") && HR.entry("secret-pack") === null && HR.parse("/secret-pack/").exam === null &&
-      HR.resolve({ pathname: "/", storage: hst }).source === "picker" && HR.catalog().length === ALL.length,
+      HR.resolve({ pathname: "/", storage: hst }).source === "picker" && HR.catalog().length === ALL.filter(id => !MSSE.includes(id) || hasManifest(id)).length,
       "F9: a hidden pack is not on the picker or switcher, has no path, and a stored choice of it is ignored");
   }
   check(Object.entries(ALIASES).every(([a, id]) => R.parse("/" + a + "/").exam === id && R.parse("/" + a).alias === a), "router: /jee, /upsc and /mpsc are aliases");
