@@ -87,6 +87,10 @@ function tables() {
   check(I.translate("Some Basic Concepts of Chemistry") === null && I.translate("Laws of Motion") === null, "a chapter name with \"of\" in it is left alone (number parts match only numbers)",
     [I.translate("Some Basic Concepts of Chemistry")]);
   check(I.translate("⏱️ 3:05") === "⏱️ ३:०५" && I.translate("40%") === "४०%", "numbers-only text (the timer, a score) gets Devanagari digits");
+  // The typed-answer box (core/qtypes.js): its label, rule and messages, with no typed example digits in the Marathi.
+  check(I.translate("Your answer") === "तुमचे उत्तर" && I.translate("Enter a whole number.") === "पूर्ण संख्या लिहा." &&
+    I.translate("Round your answer to 2 decimal places.") === "उत्तर दशांश चिन्हानंतर २ अंकांपर्यंत पूर्णांकित करा." && I.translate("The denominator can't be 0.") === "छेद शून्य असू शकत नाही.",
+    "the typed-answer box's label, rule and messages", [I.translate("Your answer"), I.translate("Round your answer to 2 decimal places.")]);
   I.set("en");
   check(I.lang() === "en", "set(\"en\") goes back to English");
   delete globalThis.localStorage;

@@ -5125,7 +5125,7 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 /* The language switch (core/i18n.js switchHtml): मराठी / English in the top bars. The page's
    language is pressed; on phones only the other one shows, to save room. */
 .lang-switch { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
-.lang-opt { min-height: 40px; min-width: 44px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.lang-opt { min-height: 44px; min-width: 44px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; }
 .lang-opt[lang="mr"] { font-family: "ExamStdy Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
 .lang-opt:hover { color: var(--ink); background: var(--surface-2); }
 .lang-opt[aria-pressed="true"] { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
@@ -5144,7 +5144,7 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .app-header > .lang-switch { grid-area: lang; }
 #authScreen .auth-main > .lang-switch { align-self: flex-end; margin: 0 0 0.75rem; }
 .lp-top .lang-switch { flex: 0 0 auto; }
-.lp-top .lang-opt { min-height: 44px; font-size: 15px; }
+.lp-top .lang-opt { font-size: 15px; }
 /* The landing's slim bar on a phone: the switch takes the dots' room; "1 of 5" stays. */
 @media (max-width: 480px) { .lp-top:has(.lang-switch) .lp-dots-row { display: none; } }
 /* The practice bar on a phone: the switch takes the brand name's room (the logo stays, a link home). */
