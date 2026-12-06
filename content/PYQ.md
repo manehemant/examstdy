@@ -16,7 +16,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
   | `question_number` | yes (not on sets) | number in the printed paper |
   | `source_url` | yes | https url of the official question paper |
   | `key_source` | yes (not on sets) | `official`, `official-provisional`, or `solved` (no official key found; list for a second check) |
-  | `shift` | no | sitting within a year (JEE Main: `"2024-01-27-s1"`); each shift is its own paper |
+  | `shift` | no | sitting within a year (JEE Main: `"2024-01-27-s1"`); each shift is its own paper. MSCE scholarship papers use `"marathi-medium"` / `"english-medium"` only on questions that differ between the two media booklets; questions printed identically in both have no shift (a medium's full sitting is its shift items plus the shift-less ones; the paper builder does not assemble that yet). Official keys for a shift live in a `_pyq-keys` file with the same `shift` |
   | `section` | no | section id within the paper, matched by `pyq.papers[].sections[].id` (per-section marking) |
   | `series` | no | booklet series the text and key were taken from |
   | `key_url`, `key_note` | no | the answer key's url; anything the key page says ("A or B", a footnote) |

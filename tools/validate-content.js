@@ -105,14 +105,16 @@ function readBank(bankDir, bank) {
   return { files, rows };
 }
 
-// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }.
+// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }, or
+// "exam|year|paper|shift" when the file names a shift (one printed version of a paper, e.g. an MSCE medium
+// whose key differs from the other medium's for a few questions).
 function pyqKeyRows(root) {
   const out = new Map();
   const dir = path.join(root, "content", "_pyq-keys");
   if (!fs.existsSync(dir)) return out;
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort()) {
     const j = readJson(path.join(dir, f));
-    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper, { file: "_pyq-keys/" + f, rows: j.rows });
+    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper + (typeof j.shift === "string" ? "|" + j.shift : ""), { file: "_pyq-keys/" + f, rows: j.rows });
   }
   return out;
 }
@@ -249,7 +251,8 @@ function validateBank(bank, opts = {}) {
     if (!q || it.qtype === "set" || !Number.isInteger(q.question_number)) continue;
     const where = { file: r.file, line: r.line, id: it.id };
     const official = typeof q.key_source === "string" && !/^solved/i.test(q.key_source);
-    const kr = keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
+    // A shift's own key file wins; items without a shift (or a shift with no file of its own) use the paper's.
+    const kr = (typeof q.shift === "string" && keyRows.get(q.exam + "|" + q.year + "|" + q.paper + "|" + q.shift)) || keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
     if (!kr) { if (official) add(where, { level: "warning", code: "pyq-key", path: "provenance.pyq", msg: `no key rows for ${q.exam} ${q.year} ${q.paper} in content/_pyq-keys/` }); continue; }
     if (!official) continue;
     const row = kr.rows[String(q.question_number)];
