@@ -709,7 +709,7 @@
       note.hidden = false;
       kpis($("trKpis"), [
         { id: "visits", label: "Visits", value: int(row.events), cur: num(row.events), prev: prow ? num(prow.events) : null, note: "Visits that arrived from this " + DIM_WORDS[fil.dim] },
-        { id: "signups", label: "Sign-ups during these visits", value: int(row.value), cur: num(row.value), prev: prow ? num(prow.value) : null, note: "Adults who made an account in that visit" },
+        { id: "signups", label: "Sign-ups during these visits", value: int(row.value), cur: num(row.value), prev: prow ? num(prow.value) : null, note: "Accounts made during that visit" },
         { id: "rate", label: "Visit → sign-up", value: pct(ratio(row.value, row.events)), cur: ratio(row.value, row.events), prev: prow ? ratio(prow.value, prow.events) : null, rate: true, note: "Share of these visits that made an account" },
       ]);
     } else {
@@ -1211,10 +1211,10 @@
   function renderVisitDetails(d) {
     const tr = d.traffic || {}, t = T(tr), tp = d.prev.traffic && T(d.prev.traffic);
     kpis($("vdKpis"), [
-      { id: "adult-visits", label: "Signed-in adult visits", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null, note: "Visits where an adult signed in or gave their age" },
+      { id: "adult-visits", label: "Fully counted visits", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null, note: "Visits where someone signed in, or gave a birth year at sign-up" },
       { id: "returning", label: "Returning", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true, note: "Of those, from a browser seen before" },
       { id: "median", label: "Typical time on site", value: dur(t.engaged_median_seconds), note: "Median" + (num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? ", from the last 90 days only" : "") + "; average " + dur(t.engaged_avg_seconds) },
-      { id: "hours", label: "Hours on site", value: (num(t.engaged_seconds) / 3600).toFixed(1), note: "All signed-in adult visits together" },
+      { id: "hours", label: "Hours on site", value: (num(t.engaged_seconds) / 3600).toFixed(1), note: "All fully counted visits together" },
     ]);
     table($("trPages"), "trPagesTable", [
       { key: "key", label: "Page", fmt: v => label(v) },
@@ -1224,7 +1224,7 @@
       eng.reduce((s, x) => s + num(x.sessions), 0));
     const total = num(t.page_loads), adults = num(t.sessions);
     bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) })), total);
-    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No signed-in adult visits in these dates yet.");
+    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No fully counted visits in these dates yet.");
     let names = null;
     try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
     bars($("trCountry"), top(tr, "country").slice(0, 10).map(x => {

@@ -5081,3 +5081,71 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .pyq-topic { margin-bottom: 0.25rem; }
 .qt-asof { display: block; width: fit-content; margin: -0.25rem 0 0.5rem; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); border-left: 3px solid var(--yellow); padding: 0.05rem 0.5rem; }
 .pyq-dispute { margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--yellow); background: var(--tint); border-radius: 4px; font-size: 0.92rem; color: var(--ink-soft); }
+
+/* ── Marathi (core/i18n.js sets <html lang="mr">; owner, 2026-12-06) ──
+   Noto Sans Devanagari, self-hosted (vendor/noto-sans-devanagari, OFL; no font CDN: CSP
+   font-src 'self'), for Devanagari letters only (unicode-range), so Latin text keeps the
+   system font and an English page never downloads it. Its shaping renders Marathi
+   conjuncts, the eyelash ra (र्‍) and the half forms correctly. The owner's large type: a
+   19px base on phones and 18px on desktops (headings follow, 28-40px), and line heights
+   that leave room for the matras above and below the line. */
+@font-face {
+  font-family: "ExamStdy Devanagari";
+  src: url("vendor/noto-sans-devanagari/noto-sans-devanagari-400.woff2") format("woff2");
+  font-weight: 100 549; font-style: normal; font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "ExamStdy Devanagari";
+  src: url("vendor/noto-sans-devanagari/noto-sans-devanagari-700.woff2") format("woff2");
+  font-weight: 550 900; font-style: normal; font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+:root[lang="mr"] { font-size: 118.75%; }
+:root[lang="mr"][data-font-size="s"] { font-size: 106.25%; }
+:root[lang="mr"][data-font-size="l"] { font-size: 125%; }
+@media (min-width: 1024px) {
+  :root[lang="mr"] { font-size: 112.5%; }
+  :root[lang="mr"][data-font-size="s"] { font-size: 100%; }
+  :root[lang="mr"][data-font-size="l"] { font-size: 121.875%; }
+}
+:root[lang="mr"] body, :root[lang="mr"] button, :root[lang="mr"] input, :root[lang="mr"] select, :root[lang="mr"] textarea {
+  font-family: "ExamStdy Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+}
+:root[lang="mr"] body { line-height: 1.65; }
+:root[lang="mr"] :is(h1, h2, h3, h4, .auth-title, .eh-title, .picker-title, .home-headline, .home-h2, .home-h3, .settings-title, .feedback-title, .paused-title, .lp-score-title) { line-height: 1.4; letter-spacing: 0; }
+:root[lang="mr"] :is(p, li, dd, dt, label, .field-sub, .field-note, .auth-sub, .home-lead, .eh-text, .pf-guest-text, .hint, .pf-res-note) { line-height: 1.65; }
+:root[lang="mr"] :is(.btn, .link-btn, .pbar-link, .home-nav-link, .lp-result, .lp-next) { line-height: 1.45; }
+/* The question card is already large (#pfQuiz --pf-body, 19px at a 16px base): kept about 20px. */
+:root[lang="mr"] #pfQuiz { --pf-body: 1.0625rem; --pf-small: 0.9375rem; --pf-chip: 0.875rem; }
+@media (min-width: 1024px) { :root[lang="mr"] #pfQuiz { --pf-body: 1.125rem; --pf-small: 1rem; --pf-chip: 0.9375rem; } }
+/* Devanagari has no capitals and its headline joins the letters: no letter-spacing or caps. */
+:root[lang="mr"] :is(.hero-badge, .home-eyebrow, .eh-card-title, .field-label) { letter-spacing: 0; text-transform: none; }
+
+/* The language switch (core/i18n.js switchHtml): मराठी / English in the top bars. The page's
+   language is pressed; on phones only the other one shows, to save room. */
+.lang-switch { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.lang-opt { min-height: 40px; min-width: 44px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.lang-opt[lang="mr"] { font-family: "ExamStdy Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+.lang-opt:hover { color: var(--ink); background: var(--surface-2); }
+.lang-opt[aria-pressed="true"] { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
+.lang-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (max-width: 600px) {
+  .lang-switch { padding: 0; border: 0; background: transparent; }
+  .lang-opt[aria-pressed="true"] { display: none; }
+  .lang-opt { border: 1px solid var(--border); padding: 0 0.65rem; }
+}
+/* Where it sits: before Settings (or Sign in / Sign up) in each bar. */
+.home-top .lang-switch { margin-left: auto; }
+.home-top .lang-switch ~ [data-open-settings], .home-top .lang-switch ~ .guest-head { margin-left: 0; }
+.pbar > .lang-switch { margin-left: auto; }
+.pbar > .lang-switch + .pbar-settings { margin-left: 0; }
+.app-header.picker-header:has(> .lang-switch) { grid-template-columns: 1fr auto auto; grid-template-areas: "brand lang settings"; }
+.app-header > .lang-switch { grid-area: lang; }
+#authScreen .auth-main > .lang-switch { align-self: flex-end; margin: 0 0 0.75rem; }
+.lp-top .lang-switch { flex: 0 0 auto; }
+.lp-top .lang-opt { min-height: 44px; font-size: 15px; }
+/* The landing's slim bar on a phone: the switch takes the dots' room; "1 of 5" stays. */
+@media (max-width: 480px) { .lp-top:has(.lang-switch) .lp-dots-row { display: none; } }
+/* The practice bar on a phone: the switch takes the brand name's room (the logo stays, a link home). */
+@media (max-width: 480px) { .pbar:has(> .lang-switch) .pbar-brand .brand-name { display: none; } }

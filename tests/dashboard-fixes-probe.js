@@ -160,8 +160,8 @@ async function statsReady(page, after) {
     await sleep(300);
     const words = await adm.evaluate(() => ({ exams: document.querySelector("#lnExamsTitle").parentElement.querySelector("p").textContent,
       starts: (document.querySelector('[data-kpi="starts"] .adm-kpi-note') || {}).textContent }));
-    check(/^Picked: counted visits that opened the exam, signed in or not\. Sets and mocks finished: in visits where an adult had signed in or given an adult birth year\./.test(words.exams) &&
-      /under-18's, one with Do Not Track or Global Privacy Control on, or one that turned counting off\.$/.test(words.exams) && words.starts === "Counted visits that answered a first question, signed in or not",
+    check(/^Picked: counted visits that opened the exam, signed in or not\. Sets and mocks finished: in fully counted visits \(someone signed in, or gave a birth year at sign-up\)\./.test(words.exams) &&
+      /a minor's, one with Do Not Track or Global Privacy Control on, or one that turned counting off\.$/.test(words.exams) && words.starts === "Counted visits that answered a first question, signed in or not",
       "Practice wording (exams card, practice-started tile)", words);
 
     // ── Every tab, 1280 and 360, light and dark ──

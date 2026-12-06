@@ -16,7 +16,8 @@
  *   the root does, so the page and its scripts always come from one version.
  * - A pack's pack.js other than SAT's (packs/<id>/pack.js) is cached the first
  *   time its exam's workspace opens, not precached for everyone. KaTeX (the
- *   maths for those packs) is precached; its fonts are cached when first used.
+ *   maths for those packs) is precached; its fonts are cached when first used,
+ *   and so is the Marathi screens' Devanagari font (vendor/noto-sans-devanagari/).
  * - Platform packs' questions (content-dist/, written by tools/build-content.js)
  *   are cached the first time a practice set needs them (CONTENT_CACHE). Their
  *   file names carry a hash of their bytes, so a cached file never goes stale:
@@ -28,7 +29,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "116";
+const SHELL_VERSION = "118";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -54,6 +55,8 @@ const SHELL_FILES = [
   "core/inapp.js",
   "core/qlink.js",
   "core/landing.js",
+  "core/strings.js",
+  "core/i18n.js",
   "supabase/functions/_shared/brand.js",
   "consent.js",
   "core/storage-keys.js",
@@ -106,6 +109,8 @@ const scopeUrl = new URL("./", self.location.href);
 const dataUrl = new URL("data/", scopeUrl).href;
 const packsUrl = new URL("packs/", scopeUrl).href;
 const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
+// The Marathi screens' font (styles.css): cached the first time a Marathi page needs it.
+const devaFontsUrl = new URL("vendor/noto-sans-devanagari/", scopeUrl).href;
 const contentUrl = new URL("content-dist/", scopeUrl).href;
 const linkUrl = new URL("content-dist/q/", scopeUrl).href;
 // The exam paths (core/exam-router.js: pack ids, their aliases, and the
@@ -262,5 +267,6 @@ async function shellCacheFirst(req) {
   if (res.ok && req.url.startsWith(packsUrl) && /\/pack\.js(\?|$)/.test(req.url)) await cache.put(req.url.split("?")[0], res.clone());
   // KaTeX's fonts: cached as the maths first needs each one.
   else if (res.ok && req.url.startsWith(katexFontsUrl)) await cache.put(req.url.split("?")[0], res.clone());
+  else if (res.ok && req.url.startsWith(devaFontsUrl)) await cache.put(req.url.split("?")[0], res.clone());
   return res;
 }

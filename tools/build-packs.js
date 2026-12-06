@@ -238,6 +238,14 @@ function coverageOf(id, pack, opts) {
   return { chapters: n, of: all.size };
 }
 
+// Whether the parent signs up and the child practises in the parent's account
+// (Marathi-first screens, 2026-12-06): same rule as core/i18n.js parentsFor.
+function parentsSignUp(a) {
+  if (!a || typeof a !== "object") return false;
+  if (a.signUpBy === "parent") return true;
+  return Array.isArray(a.typicalAge) && a.typicalAge.length > 0 && a.typicalAge.every(n => typeof n === "number" && n <= 13);
+}
+
 // The picker's list (packs/registry.js).
 function catalog(opts) {
   return packIds().map(id => {
@@ -248,6 +256,12 @@ function catalog(opts) {
       description: enText(p.description),
       // The card's one-line tagline (pack.json tagline), when the pack has one.
       ...(enText(p.tagline) ? { tagline: enText(p.tagline) } : {}),
+      // The page's language before the pack itself has loaded (core/i18n.js): its
+      // languages.default ("mr" for the scholarship packs), and parents: true when the
+      // parent signs up for the child (audience.signUpBy "parent", or a typicalAge of
+      // 13 or under, as core/i18n.js parentsFor reads pack.json). Absent otherwise.
+      ...(p.languages && typeof p.languages.default === "string" && p.languages.default !== "en" ? { lang: p.languages.default } : {}),
+      ...(parentsSignUp(p.audience) ? { parents: true } : {}),
       status: p.status || "hidden",
       // Practice runs only from built, reviewed content that the page loads:
       // a content manifest embedded in pack.js (its manifest block).
