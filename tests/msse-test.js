@@ -214,9 +214,13 @@ function nodeChecks(site) {
 }
 
 // ── The real April 2026 papers (content/msse-*, still drafts): a temp copy where every draft
-// is moved to approved (test only), built by its own tools, so the engine is checked on them. ──
+// is moved to approved (test only), built by its own tools, so the engine is checked on them.
+// One shared Paper 1 item stands in for a blind-solve or review failure (flagged): the released
+// set is what passes, so it must drop out of every paper and the landing. ──
 const BANKS = ["msse-math", "msse-intel", "msse-mr", "msse-en"];
+const FAILED = "msse-4 shared Paper 1, first non-showcase maths item";   // picked in promoteDrafts
 function promoteDrafts(site) {
+  let failed = null;
   const step = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
   const items = [];
   for (const b of BANKS) {
@@ -224,7 +228,12 @@ function promoteDrafts(site) {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".jsonl"))) {
       const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map(l => {
         const it = JSON.parse(l);
-        if (it.review.status === "draft") {
+        const fails = !failed && it.id !== FX.SHOWCASE && it.id.startsWith("msse-math:") && it.review.status === "draft" && it.packs && it.packs["msse-4"] && it.provenance.pyq.paper === "Paper 1" && !it.provenance.pyq.shift;
+        if (fails) {
+          failed = it.id;
+          it.review.log.push({ from: "draft", to: "flagged", by: "test", at: "2026-12-06", note: "test only: stands in for a blind-solve failure" });
+          it.review.status = "flagged";
+        } else if (it.review.status === "draft") {
           let from = "draft";
           for (const to of step(it)) { it.review.log.push({ from, to, by: "test", at: "2026-12-06", note: "test only: promoted to build the real papers" }); from = to; }
           it.review.status = "approved";
@@ -251,10 +260,14 @@ function realChecks() {
   for (const g of ["EXAM_PACKS", "LOADER", "RUNNER", "MOCK", "PYQ", "QTYPES", "STORAGE_KEYS", "SCORING"]) delete global[g];
   loadModules(site);
   const EP = global.EXAM_PACKS, K = global.STORAGE_KEYS, PY = global.PYQ, M = global.MOCK;
-  const live = items.filter(it => it.review.status !== "retired" && it.qtype !== "set");
+  const failed = items.find(it => it.review.status === "flagged" && /blind-solve failure/.test(it.review.log.slice(-1)[0].note));
+  check(!!failed, "real papers: one item flagged as a stand-in solver failure (" + FAILED + ")");
+  const live = items.filter(it => it.review.status === "approved" && it.qtype !== "set");
   const retired = items.filter(it => it.review.status === "retired").map(it => it.id);
   for (const [id, exam] of [["msse-4", "MSCE PSE Class 4"], ["msse-7", "MSCE UPS Class 7"]]) {
     const p = EP.get(id), all = allQuestions(site, id).filter(q => q._levels && q._levels[id]);
+    check(JSON.parse(/EXAM_CATALOG = (\[[\s\S]*?\n  \]);/.exec(fs.readFileSync(path.join(site, "packs", "registry.js"), "utf8"))[1]).find(c => c.id === id).practice === "ready", `${id} real papers: with approved content the pack is ready (listed in the picker, practice open)`);
+    check(!!failed && !all.some(q => q._id === failed.id) && !((p.json.landing || {}).five || []).includes(failed.id), `${id} real papers: the item that failed review (${failed && failed.id}) is not released (not in any paper, practice or the landing)`);
     check(retired.every(r => !all.some(q => q._id === r)), `${id} real papers: retired questions (${retired.join(", ")}) never ship`);
     for (const [variant, shift] of [["mr", "marathi-medium"], ["en", "english-medium"]]) {
       K.writeVariant(localStorage, id, variant);
@@ -266,8 +279,8 @@ function realChecks() {
         const got = pl ? pl.questions.map(q => q._id).sort() : [];
         const counts = pl ? pl.sections.map(s => s.id + s.qs.length).join("+") : "";
         check(!!pl && JSON.stringify(got) === JSON.stringify(want.map(it => it.id).sort()) && pl.questions.every(q => !q._pyq.shift || q._pyq.shift === shift) && pl.sections.map(s => s.id).join() === secs.join(),
-          `${id} ${variant}-medium ${paper}: the full paper is the shared questions + this medium's (${got.length} = ${counts}; 75 less any retired)`, { got: got.length, want: want.length, counts });
-        check(!!pl && got.length >= 73 && got.length <= 75 && M.qualifyingOf(p, pl.paper) && M.qualifyingOf(p, pl.paper).kind === "eligibility", `${id} ${variant}-medium ${paper}: 73-75 questions, the 40% eligibility line applies`);
+          `${id} ${variant}-medium ${paper}: the full paper is the shared questions + this medium's (${got.length} = ${counts}; 75 less retired and failed)`, { got: got.length, want: want.length, counts });
+        check(!!pl && got.length >= 72 && got.length <= 75 && M.qualifyingOf(p, pl.paper) && M.qualifyingOf(p, pl.paper).kind === "eligibility", `${id} ${variant}-medium ${paper}: 72-75 questions (less retired and failed), the 40% eligibility line applies`);
       }
     }
     const kd = all.filter(q => q._levels && q._levels[id] && q._pyq && q._pyq.keyDisputed);   // shared banks: this pack's only
