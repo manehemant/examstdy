@@ -45,3 +45,15 @@ None added by this release. The client already loads these, unchanged here: the 
 
 1. The privacy rewrite planned for msse-platform should replace the civil-services wording at the same time. No action is needed before then.
 2. Before plans are turned on in production, confirm that plans.json and the plan dialog show nothing for paused exams.
+
+## Delta review: d460adb3 to 7bddf52c (after tester fixes)
+
+**Verdict: CLEAR WITH NOTES (GO for 7bddf52c).** No new findings. The notes above still apply.
+
+Scope: `git diff d460adb3 7bddf52c`, one commit (7bddf52c). Changed files: `core/workspace.js`, `index.html` and `sw.js` (cache-version bumps only), `workers/src/scoring.ts`, and tests.
+
+- **Paused exams kept in "My exams" and as the chosen exam** (`core/workspace.js` keepPaused). This keeps ids the browser and account already hold; it doesn't collect anything new. It matches the owner's "archive, delete nothing" and the paused message's "Your account and progress are saved". The privacy notice already covers the exam list as part of progress. No finding.
+- **Searching a paused exam's name shows "No exam matches your search."** with no builder card and no Request button. This is plain search-results text, not an advertising claim about coverage, so it is not a false claim under the owner's rule. No finding.
+- **Build requests for paused exams refused in the browser** (sendBuild and the saved-intent path return early). Less data goes to the server, not more. No email or notification is promised, so nothing that was promised goes unsent. No finding.
+- **Content agents skip "building" requests that were triaged to a paused pack** (`workers/src/scoring.ts`). This is internal prioritisation only. No finding.
+- **External requests:** none added. The only changes in `index.html` and `sw.js` are same-origin version bumps (workspace.js v32, SHELL_VERSION 118).
