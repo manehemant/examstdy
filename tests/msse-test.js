@@ -58,6 +58,9 @@ const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 function buildSite() {
   const site = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-msse-"));
   L.copyTree(ROOT, site, [".git", "node_modules", "public", "reports", "marketing", "screenshots", "ops", "content-test", "content-preview", ".claude"]);
+  // The fixture replaces the real scholarship content (checked on its own in realChecks).
+  for (const b of ["msse-math", "msse-intel", "msse-mr", "msse-en"]) fs.rmSync(path.join(site, "content", b), { recursive: true, force: true });
+  for (const f of fs.readdirSync(path.join(site, "content", "_pyq-keys")).filter(f => /^msce-/.test(f))) fs.rmSync(path.join(site, "content", "_pyq-keys", f));
   const r = FX.write(site);
   const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
   run([path.join(site, "tools", "build-content.js")]);
@@ -208,6 +211,77 @@ function nodeChecks(site) {
   Q.bilingual(null);
   check(!/qt-bi/.test(Q.bothHtml(mq, "question")), "both languages: off for other packs");
   return mem;
+}
+
+// ── The real April 2026 papers (content/msse-*, still drafts): a temp copy where every draft
+// is moved to approved (test only), built by its own tools, so the engine is checked on them. ──
+const BANKS = ["msse-math", "msse-intel", "msse-mr", "msse-en"];
+function promoteDrafts(site) {
+  const step = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
+  const items = [];
+  for (const b of BANKS) {
+    const dir = path.join(site, "content", b);
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".jsonl"))) {
+      const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map(l => {
+        const it = JSON.parse(l);
+        if (it.review.status === "draft") {
+          let from = "draft";
+          for (const to of step(it)) { it.review.log.push({ from, to, by: "test", at: "2026-12-06", note: "test only: promoted to build the real papers" }); from = to; }
+          it.review.status = "approved";
+        }
+        items.push(it);
+        return JSON.stringify(it);
+      });
+      fs.writeFileSync(path.join(dir, f), lines.join("\n") + "\n");
+    }
+  }
+  return items;
+}
+function realChecks() {
+  if (!BANKS.every(b => fs.existsSync(path.join(ROOT, "content", b)))) { info("no content/msse-* in this tree: real-paper checks skipped"); return; }
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-msse-real-"));
+  L.copyTree(ROOT, site, [".git", "node_modules", "public", "reports", "marketing", "screenshots", "ops", "content-test", "content-preview", ".claude"]);
+  const items = promoteDrafts(site);
+  const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
+  try { run([path.join(site, "tools", "build-content.js")]); } catch (e) { check(false, "real papers: build-content accepts the promoted content", String(e.stdout || e.message).slice(-1500)); return; }
+  info(run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]).trim().split("\n").join(" | "));
+  run([path.join(site, "tools", "build-packs.js")]);
+  // Fresh modules for this tree.
+  for (const k of Object.keys(require.cache)) if (k.startsWith(site) || /\/core\/|\/packs\//.test(k)) delete require.cache[k];
+  for (const g of ["EXAM_PACKS", "LOADER", "RUNNER", "MOCK", "PYQ", "QTYPES", "STORAGE_KEYS", "SCORING"]) delete global[g];
+  loadModules(site);
+  const EP = global.EXAM_PACKS, K = global.STORAGE_KEYS, PY = global.PYQ, M = global.MOCK;
+  const live = items.filter(it => it.review.status !== "retired" && it.qtype !== "set");
+  const retired = items.filter(it => it.review.status === "retired").map(it => it.id);
+  for (const [id, exam] of [["msse-4", "MSCE PSE Class 4"], ["msse-7", "MSCE UPS Class 7"]]) {
+    const p = EP.get(id), all = allQuestions(site, id).filter(q => q._levels && q._levels[id]);
+    check(retired.every(r => !all.some(q => q._id === r)), `${id} real papers: retired questions (${retired.join(", ")}) never ship`);
+    for (const [variant, shift] of [["mr", "marathi-medium"], ["en", "english-medium"]]) {
+      K.writeVariant(localStorage, id, variant);
+      for (const [paper, secs] of [["Paper 1", ["fl", "math"]], ["Paper 2", ["tl", "intel"]]]) {
+        // Expected, from the content itself: shared (no shift) + this medium's, of this pack.
+        const want = live.filter(it => it.packs && it.packs[id] && it.provenance.pyq.exam === exam && it.provenance.pyq.paper === paper && (!it.provenance.pyq.shift || it.provenance.pyq.shift === shift));
+        const sit = PY.sittings(p).find(s => s.exam === exam && s.year === 2026 && s.paper === paper);
+        const pl = sit && PY.planFor(p, sit.key, all);
+        const got = pl ? pl.questions.map(q => q._id).sort() : [];
+        const counts = pl ? pl.sections.map(s => s.id + s.qs.length).join("+") : "";
+        check(!!pl && JSON.stringify(got) === JSON.stringify(want.map(it => it.id).sort()) && pl.questions.every(q => !q._pyq.shift || q._pyq.shift === shift) && pl.sections.map(s => s.id).join() === secs.join(),
+          `${id} ${variant}-medium ${paper}: the full paper is the shared questions + this medium's (${got.length} = ${counts}; 75 less any retired)`, { got: got.length, want: want.length, counts });
+        check(!!pl && got.length >= 73 && got.length <= 75 && M.qualifyingOf(p, pl.paper) && M.qualifyingOf(p, pl.paper).kind === "eligibility", `${id} ${variant}-medium ${paper}: 73-75 questions, the 40% eligibility line applies`);
+      }
+    }
+    const kd = all.filter(q => q._levels && q._levels[id] && q._pyq && q._pyq.keyDisputed);   // shared banks: this pack's only
+    if (kd.length) {
+      const sit = PY.sittings(p).find(s => s.exam === exam && s.paper === "Paper 2");
+      const pl = PY.planFor(p, sit.key, all);
+      check(kd.every(q => !PY.inPractice(p, q)) && kd.every(q => pl.questions.includes(q)), `${id}: disputed-key questions (${kd.map(q => q._id).join(", ")}) are in the full paper (scored by MSCE's key) and never in practice`);
+    }
+    check(all.filter(q => q._pyq && q._pyq.year === 2026).every(q => !PY.inPractice(p, q)), `${id}: every April 2026 question is reserved for the full papers`);
+  }
+  const p4 = EP.get("msse-4");
+  check(p4.json.landing && p4.json.landing.five[0] === FX.SHOWCASE, "msse-4 real papers: the landing leads with the ads' question " + FX.SHOWCASE, p4.json.landing && p4.json.landing.five);
+  const show = allQuestions(site, "msse-4").find(q => q._id === FX.SHOWCASE);
+  check(!!show && !PY.inPractice(p4, show) && PY.linkable(p4, show), "msse-4 real papers: the ads' question is reserved for full papers, yet its ?q= link shows (landing showcase)");
 }
 
 // ── Browser ──
@@ -378,6 +452,7 @@ async function browserChecks(site) {
   nodeRepoChecks();
   const site = buildSite();
   nodeChecks(site);
+  realChecks();
   if (!NODE_ONLY) await browserChecks(site);
   L.summary();
 })().catch(err => { console.error(err); process.exit(1); });
