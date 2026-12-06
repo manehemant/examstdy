@@ -124,7 +124,8 @@ function nodeChecks() {
   check(fine, "check() accepts the plan-shaped GRE syllabus as written (select-sentence included)");
 
   // Router.
-  const ctx = { console, location: { pathname: "/" } }; ctx.self = ctx; vm.createContext(ctx);
+  // paused: false offers the paused UPSC and MPSC (tests only): their routes stay covered (the pause: civil-pause-test.js).
+  const ctx = { console, location: { pathname: "/" }, SATPREP_TEST_HOOK: { paused: false } }; ctx.self = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), ctx);
@@ -138,7 +139,7 @@ function nodeChecks() {
     R.catalog().map(e => R.pathFor(e.id)));
   // F9: a hidden pack is never offered, routed or restored.
   {
-    const h = { console, location: { pathname: "/" } }; h.self = h; vm.createContext(h);
+    const h = { console, location: { pathname: "/" }, SATPREP_TEST_HOOK: { paused: false } }; h.self = h; vm.createContext(h);
     vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), h);
     vm.runInContext(fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8"), h);
     h.EXAM_CATALOG.push({ id: "secret-pack", name: "Draft", description: "draft", status: "hidden", practice: "soon", script: "packs/secret-pack/pack.js" });

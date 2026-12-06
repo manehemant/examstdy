@@ -229,8 +229,9 @@
     }
     return registryLoad;
   }
-  // (A paused exam, registry paused: true, is on sale nowhere: core/exam-router.js.)
-  function sellable(P) { return (root.EXAM_CATALOG || []).filter(e => e.paused !== true && !PC().isFreePack(P, e.id)); }
+  // A paused exam (registry paused: true) is on sale nowhere (core/exam-router.js paused).
+  const isPaused = (e) => (root.EXAM_ROUTER && root.EXAM_ROUTER.paused ? root.EXAM_ROUTER.paused(e.id) : e.paused === true);
+  function sellable(P) { return (root.EXAM_CATALOG || []).filter(e => !isPaused(e) && !PC().isFreePack(P, e.id)); }
 
   function dialog() {
     let d = $("plansDialog");

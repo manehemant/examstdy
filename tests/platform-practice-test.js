@@ -145,7 +145,7 @@ function nodeChecks() {
   const brand = brandCtx.SATPREP_BRAND || {};
   const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
   // Owner 2026-11-19 (ads launch): a neutral, platform-wide tagline: the live exams, no SAT, PSAT or GRE mark.
-  check(brand.tagline === "Daily exam practice, explained." && /<li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG<\/li>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) &&
+  check(brand.tagline === "Daily exam practice, explained." && /<li>For JEE Main, JEE Advanced and NEET-UG<\/li>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) &&
     /is a practice app for the PSAT\/NMSQT®, PSAT™ 10 and SAT® tests and for Indian entrance and civil-services exams\./.test(privacy) && !/8\/9/.test(privacy),
     "F8: the tagline (neutral, platform-wide) and the privacy notice's app line are current (its date: phase4c-unit PRIVACY_PIN)", { tagline: brand.tagline, updated: brand.privacyUpdated });
   const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
