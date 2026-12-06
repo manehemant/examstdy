@@ -302,6 +302,12 @@ function realChecks() {
     }
     check(all.filter(q => q._pyq && q._pyq.year === 2026).every(q => !PY.inPractice(p, q)), `${id}: every April 2026 question is reserved for the full papers`);
   }
+  // Marathi medium shows Marathi: the reviewed content.mr of the maths and intelligence items ships as mr files.
+  for (const id of ["msse-4", "msse-7"]) {
+    const man = JSON.parse(fs.readFileSync(path.join(site, "packs", id, "manifest.json"), "utf8"));
+    const bi = man.chunks.filter(c => c.bank === "msse-math" || c.bank === "msse-intel");
+    check(bi.length > 0 && bi.every(c => c.langs && c.langs.mr), `${id} real papers: every maths and intelligence chunk ships its Marathi (langs.mr) for the bilingual view`, bi.filter(c => !(c.langs && c.langs.mr)).map(c => c.id));
+  }
   const p4 = EP.get("msse-4");
   check(p4.json.landing && p4.json.landing.five[0] === FX.SHOWCASE, "msse-4 real papers: the landing leads with the ads' question " + FX.SHOWCASE, p4.json.landing && p4.json.landing.five);
   const show = allQuestions(site, "msse-4").find(q => q._id === FX.SHOWCASE);
