@@ -317,7 +317,14 @@
     for (const m of (M && M.papers) || []) if (m.exam === exam && m.year > y) y = m.year;
     return y;
   }
+  // practice.pyq.reservedYears: years kept for the full papers for good, whatever newer paper
+  // arrives (the scholarship exams' April 2026 papers: a 2027 paper doesn't release them).
+  function pinnedYears(p) {
+    const y = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.reservedYears;
+    return Array.isArray(y) ? y : [];
+  }
   function reservedYear(p, exam, year) {
+    if (pinnedYears(p).includes(year)) return true;
     const r = reserveYears(p, exam);
     return r > 0 && year > newestYear(p, exam) - r;
   }
@@ -345,7 +352,9 @@
     const want = short(q._id);
     return [].concat(L.five || [], L.spare || []).some(id => short(id) === want);
   }
-  function inPractice(p, q) { return !q || !q._pyq || (!isReserved(p, q) && !isOutdated(q) && !isDisputed(q) && !belowFloor(p, q)); }
+  // Our own questions under the floor too: one that plays easy (toughness 1) stays out of practice.
+  const ownBelowFloor = (p, q) => !!(p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true) && q._toughness === 1;
+  function inPractice(p, q) { return !q || (!q._pyq ? !ownBelowFloor(p, q) : !isReserved(p, q) && !isOutdated(q) && !isDisputed(q) && !belowFloor(p, q)); }
 
   // A topic set (pure; tests): from one chapter's questions, the practice-safe
   // ones; source "past" keeps only past questions; past questions only from

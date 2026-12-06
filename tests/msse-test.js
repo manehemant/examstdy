@@ -50,7 +50,7 @@ const { check, info } = L;
 const FX = require("./fixtures/msse-content.js");
 
 const ROOT = L.ROOT;
-const PORT = Number(process.env.MSSE_PORT || 5591);
+const PORT = Number(process.env.MSSE_PORT || 5599);
 const NODE_ONLY = process.argv[2] === "node";
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 
@@ -196,6 +196,14 @@ function nodeChecks(site) {
   const med = old.find(q => q._levels["msse-4"] !== "easy");
   check(!!med && !PY.inPractice(p4, Object.assign({}, med, { _toughness: 1 })) && PY.inPractice(p4, Object.assign({}, med, { _toughness: 2 })),
     "practice: an old question that plays easy (toughness 1) under a medium label stays out of practice too (owner's no-easy rule)");
+  const own = all.find(q => !q._pyq && PY.inPractice(p4, q));
+  check(!!own && !PY.inPractice(p4, Object.assign({}, own, { _toughness: 1 })), "practice: our own question that plays easy (toughness 1) stays out of practice (daily, topic and mini-mock pools all ask PYQ.inPractice)");
+  // reservedYears [2026] pins the April 2026 papers: even with no rolling reserve (as when a 2027 paper
+  // makes 2026 no longer the newest year) they stay out of practice; without the pin they would open.
+  const q26 = by("MSCE PSE Class 4", 2026)[0];
+  const withPP = (pp) => Object.assign({}, p4, { json: Object.assign({}, p4.json, { practice: Object.assign({}, p4.json.practice, { pyq: Object.assign({}, p4.json.practice.pyq, pp) }) }) });
+  check(p4.json.practice.pyq.reservedYears.includes(2026) && PY.isReserved(withPP({ reserveRecentYears: 0 }), q26) && !PY.isReserved(withPP({ reserveRecentYears: 0, reservedYears: [] }), q26),
+    "practice: April 2026 stays reserved for good (practice.pyq.reservedYears [2026]), not only while it is the newest year");
   const show = all.find(q => q._id === FX.SHOWCASE), other = by("MSCE PSE Class 4", 2026, q => q._id !== FX.SHOWCASE && !p4.json.landing.five.concat(p4.json.landing.spare || []).includes(q._id))[0];
   check(show && PY.linkable(p4, show) && other && !PY.linkable(p4, other), "?q= links: a reserved April 2026 question shows only when the landing lists it (the ads' " + FX.SHOWCASE + ")");
   check(p4.json.landing.five[0] === FX.SHOWCASE && p4.json.landing.five.length === 5 && p4.json.landing.five.every(id => { const q = all.find(x => x._id === id); return q && !q._pyq.shift; }),
@@ -454,6 +462,13 @@ async function browserChecks(site) {
       await page.waitForFunction(() => document.body.classList.contains("lp-on") || document.querySelector(".lp, #lp, [data-lp]"), { timeout: 20000 }).catch(() => null);
       const lp = await page.evaluate(() => ({ has: !!(window.LANDING && LANDING.has(EXAM_PACKS.get("msse-4"))), text: (document.querySelector("#ehPractice") || {}).textContent || "", medium: !!document.getElementById("ehMediumCard") }));
       check(lp.has && /Q27/.test(lp.text) && !lp.medium, "visitor: /msse-4/?q=<the ads' question> shows the landing with that April 2026 question first; no medium step for a visitor", lp.text.slice(0, 200));
+      // A ?q= link to any other April 2026 question is refused (QLINK.accept, PYQ.linkable): the reservation holds.
+      const acc = await page.evaluate((show) => {
+        const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });
+        const sh = show.split(":")[1];
+        return { show: !!QLINK.accept(P, mk(show), sh), other: !!QLINK.accept(P, mk("msse-math:zzzzzzzzzz"), "zzzzzzzzzz") };
+      }, FX.SHOWCASE);
+      check(acc.show && !acc.other, "?q= in the page: the landing's showcase question is accepted, another reserved April 2026 question is refused", acc);
       await overflow(page, "390 landing");
       await L.shot(page, "msse-landing-390", false);
       await browser.close();
