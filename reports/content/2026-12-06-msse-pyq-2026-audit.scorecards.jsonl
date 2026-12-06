@@ -412,3 +412,35 @@
 {"id": "msse-mr:oj3lc5m3ce", "verdict": "pass", "reason": "Key solved blind and matches MSCE final key; explanation, hint and level checked. Plays easy (t1): full timed papers only."}
 {"id": "msse-mr:3dusi78c9k", "verdict": "pass", "reason": "Key solved blind and matches MSCE final key; explanation, hint and level checked."}
 {"id": "msse-mr:dixkzopsdc", "verdict": "pass", "reason": "Key solved blind and matches MSCE final key; explanation, hint and level checked."}
+{"id": "msse-mr:oehy9mimde", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:dtpyo0k7ka", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:ehhlhusuig", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:vo15i9fpqm", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:8mkqcn8a1c", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:b72hmclohm", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-en:94odevgvai", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-math:0cam59uov6", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-math:2it22gddv3", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:01te1c03jl", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:zenksahh6v", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:e07a9uj1ub", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:d25nz58c8p", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:j9efzjhrmq", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: fix f2621f49 verified; new hint (or explanation) passes the hint-plus-options test; key, stem and options unchanged. Supersedes the earlier fail."}
+{"id": "msse-intel:dmpsqyirzi", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-intel:lgbad42rzl", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-intel:ca5gbbne6r", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-mr:436zqo624x", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-mr:4qlvnaux1m", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-math:a086zmmszv", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:h4tf72z0aj", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:446e5k9hna", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:0bs5rsrnrb", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:089i8rdr0j", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:hgnniijfld", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:gipapmm9xy", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-math:twnlxazb77", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-math:iphwap6sa7", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-intel:wvjqh9e0bv", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-intel:gxytic2vwp", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-intel:2uhcnoo3gz", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
+{"id": "msse-en:0vqkm0nfq9", "verdict": "pass", "rereview": "c30fa855", "reason": "Re-review: minor feedback fixed in f2621f49 and checked; supersedes the earlier flag."}
