@@ -239,7 +239,9 @@
     }
     renderBuild(view);
     // Featured exams (pack.json picker.featured: the scholarship exams) lead the list, under their own titles.
-    const ordered = view ? shown : shown.filter(e => e.featured).concat(shown.filter(e => !e.featured));
+    // A featured exam is listed once its practice is open (owner: no "coming soon" copy for them).
+    const listed = shown.filter(e => !e.featured || practiceStage(e) === "ready");
+    const ordered = view ? listed : listed.filter(e => e.featured).concat(listed.filter(e => !e.featured));
     list.innerHTML = ordered.map(e => {
       const stage = practiceStage(e);
       // Only an exam with no practice yet has a badge ("Coming soon") and a note;

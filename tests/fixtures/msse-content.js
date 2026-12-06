@@ -7,8 +7,8 @@
  * Deterministic. Per bank, syllabus.json is the union of both packs' chapters
  * and topics, exactly as their pack.json syllabus names them (same ids), so it
  * matches what the content branch writes from the drafts. Items:
- *   - practice questions (origin authored) on every chapter of msse-4, medium
- *     and hard; maths and intelligence with a Marathi translation (content.mr),
+ *   - practice questions (origin authored) on every chapter of msse-4 and of
+ *     msse-7, medium and hard; maths and intelligence with a Marathi translation (content.mr),
  *     language sections in their own language only;
  *   - the April 2026 Class 4 papers (origin pyq, exam "MSCE PSE Class 4"):
  *     Paper 1 = first language 25 per medium (shift marathi-medium in msse-mr,
@@ -122,6 +122,17 @@ function write(root) {
         n++;
         const level = k % 3 === 2 ? "hard" : "medium";
         add(e.bank, c.id.slice(c.id.indexOf(".") + 1) + ".jsonl", item(e.bank, "p|" + c.id + "|" + k, topic, { "msse-4": { level } }, gen[e.bank](n)));
+      }
+    }
+  }
+  // Class 7: 4 per chapter (its chapters may share ids with Class 4's; a separate key each).
+  const P7 = readPack(root, "msse-7");
+  for (const e of P7.syllabus) {
+    for (const c of e.chapters) {
+      const topic = (c.topics && c.topics[0] && c.topics[0].id) || c.id + ".general";
+      for (let k = 0; k < 4; k++) {
+        n++;
+        add(e.bank, c.id.slice(c.id.indexOf(".") + 1) + ".jsonl", item(e.bank, "p7|" + c.id + "|" + k, topic, { "msse-7": { level: k % 2 ? "hard" : "medium" } }, gen[e.bank](n)));
       }
     }
   }
