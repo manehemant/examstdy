@@ -222,7 +222,10 @@
     // as typed, some close), "family" (one we know but don't offer: the
     // Olympiads, which wins over weaker matches) and "unknown" show #examBuild
     // and every exam below as "All exams", so the page is never an empty band.
-    const view = S && S.classify && q.trim() ? S.classify(q, all) : null;
+    let view = S && S.classify && q.trim() ? S.classify(q, all) : null;
+    // A paused exam's name (UPSC, IAS, Rajyaseva...): no cards, no builder card and no
+    // request (we have it, paused: core/exam-router.js), just no results.
+    if (view && view.kind !== "match" && pausedQuery(q)) view = { kind: "paused", hits: [], suggestions: [], family: null, related: [], name: "" };
     const miss = !!view && view.kind !== "match";
     // Enter opens the best match, or the first "Did you mean".
     pickable = !!view && (view.kind === "match" || view.kind === "typo");
@@ -235,6 +238,7 @@
       status.classList.toggle("sr-only", miss);
       status.textContent = !view ? ""
         : view.kind === "match" ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”."
+        : view.kind === "paused" ? "No exam matches your search."
         : view.kind === "typo" ? "No exam is called “" + q.trim() + "”. Did you mean " + view.suggestions.map(plainName).join(" or ") + "?"
         : "We don't have " + buildLabel(view) + " yet. You can request it.";
     }
@@ -293,7 +297,7 @@
   function renderBuild(view) {
     const host = $("examBuild");
     if (!host) return;
-    if (!view || view.kind === "match" || view.kind === "empty") {
+    if (!view || view.kind === "match" || view.kind === "empty" || view.kind === "paused") {
       host.hidden = true;
       host.innerHTML = "";
       build = { sig: "", open: false, done: build.done };
@@ -371,6 +375,8 @@
   // signed-in adult who may be emailed (requester()).
   async function sendBuild(name, wantNotify) {
     const S = root.EXAM_SEARCH;
+    // Never a build request for a paused exam (no card offers one; this covers a saved intent).
+    if (pausedQuery(name)) return;
     const err = $("examBuildError");
     const who = requester();
     const notify = who.kind === "adult" && !!wantNotify;
@@ -416,12 +422,19 @@
     renderPicker();
     const S = root.EXAM_SEARCH;
     const view = S.classify(box.value, R().catalog());
-    if (!view || view.kind === "match" || S.requestProblem(intent.name)) return;
+    if (!view || view.kind === "match" || S.requestProblem(intent.name) || pausedQuery(box.value) || pausedQuery(intent.name)) return;
     build.sig = buildKey(view) + "|";
     build.open = true;
     renderBuild(view);
     const ask = view.kind === "family" ? view.family.name : view.name;
     sendBuild(ask, intent.notify);
+  }
+
+  // Whether a search names a paused exam (its names, aliases and subjects, EXAM_SEARCH.search).
+  function pausedQuery(q) {
+    const S = root.EXAM_SEARCH;
+    const list = (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && R().paused(e.id));
+    return !!(S && S.search && list.length && String(q || "").trim() && S.search(q, list).length);
   }
 
   // ── A paused exam (#examPaused) ──
@@ -966,7 +979,17 @@
     const K = root.STORAGE_KEYS;
     if (!K || guest()) return;
     const list = myExams();
-    K.writeMyExams(localStorage, list.includes(id) ? list : list.concat(id));
+    K.writeMyExams(localStorage, keepPaused(list.includes(id) ? list : list.concat(id)));
+  }
+  // A list to store, with the paused exams the student had (in the list, or as
+  // their chosen exam) kept: archived, only not shown (core/exam-router.js).
+  function keepPaused(list) {
+    const K = root.STORAGE_KEYS;
+    const had = K.readMyExams(localStorage).slice();
+    let active = null;
+    try { active = K.readActiveExam(localStorage); } catch (_) { active = null; }
+    if (active && !had.includes(active)) had.unshift(active);
+    return list.concat(had.filter(id => R().paused(id) && !list.includes(id)));
   }
   function renderMyExams() {
     const ul = $("myExams");
@@ -1126,7 +1149,7 @@
       if (my.id === "myExamsAdd") { if (typeof root.closeSettings === "function") root.closeSettings(); showPicker(); return; }
       if (my.dataset.myExamRemove) {
         const K = root.STORAGE_KEYS;
-        K.writeMyExams(localStorage, myExams().filter(x => x !== my.dataset.myExamRemove));
+        K.writeMyExams(localStorage, keepPaused(myExams().filter(x => x !== my.dataset.myExamRemove)));
         renderMyExams();
         return;
       }

@@ -117,7 +117,8 @@ export function scoreCandidates(inp: ScoreInput): Candidate[] {
       score: r4(score), parts, reportItems: rep ? [...new Set(rep.items)].sort() : [] });
   }
 
-  const building = inp.signals.requests.filter(r => r.status === "building");
+  // (A request triaged to a paused pack's id, e.g. "UPSC" -> upsc-pre, waits with it.)
+  const building = inp.signals.requests.filter(r => r.status === "building" && !(r.pack_id && SKIPPED.includes((inp.packStatus || {})[r.pack_id])));
   const maxReq = Math.max(1, ...building.map(r => Number(r.requests) || 0));
   for (const r of building) {
     const req = Math.log(1 + (Number(r.requests) || 0)) / Math.log(1 + maxReq);

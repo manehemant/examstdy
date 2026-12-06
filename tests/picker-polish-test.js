@@ -20,7 +20,8 @@ const path = require("path");
 const L = require("./lib");
 const { check, info, sleep } = L;
 const BASE = L.BASE;
-const GUEST_HOOK = { backend: "mock", features: { firstVisit: true } };
+// paused: false: the paused UPSC and MPSC as offered (tests only; the pause: civil-pause-test.js).
+const GUEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true } };
 
 async function guestPage(viewport) {
   const { browser } = await L.launch({ autologin: false, exam: null, viewport });
