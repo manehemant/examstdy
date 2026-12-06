@@ -53,6 +53,10 @@ test("a paused pack (pack.json paused, status \"paused\") gets no work; a chapte
   assert.ok(!s.some(c => c.key === "chapter:gs.economy"), "its own chapters drop out");
   assert.deepEqual(s.find(c => c.key === "chapter:bio.cell")!.packs, ["neet"]);
   assert.deepEqual(scoreCandidates({ ...base(), packStatus: { "upsc-pre": "hidden" } }).map(c => c.key), s.map(c => c.key));
+  const req = scoreCandidates({ ...base(), packStatus: { "upsc-pre": "paused" }, signals: sig({ requests: [
+    { id: "r1", name: "UPSC", name_norm: "upsc", status: "building", requests: 9, pack_id: "upsc-pre", created_at: "" },
+    { id: "r2", name: "CUET UG", name_norm: "cuet ug", status: "building", requests: 2, pack_id: "cuet-ug", created_at: "" }] }) });
+  assert.ok(!req.some(c => c.key === "exam:r1") && req.some(c => c.key === "exam:r2"), "a request for a paused pack's id gets no build");
 });
 test("exam requests in 'building' become new-exam candidates scored by requests", () => {
   const s = scoreCandidates({ ...base(), signals: sig({ requests: [

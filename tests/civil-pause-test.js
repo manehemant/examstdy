@@ -115,11 +115,25 @@ async function home(page, tag) {
     `${tag}: no UPSC or MPSC card, popular link or footer link (others still listed)`, h);
   check(!h.links.some(l => /upsc|mpsc/.test(l)) && !WORDS.test(h.text) && !WORDS.test(h.ph), `${tag}: no link to them and no UPSC, MPSC or civil-services wording on the page`,
     { links: h.links.filter(l => /upsc|mpsc/.test(l)), text: (h.text.match(WORDS) || [])[0], ph: h.ph });
-  for (const q of ["upsc", "mpsc", "ias", "civil services"]) {
-    await page.$eval("#examSearch", (b, v) => { b.value = v; b.dispatchEvent(new Event("input", { bubbles: true })); }, q);
-    const r = await page.evaluate(() => [...document.querySelectorAll("#examList [data-exam], #examBuild [data-build-exam]")].map(b => b.dataset.exam || b.dataset.buildExam));
-    check(!r.some(id => PAUSED.includes(id)), `${tag}: searching "${q}" shows neither exam`, r);
+  const search = (q) => page.$eval("#examSearch", (b, v) => { b.value = v; b.dispatchEvent(new Event("input", { bubbles: true })); }, q);
+  const seen = () => page.evaluate(() => {
+    const b = document.getElementById("examBuild");
+    // What the page says, not only ids: the visible picker text (the search box's own value isn't in it).
+    return { ids: [...document.querySelectorAll("#examList [data-exam], #examBuild [data-build-exam]")].map(x => x.dataset.exam || x.dataset.buildExam),
+      build: b.hidden ? "" : b.innerText, go: !!document.getElementById("examBuildGo"), status: document.getElementById("examSearchStatus").textContent,
+      text: document.getElementById("examPicker").innerText, hero: document.querySelector(".home-hero-main").innerText };
+  });
+  for (const q of ["upsc", "mpsc", "ias", "civil services", "यूपीएससी", "rajyaseva", "upcs"]) {
+    await search(q);
+    const r = await seen();
+    check(!r.ids.some(id => PAUSED.includes(id)), `${tag}: searching "${q}" shows neither exam`, r.ids);
+    check(r.build === "" && !r.go && r.status === "No exam matches your search." && !/request|we don't have|build practice|email me/i.test(r.hero) && !WORDS.test(r.text + " " + r.status),
+      `${tag}: searching "${q}": no builder card or request button, "No exam matches your search.", and no UPSC, MPSC or civil-services text`, { build: r.build.slice(0, 120), status: r.status, words: (r.text.match(WORDS) || [])[0], hero: r.hero.slice(0, 300) });
   }
+  // An exam we don't have still gets the builder (only paused names lose it).
+  await search("clat");
+  const c = await seen();
+  check(/We don't have/.test(c.build) && c.go, `${tag}: searching "clat" still offers "Request clat"`, c.build.slice(0, 120));
   await page.$eval("#examSearch", (b) => { b.value = ""; b.dispatchEvent(new Event("input", { bubbles: true })); });
 }
 
@@ -176,7 +190,7 @@ async function student(browser, vp) {
   const { ctx, page, log } = await newPage(browser, vp, () => {
     window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { examSwitcher: true } };
     // The stored choice from before the pause (synced field of xp.pf.enrol).
-    try { if (!sessionStorage.getItem("cp-seeded")) { sessionStorage.setItem("cp-seeded", "1"); localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "neet"] })); } } catch (_) {}
+    try { if (!sessionStorage.getItem("cp-seeded")) { sessionStorage.setItem("cp-seeded", "1"); localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "mpsc-pre", "neet"] })); } } catch (_) {}
   });
   await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 90000 });
   const ok = await waitScreen(page, "examPaused").then(() => true).catch(() => false);
@@ -192,10 +206,20 @@ async function student(browser, vp) {
   if (vp.w === 1366) await home(page, "signed-in home");
   const e1 = await enrol();
   check(e1 && e1.activeExam === "upsc-pre", `${tag}: opening the picker writes nothing`, e1);
-  await page.click('#examList [data-exam="neet"]');
+  await page.click('#examList [data-exam="jee-main"]');
   await waitScreen(page, "examHome");
   const e2 = await enrol();
-  check(e2 && e2.activeExam === "neet", `${tag}: picking NEET makes it the exam`, e2);
+  const kept = (e) => !!e && Array.isArray(e.exams) && PAUSED.every(id => e.exams.includes(id));
+  check(e2 && e2.activeExam === "jee-main" && kept(e2) && e2.exams.includes("neet") && e2.exams.includes("jee-main"),
+    `${tag}: picking JEE Main makes it the exam; UPSC and MPSC stay in the stored list (archived, not shown)`, e2);
+  // Settings, My exams: the paused ones aren't listed, and removing another keeps them stored.
+  await page.evaluate(() => document.getElementById("settingsBtn").click());
+  await page.waitForSelector('[data-my-exam-remove="neet"]', { timeout: 10000 });
+  const mine = await page.evaluate(() => document.getElementById("myExams").innerText);
+  check(!WORDS.test(mine) && /JEE Main/.test(mine) && /NEET/.test(mine), `${tag}: My exams lists JEE Main and NEET, no UPSC or MPSC`, mine);
+  await page.evaluate(() => document.querySelector('[data-my-exam-remove="neet"]').click());
+  const e3 = await enrol();
+  check(kept(e3) && !e3.exams.includes("neet"), `${tag}: removing NEET from My exams keeps UPSC and MPSC stored`, e3);
   check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
   await ctx.close();
 }
