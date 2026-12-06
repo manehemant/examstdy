@@ -714,17 +714,25 @@
       ]);
     } else {
       note.hidden = true;
-      const practice = stepCount(tr, "first_question"), pPractice = stepCount(tpr, "first_question");
+      // Since 21 Nov practice needs an account, so most first answers happen on the landing
+      // pages and ad question links (qlink_answered), not in the app (first_question). Summed:
+      // each fires at most once per page load (TRACK.once), so the only overlap is a visitor who
+      // answers on the landing page and then practises after signing up (counted in both); few,
+      // and better than a tile that reads 0 while visitors are answering.
+      const answered = (x) => (x ? stepCount(x, "first_question") + stepCount(x, "qlink_answered") : null);
+      const practice = answered(tr), pPractice = answered(tpr);
       kpis($("trKpis"), [
         { id: "visits", label: "Visits", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null, note: "Times someone opened the site" },
         { id: "pageviews", label: "Page views", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null, note: "Pages looked at, all visits together" },
-        { id: "practice", label: "Practice started", value: int(practice), cur: practice, prev: pPractice, note: "Visits that answered a first question" },
+        { id: "practice", label: "Practice started", value: int(practice), cur: practice, prev: pPractice, note: "Visits that answered a first question, on the landing page or in practice" },
         { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null, note: startedNote(a) },
         showPaid(m) ? { id: "paid", label: "Paid", value: int(m.revenue && m.revenue.payments), cur: num(m.revenue && m.revenue.payments), prev: mp ? num(mp.revenue && mp.revenue.payments) : null, note: inr(m.revenue && m.revenue.verified_inr) + " revenue" } : null,
-        { id: "rate", label: "Landing → practice", value: pct(ratio(practice, t.page_loads)), cur: ratio(practice, t.page_loads), prev: tp ? ratio(pPractice, tp.page_loads) : null, rate: true, note: "Share of visits that started practising" },
+        { id: "rate", label: "Landing → practice", value: pct(ratio(practice, t.page_loads)), cur: ratio(practice, t.page_loads), prev: tp ? ratio(pPractice, tp.page_loads) : null, rate: true, note: "Share of visits that answered a first question, on the landing page or in practice" },
       ]);
     }
     // The daily chart: visits and practice starts (or, with a filter, visits and sign-ups from it).
+    // admin_traffic_days has no landing-page answers per day (only first_question), so this line is
+    // signed-in practice only and says so; the tiles above add the landing answers.
     const ac = byDay(d.accounts && d.accounts.days);
     const signupsOf = (day) => num(ac[day] && ac[day].email) + num(ac[day] && ac[day].google) + num(ac[day] && ac[day].other);
     let rows, series, cols;
@@ -735,9 +743,9 @@
       $("trTrendTitle").textContent = "Daily visits and sign-ups from this " + DIM_WORDS[fil.dim];
     } else if (daysOk) {
       rows = d.days.days.map(r => ({ day: r.day, visits: num(r.visits), page_views: num(r.page_views), practice: num(r.practice_starts), signups: signupsOf(r.day) }));
-      series = [{ cls: "s1", name: "Visits", label: "visits", get: r => r.visits }, { cls: "s2", name: "Practice started", label: "practice starts", get: r => r.practice }];
-      cols = [["visits", "Visits"], ["page_views", "Page views"], ["practice", "Practice started"], ["signups", "Sign-ups"]];
-      $("trTrendTitle").textContent = "Daily visits and practice starts";
+      series = [{ cls: "s1", name: "Visits", label: "visits", get: r => r.visits }, { cls: "s2", name: "Practice started (signed in)", label: "signed-in practice starts", get: r => r.practice }];
+      cols = [["visits", "Visits"], ["page_views", "Page views"], ["practice", "Practice started (signed in)"], ["signups", "Sign-ups"]];
+      $("trTrendTitle").textContent = "Daily visits and signed-in practice starts";
     } else {
       // The server doesn't have the days yet (20261203000001_dashboard_days.sql): visits and sign-ups.
       rows = (tr.days || []).map(r => ({ day: r.day, visits: num(r.page_loads), page_views: num(r.page_views), signups: signupsOf(r.day) }));
@@ -746,7 +754,7 @@
       $("trTrendTitle").textContent = "Daily visits and sign-ups";
     }
     $("trTrendNote").textContent = fil ? "Each day's visits that came this way, and the sign-ups made during them."
-      : daysOk ? "How many visits the site had each day, and how many of them started practising (answered a first question)."
+      : daysOk ? "How many visits the site had each day, and how many answered a first question in practice after signing in. Answers on the landing page count in the Practice started tile, not in this line."
         : "How many visits the site had each day, and the new accounts. Practice starts per day show here once the server has the dashboard update.";
     legend($("trLegend"), series);
     lineChart($("trTrend"), rows, series, $("trTrendTitle").textContent);
@@ -765,9 +773,9 @@
     bars($("trFunnel"), visits ? [
       { key: "landing", label: "Visited the site", n: visits, text: int(visits) },
       { key: "exam_picked", label: "Picked an exam", n: stepCount(tr, "exam_picked"), text: int(stepCount(tr, "exam_picked")) + " · " + pct(ratio(stepCount(tr, "exam_picked"), visits)) },
-      ...(signupSteps ? [stepBar("qlink_answered", "Answered a linked question"), stepBar("signup_opened", "Opened sign-up"), stepBar("signup_submitted", "Pressed Create free account")] : []),
+      ...(signupSteps ? [stepBar("qlink_answered", "Answered a first question on the landing page"), stepBar("signup_opened", "Opened sign-up"), stepBar("signup_submitted", "Pressed Create free account")] : []),
       { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
-      { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
+      { key: "first_question", label: "Started practice (signed in)", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
     ] : [], visits, "No visits in these dates yet.");
     // Where visits come from (all sources, whatever the filter). Its sign-ups add up
     // to the Sign-ups tile: those with no tracked source in "Unknown source".
@@ -1106,7 +1114,7 @@
       { id: "questions", label: "Questions answered", value: int(t.questions), cur: num(t.questions), prev: lp ? num(lp.questions) : null, note: "By students with an account" },
       { id: "sets", label: "Practice sets finished", value: int(t.sets), cur: num(t.sets), prev: lp ? num(lp.sets) : null, note: "Scored sets, students with an account" },
       { id: "minutes", label: "Practice minutes", value: int(t.minutes), cur: num(t.minutes), prev: lp ? num(lp.minutes) : null, note: "Time spent practising" },
-      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Counted visits that answered a first question (signed in: practice needs an account since 21 Nov 2026; earlier days include the 10-question trial)" },
+      { id: "starts", label: "Practice started (signed in)", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Visits that answered a first question in practice (practice needs an account since 21 Nov 2026; earlier days include the 10-question trial). Answers on the landing page count in Traffic's Practice started tile" },
       { id: "limit", label: "Hit the free limit", value: int(limit), cur: limit, prev: stepCount(tpr, "free_limit_reached"), note: pct(ratio(limit, starts)) + " of practice starts. Since 21 Nov 2026 only the free tier's daily limit (when the paywall is on); earlier days include the 10-question trial" },
       { id: "mau", label: "Active in the last 30 days", value: int(act.monthly), note: int(act.weekly) + " in the last 7 days" },
     ]);
