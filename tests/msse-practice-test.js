@@ -10,7 +10,7 @@
  * (pack.json practice.pyq.reservedYears). Two temp copies of this tree, each
  * built the way Render builds it (tests/route-server.js) and opened signed in:
  *
- *   - without the old-format papers (their files removed from the copy: the
+ *   - without the old-format papers (retired in the copy, test only: the
  *     state before the owner's approval, 2026-12-07): nothing can be served, so
  *     the workspace advertises nothing: no daily plan, no Auto set or Choose
  *     chapter, no mini mock, no stats strip, no progress chart and no zero
@@ -53,12 +53,23 @@ const build = (site) => {
   run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]);
   run([path.join(site, "tools", "build-packs.js")]);
 };
-// The state before the owner's approval: the copy without the old-format papers. Returns the files removed.
+// The practice state before the owner's approval: nothing old-format ships. The copy retires those
+// items (test only; IDs are never deleted, tools/validate-content.js). Returns how many.
 function withoutOld(site) {
   let n = 0;
   for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
     const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
-    if (fs.existsSync(f)) { fs.rmSync(f); n++; }
+    if (!fs.existsSync(f)) continue;
+    fs.writeFileSync(f, fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
+      const it = JSON.parse(l);
+      if (it.review.status !== "retired") {
+        it.review.log.push({ from: it.review.status, to: "retired", by: "test", at: TODAY, note: "test only: the state before the owner's approval" });
+        it.review.status = "retired";
+        it.retired = { at: TODAY, reason: "test only: the state before the owner's approval" };
+        n++;
+      }
+      return JSON.stringify(it);
+    }).join("\n") + "\n");
   }
   build(site);
   return n;
@@ -220,7 +231,7 @@ async function approvedChecks(base) {
     info(r.approved + " old-format item(s) approved (" + r.moved + " of them in the copy " + appr + ")");
     check(r.approved > 0, "old-format items are approved (content/msse-*/{pup,pss}-pyq-<year>.jsonl)", r);
     const gone = withoutOld(draft);
-    check(gone > 0, "the before-approval copy has no old-format papers (" + gone + " files removed)");
+    check(gone > 0, "the before-approval copy ships no old-format question (" + gone + " retired in the copy)");
     await serve(draft, PORT, draftChecks);
     await serve(appr, PORT + 1, approvedChecks);
   } finally {
