@@ -227,3 +227,49 @@ There are 366 undisputed single-key items. Key positions 1 to 4 are 84, 103, 96 
 | solver | 4 | 1 major: the typing check covered stems and options only, so it missed the set-stimulus heading on f1gx55wp47. Add to the checklist: compare every set stimulus (headings, titles, card and notice text) with the scan. 3 minor: easy-playing t2 items not reported (i4avo1mmjh, fojbaas7g8, ggo6fl3lvs) |
 
 The round is not done until the five major author lines are closed and the five items have had a change audit.
+
+## Round 2: re-review after fix round 2 (2026-12-07)
+
+- **Scope:** `origin/msse-pyq-old-2019-fix2`, head edb6bca4, content commit 2e79e768 (21 items, including set stimulus os2772kl16 and the kw7986xe4d figure).
+- **Method:** a field-level diff of every changed item from 1d100c55 to 2e79e768. It checks text, levels, hints, notes and the figure. I re-checked the 5 held items and every change.
+  - Keys and optionMarks are unchanged on all 21 items.
+
+**Verdict: PASS on all four papers (PUP P1, PUP P2, PSS P1, PSS P2).** No items are held. All 406 live items may be promoted, and practice will serve 289.
+
+| Item | Round-1 finding | Round-2 check | Verdict |
+|---|---|---|---|
+| f1gx55wp47 (PUP P1 Q19 en) | set stimulus lost the heading | os2772kl16 now carries "PRIZE DISTRIBUTION PROGRAMME" between the intro line and "2016-2017", as printed (booklet pup-p1-en page 7). The key "Prize Distribution Programme" is now the only answer. Set medium t1, with the MSCE-easy note. The sibling k0b1oswlqd (Q20, order) is not decided by the heading and stays t3 | pass |
+| h0gf7llvyb (PUP P2 Q15) | hint giveaway | hint is now "Try each option in the blank and read the whole sentence for sense." It is method only, with no context word, and t1 | pass |
+| i4avo1mmjh, fojbaas7g8, ggo6fl3lvs | t2 plays easy | each is t1, with the MSCE-easy note | pass |
+| swqcunjl0x, ern0xibbo9 | medium-hard/t4 | medium-hard t3; no medium-hard t4 is left in the batch | pass |
+| kw7986xe4d (PUP P2 Q73 mr) | stray य in crop | the new crop shows only △· = ⊡ × ॥ and matches the alt text; the note records the recrop | pass |
+| nj58zi3ou9, wgux8d0ux5, 22lxhe1foy, zlg80uuzr4, oi805mwr0q, qgmsspp73m, rpy2xcwf1t, m724g8myrt | t3 plays t2 | medium t2, with label, toughness and pack level consistent. None plays easy, since each still needs a step or an elimination | pass |
+| ndzim24fbg | t4 plays t3 | medium-hard t3 | pass |
+| 3fubrytd57 | no FH rule | en and mr explanations both give the multiple-of-place rule, and it checks: 15 = 3 × 5, 24 = 2 × 12, 12 = 4 × 3, and 8 is not a multiple of 6 | pass |
+| m3m44zjinl | no reason for युवा - युवती | explanation now says the masculine of युवती is युवक, consistent with the key and optionMarks | pass |
+| aih8fbd0se | Marathi option 2 differs | the note now records that the Marathi booklet prints ‘d-h-p-12-r’ (checked against the scan), kept as printed. It is a distractor in either reading | pass |
+
+- **Validator:** `node tools/validate-content.js msse-{math,intel,mr,en} --strict --sweep` reports 0 errors and 2 pack.json warnings in each bank.
+- **Final counts:**
+
+| Paper | Live | Held | Promotable | Disputed / t1 / served | Verdict |
+|---|---|---|---|---|---|
+| PUP Paper 1 | 100 | 0 | 100 | 2 / 39 / 59 | PASS |
+| PUP Paper 2 | 106 | 0 | 106 | 3 / 29 / 74 | PASS |
+| PSS Paper 1 | 100 | 0 | 100 | 4 / 15 / 81 | PASS |
+| PSS Paper 2 | 100 | 0 | 100 | 9 / 16 / 75 | PASS |
+| **Total** | **406** | **0** | **406** | **18 / 99 / 289** | |
+
+- **Levels now:** medium t1: 100; medium t2: 95; medium-hard t3: 137; hard t4: 72; hard t5: 2. None is labelled easy, and no labels are inconsistent.
+- **Error rates (Wilson 95%), after round 2:**
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Fail | 0/406 | 0% | 0–0.94% |
+| Held | 0/406 | 0% | 0–0.94% |
+| Official key with no single defensible answer (all disputed, out of practice) | 18/406 | 4.43% | 2.82–6.90% |
+
+- **Scorecards:** updated in place for the 21 items. All 406 now read pass, `held: false`, with the round-2 reason on the changed items.
+- **Spot check:** the round-1 sample of 6 items stands, because none of them changed.
+- **Feedback:** no new lines. The 24 round-1 lines are marked fixed at edb6bca4, and I agree with every one.
+- **Status:** the 6 flagged disputed items are unchanged. I made no status changes; promotion is the coordinator's call.
