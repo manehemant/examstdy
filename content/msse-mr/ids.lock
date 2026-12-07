@@ -1,7 +1,9 @@
 # Every ID ever minted in this bank, one per line, sorted (tools/validate-content.js).
 # Never remove a line: an ID is never reused. Retire items instead of deleting them.
+msse-mr:01rt0ifh6v
 msse-mr:0361mt33dh
 msse-mr:03ep9rsqx3
+msse-mr:04rpw4n1xb
 msse-mr:05eqlgyugr
 msse-mr:0650qxkufg
 msse-mr:0a46tr462w
@@ -29,10 +31,12 @@ msse-mr:1gm8beptsg
 msse-mr:1izw7bg4bz
 msse-mr:1ofq7oqkgn
 msse-mr:1pgujul92j
+msse-mr:1roi9hwnya
 msse-mr:1t7zgbpkef
 msse-mr:1ton8nhtye
 msse-mr:1uacw5ofjd
 msse-mr:1vjmnixyye
+msse-mr:1xuvrzmja6
 msse-mr:1zn4mqwrh6
 msse-mr:20qymd7tmi
 msse-mr:2148j5o7y7
@@ -80,6 +84,8 @@ msse-mr:3lijm5bz3d
 msse-mr:3njr34ueh8
 msse-mr:3p1kskys4f
 msse-mr:3pjxjb4e6x
+msse-mr:3sgks24u4q
+msse-mr:3t4eavgpw4
 msse-mr:3t4f734rwv
 msse-mr:3v50was2qn
 msse-mr:3vmz26hkk2
@@ -247,11 +253,13 @@ msse-mr:az4fikzthf
 msse-mr:azelzttrj0
 msse-mr:b94b0zk1k2
 msse-mr:bdyacwq1zt
+msse-mr:becbkhd2oe
 msse-mr:beyug3iac5
 msse-mr:bfhpm6osmj
 msse-mr:bfyjhmqbc3
 msse-mr:bgdxpxgk8n
 msse-mr:bhak5lphmg
+msse-mr:bmb0f6y4c2
 msse-mr:bmt4m4kuou
 msse-mr:bpn3uxlvmk
 msse-mr:br4r7dhhvk
@@ -274,6 +282,7 @@ msse-mr:cl8yytwbsw
 msse-mr:cleeul8p6e
 msse-mr:cq2pjczkgi
 msse-mr:cqpjrzaro1
+msse-mr:cqtcfvbaam
 msse-mr:csdam2sn3e
 msse-mr:csnrz1flm9
 msse-mr:ctxjm30i7v
@@ -287,6 +296,7 @@ msse-mr:dd8auyedzl
 msse-mr:dixkzopsdc
 msse-mr:dj801opi7w
 msse-mr:dlr0qfasw1
+msse-mr:dm5yorshdy
 msse-mr:dqnfc07y4a
 msse-mr:drmeyrdabq
 msse-mr:dwrn776y1o
@@ -303,6 +313,7 @@ msse-mr:eb5twi5l8h
 msse-mr:ec6f075a3k
 msse-mr:ec7npx3iks
 msse-mr:ecz9dkkzo7
+msse-mr:emowv9u07w
 msse-mr:ena5mzmwg7
 msse-mr:es9ezxjb5v
 msse-mr:etckuwk8uu
@@ -329,6 +340,7 @@ msse-mr:fjr3yg5s63
 msse-mr:fmhjf7wgfi
 msse-mr:fmkjx6g0gu
 msse-mr:fmumtvno2x
+msse-mr:fo4q2pj5zt
 msse-mr:fonq0ad2jy
 msse-mr:foonpvn2u6
 msse-mr:fpbd1a69l5
@@ -360,6 +372,7 @@ msse-mr:gjy8xnphv2
 msse-mr:gr4aig3mx5
 msse-mr:gvhokqn812
 msse-mr:gx2m12pls8
+msse-mr:h0nknzexq7
 msse-mr:h2nxaog2fc
 msse-mr:hbfwigs2u8
 msse-mr:hc47vt6tgl
@@ -378,6 +391,7 @@ msse-mr:i11h7l0lvk
 msse-mr:i15er0xrsg
 msse-mr:i2lxaveus4
 msse-mr:i3za5jlemb
+msse-mr:i53t351f3g
 msse-mr:i5pgq2el1i
 msse-mr:i5zv22e70g
 msse-mr:i6gr27fowq
@@ -408,6 +422,8 @@ msse-mr:jbdcyunj8p
 msse-mr:jdlmimu9nd
 msse-mr:jfszweu32p
 msse-mr:jge4fc6prl
+msse-mr:jklv9s5r7p
+msse-mr:jpgmfucu10
 msse-mr:js2rq6iqzb
 msse-mr:ju5jgg5311
 msse-mr:jxvtbb7k9d
@@ -428,6 +444,7 @@ msse-mr:kjwfnch1pr
 msse-mr:ko6yrw7qzp
 msse-mr:korb9qs7y7
 msse-mr:kpgxq796xt
+msse-mr:kpkeuc7x04
 msse-mr:ks3e2r6bev
 msse-mr:ktbahzy12g
 msse-mr:kvpivuyc7n
@@ -479,6 +496,7 @@ msse-mr:mye6121b16
 msse-mr:mysrofj0tf
 msse-mr:n06gc3noo3
 msse-mr:n0vlwo1zq4
+msse-mr:n4ctip8yd9
 msse-mr:na3iogcfyi
 msse-mr:naytow3e81
 msse-mr:ndz4hn45u0
@@ -515,8 +533,11 @@ msse-mr:onv05kxujt
 msse-mr:oosvolxtvb
 msse-mr:oto6ldp0sr
 msse-mr:owbhmbfwyg
+msse-mr:owp86jollb
+msse-mr:oxeh8ry1fj
 msse-mr:ozbl4gb5mw
 msse-mr:p6uj88zgrx
+msse-mr:p7s3i0gbdg
 msse-mr:p8kgzoc8gu
 msse-mr:pbq2l0icd1
 msse-mr:pd0j21pihk
@@ -568,6 +589,7 @@ msse-mr:r40notr704
 msse-mr:ra53ba61om
 msse-mr:rb25pdxlyh
 msse-mr:rbbs9ug2yd
+msse-mr:rdpo9pjenq
 msse-mr:rewf4vlyu5
 msse-mr:rgi6nhj08d
 msse-mr:rl9ac5q9e4
@@ -605,6 +627,7 @@ msse-mr:tixrmh6q7s
 msse-mr:tn4xnk6w3x
 msse-mr:tqfpbftlj1
 msse-mr:ttr96x6el6
+msse-mr:tw1jb725jd
 msse-mr:tyclft0dfn
 msse-mr:u2gndetlpz
 msse-mr:u2ml2z17em
@@ -614,6 +637,7 @@ msse-mr:ua9av64xcp
 msse-mr:uavojq5s1z
 msse-mr:ubwh3vz25d
 msse-mr:uc64jrhrx2
+msse-mr:uf15o1pj1o
 msse-mr:ugeua9k0m2
 msse-mr:ui9tusv8no
 msse-mr:uitcsr1b2k
@@ -670,6 +694,7 @@ msse-mr:wp8kgyp2sc
 msse-mr:wsptpq5voo
 msse-mr:wtvrru7w3c
 msse-mr:wv5fckgyq4
+msse-mr:wxsckr3a4b
 msse-mr:wz9psy4v78
 msse-mr:x1qnhd1ify
 msse-mr:x2ep2y9krz
@@ -677,6 +702,7 @@ msse-mr:x4fyotn54h
 msse-mr:x70nn4w2yk
 msse-mr:x7awuu5lp9
 msse-mr:x7hba6rp1a
+msse-mr:x7jta6chhy
 msse-mr:x7jz3uho8n
 msse-mr:x98b914his
 msse-mr:xabrs4udiw
@@ -708,6 +734,7 @@ msse-mr:yeww7ib2ak
 msse-mr:yfv1kznjbk
 msse-mr:ygi262kx95
 msse-mr:yice8sym3d
+msse-mr:ymm2o2odka
 msse-mr:yp8pylehff
 msse-mr:ypw9yq019q
 msse-mr:yshuol3ous
