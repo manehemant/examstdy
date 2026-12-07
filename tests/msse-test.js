@@ -326,13 +326,16 @@ function realChecks() {
         check(!!pl && got.length >= 72 && got.length <= 75 && M.qualifyingOf(p, pl.paper) && M.qualifyingOf(p, pl.paper).kind === "eligibility", `${id} ${variant}-medium ${paper}: 72-75 questions (less retired and failed), the 40% eligibility line applies`);
       }
     }
-    const kd = all.filter(q => q._levels && q._levels[id] && q._pyq && q._pyq.keyDisputed);   // shared banks: this pack's only
+    // Disputed keys: never in practice, whichever paper (the April papers and the old-format Class 5 /
+    // Class 8 ones share the banks); the April ones are in their full paper, scored by MSCE's key.
+    const kdAll = all.filter(q => q._levels && q._levels[id] && q._pyq && q._pyq.keyDisputed);   // shared banks: this pack's only
+    const kd = kdAll.filter(q => q._pyq.exam === exam);
+    check(kdAll.every(q => !PY.inPractice(p, q)), `${id}: disputed-key questions (${kdAll.length}, all papers) never reach practice`);
     if (kd.length) {
-      const sit = PY.sittings(p).find(s => s.exam === exam && s.paper === "Paper 2");
-      const pl = PY.planFor(p, sit.key, all);
-      check(kd.every(q => !PY.inPractice(p, q)) && kd.every(q => pl.questions.includes(q)), `${id}: disputed-key questions (${kd.map(q => q._id).join(", ")}) are in the full paper (scored by MSCE's key) and never in practice`);
+      const inPaper = kd.every(q => PY.sittings(p).filter(s => s.exam === exam && s.year === q._pyq.year).some(s => PY.planFor(p, s.key, all).questions.includes(q)));
+      check(inPaper, `${id}: April disputed-key questions (${kd.map(q => q._id).join(", ")}) are in the full paper (scored by MSCE's key)`);
     }
-    check(all.filter(q => q._pyq && q._pyq.year === 2026).every(q => !PY.inPractice(p, q)), `${id}: every April 2026 question is reserved for the full papers`);
+    check(all.filter(q => q._pyq && q._pyq.exam === exam && q._pyq.year === 2026).every(q => !PY.inPractice(p, q)), `${id}: every April 2026 ${exam} question is reserved for the full papers`);
   }
   // Marathi medium shows Marathi: the reviewed content.mr of the maths and intelligence items ships as mr files.
   for (const id of ["msse-4", "msse-7"]) {
@@ -368,7 +371,6 @@ async function browserChecks(site) {
     for (const vp of [{ width: 1366, height: 768, tag: "1366", lang: "en" }, { width: 390, height: 664, tag: "390", lang: "mr" }]) {
       const { browser } = await L.launch({ exam: null, viewport: { width: vp.width, height: vp.height } });
       const page = await browser.newPage();
-      if (vp.lang === "en") await page.evaluateOnNewDocument(() => { try { localStorage.setItem("examstdy.lang", "en"); } catch (_) {} });
       const mr = vp.lang === "mr";
       watch(page, "signed-in " + vp.tag);
       await page.goto(BASE, { waitUntil: "load" });
@@ -387,6 +389,15 @@ async function browserChecks(site) {
       check(step.opts.length === 2 && /^mr:मराठी माध्यम/.test(step.opts[0]) && /^en:इंग्रजी माध्यम|^en:.*English medium/.test(step.opts[1]) && !step.plan, `${vp.tag}: after picking, the medium step (Marathi / English medium) shows before any practice`, step);
       check(step.fs >= 18.5 && step.h >= 28 && step.h <= 40 && step.h2 >= 28 && step.h2 <= 40, `${vp.tag}: large type in the scholarship workspace (body ${step.fs}px, headings ${step.h}px / ${step.h2}px)`, step);
       await overflow(page, vp.tag + " medium step");
+      // 1366: English through the signed-in sidebar's language switch (as a parent would), not storage.
+      if (vp.lang === "en") {
+        const sw0 = await page.evaluate(() => { const b = document.querySelector('#navLang [data-lang-set="en"]'); return { has: !!b, shown: !!(b && b.offsetParent), lang: document.documentElement.lang }; });
+        check(sw0.has && sw0.shown && sw0.lang === "mr", "1366: the signed-in sidebar has a language switch; the scholarship page opens in Marathi", sw0);
+        await page.click('#navLang [data-lang-set="en"]');
+        await page.waitForFunction(() => document.documentElement.lang === "en", { timeout: 10000 });
+        const sw1 = await page.evaluate(() => ({ stored: localStorage.getItem("examstdy.lang"), pressed: document.querySelector('#navLang [data-lang-set="en"]').getAttribute("aria-pressed"), title: document.getElementById("ehMediumTitle").textContent }));
+        check(sw1.stored === "en" && sw1.pressed === "true" && !/[\u0900-\u097F]/.test(sw1.title), "1366: the sidebar switch turns the page English and remembers it", sw1);
+      }
       if (vp.tag === "390") await L.shot(page, "msse-medium-390", false);
       await page.click('[data-medium="en"]');
       await page.waitForFunction(() => !document.getElementById("ehMedium").hidden && document.querySelector("#ehPractice .pf-home, #pfPlan, [data-pf-auto]"), { timeout: 15000 });
@@ -436,6 +447,23 @@ async function browserChecks(site) {
       check(res.weak && pubOk, `${vp.tag} (${vp.lang}): results list what to practise next and MSCE's published 2026 figures, labelled with the date`, res.pub);
       await overflow(page, vp.tag + " results");
       if (vp.tag === "1366") await L.shot(page, "msse-results-1366", true);
+      // 390: Settings has the same choice as radios (the sidebar is desktop only); it switches and back.
+      if (vp.tag === "390") {
+        await page.evaluate(() => WORKSPACE.openExam("msse-4"));
+        await visibleScreen(page, "examHome");
+        await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings], [data-open-settings]");
+        await page.waitForFunction(() => document.getElementById("settingsDialog").open, { timeout: 10000 });
+        const r0 = await page.evaluate(() => ({ mr: document.querySelector('input[name="uiLang"][value="mr"]').checked, legend: document.querySelector("#settingsLang legend").textContent }));
+        await page.click('input[name="uiLang"][value="en"]');
+        await page.waitForFunction(() => document.documentElement.lang === "en", { timeout: 10000 });
+        const r1 = await page.evaluate(() => ({ stored: localStorage.getItem("examstdy.lang"), legend: document.querySelector("#settingsLang legend").textContent }));
+        await page.click('input[name="uiLang"][value="mr"]');
+        await page.waitForFunction(() => document.documentElement.lang === "mr", { timeout: 10000 });
+        check(r0.mr && r0.legend === "भाषा" && r1.stored === "en" && r1.legend === "Language" && (await page.evaluate(() => localStorage.getItem("examstdy.lang"))) === "mr",
+          "390: Settings has the language as radios (Marathi checked); choosing English switches the page, Marathi switches it back", { r0, r1 });
+        const acct = await page.evaluate(() => [...document.querySelectorAll("#settingsDialog button, #settingsDialog legend, #settingsDialog h4")].filter(e => e.offsetParent && !e.closest("[data-no-i18n]")).map(e => e.textContent.trim()).filter(t => /[A-Za-z]{3,}/.test(t) && !/^(Google|OMR|MSCE)$/.test(t)));
+        check(acct.length === 0, "390: no English button or heading left in Marathi Settings", acct);
+      }
       await browser.close();
     }
 
@@ -510,6 +538,46 @@ async function browserChecks(site) {
       await overflow(page, "390 landing");
       await L.shot(page, "msse-landing-390", false);
       await browser.close();
+    }
+
+    // The landing fits one screen (owner 2026-12-02), in Marathi (the packs' default), for every one of
+    // the five questions of each class, unanswered and answered, and the score card after them; the
+    // answered card's score line uses the parents' wording and the score card names the stage in Marathi.
+    for (const [w, h] of [[1366, 768], [390, 664]]) {
+      const { browser } = await L.launch({ exam: null, autologin: false, viewport: { width: w, height: h } });
+      try {
+        for (const exam of ["msse-4", "msse-7"]) {
+          const page = await browser.newPage();
+          watch(page, "landing " + exam + " " + w);
+          await page.goto(BASE + exam + "/", { waitUntil: "networkidle0" });
+          await page.waitForFunction(() => window.LANDING && window.EXAM_PACKS && EXAM_PACKS.get(location.pathname.split("/")[1]), { timeout: 30000 });
+          // The fixture gives msse-7 no landing questions (a pack without them shows none: LANDING.has).
+          if (!(await page.evaluate((x) => LANDING.has(EXAM_PACKS.get(x)), exam))) { check(exam !== "msse-4", `landing ${exam}: has its five questions`); await page.close(); continue; }
+          await page.waitForFunction(() => LANDING.state() && document.getElementById("lpCard"), { timeout: 30000 });
+          const imgs = () => page.evaluate(() => Promise.all([...document.querySelectorAll("#lpStage img")].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); }))));
+          const over = [], seen = [];
+          let score = "";
+          for (let k = 0; k < 5; k++) {
+            await imgs(); await L.sleep(150);
+            const a = await page.evaluate(() => { const s = LANDING.state(); return { id: s.ids[s.i], sh: document.scrollingElement.scrollHeight, ih: innerHeight, lang: document.documentElement.lang }; });
+            seen.push(a.id);
+            if (a.sh > a.ih) over.push(a.id + " " + a.sh + ">" + a.ih);
+            await page.evaluate(() => LANDING.choose(0));
+            await imgs(); await L.sleep(150);
+            const b = await page.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight, text: document.getElementById("lpStage").textContent }));
+            if (b.sh > b.ih) over.push(a.id + " answered " + b.sh + ">" + b.ih);
+            if (!score) score = (/[^.]*गुणदानानुसार गुण[^.]*/.exec(b.text) || [""])[0] || (/Score[^.]*/.exec(b.text) || [""])[0];
+            await page.evaluate(() => LANDING.next());
+          }
+          await L.sleep(200);
+          const sc = await page.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight, more: (document.querySelector(".lp-score-more") || {}).textContent || "", lang: document.documentElement.lang }));
+          if (sc.sh > sc.ih) over.push("score card " + sc.sh + ">" + sc.ih);
+          check(new Set(seen).size === 5 && over.length === 0, `landing ${exam} ${w}×${h}: all five questions fit one screen, unanswered and answered, and the score card`, { seen, over });
+          check(sc.lang === "mr" && /गुणदानानुसार गुण/.test(score) && !/MSCE score/.test(score) && /शिष्यवृत्ती परीक्षेची/.test(sc.more) && !/[A-Za-z]{3,}/.test(sc.more),
+            `landing ${exam} ${w}×${h}: Marathi; the score reads with MSCE's marking (parents' wording); the score card names the scholarship exam in Marathi`, { score, more: sc.more });
+          await page.close();
+        }
+      } finally { await browser.close(); }
     }
   } finally {
     await new Promise(r => server.close(r));

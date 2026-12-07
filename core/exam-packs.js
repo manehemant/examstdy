@@ -456,6 +456,13 @@
     return packs[json.id];
   }
 
+  // The model's names are read in the page's language (text()); a language switch after the packs
+  // registered (the sidebar or Settings) rebuilds them before the page redraws (I18N.onChange runs
+  // ahead of its redraw), so the syllabus and paper sections follow the switch.
+  if (root.I18N && typeof root.I18N.onChange === "function") {
+    root.I18N.onChange(() => { for (const p of Object.values(packs)) { try { p.model = model(p.json, p.hooks); } catch (_) {} } });
+  }
+
   function get(id) { return packs[id] || null; }
   function active() { return get(ACTIVE); }
 

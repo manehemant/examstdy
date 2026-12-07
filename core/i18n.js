@@ -42,7 +42,8 @@
  *   I18N.choice()         the saved choice, or null
  *   I18N.packDefault(id)  the pack's languages.default when it is a UI language, else null
  *   I18N.forParents()     the parents' wording is on
- *   I18N.switchHtml()     the मराठी / English switch (index.html's bars get one on load)
+ *   I18N.switchHtml()     the मराठी / English switch (index.html's bars and the signed-in
+ *                         sidebar get one on load; Settings has the same choice, #settingsLang)
  *   I18N.apply(el)        translate el's subtree now (the observer does it by itself)
  *   I18N.translate(text)  what the page shows for this English now, or null (no entry matches)
  *   I18N.refresh()        work out the language again (the open exam changed)
@@ -304,6 +305,7 @@
   function syncSwitches() {
     if (!doc) return;
     for (const btn of doc.querySelectorAll(".lang-switch [data-lang-set]")) btn.setAttribute("aria-pressed", String(btn.dataset.langSet === lang));
+    for (const r of doc.querySelectorAll('input[name="uiLang"]')) r.checked = r.value === lang;
   }
   // index.html's top bars: the sign-in screen, the home page, an exam's page and the practice and mock bars.
   function mountSwitches() {
@@ -316,6 +318,9 @@
     const auth = doc.querySelector("#authScreen .auth-main");
     if (auth) add(auth, auth.firstChild);
     for (const bar of doc.querySelectorAll(".home-top-row, #appMain header.app-header, #appMain header.pbar")) add(bar, bar.querySelector(":scope > [data-open-settings]"));
+    // The signed-in sidebar (from 1024px the exam page's header, and its switch, give way to it).
+    const nav = doc.getElementById("navLang");
+    if (nav) add(nav, null);
   }
 
   // ── Working out the language ──
@@ -374,6 +379,12 @@
       e.preventDefault();
       set(b.dataset.langSet);
     });
+    // Settings' Language choice (index.html #settingsLang): applied at once, like the switch.
+    doc.addEventListener("change", (e) => {
+      const r = e.target;
+      if (r && r.name === "uiLang" && r.checked && LANGS.includes(r.value)) set(r.value);
+    });
+    syncSwitches();
   }
 
   // Before first paint: the saved choice (or this tab's last exam's default) sets <html lang>, so
