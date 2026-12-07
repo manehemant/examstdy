@@ -326,7 +326,8 @@ async function browserChecks() {
       notice: (document.querySelector("#examPicker [data-tm-short]") || {}).textContent || "", tmHref: (document.querySelector("#examPicker [data-tm-short] a") || {}).getAttribute ? document.querySelector("#examPicker [data-tm-short] a").getAttribute("href") : "",
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
-    check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
+    const PICKED = ALL.filter(id => !MSSE.includes(id) || hasManifest(id));   // a scholarship exam once its practice opens
+    check(pk.items.length === PICKED.length && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(PICKED), "picker: every offered exam, in order (a scholarship exam once its practice opens)", pk.items.map(i => i.id));
     // Owner 2026-11-21: no "Practice ready" / "Early practice" badge and no coverage line; an exam
     // with practice shows its tagline (pack.json tagline); only one with none says Coming soon.
     const hasPractice = (id) => id === "sat" || fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
