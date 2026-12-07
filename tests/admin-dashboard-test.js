@@ -222,24 +222,29 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const F = { traffic: FIX("traffic", range), learning: FIX("learning", range), accounts: FIX("accounts", range), content: FIX("content", range) };
     const FD = FIX("days", range);
     const funnelN = (k) => F.traffic.funnel.find(x => x.step === k).events;
+    const answeredN = funnelN("first_question") + funnelN("qlink_answered");
     const tabs = await adm.evaluate(() => ({ ids: [...document.querySelectorAll("#admTabs [role=tab]")].map(t => t.dataset.view), role: document.getElementById("admTabs").getAttribute("role"),
       selected: document.querySelector('#admTabs [aria-selected="true"]').id, ops: [...document.querySelectorAll("#admTabs .adm-ops")].map(t => t.dataset.view) }));
     check(tabs.role === "tablist" && tabs.ids.join() === VIEWS.join() && tabs.selected === "tab-traffic" && tabs.ops.join() === "content,approvals,deploys",
       "dashboard: the reports' tabs first (Traffic open), then the operational ones (Content, Approvals, Deploys), in a tablist", tabs);
     const tr0 = { visits: await kpi(adm, "traffic", "visits"), pageviews: await kpi(adm, "traffic", "pageviews"), practice: await kpi(adm, "traffic", "practice"), signups: await kpi(adm, "traffic", "signups"),
       rate: await kpi(adm, "traffic", "rate"), paid: await kpi(adm, "traffic", "paid"), tiles: await adm.$$eval("#trKpis .adm-kpi", x => x.length),
-      labels: await adm.$$eval("#trKpis .adm-kpi-label", x => x.map(e => e.textContent)), notes: await adm.$$eval("#trKpis .adm-kpi-note", x => x.length) };
+      labels: await adm.$$eval("#trKpis .adm-kpi-label", x => x.map(e => e.textContent)), notes: await adm.$$eval("#trKpis .adm-kpi-note", x => x.length),
+      practiceNote: await adm.$eval('#trKpis [data-kpi="practice"] .adm-kpi-note', e => e.textContent).catch(() => ""), rateNote: await adm.$eval('#trKpis [data-kpi="rate"] .adm-kpi-note', e => e.textContent).catch(() => "") };
     check(tr0.tiles === 5 && tr0.paid === null && tr0.visits === nf.format(F.traffic.totals.page_loads) && tr0.pageviews === nf.format(F.traffic.totals.page_views) &&
-      tr0.practice === nf.format(funnelN("first_question")) && tr0.signups === nf.format(F.accounts.totals.signups) && tr0.rate === (funnelN("first_question") / F.traffic.totals.page_loads * 100).toFixed(1) + "%" && tr0.notes === 5,
+      tr0.practice === nf.format(answeredN) && tr0.signups === nf.format(F.accounts.totals.signups) && tr0.rate === (answeredN / F.traffic.totals.page_loads * 100).toFixed(1) + "%" && tr0.notes === 5,
       "Traffic: visits, page views, practice started, sign-ups and landing → practice match the data (30 days), each with a plain note; no Paid tile while payments are off", tr0);
+    check(funnelN("qlink_answered") > 0 && funnelN("first_question") > 0 && tr0.practice !== nf.format(funnelN("first_question")) &&
+      /on the landing page or in practice/.test(tr0.practiceNote) && /on the landing page or in practice/.test(tr0.rateNote),
+      "Traffic: Practice started and Landing → practice count landing-page answers (qlink_answered) plus first questions in practice, and their notes say so", { tr0, answeredN });
     check(!tr0.labels.some(l => /after age is known|counts only|bare/.test(l)), "Traffic: no jargon in the tiles' names", tr0.labels);
-    const trChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#trTrend polyline").length, legend: document.getElementById("trLegend").textContent, title: document.getElementById("trTrendTitle").textContent,
+    const trChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#trTrend polyline").length, legend: document.getElementById("trLegend").textContent, title: document.getElementById("trTrendTitle").textContent, note: document.getElementById("trTrendNote").textContent,
       rows: [...document.querySelectorAll("#trTrendTableT tbody tr")].map(r => [...r.children].map(c => c.textContent)), details: document.querySelector("#trTrendTable").closest("details").open,
       funnel: [...document.querySelectorAll("#trFunnel .adm-bar")].map(b => b.dataset.key), range: document.getElementById("admRangeLabel").textContent, updated: document.getElementById("admUpdated").textContent }));
     const lastDay = FD.days[FD.days.length - 1];
-    check(trChart.lines === 2 && /Visits/.test(trChart.legend) && /Practice started/.test(trChart.legend) && trChart.title === "Daily visits and practice starts" && !trChart.details && trChart.rows.length === 30 &&
+    check(trChart.lines === 2 && /Visits/.test(trChart.legend) && /Practice started \(signed in\)/.test(trChart.legend) && trChart.title === "Daily visits and signed-in practice starts" && /Answers on the landing page count in the Practice started tile/.test(trChart.note) && !trChart.details && trChart.rows.length === 30 &&
       trChart.rows[0][1] === nf.format(lastDay.visits) && trChart.rows[0][3] === nf.format(lastDay.practice_starts),
-      "Traffic: the daily chart (visits and practice starts, from admin_traffic_days), and the same as a table under \"Show as a table\" (closed at first)", { lines: trChart.lines, legend: trChart.legend, row: trChart.rows[0], last: lastDay });
+      "Traffic: the daily chart (visits and signed-in practice starts, from admin_traffic_days, which has no landing answers per day; the note says where those are), and the same as a table under \"Show as a table\" (closed at first)", { lines: trChart.lines, legend: trChart.legend, row: trChart.rows[0], last: lastDay });
     check(trChart.funnel.join() === "landing,exam_picked,signups,first_question" && /\(India time\), compared with the 30 days before$/.test(trChart.range) && /^Updated \d\d:\d\d [ap]m IST · refreshes every 5 min$/i.test(trChart.updated),
       "Traffic: from visit to practice (4 steps; sign up first: the account before the first question); the dates in words and when it updated", trChart);
     // Arrow keys move along the tabs (and Home, End).
@@ -342,9 +347,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const ln = await adm.evaluate(() => ({ exams: [...document.querySelectorAll("#lnExamsTable tbody tr")].map(r => r.dataset.exam), mau: (document.querySelector('#lnKpis [data-kpi="mau"] .adm-kpi-value') || {}).textContent,
       upsc: (document.querySelector('#lnExamsTable tr[data-exam="upsc-pre"] th') || {}).textContent, days: document.querySelectorAll("#lnDaysTable tbody tr").length,
       learners: (document.querySelector('#lnKpis [data-kpi="learners"] .adm-kpi-value') || {}).textContent, limit: (document.querySelector('#lnKpis [data-kpi="limit"] .adm-kpi-value') || {}).textContent,
-      lines: document.querySelectorAll("#lnTrend polyline").length }));
+      lines: document.querySelectorAll("#lnTrend polyline").length, starts: (document.querySelector('#lnKpis [data-kpi="starts"] .adm-kpi-value') || {}).textContent,
+      startsLabel: (document.querySelector('#lnKpis [data-kpi="starts"] .adm-kpi-label') || {}).textContent }));
     check(ln.exams[0] === "upsc-pre" && ln.exams.includes("jee-main") && ln.mau === "241" && /UPSC/.test(ln.upsc || "") && ln.days === 30 && ln.learners === nf.format(F.learning.totals.learners) &&
-      ln.limit === nf.format(funnelN("free_limit_reached")) && ln.lines === 2, "Practice: students, the free limit, the daily chart and table (30 days), which exams (names; most picked first), active monthly", ln);
+      ln.limit === nf.format(funnelN("free_limit_reached")) && ln.lines === 2 && ln.starts === nf.format(funnelN("first_question")) && ln.startsLabel === "Practice started (signed in)", "Practice: students, the free limit, the daily chart and table (30 days), which exams (names; most picked first), active monthly", ln);
 
     // Feedback: reports by day, reason and exam (counts only: no comments on this tab).
     await adm.click("#tab-feedback");

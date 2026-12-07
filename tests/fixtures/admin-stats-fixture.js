@@ -49,7 +49,9 @@
     const S = sum(rows, r => r.sessions), PV = sum(rows, r => r.page_views), LD = sum(rows, r => r.page_loads), E = sum(rows, r => r.engaged_seconds);
     const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(LD * f), value: Math.round(S * f * 0.04) }, extra || {}));
     const funnel = [["landing", 1, 1, "count"], ["exam_picked", 0.58, 0.8, "count"], ["first_question", 0.37, 0.7, "count"], ["free_limit_reached", 0.09, 0.2, "count"],
-      ["signup_started", 0.05, 0.3, "adults"], ["signup_completed", 0.03, 0.15, "adults"], ["set_completed", 0.12, 0.45, "adults"]]
+      ["signup_started", 0.05, 0.3, "adults"], ["signup_completed", 0.03, 0.15, "adults"], ["set_completed", 0.12, 0.45, "adults"],
+      // Landing-page answers (20261208000001_funnel_steps.sql), last so funnel[1] and funnel[5] stay put.
+      ["qlink_answered", 0.11, 0.2, "count"]]
       .map(([step, fc, fa, basis]) => { const events = Math.round(LD * fc), sessions = Math.round(S * fa); return { step, basis, events, sessions, n: basis === "count" ? events : sessions }; });
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, hidden_own: a.includeOwn ? 0 : 6 * ds.length,
