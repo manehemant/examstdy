@@ -320,10 +320,10 @@ async function browserChecks() {
     await page.goto(BASE, { waitUntil: "load" });
     await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 30000 });
     const badges = await page.$$eval(".exam-option", els => els.map(e => e.dataset.exam + ":" + (e.classList.contains("is-soon") ? "soon" : "ready")));
-    check(PACKS.every(id => badges.includes(id + ":ready")) && HELD.every(id => badges.includes(id + ":soon")), "picker: the five practice packs are open, GRE is coming soon", badges);
+    check(PACKS.every(id => badges.includes(id + ":ready")) && HELD.every(id => badges.includes(id + ":soon")), "picker: the five practice packs are open, GRE has no practice yet", badges);
     const pick = await page.$$eval(".exam-option", els => els.map(e => ({ id: e.dataset.exam, badge: (e.querySelector(".exam-badge") || {}).textContent, note: (e.querySelector(".exam-option-note") || {}).textContent || "" })));
-    check(pick.every(p => HELD.includes(p.id) ? p.badge === "Coming soon" : p.badge === undefined && p.note === ""),
-      "F4: picker: only GRE (no practice) has a badge, Coming soon; SAT and the beta packs have no badge and no coverage note", pick.map(p => p.id + ": " + p.badge + " | " + p.note.slice(0, 50)));
+    check(pick.every(p => p.badge === undefined && p.note === ""),
+      "F4: picker: no card has a badge or coverage note (GRE without practice included: no Coming soon, owner rule)", pick.map(p => p.id + ": " + p.badge + " | " + p.note.slice(0, 50)));
 
     const allMarks = [];
     for (const id of PACKS) {
@@ -444,13 +444,13 @@ async function browserChecks() {
     }
     const negs = allMarks.filter(x => x.got.marks < 0).map(x => x.id);
     check(negs.length >= 3, "marks: negative marks given for wrong answers where the scheme has them (" + [...new Set(negs)].join(", ") + ")");
-    // F1: GRE is held back, so its workspace is "coming soon" again: no practice, no questions fetched.
+    // F1: GRE is held back, so its workspace is its pattern and syllabus: no practice, no questions fetched.
     for (const id of HELD) {
       await page.click(`.exam-option[data-exam="${id}"]`);
       await page.waitForFunction(() => { const h = document.getElementById("examHome"); return h && !h.hidden && document.getElementById("ehPatternBody").children.length > 0; }, { timeout: 30000 });
       const held = await page.evaluate(() => ({ soon: !document.getElementById("ehSoon").hidden && document.getElementById("ehSoonTitle").textContent, practice: !document.getElementById("ehPractice").hidden,
         fetched: performance.getEntriesByType("resource").filter(e => /content-dist\/gre-/.test(e.name)).length }));
-      check(/is coming soon\.$/.test(held.soon || "") && !held.practice && held.fetched === 0, `F1: ${id}'s workspace says coming soon, offers no practice and fetches no questions`, held);
+      check(/: the exam pattern and syllabus\.$/.test(held.soon || "") && !held.practice && held.fetched === 0, `F1: ${id}'s workspace names its pattern and syllabus, offers no practice and fetches no questions`, held);
       await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }

@@ -239,10 +239,10 @@ async function student(browser, BASE) {
       placeholder: !!document.getElementById("plPlaceholder"), honest: (document.getElementById("plLimits") || {}).textContent || "", oldHonest: !!document.getElementById("plHonest"), terms: (document.getElementById("plTerms") || {}).textContent || "", buy: !!document.getElementById("plBuy") };
   });
   const neetRow = pr.rows.find(r => r.id === "neet") || { text: "" };
-  // Owner 2026-11-21: no "Early practice" tag or coverage line; what a plan includes; GRE plain "Coming soon".
-  check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Practice questions; 1 mock test paper\./.test(neetRow.text) && /₹—/.test(neetRow.text) && /Coming soon/.test((pr.rows.find(r => r.id === "gre") || {}).text || "")
+  // Owner 2026-11-21: no "Early practice" tag or coverage line; what a plan includes; GRE its pattern and syllabus (no "Coming soon", owner rule).
+  check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Practice questions; 1 mock test paper\./.test(neetRow.text) && /₹—/.test(neetRow.text) && /Exam pattern and syllabus\./.test((pr.rows.find(r => r.id === "gre") || {}).text || "") && !/coming soon/i.test(pr.text)
       && !/early practice|so far|limited coverage|chapters/i.test(pr.text) && !pr.oldHonest && /What's included/i.test(pr.text),
-    "Plans: every exam but the SAT, with what's included (\"Practice questions; 1 mock test paper.\"), ₹— prices; GRE Coming soon; no Early practice, coverage or \"so far\" wording", pr.rows.map(r => r.text.slice(0, 90)));
+    "Plans: every exam but the SAT, with what's included (\"Practice questions; 1 mock test paper.\"), ₹— prices; GRE: exam pattern and syllabus; no Coming soon, Early practice, coverage or \"so far\" wording", pr.rows.map(r => r.text.slice(0, 90)));
   check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /Cancelling:/.test(pr.terms) && !/legal review/.test(pr.text + pr.terms) && pr.buy,
     "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms with no visible review marker, and a buy form for an adult", { honest: pr.honest });
   await page.setViewport({ width: 360, height: 760 });

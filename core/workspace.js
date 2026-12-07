@@ -249,10 +249,11 @@
     const ordered = view ? listed : listed.filter(e => e.featured).concat(listed.filter(e => !e.featured));
     list.innerHTML = ordered.map(e => {
       const stage = practiceStage(e);
-      // Only an exam with no practice yet has a badge ("Coming soon") and a note;
-      // only one with practice has its tagline (pack.json tagline, via the registry).
-      const badge = stage === "soon" ? `<span class="exam-badge">Coming soon</span>` : "";
-      const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now." : "";
+      // An exam with no practice yet gets no badge and no note (owner, 2026-11-21: no "coming
+      // soon" or "still being written" copy; tester 2026-12-07, the GRE card); only one with
+      // practice has its tagline (pack.json tagline, via the registry).
+      const badge = "";
+      const note = "";
       const tagline = stage === "soon" ? "" : e.tagline || "";
       const title = e.featured && e.title && typeof e.title === "object" ? e.title : null;
       const name = title
@@ -563,7 +564,7 @@
     $("ehTitle").textContent = markedName(examName(id));
     $("ehMeta").textContent = "";
     if ($("ehMedium")) { $("ehMedium").hidden = true; $("ehMedium").innerHTML = ""; }
-    $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
+    $("ehSoonTitle").textContent = plainName(id) + ": the exam pattern and syllabus.";
     $("ehSoon").hidden = isReady(id);
     $("ehPatternBody").innerHTML = "";
     $("ehSyllabusBody").innerHTML = "";
@@ -588,13 +589,12 @@
   function renderExam(pack) {
     const J = pack.json;
     $("ehTitle").textContent = markedName(T(J.names));
-    // The paper it practises (names.long, when it says more); an exam with no
-    // practice yet adds "Practice coming soon".
+    // The paper it practises (names.long, when it says more). No "coming soon" (owner rule).
     const long = J.names && J.names.long ? T(J.names.long) : "";
-    const soon = practiceStage(R().entry(pack.id)) === "soon" ? "Practice coming soon" : "";
-    $("ehMeta").textContent = [long !== T(J.names) ? long : "", soon].filter(Boolean).join(" · ");
+    $("ehMeta").textContent = long !== T(J.names) ? long : "";
     syncFooter(pack.id);
     moveChart(pack);
+    $("ehChartSlot").hidden = false;   // core/runner.js renderHome hides it when practice has nothing to serve
     // The student's variant (the scholarship exams' school medium; the default until one is stored).
     const variant = P().activeVariant ? P().activeVariant(pack.id) : null;
     $("ehPatternBody").innerHTML = patternHtml(J, variant);
@@ -737,7 +737,7 @@
     $("chartTitle").textContent = "Daily progress · " + name + " practice estimate (rough)";
     if (root.RUNNER && root.RUNNER.caveatFor) $("chartTitle").title = root.RUNNER.caveatFor(pack);
     chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
-    $("chartEmpty").textContent = "Your " + name + " scores will show here once its practice opens.";
+    $("chartEmpty").textContent = "Your " + name + " scores show here as you practise.";
     root.renderProgressChart(pack);
   }
 
@@ -805,7 +805,9 @@
       const count = F(s.count);
       const qt = (s.qtype || []).map(q => QTYPE_TEXT[q] || q).join("; ");
       const mk = markingText(schemes[s.marking]);
-      return `<tr><th scope="row">${esc(T(s.name) || s.id)}</th><td>${esc(count)}</td><td>${esc(qt)}</td><td>${esc(mk)}</td></tr>`;
+      // A section with no name of its own: its subject's (the scholarship papers' "fl", "math"; tester B5).
+      const sub = (J.syllabus || []).find(e => e && e.subject && e.subject === s.subject);
+      return `<tr><th scope="row">${esc(T(s.name) || (sub ? T(sub.name) : "") || s.id)}</th><td>${esc(count)}</td><td>${esc(qt)}</td><td>${esc(mk)}</td></tr>`;
     }).join("");
   }
   const tableHead = `<thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th></tr></thead>`;
@@ -954,7 +956,7 @@
     if (!on) return;
     const sel = $("examSwitch");
     // Featured exams (the scholarship exams) only once their practice is open, as on the picker.
-    sel.innerHTML = R().catalog().filter(e => !e.featured || practiceStage(e) === "ready" || e.id === current).map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${practiceStage(e) === "soon" ? " (coming soon)" : ""}</option>`).join("");
+    sel.innerHTML = R().catalog().filter(e => !e.featured || practiceStage(e) === "ready" || e.id === current).map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
     renderMyExams();
@@ -1012,7 +1014,7 @@
     $("examSwitchGo").disabled = same || !sel.value;
     $("examSwitchNote").textContent = same
       ? "Your progress in every exam stays saved when you switch."
-      : (isReady(sel.value) ? "" : "Practice for this exam is coming soon; its pattern and syllabus are ready. ") + "Your progress in every exam stays saved.";
+      : "Your progress in every exam stays saved.";
   }
 
   // ── App shell (web layout): #appNav ──

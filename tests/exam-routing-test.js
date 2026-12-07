@@ -329,15 +329,16 @@ async function browserChecks() {
     const PICKED = ALL.filter(id => !MSSE.includes(id) || hasManifest(id));   // a scholarship exam once its practice opens
     check(pk.items.length === PICKED.length && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(PICKED), "picker: every offered exam, in order (a scholarship exam once its practice opens)", pk.items.map(i => i.id));
     // Owner 2026-11-21: no "Practice ready" / "Early practice" badge and no coverage line; an exam
-    // with practice shows its tagline (pack.json tagline); only one with none says Coming soon.
+    // with practice shows its tagline (pack.json tagline); one with none has no badge, note or
+    // tagline either (owner: no "coming soon" / "still being written" copy; tester 2026-12-07).
     const hasPractice = (id) => id === "sat" || fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
     const tagOf = (id) => (JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")).tagline || {}).en || "";
     // A scholarship exam's card is its Marathi and English title (picker.featured), with no badge, note or tagline.
     const feat = (i) => MSSE.includes(i.id);
-    check(pk.items.find(i => i.id === "sat").name === "PSAT™ and SAT® practice" && pk.items.every(i => feat(i) ? i.badge === "" && i.note === "" && /शिष्यवृत्ती परीक्षा/.test(i.name) : hasPractice(i.id) ? i.badge === "" && i.note === "" && !!i.tagline && i.tagline === tagOf(i.id) : i.badge === "Coming soon" && i.tagline === "") && pk.items.every(i => feat(i) || i.desc.length > 20),
-      "picker: PSAT™ and SAT® practice (F10 heading); an exam with practice has no badge or coverage note, only its pack.json tagline; one without says Coming soon, no tagline; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge + " | " + i.tagline));
-    check(pk.items.find(i => i.id === "gre").badge === "Coming soon" && pk.items.every(i => !/early practice|practice ready|so far|being added|covered yet|limited coverage/i.test(i.text)),
-      "picker: GRE says Coming soon; no card says Early practice, Practice ready, so far, being added or covered yet", pk.items.map(i => i.id + ": " + i.text.slice(0, 80)));
+    check(pk.items.find(i => i.id === "sat").name === "PSAT™ and SAT® practice" && pk.items.every(i => feat(i) ? i.badge === "" && i.note === "" && /शिष्यवृत्ती परीक्षा/.test(i.name) : hasPractice(i.id) ? i.badge === "" && i.note === "" && !!i.tagline && i.tagline === tagOf(i.id) : i.badge === "" && i.note === "" && i.tagline === "") && pk.items.every(i => feat(i) || i.desc.length > 20),
+      "picker: PSAT™ and SAT® practice (F10 heading); an exam with practice has no badge or coverage note, only its pack.json tagline; one without has no badge, note or tagline; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge + " | " + i.tagline));
+    check(pk.items.find(i => i.id === "gre").badge === "" && pk.items.every(i => !/coming soon|still being written|early practice|practice ready|so far|being added|covered yet|limited coverage/i.test(i.text)),
+      "picker: GRE has no badge; no card says Coming soon, still being written, Early practice, Practice ready, so far, being added or covered yet", pk.items.map(i => i.id + ": " + i.text.slice(0, 80)));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/not affiliated with any exam body/.test(pk.notice) && pk.tmHref === "/trademarks/", "picker: the trademark line and its link to the full notice (/trademarks/) are on the page", pk);
@@ -362,11 +363,11 @@ async function browserChecks() {
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
     check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === "ehTitle", "choose: focus is on #ehTitle, not the page body");
     check((await enrol(page)).activeExam === "gre", "choose: activeExam gre is stored in xp.pf.enrol");
-    // GRE's questions are held back (E2.5 compliance F1, contentHold): coming soon again until they ship.
+    // GRE's questions are held back (E2.5 compliance F1, contentHold): pattern and syllabus until they ship.
     const greReady = hasManifest("gre");
     if (greReady) check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
-    else check(!ws.soonHidden && !ws.practice && ws.soon === "Practice for GRE General Test is coming soon.", "coming soon (GRE held back, E2.5 F1): an honest one-line note naming the exam, no practice", ws);
-    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && (greReady ? /estimate here/ : /scores will show here/).test(ws.empty || "") &&
+    else check(!ws.soonHidden && !ws.practice && ws.soon === "GRE General Test: the exam pattern and syllabus.", "GRE held back (E2.5 F1): a one-line heading naming the exam and its pattern and syllabus (no coming soon), no practice", ws);
+    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && (greReady ? /estimate here/ : /scores show here as you practise/).test(ws.empty || "") &&
       JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "workspace: the pack's own chart (its series, empty until a set is finished)", ws);
     check(ws.tiles.length >= 3 && ws.tiles.length <= 5 && ws.tiles.includes("Duration") && ws.tiles.includes("Questions") && ws.rows === 5 && ws.moreOpen === false,
       "pattern: 3 to 5 key-fact tiles; the 5 sections folded under \"See the full pattern\"", ws);
@@ -444,7 +445,7 @@ async function browserChecks() {
       disabled: document.getElementById("examSwitchGo").disabled,
       account: !document.getElementById("accountSettings").hidden,
     }));
-    check(s1.shown && s1.value === "neet" && s1.options.length === 7 + MSSE.filter(hasManifest).length && s1.values.filter(v => MSSE.includes(v)).every(hasManifest) && s1.options[s1.values.indexOf("sat")] === "PSAT™ and SAT® practice" && s1.options.every((o, i) => /coming soon/.test(o) === (s1.values[i] !== "sat" && !fs.existsSync(path.join(ROOT, "packs", s1.values[i], "manifest.json")))) && s1.disabled,
+    check(s1.shown && s1.value === "neet" && s1.options.length === 7 + MSSE.filter(hasManifest).length && s1.values.filter(v => MSSE.includes(v)).every(hasManifest) && s1.options[s1.values.indexOf("sat")] === "PSAT™ and SAT® practice" && s1.options.every(o => !/coming soon/.test(o)) && s1.disabled,
       "switcher (flag on): in Settings, lists every exam (a scholarship exam once its practice is open), the current one selected", s1);
     check(s1.goalHidden && s1.helpHidden && s1.account, "switcher: a non-SAT workspace's Settings hides SAT's goal fields and the tour links, keeps the account", s1);
     await shot(page, "switcher-1280");
@@ -561,8 +562,8 @@ async function browserChecks() {
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
       ready: document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden,
     }));
-    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^Practice for .+ is coming soon\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && w.title === "ExamStdy" && w.chart === "ehChartSlot",
-      `${id}: practice (approved content) or the coming-soon note, pattern table, syllabus, the pack's non-affiliation notice once (the footer), its chart; the title names no exam`, w);
+    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^.+: the exam pattern and syllabus\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && w.title === "ExamStdy" && w.chart === "ehChartSlot",
+      `${id}: practice (approved content) or the pattern-and-syllabus heading, pattern table, syllabus, the pack's non-affiliation notice once (the footer), its chart; the title names no exam`, w);
     // Heights of the collapsed workspace (coordinator target: about 1.5 screens
     // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's
     // notice; "page" adds the site-wide trademark footer under it.

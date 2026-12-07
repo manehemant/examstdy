@@ -422,11 +422,12 @@ scenarios.guest = async () => {
   await page.click('.exam-option[data-exam="jee-main"]');
   await page.waitForFunction(() => /JEE Main/.test((document.getElementById("pfGuestTitle") || {}).textContent || ""), { timeout: 20000 });
   check(!(await page.$("[data-pf-guest-try]")) && !!(await page.$('#pfGuest [data-guest-act="signup"]')), "guest: JEE Main also offers sign-up, no free questions");
-  // GRE (coming soon) and SAT: sign-up offers.
+  // GRE (no practice yet: its pattern and syllabus) and SAT: sign-up offers.
   await L.clickVisible(page, "[data-eh-pick], #ehPick"); await L.waitScreen(page, "examPicker");
   await page.click('.exam-option[data-exam="gre"]');
   await page.waitForFunction(() => /GRE/.test((document.getElementById("pfGuestTitle") || {}).textContent || ""), { timeout: 20000 });
-  check(/coming soon/.test(await page.$eval("#pfGuest", e => e.textContent)) && !!(await page.$('#pfGuest [data-guest-act="signup"]')), "guest: a coming-soon exam offers sign-up");
+  const greGuest = await page.$eval("#pfGuest", e => e.textContent);
+  check(/exam pattern and syllabus/.test(greGuest) && !/coming soon/i.test(greGuest) && !!(await page.$('#pfGuest [data-guest-act="signup"]')), "guest: an exam without practice offers sign-up, with its pattern and syllabus (no coming soon)", greGuest.slice(0, 160));
   await L.clickVisible(page, "[data-eh-pick], #ehPick"); await L.waitScreen(page, "examPicker");
   await page.click('.exam-option[data-exam="sat"]');
   await L.waitScreen(page, "examHome");
