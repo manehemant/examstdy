@@ -231,3 +231,91 @@ The 43 solver lines:
 42lw17845h goes to the author only: the solver flagged its hint, and the 02ff805b rewrite is still a giveaway.
 
 The round is not done until the open critical line (1, author) and major lines (46 to the author, 43 to the solver) are closed, and the changed items have had a change audit.
+
+---
+
+## Re-review, round 2 (64c5f0f9; content fixes in 7e69022f)
+
+**Verdict: FAIL on PUP Paper 1; PASS on PUP Paper 2, PSS Paper 1 and PSS Paper 2.** 2 items are still held; the other 406 live items may be promoted now.
+
+### Scope
+
+- **Items checked:** 68. These are every item changed in 7e69022f, and they include all 47 round-1 holds.
+- **Keys, options, stems and figures:** none changed (field diff of every item against 8132849f).
+- **What did change:**
+  - hints on 32 items;
+  - toughness on 26 items: 19 moved to t1 (the 13 held flags, the 2 level fails and 4 more), and 7 lowered one notch;
+  - key_disputed set on 3 items;
+  - explanation notes on 4 items;
+  - review status flagged -> draft on 3 items.
+- **Validator:** `--strict --sweep` gives 0 errors in all four banks (the same 2 pack.json warnings as before).
+- **Feedback lines from round 1:** all 69 author lines and all 43 solver lines are marked fixed. 72pcyavnwk's solver line stays open, as accepted.
+
+### Round-1 holds (47)
+
+45 holds are cleared. 2 are still held, for a new reason.
+
+| Group | Outcome |
+|---|---|
+| 3 with no single key (j2o3307jzg, otidpi375p, 2xokj96pxw) | Now key_disputed. Each key_dispute note states the round-1 finding and keeps MSCE's key for the full paper. Cleared. |
+| 29 hint giveaways | 4 are now t1 (42lw17845h, xjdj6ic6k9, httqxabii9, lvoko1yoki), so they are out of practice. The other 25 hints are rewritten as method pointers. Each passes the hint-plus-options test, including word overlap: the "partial answer", "reversed order", "उदास", "cover three letters", "permission / ability / rule" and "sense of wonder" cues are gone. 23 cleared; 2 still held (below). |
+| 2 level fails (20zhnzq0p4, h2si98c060) | Now medium t1. Cleared. |
+| 13 held flags | All now t1. Cleared. |
+
+### Still held (2), both at medium t2, PUP Paper 1
+
+These are my own round-1 misses: in round 1 I judged only their hints.
+
+| ID | Why it plays easy |
+|---|---|
+| msse-en:p5zpzolxmz (Q21) | Option 3 paraphrases the quoted line ("cleaning up potions"), and the other three contradict it. One reading of the line decides. |
+| msse-mr:utx2f8fsqo (Q14) | The key "पुढच्या महिन्यात 5/6 तारखेला" contains the other three options, so a subset cue picks it without reading the dialogue. |
+
+The fix for each is toughness 1. I've added two open author lines (major).
+
+### Hints the author asked about
+
+- **329lzrtdc7 (pass, minor flag):** the new hint is "relate each number to a power of a whole number, and look for one difference that most of them share". It no longer names cubes. All four options lie near cubes, so the student still has to find the cubes and the shared offset (cube − 7, and 126 = 125 + 1). The hint is strong. Dropping the "shared difference" clause would make it a plain method pointer.
+- **lm1ie356no (pass, minor flag):** the new hint is "powers close to each term ... how far each term is from its power". It no longer ties the cube to the place number. Every option is near a cube, and the alternating ±5 still has to be found. Strong, not decisive.
+- **httqxabii9 (pass):** this item is now t1 and out of practice. Its hint ("number the events in time order") is the method itself, which is acceptable for a t1 retrieval item.
+
+### Other changed items
+
+- **One-notch over-labels:** all 7 are lowered one notch (en: im51ef4xp9, yha2a7iaom, 0hku8vxy82, 1t5vi01uuf; math: gesmvv3xc5, 8ddvs83w8o; intel: b75xyi6saf). Pass.
+- **Minor-flag hint rewrites:** jjlsjtrku5, toh5wmlvx6, g0jjklhk9b, x70nn4w2yk, jcwkekmvq2, 7vqi6ys34o and waf4m3rem8 are now method pointers. Pass.
+  - toh5wmlvx6 ("a family of well-known numbers that every term lies close to") is not decisive: all four options are near cubes.
+- **vgt4qx1mfz:** the hint now passes. The item is one notch over (t3 that plays t2). This is a minor flag and is not held.
+- **Explanation notes:** 9ydawsem8m (articles not counted), xak6wxbmnm, 8fodkkko6q and zw1b9rx1kz are added as asked and consistent with the keys. Pass.
+- **f9iz2r8vmo, 0d5qbumoow, qkw2hxm7cw:** each was moved from flagged to draft by xp-content-author, with a log entry citing 566f3585. I confirmed the keys in round 1 (Gokhale; 14; 192) and all three are undisputed. Pass. I made no status changes.
+- **msse-mr:60dzxy6rt4:** still key_disputed with review.status draft. It stays out of practice. Flagging it is the coordinator's call.
+
+### Promotion and error rates
+
+- **Promotable now:** all 408 live items except msse-en:p5zpzolxmz and msse-mr:utx2f8fsqo, which is 406 items.
+  - Of these, 18 are key_disputed and 108 are t1 (110 t1 in all, counting the 2 held); the platform keeps both groups out of practice.
+  - That leaves 278 practice-eligible items. The 2 held items will go to t1, so 278 stays the served count.
+
+| Paper | Live | Held | Promotable | Disputed / t1 / practice-eligible | Verdict |
+|---|---|---|---|---|---|
+| PUP Paper 1 | 99 | 2 | 97 | 0 / 34 / 63 | FAIL |
+| PUP Paper 2 | 102 | 0 | 102 | 7 / 29 / 66 | PASS |
+| PSS Paper 1 | 100 | 0 | 100 | 3 / 22 / 75 | PASS |
+| PSS Paper 2 | 107 | 0 | 107 | 8 / 25 / 74 | PASS |
+
+- **Still `flagged` in review.status:** the 12 disputed items listed in section 10. Clearing these is the coordinator's call.
+- **Error rates** (Wilson 95%):
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Official key with no single defensible answer | 18/408 (all now disputed) | 4.41% | 2.81–6.87% |
+| Wrong key among undisputed items | 0/390 | 0% | 0–0.98% |
+| Held in this round | 2/68 | 2.9% | 0.8–10.1% |
+| Held across the batch | 2/408 | 0.49% | 0.13–1.77% |
+
+### Spot check, round 2 (2%)
+
+- **Pool:** the 41 changed items that passed and are not t1 or disputed.
+- **Sample:** seed 20261207 gives ceil(2% of 41) = 1 item, msse-en:ugv349z8oz (PSS Paper 2 Q14, medium t2, rewritten hint).
+- The round-1 sample still stands: msse-intel:0k059dovn4, msse-intel:7xuhmsrhgh, msse-intel:8u7hgqclvr, msse-mr:bmt4m4kuou and msse-mr:l09q3d7d6b.
+
+The round-2 scorecards are 68 lines appended to the scorecards file, each marked `"round": 2`. The 5 new feedback lines (2 major, 3 minor, all to the author) are appended to `feedback/msse-pyq-old-2022.jsonl` with status `open`.
