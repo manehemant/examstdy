@@ -806,7 +806,7 @@
       const qt = (s.qtype || []).map(q => QTYPE_TEXT[q] || q).join("; ");
       const mk = markingText(schemes[s.marking]);
       // A section with no name of its own: its subject's (the scholarship papers' "fl", "math"; tester B5).
-      const sub = (J.syllabus || []).find(e => e && e.subject && e.subject === s.subject);
+      const sub = Array.isArray(J.syllabus) ? J.syllabus.find(e => e && e.subject && e.subject === s.subject) : null;   // the object form (other packs) names its own sections
       return `<tr><th scope="row">${esc(T(s.name) || (sub ? T(sub.name) : "") || s.id)}</th><td>${esc(count)}</td><td>${esc(qt)}</td><td>${esc(mk)}</td></tr>`;
     }).join("");
   }

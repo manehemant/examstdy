@@ -259,12 +259,15 @@ async function screens(browser, landing, ready) {
       const a = await layoutOf(page);
       check(a.sw <= a.iw && a.sh <= a.ih && a.outside.length === 0 && deva(await textOf(page, "#lpResult")), `landing ${tag}: answered, still one screen, the verdict in Marathi`, { a, verdict: await textOf(page, "#lpResult") });
       await shot(page, "landing-answered-mr-" + vp.w);
-      // Content is the same in either language: the stem and options, Marathi then English.
-      const content = () => page.evaluate(() => [...document.querySelectorAll("#lpCard .lp-opt-text, #lpCard .lp-stem")].map(e => e.textContent).join(" | "));
+      // The question follows the page's language (tester B3, 2026-12-07): its reviewed Marathi in
+      // Marathi (lang="mr" on the stem), the English in English; the same number of options.
+      const content = () => page.evaluate(() => ({ stem: (document.querySelector("#lpCard .lp-stem") || {}).textContent || "", lang: (document.querySelector("#lpCard .lp-stem") || { getAttribute() {} }).getAttribute("lang"), opts: document.querySelectorAll("#lpCard .lp-opt-text").length }));
       const inMr = await content();
       await pick(page, "en");
       const inEn = await content();
-      check(inMr === inEn && (await layoutOf(page)).lang === "en", `landing ${tag}: the question and options read the same in either language (content untouched)`, inMr === inEn ? "" : { inMr: inMr.slice(0, 120), inEn: inEn.slice(0, 120) });
+      const mrShown = inMr.lang === "mr" ? deva(inMr.stem) : inMr.stem === inEn.stem;   // a question with no reviewed Marathi stays in English
+      check(mrShown && !/[\u0900-\u097F]/.test(inEn.stem) && inMr.opts === inEn.opts && inMr.opts > 0 && (await layoutOf(page)).lang === "en",
+        `landing ${tag}: the question reads in Marathi in Marathi and in English in English, the same options`, { inMr: { lang: inMr.lang, stem: inMr.stem.slice(0, 80) }, inEn: inEn.stem.slice(0, 80) });
       await pick(page, "mr");
       await page.evaluate(() => document.querySelector("#lpTop [data-guest-act=signup]").click());
       await page.waitForSelector('[data-panel="signup"]:not([hidden])', { timeout: 20000 });

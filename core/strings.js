@@ -197,7 +197,7 @@
     "home.msse4Desc": { en: "Marathi, English, Mathematics and Intelligence Test practice for the Maharashtra Primary Scholarship Examination (Class 4), in Marathi and English medium.", mr: "प्राथमिक शिष्यवृत्ती परीक्षा (इ. ४ थी) साठी मराठी, इंग्रजी, गणित व बुद्धिमत्ता चाचणीचा सराव (मराठी व इंग्रजी माध्यम)." },
     "home.msse7Desc": { en: "Marathi, English, Mathematics and Intelligence Test practice for the Maharashtra Upper Primary Scholarship Examination (Class 7), in Marathi and English medium.", mr: "उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इ. ७ वी) साठी मराठी, इंग्रजी, गणित व बुद्धिमत्ता चाचणीचा सराव (मराठी व इंग्रजी माध्यम)." },
     "home.satTag": { en: "Sharper every set, stronger on test day.", mr: "प्रत्येक संचाने अधिक धारदार, परीक्षेच्या दिवशी अधिक सक्षम." },
-    "home.satDesc": { en: "Reading and Writing, and Math practice for the PSAT/NMSQT®, PSAT™ 10 and SAT® tests.", mr: "PSAT/NMSQT®, PSAT™ 10 आणि SAT® साठी Reading and Writing व Math चा सराव." },
+    "home.satDesc": { en: "Reading and Writing, and Math practice for the PSAT/NMSQT®, PSAT™ 10 and SAT® tests.", mr: "PSAT/NMSQT®, PSAT™ १० आणि SAT® साठी रीडिंग अँड रायटिंग व मॅथ चा सराव." },
     "home.jeeMainTag": { en: "Crack JEE Main with practice that pushes your limits.", mr: "तुमची क्षमता ताणणाऱ्या सरावाने JEE Main जिंका." },
     "home.jeeMainDesc": { en: "Physics, Chemistry and Mathematics practice for JEE (Main) Paper 1 (B.E./B.Tech.).", mr: "JEE (Main) पेपर १ (B.E./B.Tech.) साठी भौतिकशास्त्र, रसायनशास्त्र व गणिताचा सराव." },
     "home.jeeAdvTag": { en: "Train for India's toughest engineering paper.", mr: "भारतातील सर्वात कठीण अभियांत्रिकी प्रश्नपत्रिकेची तयारी करा." },
