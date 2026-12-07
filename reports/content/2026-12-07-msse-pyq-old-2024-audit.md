@@ -190,3 +190,74 @@ Pool: 220 items that passed, are not key_disputed and are not at toughness 1. Sa
 - 2 lines to the solver: missed hint giveaways (ac7vskilgs, ml3tk7s0p7, ifir252mer, the Venn region hints) and missed easy-playing t2/t3 items.
 
 The three key-order lines stay open as coordinator decisions.
+
+---
+
+## Re-review (round 2): msse-pyq-old-2024 at 2ca02698 (content fixes 78dc2d74)
+
+Scope:
+- the 19 held items;
+- every item changed since 38368768. A field-level diff of all eight files shows 41 changed items, plus the re-cropped PSS Venn image.
+
+I re-checked the keys of every changed item; no key, stem or option text changed. I re-ran the hint-plus-options test on every new hint. 41 round-2 scorecard lines (`"round": 2`) are appended to the scorecards file.
+
+### Verdict: PASS. Nothing is held; all 409 non-retired items may be promoted
+
+| Measure | Count | Rate | Wilson 95% |
+|---|---|---|---|
+| Wrong official key (all live) | 1 / 409 | 0.24% | 0.04-1.37% |
+| Wrong key among undisputed items | 0 / 394 | 0.0% | 0.00-0.97% |
+| Fail (blocking defect) | 0 / 409 | 0.0% | 0.00-0.93% |
+| Held | 0 / 409 | 0.0% | 0.00-0.93% |
+
+The one wrong official key is 0sujskosll, which is key_disputed.
+
+Practice gates after this round:
+- 166 items are full paper only: 15 key_disputed (now including 1qypvq41rh) and 151 at toughness 1.
+- 243 can be served in practice.
+- 5 are retired.
+
+### The 19 held items
+
+- **Hint giveaways, now fixed:**
+  - 60dyzymece: the new hint asks the student to state each meaning and compare it word for word, so it no longer points at न. It passes at hard t4.
+  - ac7vskilgs: the new hint is "look for a link between numerator and denominator", which leaves the rule to be found. It passes. The key-order swap stays open by your decision and scores through optionMarks.
+- **Now at toughness 1, with neutral or method-only hints where the hint was the problem.** All are full paper only:
+  - ml3tk7s0p7, ifir252mer, mjrp38lmeh (relabelled medium t1), tmsbrja2uo (relabelled medium t1), yst8iichvq;
+  - guorqpc8i2 and rb60t3hxca (their hints no longer name the regions);
+  - lydg3f1lqj, eh57jk2p1f, sdvjnouk9q, pzwbpgp2qp, fdp8tr9o5m, wgl1j4gdij, b3kh5jnay6, 7va30z1bib, wl3tgdjuwy.
+- **1qypvq41rh:** key_disputed, with a key_dispute line naming the two grammatical options, and toughness 1. The explanation states the "that" convention. Full paper only.
+
+### Other changed items
+
+- **The 13 one-notch flags were relabelled as asked.** Each still needs more than one step at its new level, so none now plays easy:
+  - math: 4k3kxiyyjb, o8yyrs8fya, kwjmncwlv9, iuyznlwcp4, l8gyvr6o4i, wtzeckd07g;
+  - math, hard to medium-hard t3: t9e5tahz31, hw4pdft0za;
+  - en: nsb8f5aaod, 1n9pross4s, tm8952qwg3, yhnea43ye4 (now t1);
+  - mr: 0kexjlpeo2.
+  - packs.msse-4/msse-7 levels follow the new labels.
+- **Import flags cleared** on k3ja5s9gwx, 6pdp6sp9kf, i2zpkrppdq, xe5mjor8r7 and 0sujskosll. Each is now draft, key_disputed, with a review.log entry. This is correct.
+- **Wording fixes:**
+  - a0y3jwj82v: the explanation now says corresponding angles (EN; MR संगत कोन), then vertically opposite. Correct.
+  - rpuse32q31: "difference" is now defined as the letters between.
+  - pvxqa96of5: the explanation now notes the पाटपाणी reading and keeps the official key.
+- **zcjwgrcqe8:** the new note on 42 is muddled ("digit sum + 1 = 4 and 2"). It still concludes 35, and the stated rule is right. This is a cosmetic flag only and does not block.
+- **y8ujyv1g97 (PSS Venn set image):** re-cropped. The square's top edge is now visible, and the alt (17, 4, 9, 5, 11, 27, 21) still matches.
+
+### Still open (non-blocking)
+
+- iq3nkckwkj, r2rstb7o2s, ebg7r1or25: these facts rest on MSCE's key. They are with the fact-checker.
+- The two solver lines (checklist improvements).
+- The three key-order swaps (8r59v9lsv8, f4lxzizqe2, ac7vskilgs): open by coordinator decision.
+
+### Checks
+
+- Validator: `node tools/validate-content.js msse-{mr,en,math,intel} --strict --sweep` at 2ca02698 gives 0 errors in each bank. The only warnings are the usual packs/msse-4 and msse-7 pack.json absence on this branch.
+- No-solve cues: unchanged, because no option text changed (see section 8). The table stands as a printed-paper warning.
+- Owner spot check: the sample from section 12 stands (seed 20261207). None of its five items changed in this round.
+
+### Promotion
+
+All 409 non-retired items may be promoted:
+- 243 practice-eligible;
+- 166 full paper only (15 key_disputed, 151 at toughness 1).
