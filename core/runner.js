@@ -168,12 +168,14 @@
       if (!all) continue;
       chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
     }
-    const order = [];
-    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t] && chapter[t].count) order.push(t);
+    // order: chapters practice can serve; all: every chapter with questions (the full past
+    // papers load from these: a paper keeps its reserved year and easy questions, tester N1).
+    const order = [], all = [];
+    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t]) { all.push(t); if (chapter[t].count) order.push(t); }
     const bi = bilingualOf(J, variant, chapter);
     const store = bi ? bilingualStore(root.LOADER.forPack(p.id), bi) : root.LOADER.forPack(p.id);
     const out = {
-      id: p.id, json: J, store, chapter, order, subjectName, variant, bi,
+      id: p.id, json: J, store, chapter, order, all, subjectName, variant, bi,
       // total: the series' chapters in the syllabus (with questions or not; tests, never shown).
       series: series.map(x => {
         const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects.filter(sub => !only || only.includes(sub));
@@ -1158,7 +1160,9 @@
       `<div class="pf-top-actions">${serves ? `<button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` : ""}` +
       (next ? `<button type="button" class="btn btn-primary" data-pf-task="${esc(next.id)}">Start today's practice</button>` : "") + `</div></div>` +
       `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      statsHtml(C) + (serves ?
+      // The stats strip counts practice sets: without any to serve it would show zeros and
+      // prompts to sets that don't exist (tester B1 residue).
+      (serves ? statsHtml(C) : "") + (serves ?
       `<section class="eh-card pf-today" id="pfTodayCard" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
       `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
@@ -1315,8 +1319,9 @@
       : `<p class="pf-guest-text">Sign up free and ${name} is in your account, with its exam pattern and syllabus.</p>`;
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
-      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
+      // An exam with no practice: no "Start practice" or "to practise" (tester N2, a false claim).
+      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">${ready ? `Start ${name} practice` : `${name} in your account`}</h2>${offer}` +
+      `<div class="pf-guest-save">${ready ? `<p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` : ""}` +
       (under18Line() ? `<p class="pf-guest-text">${under18Line()}</p>` : "") + signUpButtons() +
       // A mock needs an account: signing up from here opens this exam's mock
       // start screen afterwards (sign-in intent, core/intent.js).

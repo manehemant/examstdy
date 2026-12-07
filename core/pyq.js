@@ -253,7 +253,9 @@
   // ── Starting ──
   function loadAll(p) {
     const C = root.RUNNER.ctxFor(p);
-    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[q._section]));
+    // Every chapter with questions, not only the practice ones: a full paper's reserved year
+    // and easy questions are kept out of practice but belong in the paper (tester N1).
+    return C.store.ensureChunks((C.all || C.order).slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[q._section]));
   }
   // Sign up first: no past paper or topic set without an account (as core/runner.js
   // and core/mock.js), except in the owner's preview (core/preview.js).

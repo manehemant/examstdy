@@ -425,7 +425,9 @@
       `<ul class="mk-papers">${list}</ul>${hist}</section>`;
   }
   function dayText(day) {
-    try { return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(day + "T12:00:00")); } catch (_) { return day; }
+    // Marathi month names on a Marathi page (tester B5: "7 Dec" on Marathi results).
+    const loc = root.I18N && typeof root.I18N.lang === "function" && root.I18N.lang() === "mr" ? "mr-IN" : "en-IN";
+    try { return new Intl.DateTimeFormat(loc, { day: "numeric", month: "short" }).format(new Date(day + "T12:00:00")); } catch (_) { return day; }
   }
   // After the workspace shows: a mock in progress whose time ran out is
   // submitted with its saved answers; one left by a reload (not by Leave) resumes.
@@ -1036,7 +1038,8 @@
     }
     if (rows.size < 2) return "";
     const cell = (label, v) => `<td data-label="${esc(label)}">${esc(v)}</td>`;
-    const body = [...rows.entries()].sort((a, b) => C.order.indexOf(a[0]) - C.order.indexOf(b[0])).map(([, r]) =>
+    const rank = C.all || C.order;   // a full paper's topics needn't be practice ones
+    const body = [...rows.entries()].sort((a, b) => rank.indexOf(a[0]) - rank.indexOf(b[0])).map(([, r]) =>
       `<tr><th scope="row">${esc(r.name)}</th>${cell("Questions", r.n)}${cell("Attempted", r.att)}${cell("Correct", r.cor)}${cell("Wrong", r.wrong)}${cell("Marks", marksText(r.marks) + " / " + round2(r.max))}${cell("Time", clock(r.secs))}</tr>`).join("");
     return `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResTopics"><caption>By topic</caption><thead><tr><th scope="col">Topic</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }

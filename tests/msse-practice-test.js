@@ -12,8 +12,9 @@
  *
  *   - as committed (the old-format items still drafts, awaiting the owner):
  *     nothing can be served, so the workspace advertises nothing: no daily
- *     plan, no Auto set or Choose chapter, no mini mock, no progress chart and
- *     no zero counts; the timed April papers are still there;
+ *     plan, no Auto set or Choose chapter, no mini mock, no stats strip, no
+ *     progress chart and no zero counts; every timed April paper (both media,
+ *     both papers) still opens;
  *   - with the old-format items approved, picked by the owner's approval
  *     rules (every item of content/msse-{mr,en,math,intel}/{pup,pss}-pyq-<year>.jsonl
  *     that isn't retired or flagged; written straight into the copy with a
@@ -99,6 +100,7 @@ const home = (page) => page.evaluate(() => ({
   choose: document.querySelectorAll("[data-pf-choose]").length,
   mock: document.querySelectorAll("[data-mk-open]").length,
   papers: document.querySelectorAll("[data-pyq-start]").length,
+  stats: !!document.getElementById("pfStats"),
   chart: (() => { const c = document.getElementById("ehChartSlot"); return !!c && !c.hidden && !!c.offsetParent; })(),
   zero: /(^|\D)0 (questions|प्रश्न)|Mini mock: 0|मिनी सराव परीक्षा: ०|(^|[^०-९])० प्रश्न/.test(document.getElementById("ehPractice").textContent),
 }));
@@ -126,8 +128,30 @@ async function draftChecks(base) {
       const page = await openPack(browser, base, id, errors);
       await L.sleep(800);
       const h = await home(page);
-      check(h.tasks === 0 && h.auto === 0 && h.choose === 0 && h.mock === 0 && !h.chart && !h.zero && h.papers > 0,
-        `${id} (old-format papers awaiting approval): no daily plan, practice buttons, mini mock, chart or zero counts; the timed April papers are there`, h);
+      check(h.tasks === 0 && h.auto === 0 && h.choose === 0 && h.mock === 0 && !h.chart && !h.stats && !h.zero && h.papers > 0,
+        `${id} (old-format papers awaiting approval): no daily plan, practice buttons, mini mock, stats strip, chart or zero counts; the timed April papers are there`, h);
+      // Every timed April paper still opens with nothing in practice (tester N1, 2026-12-07: the
+      // papers loaded from the practice chapters only, so none opened): both media, both papers.
+      for (const medium of ["mr", "en"]) {
+        if (medium === "en") {
+          await page.click("[data-medium-change]");
+          await page.waitForSelector('#ehMediumCard [data-medium="en"]', { timeout: 10000 });
+          await page.click('#ehMediumCard [data-medium="en"]');
+          await page.waitForFunction(() => (JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}").variants || {})[location.pathname.split("/")[1]] === "en", { timeout: 10000 });
+        }
+        await page.waitForSelector("[data-pyq-start]", { timeout: 20000 });
+        const keys = await page.$$eval("[data-pyq-start]", bs => [...new Set(bs.map(b => b.dataset.pyqStart))]);
+        for (const key of keys) {
+          await page.click(`[data-pyq-start="${key}"]`);
+          const qs = await served(page, "mock", id);
+          const note = await page.evaluate(() => { const n = document.getElementById("pfHomeNote"); return n && !n.hidden ? n.textContent : ""; });
+          check(qs.length >= 70 && qs.length <= 75 && qs.every(q => q.exam === RESERVED[id] && q.year === 2026) && !/couldn't load|उघडता आली नाही/.test(note),
+            `${id} ${medium}-medium ${key}: the timed April 2026 paper opens with nothing in practice (${qs.length} questions)`, { n: qs.length, note, other: qs.filter(q => q.exam !== RESERVED[id]).length });
+          await page.evaluate((x) => WORKSPACE.openExam(x), id);
+          await page.waitForSelector("[data-pyq-start]", { timeout: 20000 });
+        }
+        check(keys.length === 2, `${id} ${medium}-medium: two timed April papers offered`, keys);
+      }
       await page.close();
     }
   } finally { await browser.close(); }
@@ -142,7 +166,7 @@ async function approvedChecks(base) {
       const page = await openPack(browser, base, id, errors);
       await L.sleep(800);
       const h = await home(page);
-      check(h.tasks > 0 && h.auto > 0 && h.choose > 0 && h.mock > 0 && h.chart && !h.zero && h.papers > 0,
+      check(h.tasks > 0 && h.auto > 0 && h.choose > 0 && h.mock > 0 && h.chart && h.stats && !h.zero && h.papers > 0,
         `${id} (old-format papers approved): the daily plan, Auto set, Choose chapter, the mock and the chart all show`, h);
       const back = async () => { await page.evaluate((x) => WORKSPACE.openExam(x), id); await page.waitForSelector("[data-pf-auto]", { timeout: 20000 }); };
 
