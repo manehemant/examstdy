@@ -2870,7 +2870,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "5264f131b711",
+    "version": "097676151cd7",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-07",
     "banks": {
@@ -2885,17 +2885,17 @@
       "msse-intel": {
         "idPrefix": "msse-intel:",
         "ids": {
-          "file": "msse-intel/ids.e913b9df3db5.json",
-          "bytes": 1967,
-          "sha256": "e913b9df3db58477aa795a7e1bdfea397ffc9d976bb1c93c36f45e65cdea3082"
+          "file": "msse-intel/ids.4ee6137df762.json",
+          "bytes": 1991,
+          "sha256": "4ee6137df76276a1a62457b765ccb725dbb232e7663888d4c41a4e21ebaddbd6"
         }
       },
       "msse-math": {
         "idPrefix": "msse-math:",
         "ids": {
-          "file": "msse-math/ids.c96423c7e366.json",
-          "bytes": 1746,
-          "sha256": "c96423c7e366d9f8a010695dfc223f6b365c169162c85348c1297b8e7e6870ff"
+          "file": "msse-math/ids.c2ddd79e57e3.json",
+          "bytes": 1769,
+          "sha256": "c2ddd79e57e3d98019a78dde2289c3abed32b415e6578833bf4ee4aa92e23c02"
         }
       },
       "msse-mr": {

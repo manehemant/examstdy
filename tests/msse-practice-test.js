@@ -5,7 +5,7 @@
  *   node tests/msse-practice-test.js
  *
  * Practice for the scholarship packs comes from MSCE's old-format past papers
- * (PUP Class 5 for msse-4, PSS Class 8 for msse-7, Feb 2023 to Feb 2026); the
+ * (PUP Class 5 for msse-4, PSS Class 8 for msse-7, 2022 to Feb 2026); the
  * April 2026 PSE/UPS papers are kept for the full timed papers
  * (pack.json practice.pyq.reservedYears). Two temp copies of this tree, each
  * built the way Render builds it (tests/route-server.js) and opened signed in:
@@ -35,7 +35,7 @@ const { check, info } = L;
 const ROOT = L.ROOT;
 const PORT = Number(process.env.MSSE_PRACTICE_PORT || 5594);
 const BANKS = ["msse-mr", "msse-en", "msse-math", "msse-intel"];
-const YEARS = [2023, 2024, 2025, 2026];
+const YEARS = [2022, 2023, 2024, 2025, 2026];
 const TODAY = new Date().toISOString().slice(0, 10);
 const RESERVED = { "msse-4": "MSCE PSE Class 4", "msse-7": "MSCE UPS Class 7" };
 const OLD = { "msse-4": "MSCE PUP Class 5", "msse-7": "MSCE PSS Class 8" };
