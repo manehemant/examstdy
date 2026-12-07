@@ -10,17 +10,16 @@
  * (pack.json practice.pyq.reservedYears). Two temp copies of this tree, each
  * built the way Render builds it (tests/route-server.js) and opened signed in:
  *
- *   - as committed (the old-format items still drafts, awaiting the owner):
- *     nothing can be served, so the workspace advertises nothing: no daily
- *     plan, no Auto set or Choose chapter, no mini mock, no stats strip, no
- *     progress chart and no zero counts; every timed April paper (both media,
- *     both papers) still opens;
- *   - with the old-format items approved, picked by the owner's approval
- *     rules (every item of content/msse-{mr,en,math,intel}/{pup,pss}-pyq-<year>.jsonl
- *     that isn't retired or flagged; written straight into the copy with a
- *     test-only review log, nothing in the repo): the daily set, a chapter
- *     set, an Auto set and the mock all serve questions, some of them
- *     old-format, and none is an April 2026 PSE/UPS question, plays easy
+ *   - without the old-format papers (their files removed from the copy: the
+ *     state before the owner's approval, 2026-12-07): nothing can be served, so
+ *     the workspace advertises nothing: no daily plan, no Auto set or Choose
+ *     chapter, no mini mock, no stats strip, no progress chart and no zero
+ *     counts; every timed April paper (both media, both papers) still opens;
+ *   - as committed, with the old-format items approved (the owner's
+ *     approve-old.sh; any still awaiting it are approved in the copy by the same
+ *     rules: not retired, not flagged, with a test-only review log): the daily
+ *     set, a chapter set, an Auto set and the mock all serve questions, some of
+ *     them old-format, and none is an April 2026 PSE/UPS question, plays easy
  *     (toughness 1 or the pack's level "easy") or has a disputed key.
  *
  * Ports MSSE_PRACTICE_PORT (default 5594) and the next one.
@@ -48,17 +47,35 @@ function copySite(tag) {
   return site;
 }
 
-// The owner's approval (approve-old.sh) in the copy: the releasable old-format items to approved,
-// through the review steps an item of that kind takes. Returns the approved count.
+const build = (site) => {
+  const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
+  run([path.join(site, "tools", "build-content.js")]);
+  run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]);
+  run([path.join(site, "tools", "build-packs.js")]);
+};
+// The state before the owner's approval: the copy without the old-format papers. Returns the files removed.
+function withoutOld(site) {
+  let n = 0;
+  for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
+    const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
+    if (fs.existsSync(f)) { fs.rmSync(f); n++; }
+  }
+  build(site);
+  return n;
+}
+// The owner's approval (approve-old.sh) in the copy: any releasable old-format item not yet approved,
+// through the review steps an item of that kind takes. Returns { moved, approved } (approved: in all).
 function approveOld(site) {
   const steps = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
-  let n = 0;
+  let n = 0, all = 0;
   for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
     const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
     if (!fs.existsSync(f)) continue;
     const out = fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
       const it = JSON.parse(l), s = it.review.status;
+      if (s === "approved") all++;
       if (s !== "retired" && s !== "flagged" && s !== "approved") {
+        all++;
         const chain = steps(it);
         let from = s;
         for (const to of chain.slice(chain.indexOf(from) + 1)) { it.review.log.push({ from, to, by: "test", at: TODAY, note: "test only: the owner's approval of the old-format papers" }); from = to; }
@@ -69,11 +86,8 @@ function approveOld(site) {
     });
     fs.writeFileSync(f, out.join("\n") + "\n");
   }
-  const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
-  run([path.join(site, "tools", "build-content.js")]);
-  run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]);
-  run([path.join(site, "tools", "build-packs.js")]);
-  return n;
+  if (n) build(site);
+  return { moved: n, approved: all };
 }
 
 async function serve(site, port, fn) {
@@ -129,7 +143,7 @@ async function draftChecks(base) {
       await L.sleep(800);
       const h = await home(page);
       check(h.tasks === 0 && h.auto === 0 && h.choose === 0 && h.mock === 0 && !h.chart && !h.stats && !h.zero && h.papers > 0,
-        `${id} (old-format papers awaiting approval): no daily plan, practice buttons, mini mock, stats strip, chart or zero counts; the timed April papers are there`, h);
+        `${id} (no old-format papers: before approval): no daily plan, practice buttons, mini mock, stats strip, chart or zero counts; the timed April papers are there`, h);
       // Every timed April paper still opens with nothing in practice (tester N1, 2026-12-07: the
       // papers loaded from the practice chapters only, so none opened): both media, both papers.
       for (const medium of ["mr", "en"]) {
@@ -155,7 +169,7 @@ async function draftChecks(base) {
       await page.close();
     }
   } finally { await browser.close(); }
-  check(errors.length === 0, "awaiting approval: no console errors or page errors", errors);
+  check(errors.length === 0, "before approval: no console errors or page errors", errors);
 }
 
 async function approvedChecks(base) {
@@ -202,9 +216,11 @@ async function approvedChecks(base) {
   const draft = copySite("draft");
   const appr = copySite("approved");
   try {
-    const n = approveOld(appr);
-    info(n + " old-format item(s) approved in the copy " + appr);
-    check(n > 0, "the copy has old-format items to approve (content/msse-*/{pup,pss}-pyq-<year>.jsonl)");
+    const r = approveOld(appr);
+    info(r.approved + " old-format item(s) approved (" + r.moved + " of them in the copy " + appr + ")");
+    check(r.approved > 0, "old-format items are approved (content/msse-*/{pup,pss}-pyq-<year>.jsonl)", r);
+    const gone = withoutOld(draft);
+    check(gone > 0, "the before-approval copy has no old-format papers (" + gone + " files removed)");
     await serve(draft, PORT, draftChecks);
     await serve(appr, PORT + 1, approvedChecks);
   } finally {
