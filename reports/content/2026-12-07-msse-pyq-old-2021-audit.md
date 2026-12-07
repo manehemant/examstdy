@@ -345,3 +345,53 @@ The round is not done until two things happen:
 - The round-1 sample still stands: msse-intel:o40zp9dcrx, msse-intel:b5i84ez56v, msse-intel:mocz1pmq25 and msse-intel:mjvy2q2aw0.
 
 The round-2 scorecards are 164 lines appended to the scorecards file, each marked `"round": 2`. The 4 new feedback lines are all minor and all to the author. They are appended to `feedback/msse-pyq-old-2021.jsonl` with status `open`, and none of them blocks promotion.
+
+## Re-review, round 3 (6ef8e39c; content fixes in 6d325088)
+
+### Scope
+
+- The 4 items changed in 6d325088, which answer the 4 minor round-2 feedback lines.
+- Validator: `node tools/validate-content.js msse-{math,intel,mr,en} --strict --sweep` gives 0 errors and 2 warnings on each bank. The warnings are the usual pack.json ones.
+
+### Changed items
+
+| ID | Round-2 flag | Fix | Verdict |
+|---|---|---|---|
+| msse-math:wsxedhekdh | hint too pointed | hint is now a generic method pointer; passes the hint-plus-options test | pass |
+| msse-intel:6n1vqysms6 | one notch over label | relabelled t4→t3, medium-hard; still served | pass |
+| msse-intel:7umilcyaf7 | explanation contradicted itself | contradiction removed; consistent with the key; stays disputed | pass |
+| msse-mr:rbbs9ug2yd | hint named the category the stem hides | hint is now generic | pass |
+
+### Promotion and error rates
+
+- **Verdict:** PASS on all four papers.
+- **Promotable now:** all 410 live items (unchanged from round 2).
+  - 19 are key_disputed.
+  - 138 are undisputed t1.
+  - Practice serves 253.
+
+| Paper | Promotable | Disputed | t1 | Served |
+|---|---|---|---|---|
+| PSS Paper 1 | 101 | 2 | 21 | 78 |
+| PSS Paper 2 | 106 | 11 | 28 | 67 |
+| PUP Paper 1 | 100 | 2 | 50 | 48 |
+| PUP Paper 2 | 103 | 4 | 39 | 60 |
+| Total | 410 | 19 | 138 | 253 |
+
+- **Levels now:** medium t1: 139; medium t2: 81; medium-hard t3: 141; hard t4: 47; hard t5: 2. No item is labelled easy.
+- **Error rates** (Wilson 95%):
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Official key with no single defensible answer | 19/410 (all disputed) | 4.63% | 2.99–7.12% |
+| Wrong key among undisputed items | 0/391 | 0% | 0–0.97% |
+| Held in this round | 0/4 | 0% | 0–48.99% |
+| Held across the batch | 0/410 | 0% | 0–0.93% |
+
+### Spot check, round 3
+
+- **Pool:** the 2 changed items that are neither t1 nor disputed.
+- **Sample:** seed 20261207 gives 1 item: **msse-intel:6n1vqysms6** (PSS Paper 2, Q40).
+- **Check:** in the water reflection the crossed box moves to the lower left, the circle goes to the top, and the triangle goes to the bottom pointing down. That is figure (1), so key (A) is correct. The explanation matches.
+
+The round-3 scorecards are 4 lines, each marked `"round": 3`. The 4 round-2 feedback lines are answered. No new feedback lines.
