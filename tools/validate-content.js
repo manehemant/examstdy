@@ -243,7 +243,7 @@ function validateBank(bank, opts = {}) {
   }
 
   // Past-paper keys: each origin "pyq" item keyed from an official key must match the key row recorded as data
-  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "#" } }); a "#"
+  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "3&4" | "#" } }); a "#"
   // (cancelled) row needs the item flagged. Items keyed "solved, not official" are not checked.
   const keyRows = pyqKeyRows(root);
   for (const r of rows) {
@@ -259,6 +259,12 @@ function validateBank(bank, opts = {}) {
     const flagged = it.review && ["flagged", "retired", "rejected"].includes(it.review.status);
     if (row === undefined) add(where, { level: "error", code: "pyq-key", path: "key", msg: `no key row for question ${q.question_number} in ${kr.file}` });
     else if (row === "#") { if (!flagged) add(where, { level: "error", code: "pyq-key", path: "review.status", msg: `${kr.file} marks question ${q.question_number} cancelled ("#"), so the item must be flagged (not served)` }); }
+    else if (/^[1-9](&[1-9])+$/.test(row)) {
+      // Two (or more) options that must all be marked (old MSCE Class 8 "3&4" questions): an mcq-multi exact set.
+      const want = row.split("&").map(Number).sort((a, b) => a - b).join(",");
+      const got = it.key && Array.isArray(it.key.correct) ? it.key.correct.map(c => c + 1).sort((a, b) => a - b).join(",") : "";
+      if (it.qtype !== "mcq-multi" || got !== want) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `the official key row ${row} for question ${q.question_number} (${kr.file}) needs an mcq-multi item keyed exactly ${want}; found ${it.qtype} keyed ${got || "?"}` });
+    }
     else if (!(it.key && Array.isArray(it.key.correct) && it.key.correct.length === 1 && String(it.key.correct[0] + 1) === row)) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `key.correct ${JSON.stringify(it.key && it.key.correct)} (option ${it.key && it.key.correct ? it.key.correct.map(c => c + 1).join(",") : "?"}) does not match the official key row ${row} for question ${q.question_number} (${kr.file})` });
   }
 
