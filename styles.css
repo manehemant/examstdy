@@ -4586,6 +4586,9 @@ body.lp-on #examHome .eh-foot .eh-foot-links .tm-link { display: inline; }
 .lp-card .ql-parts .qt-statements, .lp-card .ql-parts .qt-lists, .lp-card .ql-parts .qt-pairs { margin-bottom: 0.4em; gap: 0.25em; }
 .lp-card .ql-parts.is-short .qt-statements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.15em 1em; }
 .lp.is-tight .lp-card .ql-parts .qt-statements { margin-bottom: 0.25em; gap: 0.1em 1em; }
+/* A figure on the landing (core/landing.js tryLevel sets --lp-fig, its height, so the page stays
+   one screen): its own shape kept (object-fit), as wide as that height allows. */
+.lp .lp-stem .ql-fig img { width: auto; max-width: 100%; height: var(--lp-fig, auto); object-fit: contain; object-position: left center; }
 .lp-options { display: flex; flex-direction: column; gap: 0.45em; }
 .lp-options.is-short { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lp.is-tight .lp-options { gap: 0.35em; }
@@ -5211,3 +5214,11 @@ body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
 @media (max-width: 480px) { .lp-top:has(.lang-switch) .lp-dots-row { display: none; } }
 /* The practice bar on a phone: the switch takes the brand name's room (the logo stays, a link home). */
 @media (max-width: 480px) { .pbar:has(> .lang-switch) .pbar-brand .brand-name { display: none; } }
+
+/* The sidebar's language switch (core/i18n.js, #navLang; tester B4, 2026-12-07): from 1024px the
+   exam page's header, which has the switch, gives way to the sidebar, so the sidebar carries it. */
+.app-nav-lang { display: none; }
+@media (min-width: 1024px) {
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-lang { display: flex; padding: 0 0.5rem; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-lang .lang-switch { flex: 0 1 auto; }
+}

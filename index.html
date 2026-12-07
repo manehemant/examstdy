@@ -11,8 +11,8 @@
   <script src="supabase/functions/_shared/brand.js?v=25"></script>
   <!-- The page's language, English or Marathi (core/i18n.js, its words in core/strings.js): before
        first paint, so the Marathi type applies from the start; the language switch in the top bars -->
-  <script src="core/strings.js?v=2"></script>
-  <script src="core/i18n.js?v=1"></script>
+  <script src="core/strings.js?v=3"></script>
+  <script src="core/i18n.js?v=2"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -32,7 +32,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=69" />
+  <link rel="stylesheet" href="styles.css?v=70" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -312,6 +312,9 @@
         <li><button type="button" class="app-nav-item" data-nav="review"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="nav-long">Review mistakes</span><span class="nav-short" aria-hidden="true">Review</span></button></li>
         <li><button type="button" class="app-nav-item" data-nav="settings" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button></li>
       </ul>
+      <!-- The language switch for the sidebar (core/i18n.js mounts it): the page's header, which
+           has one, gives way to the sidebar from 1024px. -->
+      <div id="navLang" class="app-nav-lang"></div>
       <p id="navWho" class="app-nav-who" hidden></p>
     </nav>
     <!-- EXAM PICKER (platform E1.8; exam search, P2/E1.9): the root for someone who
@@ -1252,6 +1255,15 @@
         </div>
       </fieldset>
 
+      <!-- The page's language (core/i18n.js: the same choice as the top bars' switch). -->
+      <fieldset class="settings-group" id="settingsLang">
+        <legend class="field-label">Language</legend>
+        <div class="segmented" data-no-i18n>
+          <label><input type="radio" name="uiLang" value="mr" /><span lang="mr">मराठी</span></label>
+          <label><input type="radio" name="uiLang" value="en" /><span lang="en">English</span></label>
+        </div>
+      </fieldset>
+
       <fieldset class="settings-group goal-form">
         <legend class="field-label">Your goal</legend>
         <label class="field">
@@ -1597,21 +1609,21 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=7"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=16"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=17"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=9"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=33"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=34"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=28"></script>
-  <script type="text/plain" data-app-src="core/mock.js?v=17"></script>
-  <script type="text/plain" data-app-src="core/pyq.js?v=11"></script>
-  <script type="text/plain" data-app-src="core/qlink.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/landing.js?v=4"></script>
-  <script type="text/plain" data-app-src="core/exam-packs.js?v=10"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=29"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=18"></script>
+  <script type="text/plain" data-app-src="core/pyq.js?v=12"></script>
+  <script type="text/plain" data-app-src="core/qlink.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/landing.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/exam-packs.js?v=11"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=10"></script>
-  <script type="text/plain" data-app-src="script.js?v=47"></script>
+  <script type="text/plain" data-app-src="script.js?v=48"></script>
   <script type="text/plain" data-parent-src="parent.js?v=15"></script>
   <script src="config.js?v=15"></script>
   <!-- Preview mode (?preview=<token>): read by account.js, track.js and every sign-in gate -->
@@ -1625,7 +1637,7 @@
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=9"></script>
   <script src="backend.js?v=53"></script>
-  <script src="core/plans.js?v=11"></script>
+  <script src="core/plans.js?v=12"></script>
   <script src="sync.js?v=7"></script>
   <script src="account.js?v=47"></script>
   <script src="track.js?v=12"></script>
