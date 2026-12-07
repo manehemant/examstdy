@@ -194,3 +194,86 @@ There are 195 undisputed single-key items. Key positions 1 to 4 are 47, 49, 49 a
 | solver | 1 | major: x9z39tib2g. Add to the checklist: for every optionMarks multi-accept, confirm that each accepted option is defensible. |
 
 The round is not done until the one major author line is closed and x9z39tib2g has had a change audit.
+
+## Re-review, round 2 (bf9b8704; content fixes in f0e77763)
+
+### Scope
+
+- All 23 items changed in f0e77763. Each was diffed field by field against round 1 (c88566b6's base), and each was re-solved from a keyless copy where the key or explanation moved.
+- Also re-checked: the fixer's question on the hint 'प्रत्येक शब्दाचे लिंग ठरवा' on msse-mr:8wc85vcngu and msse-mr:9oabr7bgug. Neither item was changed.
+- Validator: `node tools/validate-content.js msse-{math,intel,mr,en} --strict --sweep` gives 0 errors and 2 warnings on each bank. The warnings are the usual pack.json ones.
+
+### Round-1 fail cleared
+
+- **msse-intel:x9z39tib2g** (PUP Paper 2, Q35): now `key_disputed`. The explanation and `key_dispute` both say that no consistent rule gives the official 40. The platform gate keeps it out of practice. Cleared.
+
+### finp6e0sni review log
+
+- The original log entry is restored byte-identical to round 1.
+- The correction is appended as two entries: flagged→draft, then draft→flagged, with the correction recorded in the note. The validator rejects a flagged→flagged entry, so this pair is the only append-only way to record it.
+- **Accepted.** The log stays append-only and no history is lost. The item stays `key_disputed` and `flagged`, and is out of practice.
+
+### One-notch lowerings (16)
+
+- The 16 items are exactly the round-1 list of one-notch over-labels:
+  - msse-math: zo2n1xft6e, 0wspkff5e8, 1sczm1tj3e, kfs5694xmm, lk63mdevoq, m7zjop9s6j, ibdyg9xm4l, ztmz9ojcrl
+  - msse-intel: 5uveavdwrc, sbg32pe5iy, 6squd2u6a4, ilnqqovp78, dr5fr8m4yt
+  - msse-mr: oto6ldp0sr, gfivb2yf8f
+  - msse-en: r3d33y705p
+- Each new label matches the work the item needs. `packs.msse-4.level` mirrors `difficulty` on every item.
+- Key, text and hint are unchanged on all 16.
+
+### Underline notes (5)
+
+| ID | Underlined word | Check |
+|---|---|---|
+| msse-mr:qt19msm7xp | शाळा | confirmed on the booklet scan |
+| msse-mr:jz26fmfc2d | चपला | confirmed on the booklet scan |
+| msse-mr:05eqlgyugr | वृद्ध | matches the stem's demand |
+| msse-en:fpa6ghqbcl | "once in a blue moon" | matches the stem's demand |
+| msse-en:lazr6wi3cx | "Ph.D." | matches the stem's demand |
+
+- The notes restore what the booklet's underline carried. They name the target and do not narrow the options. All five pass.
+
+### Hint question: 8wc85vcngu and 9oabr7bgug
+
+- **8wc85vcngu** (t2): the stem asks which nouns are neuter.
+- **9oabr7bgug** (t3): the stem asks which word is not neuter.
+- On both, 'प्रत्येक शब्दाचे लिंग ठरवा' restates the category the stem already names. It adds no rule, split, count or deciding line. With the options, it leaves all four open.
+- **Acceptable at the current levels. Neither item is held.**
+- Contrast 2021's msse-mr:rbbs9ug2yd: there the stem asked only for the odd word out, so a gender hint named the hidden category and failed.
+
+### Promotion and error rates
+
+- **Verdict:** PASS, Paper 1 and Paper 2.
+- **Promotable now:** all 205 live items in `content/msse-{mr,en,math,intel}/pup-pyq-2020.jsonl`.
+  - 11 are key_disputed: the 10 from round 1, plus x9z39tib2g.
+  - 79 are undisputed t1.
+  - The platform keeps both groups out of practice, so practice serves 115 items.
+
+| Paper | Promotable | Disputed | t1 | Served |
+|---|---|---|---|---|
+| PUP Paper 1 | 95 | 3 | 45 | 47 |
+| PUP Paper 2 | 110 | 8 | 34 | 68 |
+| Total | 205 | 11 | 79 | 115 |
+
+- **Levels now:** medium t1: 79; medium t2: 45; medium-hard t3: 65; hard t4: 15; hard t5: 1. No item is labelled easy.
+- **Still `flagged` in review.status:** finp6e0sni and the other disputed items listed in round 1. Clearing them is the coordinator's call. I made no status changes.
+- **No-solve cues:** the options are unchanged, so the round-1 cue section stands.
+- **Error rates** (Wilson 95%):
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Official key with no single defensible answer | 11/205 (all now disputed) | 5.37% | 3.02–9.35% |
+| Wrong key among undisputed items | 0/194 | 0% | 0–1.94% |
+| Held in this round | 0/25 | 0% | 0–13.32% |
+| Held across the batch | 0/205 | 0% | 0–1.84% |
+
+### Spot check, round 2 (2%)
+
+- **Pool:** the 20 re-checked items that pass and are neither t1 nor disputed.
+- **Sample:** seed 20261207 gives ceil(2% of 20) = 1 item: **msse-intel:dr5fr8m4yt** (PUP Paper 2, Q69, Marathi medium, medium t2, lowered from t3).
+- **Check:** in the figure, 7 is the only region inside the triangle alone. Key (A) 7 is correct. The explanation matches and the hint is generic.
+- The round-1 sample still stands.
+
+The round-2 scorecards are 25 lines appended to the scorecards file, each marked `"round": 2`: the 23 changed items plus the 2 hint re-checks. No new feedback lines.
