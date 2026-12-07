@@ -25,7 +25,8 @@
     "names": {
       "en": "Upper Primary Scholarship Examination (Class 7)",
       "long": {
-        "en": "Maharashtra Upper Primary Scholarship Examination, Std. 7 (UPS), conducted by the Maharashtra State Council of Examination, Pune"
+        "en": "Maharashtra Upper Primary Scholarship Examination, Std. 7 (UPS), conducted by the Maharashtra State Council of Examination, Pune",
+        "mr": "महाराष्ट्र उच्च प्राथमिक शिष्यवृत्ती परीक्षा, इ. ७ वी (UPS); आयोजक: महाराष्ट्र राज्य परीक्षा परिषद, पुणे"
       },
       "mr": "उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इ. ७ वी)"
     },
@@ -2658,10 +2659,12 @@
       ],
       "notes": [
         {
-          "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking."
+          "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking.",
+          "mr": "२०१७ पासून परीक्षा परिषदेच्या प्रत्येक शिष्यवृत्ती प्रश्नपत्रिकेत प्रत्येक पेपरला ७५ प्रश्न, प्रत्येकी २ गुण, वजा गुण नाहीत."
         },
         {
-          "en": "Old Class 8 papers (2017-2026) include up to 20% questions with two correct options that must both be marked; those items use the msse-pss-two-correct scheme."
+          "en": "Old Class 8 papers (2017-2026) include up to 20% questions with two correct options; both must be marked to earn the marks.",
+          "mr": "इ. ८ वी च्या जुन्या प्रश्नपत्रिकांमध्ये (२०१७-२०२६) सुमारे २०% पर्यंत प्रश्नांना दोन बरोबर पर्याय आहेत; गुण मिळवण्यासाठी दोन्ही पर्याय नोंदवावे लागतात."
         }
       ],
       "media": {
@@ -2691,7 +2694,7 @@
           "color": "s1",
           "label": {
             "en": "Paper 1",
-            "mr": "पेपर 1"
+            "mr": "पेपर १"
           }
         },
         {
@@ -2699,7 +2702,7 @@
           "color": "s2",
           "label": {
             "en": "Paper 2",
-            "mr": "पेपर 2"
+            "mr": "पेपर २"
           }
         }
       ],
@@ -2762,8 +2765,14 @@
         "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
         "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
-      "stage": "the scholarship exam",
-      "nextStage": "the merit list"
+      "stage": {
+        "en": "scholarship exam",
+        "mr": "शिष्यवृत्ती परीक्षेची"
+      },
+      "nextStage": {
+        "en": "the merit list",
+        "mr": "गुणवत्ता यादी"
+      }
     },
     "landing": {
       "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
@@ -2772,8 +2781,14 @@
         "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
         "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
-      "stage": "the scholarship exam",
-      "nextStage": "the merit list",
+      "stage": {
+        "en": "scholarship exam",
+        "mr": "शिष्यवृत्ती परीक्षेची"
+      },
+      "nextStage": {
+        "en": "the merit list",
+        "mr": "गुणवत्ता यादी"
+      },
       "paper": "Paper 1",
       "five": [
         "msse-math:2y89vyt63y",
@@ -2855,40 +2870,40 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "f09210ea27b5",
+    "version": "5264f131b711",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-07",
     "banks": {
       "msse-en": {
         "idPrefix": "msse-en:",
         "ids": {
-          "file": "msse-en/ids.bd9d4b9407b7.json",
-          "bytes": 1890,
-          "sha256": "bd9d4b9407b7f686a8e2054350b2357049023a5cc76b0002497f8b38a87691d9"
+          "file": "msse-en/ids.75c6efd5c335.json",
+          "bytes": 1974,
+          "sha256": "75c6efd5c335eece51efbb749d47175d7b59e32fe7cf694d8047b474d6ebc0ed"
         }
       },
       "msse-intel": {
         "idPrefix": "msse-intel:",
         "ids": {
-          "file": "msse-intel/ids.9fe7474104c5.json",
-          "bytes": 1920,
-          "sha256": "9fe7474104c502e58d52085947102d8f75d34e2fdf8e78e6119b2a2458b1c611"
+          "file": "msse-intel/ids.e913b9df3db5.json",
+          "bytes": 1967,
+          "sha256": "e913b9df3db58477aa795a7e1bdfea397ffc9d976bb1c93c36f45e65cdea3082"
         }
       },
       "msse-math": {
         "idPrefix": "msse-math:",
         "ids": {
-          "file": "msse-math/ids.08397894184a.json",
-          "bytes": 1654,
-          "sha256": "08397894184a5cfe96f590d9ff01493eec90a31594a5cf0b9570649f9025de0a"
+          "file": "msse-math/ids.c96423c7e366.json",
+          "bytes": 1746,
+          "sha256": "c96423c7e366d9f8a010695dfc223f6b365c169162c85348c1297b8e7e6870ff"
         }
       },
       "msse-mr": {
         "idPrefix": "msse-mr:",
         "ids": {
-          "file": "msse-mr/ids.b67969903984.json",
-          "bytes": 1587,
-          "sha256": "b67969903984fd16885531fd6c5206c5ce0eadbdce66a4b8c9813dec95bf3ce2"
+          "file": "msse-mr/ids.4c8be8a0dd43.json",
+          "bytes": 1607,
+          "sha256": "4c8be8a0dd43e433ecc99ca25d24b6f0679ac204e94da12379fd6988a55cb7a4"
         }
       }
     },
@@ -4561,6 +4576,146 @@
       }
     },
     "total": 205,
+    "practice": {
+      "msse-en.fl-creative-writing.digital": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-grammar.nouns": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-grammar.voice": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-grammar.wh-questions": "medium|MSCE UPS Class 7|2026|0|2",
+      "msse-en.fl-language-study.clauses": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-language-study.figures-of-speech": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.fl-language-study.sentence-kinds": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-misc.charts": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.fl-misc.loan-words": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.fl-reading.dialogues": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-reading.news": "medium|MSCE UPS Class 7|2026|1|4",
+      "msse-en.fl-reading.notices": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-reading.write-up": "medium|MSCE UPS Class 7|2026|1|3",
+      "msse-en.fl-vocabulary.abbreviations": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-vocabulary.contextual-meaning": "hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.fl-vocabulary.synonyms-antonyms": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.fl-vocabulary.word-building": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-creative-writing.advertisements": "medium|MSCE UPS Class 7|2026|1|2",
+      "msse-en.tl-creative-writing.dialogue": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-creative-writing.slogans": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-grammar.degrees": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.tl-grammar.punctuation": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-grammar.speech": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-language-study.modals": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-language-study.parts-of-speech": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-en.tl-language-study.sentence-formation": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.tl-language-study.tenses": "medium|MSCE UPS Class 7|2026|0|2",
+      "msse-en.tl-misc.clock": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.tl-reading.prose": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|3",
+      "msse-en.tl-vocabulary.figures-of-speech": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-vocabulary.phrases": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-vocabulary.singular-plural-opposites": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-en.tl-word-puzzles.crosswords-riddles": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-en.tl-word-puzzles.grid": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.analogy.alphabet": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.analogy.figures": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.analogy.numbers": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.analogy.words": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.classification.alphabet": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.classification.figures": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.classification.numbers": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.classification.words": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-intel.coding.figures": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.coding.letters": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.coding.numbers": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.comprehension.alphabet": "hard|MSCE UPS Class 7|2026|0|3;medium-hard|MSCE UPS Class 7|2026|0|3",
+      "msse-intel.figure-analysis.complete-figure": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.figure-analysis.hidden-figure": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.figure-analysis.identical-figure": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.figure-analysis.paper-folding": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.like-terms.figures": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.like-terms.numbers": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.like-terms.words": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-intel.logic.counting-figures": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.logic.verbal": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.mirror-image.figures": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.mirror-image.numbers": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.puzzles.calendar": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.puzzles.directions": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.puzzles.math-puzzles": "hard|MSCE UPS Class 7|2026|0|2;medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.puzzles.number-rule": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.puzzles.queue-position": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.puzzles.venn": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.pyramids.signs": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.rhythm.numbers": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.rhythm.signs": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.series.alphabet": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.series.figures": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.series.numbers": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-intel.series.wrong-term": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.water-image.figures": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-intel.water-image.letters": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.algebra.expressions": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-math.algebra.identities": "medium-hard|MSCE UPS Class 7|2026|0|2;medium|MSCE UPS Class 7|2026|0|2;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-math.algebra.linear-equations": "medium|MSCE UPS Class 7|2026|1|2",
+      "msse-math.applied.percentage": "hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-math.applied.profit-loss": "hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-math.applied.simple-interest": "hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.geometry.basic-concepts": "medium|MSCE UPS Class 7|2026|0|2",
+      "msse-math.geometry.circle-arcs": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.geometry.parallel-lines": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.geometry.pythagoras": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-math.geometry.quadrilateral-properties": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.geometry.solids-nets": "medium|MSCE UPS Class 7|2026|1|2",
+      "msse-math.geometry.triangle-properties": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.measurement.area": "hard|MSCE UPS Class 7|2026|0|2;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.measurement.perimeter": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.measurement.surface-volume": "hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.measurement.units": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-math.numbers.number-line": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.numbers.number-types": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-math.numbers.rational-operations": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.divisibility": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.fractions-decimals": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.hcf-lcm": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.indices": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.ratio-proportion": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.squares-cubes": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-math.operations.time-work-speed": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.statistics.bar-graphs": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-math.statistics.mean-frequency": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.fl-comprehension.coherent-paragraph": "medium-hard|MSCE UPS Class 7|2026|0|2;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-mr.fl-comprehension.poem": "hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.fl-grammar.cases": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.gender": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.number": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.parts-of-speech": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.fl-grammar.phonology": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.punctuation": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.sandhi": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.sentence-types": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.tense": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-grammar.voice": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-literature.authors-poets": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-vocabulary.correct-spelling": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-vocabulary.figurative-words": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-vocabulary.idioms": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-vocabulary.one-word": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-mr.fl-vocabulary.proverbs": "medium|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.fl-vocabulary.synonyms": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-comprehension.passage": "medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE UPS Class 7|2026|1|1",
+      "msse-mr.tl-comprehension.poem": "medium|MSCE UPS Class 7|2026|1|2",
+      "msse-mr.tl-grammar.gender": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-grammar.number": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-grammar.parts-of-speech": "hard|MSCE UPS Class 7|2026|0|2;medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-grammar.phonology": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.tl-grammar.punctuation": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-grammar.tense": "medium|MSCE UPS Class 7|2026|1|1",
+      "msse-mr.tl-literature.authors-pen-names": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-literature.literary-gk": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.antonyms": "medium-hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.tl-vocabulary.correct-spelling": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.idioms": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.multiple-meanings": "hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.one-word": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.paired-words": "medium-hard|MSCE UPS Class 7|2026|0|1",
+      "msse-mr.tl-vocabulary.proverbs": "hard|MSCE UPS Class 7|2026|0|2",
+      "msse-mr.tl-vocabulary.synonyms": "medium|MSCE UPS Class 7|2026|0|1"
+    },
     "pyq": {
       "papers": [
         {

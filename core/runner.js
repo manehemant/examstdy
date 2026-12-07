@@ -135,7 +135,8 @@
   // those chapters, and its sections are that variant's papers'.
   function ctx(p) {
     const variant = P().activeVariant ? P().activeVariant(p.id) : null;
-    const cacheKey = p.id + "|" + (variant || "");
+    // The language too: series and chapter names are in it (core/i18n.js redraws on a switch).
+    const cacheKey = p.id + "|" + (variant || "") + "|" + (root.I18N ? root.I18N.lang() : "en");
     if (ctxCache[cacheKey]) return languages(ctxCache[cacheKey]);
     const J = p.json, M = root.LOADER.forPack(p.id).manifest;
     const only = P().variantSubjects ? P().variantSubjects(J, variant) : null;
@@ -152,13 +153,18 @@
     // level). count: only levels at or above the difficulty floor; a chapter
     // with only easy questions stays known (names in old results and mocks)
     // but isn't in order, so no set, plan or mock offers it.
-    const counts = M.counts || {};
+    // A manifest with "practice" buckets (tools/build-content.js: packs that pin
+    // years for full papers or keep easy-playing past questions out) counts only
+    // what PYQ.inPractice lets through, so a reserved year or a toughness-1
+    // question is never offered as a set, a plan task or a mini mock.
+    const counts = M.counts || {}, served = M.practice && typeof M.practice === "object" ? M.practice : null;
     const chapter = {};
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
       if (!subject || (only && !only.includes(subject))) continue;
       let n = 0, all = 0;
-      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (FLOOR().servable(level)) n += k; }
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) n += k; }
+      if (served) for (const t of c.topics) n += practiceCount(p, served[t]);
       if (!all) continue;
       chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
     }
@@ -182,6 +188,23 @@
     out.model = root.SCORING.model({ grid: { min: -4, max: 4, step: 0.05 }, thetaSpan: irt.thetaSpan || 2.2, practiceReach: irt.practiceReach || 1.0 });
     out.priors = { bByDifficulty: LEVEL_B, bJitter: 0.25, aDefault: 1, cByQtype: irt.cByQtype || {}, qtypeOf: (q) => root.QTYPES.of(q).name };
     return languages(ctxCache[cacheKey] = out);
+  }
+
+  // The questions one topic's practice buckets ("level|exam|year|flags|n;...",
+  // tools/build-content.js practiceBucket) may serve: the same tests as
+  // loadChapters (servable, then PYQ.inPractice) on a stand-in question per bucket.
+  function practiceCount(p, text) {
+    let n = 0;
+    for (const b of typeof text === "string" && text ? text.split(";") : []) {
+      const [level, exam, year, flags, k] = b.split("|");
+      const f = Number(flags) || 0, y = Number(year) || 0;
+      const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
+      if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
+      if (!q._pyq && !FLOOR().servable(level)) continue;
+      if (root.PYQ && !root.PYQ.inPractice(p, q)) continue;
+      n += Number(k) || 0;
+    }
+    return n;
   }
 
   // Both languages together (pack.json languages.bilingual: the scholarship
@@ -1086,6 +1109,11 @@
     // Old weak spots without levels: noted quietly, then drawn again (see noteLevels).
     noteLevels(C).then(changed => { if (changed && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
     const { store, state } = currentPlan(C);
+    // Nothing practice may serve yet (every approved question reserved for the full papers or
+    // playing easy): no plan tasks, chapter choice or subject rows that would open an empty set
+    // (tester B1, 2026-12-07). The full timed papers below still show. No "coming soon" copy.
+    const serves = C.order.length > 0;
+    if (!serves) store.tasks = [];
     const lv = state.skill;
     const pr = practiceStore();
     const length = [5, 10, 20].includes(pr.length) ? pr.length : ((p.json.practice || {}).defaultLength || 10);
@@ -1127,10 +1155,10 @@
     const next = store.tasks.find(t => !(store.done || []).includes(t.id));
     box.innerHTML =
       `<div class="pf-top"><p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
-      `<div class="pf-top-actions"><button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` +
+      `<div class="pf-top-actions">${serves ? `<button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` : ""}` +
       (next ? `<button type="button" class="btn btn-primary" data-pf-task="${esc(next.id)}">Start today's practice</button>` : "") + `</div></div>` +
       `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      statsHtml(C) +
+      statsHtml(C) + (serves ?
       `<section class="eh-card pf-today" id="pfTodayCard" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
       `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
@@ -1142,12 +1170,15 @@
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
       `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
-      `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
+      `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` : "") +
       // Full mock tests per paper (core/mock.js, P5).
       (root.MOCK ? root.MOCK.homeHtml(p) : "") +
       // Previous year papers (core/pyq.js), when the pack has them.
       (root.PYQ ? root.PYQ.homeHtml(p) : "");
     box.hidden = false;
+    // The progress chart charts practice sets: with none to serve, it isn't offered either.
+    const slot = $("ehChartSlot");
+    if (slot) slot.hidden = !serves;
     if (root.MOCK) root.MOCK.afterHome(p);
   }
 
@@ -1281,7 +1312,7 @@
     const name = esc(examName());
     const offer = ready
       ? `<p class="pf-guest-text">Adaptive practice sets, a daily plan, your level per subject, a progress chart and timed mock tests in the exam's pattern. Sign up free to start: practice is for signed-in students, so your progress is saved from the first question.</p>`
-      : `<p class="pf-guest-text">Practice for ${name} is coming soon. Sign up and you'll find it here when it opens.</p>`;
+      : `<p class="pf-guest-text">Sign up free and ${name} is in your account, with its exam pattern and syllabus.</p>`;
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
@@ -1350,6 +1381,8 @@
     pack: () => pack,
     // The pack as this runner knows it (core/mock.js builds its papers from it).
     ctxFor: (p) => ctx(p),
+    // The questions practice may serve in one topic (manifest "practice" buckets), or null without them.
+    servedIn: (p, topic) => { const M = root.LOADER.forPack(p.id).manifest; return M && M.practice ? practiceCount(p, M.practice[topic]) : null; },
     // A finished mock's answers (core/mock.js): the daily goal's counts across
     // all exams and the banks' seen lists and weak spots, as a set's are.
     // items: [{ q, correct }] of the answered questions.

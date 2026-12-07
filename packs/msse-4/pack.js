@@ -25,7 +25,8 @@
     "names": {
       "en": "Primary Scholarship Examination (Class 4)",
       "long": {
-        "en": "Maharashtra Primary Scholarship Examination, Std. 4 (PSE), conducted by the Maharashtra State Council of Examination, Pune"
+        "en": "Maharashtra Primary Scholarship Examination, Std. 4 (PSE), conducted by the Maharashtra State Council of Examination, Pune",
+        "mr": "महाराष्ट्र प्राथमिक शिष्यवृत्ती परीक्षा, इ. ४ थी (PSE); आयोजक: महाराष्ट्र राज्य परीक्षा परिषद, पुणे"
       },
       "mr": "प्राथमिक शिष्यवृत्ती परीक्षा (इ. ४ थी)"
     },
@@ -2735,7 +2736,8 @@
       ],
       "notes": [
         {
-          "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking."
+          "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking.",
+          "mr": "२०१७ पासून परीक्षा परिषदेच्या प्रत्येक शिष्यवृत्ती प्रश्नपत्रिकेत प्रत्येक पेपरला ७५ प्रश्न, प्रत्येकी २ गुण, वजा गुण नाहीत."
         }
       ],
       "media": {
@@ -2765,7 +2767,7 @@
           "color": "s1",
           "label": {
             "en": "Paper 1",
-            "mr": "पेपर 1"
+            "mr": "पेपर १"
           }
         },
         {
@@ -2773,7 +2775,7 @@
           "color": "s2",
           "label": {
             "en": "Paper 2",
-            "mr": "पेपर 2"
+            "mr": "पेपर २"
           }
         }
       ],
@@ -2828,8 +2830,14 @@
         "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
         "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
-      "stage": "the scholarship exam",
-      "nextStage": "the merit list",
+      "stage": {
+        "en": "scholarship exam",
+        "mr": "शिष्यवृत्ती परीक्षेची"
+      },
+      "nextStage": {
+        "en": "the merit list",
+        "mr": "गुणवत्ता यादी"
+      },
       "include": [
         "msse-math:7f0q5zl0je"
       ],
@@ -2842,8 +2850,14 @@
         "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
         "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
-      "stage": "the scholarship exam",
-      "nextStage": "the merit list",
+      "stage": {
+        "en": "scholarship exam",
+        "mr": "शिष्यवृत्ती परीक्षेची"
+      },
+      "nextStage": {
+        "en": "the merit list",
+        "mr": "गुणवत्ता यादी"
+      },
       "paper": "Paper 1",
       "five": [
         "msse-math:7f0q5zl0je",
@@ -2925,40 +2939,40 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "df8464d8156a",
+    "version": "3eb0f884368e",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-07",
     "banks": {
       "msse-en": {
         "idPrefix": "msse-en:",
         "ids": {
-          "file": "msse-en/ids.bd9d4b9407b7.json",
-          "bytes": 1890,
-          "sha256": "bd9d4b9407b7f686a8e2054350b2357049023a5cc76b0002497f8b38a87691d9"
+          "file": "msse-en/ids.75c6efd5c335.json",
+          "bytes": 1974,
+          "sha256": "75c6efd5c335eece51efbb749d47175d7b59e32fe7cf694d8047b474d6ebc0ed"
         }
       },
       "msse-intel": {
         "idPrefix": "msse-intel:",
         "ids": {
-          "file": "msse-intel/ids.9fe7474104c5.json",
-          "bytes": 1920,
-          "sha256": "9fe7474104c502e58d52085947102d8f75d34e2fdf8e78e6119b2a2458b1c611"
+          "file": "msse-intel/ids.e913b9df3db5.json",
+          "bytes": 1967,
+          "sha256": "e913b9df3db58477aa795a7e1bdfea397ffc9d976bb1c93c36f45e65cdea3082"
         }
       },
       "msse-math": {
         "idPrefix": "msse-math:",
         "ids": {
-          "file": "msse-math/ids.08397894184a.json",
-          "bytes": 1654,
-          "sha256": "08397894184a5cfe96f590d9ff01493eec90a31594a5cf0b9570649f9025de0a"
+          "file": "msse-math/ids.c96423c7e366.json",
+          "bytes": 1746,
+          "sha256": "c96423c7e366d9f8a010695dfc223f6b365c169162c85348c1297b8e7e6870ff"
         }
       },
       "msse-mr": {
         "idPrefix": "msse-mr:",
         "ids": {
-          "file": "msse-mr/ids.b67969903984.json",
-          "bytes": 1587,
-          "sha256": "b67969903984fd16885531fd6c5206c5ce0eadbdce66a4b8c9813dec95bf3ce2"
+          "file": "msse-mr/ids.4c8be8a0dd43.json",
+          "bytes": 1607,
+          "sha256": "4c8be8a0dd43e433ecc99ca25d24b6f0679ac204e94da12379fd6988a55cb7a4"
         }
       }
     },
@@ -4706,6 +4720,156 @@
       }
     },
     "total": 207,
+    "practice": {
+      "msse-en.fl-creative-writing.paragraph-story": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-creative-writing.titles-captions": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-grammar.adverbs": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-grammar.articles": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-grammar.nouns": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-grammar.pronouns": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-language-study.contractions": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-language-study.idioms-phrases": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-language-study.punctuation": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-misc.numbers": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-reading.passages": "medium|MSCE PSE Class 4|2026|1|2",
+      "msse-en.fl-reading.poem": "medium|MSCE PSE Class 4|2026|1|3",
+      "msse-en.fl-vocabulary.alphabetical-order": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-vocabulary.homophones": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-vocabulary.jumbled-spellings": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-vocabulary.one-word": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-vocabulary.singular-plural": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-word-games.puzzles": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-word-games.related-words": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-word-games.word-register": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-alphabet.letter-sounds": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-alphabet.word-formation": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-creative-thinking.mottos-messages": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-creative-thinking.riddles": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-grammar.pronouns": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-grammar.simple-tenses": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-grammar.singular-plural": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-numerical.cardinal-ordinal": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-numerical.directions-maps": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-numerical.months": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-punctuation.capitals": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-punctuation.exclamation": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-punctuation.question-mark": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-reading.prose": "medium|MSCE PSE Class 4|2026|1|2",
+      "msse-en.tl-stock-expressions.instructions-pictures": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.body-plants-animals": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.contractions": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.opposites": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.picture-words": "medium|MSCE PSE Class 4|2026|0|2",
+      "msse-en.tl-vocabulary.rhyming": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.small-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.tl-vocabulary.word-register": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.analogy.alphabet": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.analogy.figures": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.analogy.numbers": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.analogy.words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.classification.alphabet": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.classification.figures": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.classification.numbers": "hard|MSCE PSE Class 4|2026|0|2",
+      "msse-intel.classification.words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.coding.symbols-numbers-words": "hard|MSCE PSE Class 4|2026|0|3;medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.comprehension.alphabet": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.comprehension.instructions": "medium-hard|MSCE PSE Class 4|2026|0|2",
+      "msse-intel.comprehension.number-sequence": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.like-terms.alphabet": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.like-terms.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.like-terms.numbers": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.like-terms.words": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.logic.counting-figures": "hard|MSCE PSE Class 4|2026|0|3",
+      "msse-intel.logic.verbal": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|4",
+      "msse-intel.mirror-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.mirror-image.letters": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.puzzles.calendar": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.puzzles.directions": "medium-hard|MSCE PSE Class 4|2026|0|2",
+      "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2",
+      "msse-intel.puzzles.queue-position": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.puzzles.venn": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.series.numbers": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.series.symbols": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.series.wrong-term": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.similar-figures.figures": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.special.emotional-social": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.water-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.water-image.numbers": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.fractions.like-unlike": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|2",
+      "msse-math.fractions.meaning": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.fractions.proper-improper-mixed": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.angles": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.area": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.geometry.circle": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.cone-cylinder-sphere": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.cube-cuboid": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.perimeter": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.polygons": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.solids-nets": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.symmetry": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.measurement.calendar": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.measurement.metric-units": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.measurement.money": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.measurement.paper-measure": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.measurement.time": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.numbers.even-odd": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.numbers.five-digit": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.numbers.greatest-smallest": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.numbers.one-to-hundred": "hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.numbers.ordering": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.numbers.place-value": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-math.numbers.prime-composite": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.operations.addition": "medium|MSCE PSE Class 4|2026|1|2",
+      "msse-math.operations.division": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.operations.multiplication": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.operations.subtraction": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.patterns.number-patterns": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.patterns.shape-patterns": "medium-hard|MSCE PSE Class 4|2026|0|2",
+      "msse-math.pictographs.reading": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|2",
+      "msse-mr.fl-comprehension.passage": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-comprehension.poem": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-grammar.affixes": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.dictionary-order": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.number": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.parts-of-speech": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-grammar.punctuation": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.sentence-parts": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.tense": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-literature.awards": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-vocabulary.collective-words": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.crossword": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.figurative-words": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-vocabulary.idioms": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-vocabulary.multiple-meanings": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.one-word": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.paired-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.proverbs": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-comprehension.coherent-paragraph": "medium|MSCE PSE Class 4|2026|1|3",
+      "msse-mr.tl-comprehension.poem": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.tl-grammar.correct-spelling": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-grammar.gender": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-grammar.number": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-grammar.parts-of-speech": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-grammar.punctuation": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.tl-literature.authors-pen-names": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-literature.literary-gk": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.collective-words": "hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.home-words": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.tl-vocabulary.idioms": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.multiple-meanings": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.one-word": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.tl-vocabulary.paired-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.proverbs": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.sound-words": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.tl-vocabulary.synonyms": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.tl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1"
+    },
     "pyq": {
       "papers": [
         {

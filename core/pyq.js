@@ -142,8 +142,10 @@
     // The variant paper it is (variantPaper): its sections' names, subjects and counts, for the student's variant.
     const vp = s.variantPaper && P() && P().variantOf ? ((P().variantOf(p.json, P().activeVariant(p.id)) || {}).papers || []).find(x => x && x.id === s.variantPaper) : null;
     const vsec = (id) => (vp && (vp.sections || []).find(x => x && x.id === id)) || {};
+    // A section with no name of its own is named for its subject ("मराठी (प्रथम भाषा)", not "fl"; tester B5).
+    const subjectName = (sub) => { const m = ((p.model && p.model.subjects) || []).find(x => x.id === sub); return m ? T(m.name) : ""; };
     const secs = s.sections && s.sections.length
-      ? s.sections.map(x => ({ id: x.id, name: T(x.name) || T(vsec(x.id).name) || x.id, subject: x.subject || vsec(x.id).subject || s.subject, count: Number(x.count) || Number(P() ? P().factValue(vsec(x.id).count) : 0) || 0, qtype: qtypes, marking: x.marking || s.marking, minutes: null, set: null, written: false }))
+      ? s.sections.map(x => ({ id: x.id, name: T(x.name) || T(vsec(x.id).name) || subjectName(x.subject || vsec(x.id).subject) || x.id, subject: x.subject || vsec(x.id).subject || s.subject, count: Number(x.count) || Number(P() ? P().factValue(vsec(x.id).count) : 0) || 0, qtype: qtypes, marking: x.marking || s.marking, minutes: null, set: null, written: false }))
       : [{ id: s.paper, name: s.fullName, subject: s.subject, count: s.count, qtype: qtypes, marking: s.marking, minutes: null, set: null, written: false }];
     return { key, name: titleOf(s), minutes: s.minutes, sections: secs, sectionTimed: false, variantPaper: s.variantPaper || undefined,
       pyq: { exam: s.exam, year: s.year, paper: s.paper, shift: s.shift, count: s.count } };

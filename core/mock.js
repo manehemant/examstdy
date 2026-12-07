@@ -144,10 +144,12 @@
 
   // ── Papers, from pack.json ──
   function defaultVariant(J) { return (J.variants || []).find(x => x.default) || (J.variants || [])[0] || {}; }
-  function normSection(s) {
+  // p: the pack, whose subject names a section with no name of its own takes (the scholarship papers).
+  function normSection(s, p) {
     const qtype = Array.isArray(s.qtype) && s.qtype.length ? s.qtype : ["mcq-single"];
+    const sub = p && p.model ? (p.model.subjects || []).find(x => x.id === s.subject) : null;
     return {
-      id: s.id, name: T(s.name) || s.id, subject: s.subject, count: Number(F(s.count)) || 0, qtype,
+      id: s.id, name: T(s.name) || (sub ? T(sub.name) : "") || s.id, subject: s.subject, count: Number(F(s.count)) || 0, qtype,
       marking: s.marking || null, minutes: Number(s.minutes) > 0 ? Number(s.minutes) : null,
       set: s.set && s.set.childQtype ? s.set : null, written: qtype.every(x => x === "written"),
     };
@@ -159,9 +161,9 @@
     const romanize = (id) => String(id).replace(/^p/, "");
     if (Array.isArray(v.papers)) {
       return v.papers.map(x => ({ key: x.id, name: "Paper " + romanize(x.id), minutes: Number(x.minutes) || Number(paper.minutesPerPaper) || 0,
-        sections: (x.sections || []).map(normSection), sectionTimed: false }));
+        sections: (x.sections || []).map(sec => normSection(sec, p)), sectionTimed: false }));
     }
-    const secs = (Array.isArray(F(paper.sections)) ? F(paper.sections) : []).map(normSection);
+    const secs = (Array.isArray(F(paper.sections)) ? F(paper.sections) : []).map(s => normSection(s));
     const breaks = F(paper.breaks);
     // UPSC and MPSC: two papers in separate sittings (both must be taken).
     const separate = secs.length > 1 && secs.every(s => s.minutes) && (F(paper.mustAppearInBoth) === true || (Array.isArray(breaks) && breaks.length > 0));
@@ -304,9 +306,14 @@
     for (const c of M.chunks) {
       if (!C.chapter[c.id]) continue;
       // Levels below the difficulty floor (core/variety.js) aren't served, so they don't count.
-      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
-        if (!servableLevel(level)) continue;
-        for (let i = 0; i < k; i++) pool.push({ _id: c.id + ":" + t + ":" + qt + ":" + i + ":" + pool.length, _section: c.id, qtype: qt });
+      for (const t of c.topics) {
+        // With practice buckets (packs that reserve years or keep easy-playing past questions
+        // out), only as many as practice may serve: a reserved paper is no mini mock's.
+        let left = root.RUNNER.servedIn ? root.RUNNER.servedIn(p, t) : null;
+        for (const [level, lv] of Object.entries(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
+          if (!servableLevel(level) || (left !== null && qt === "set")) continue;
+          for (let i = 0; i < k && (left === null || left > 0); i++) { pool.push({ _id: c.id + ":" + t + ":" + qt + ":" + i + ":" + pool.length, _section: c.id, qtype: qt }); if (left !== null) left--; }
+        }
       }
     }
     let seed = 1;

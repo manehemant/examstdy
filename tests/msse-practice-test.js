@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+/*
+ * Scholarship practice from the old-format papers (msse-4, msse-7; 2026-12-07).
+ *
+ *   node tests/msse-practice-test.js
+ *
+ * Practice for the scholarship packs comes from MSCE's old-format past papers
+ * (PUP Class 5 for msse-4, PSS Class 8 for msse-7, Feb 2023 to Feb 2026); the
+ * April 2026 PSE/UPS papers are kept for the full timed papers
+ * (pack.json practice.pyq.reservedYears). Two temp copies of this tree, each
+ * built the way Render builds it (tests/route-server.js) and opened signed in:
+ *
+ *   - as committed (the old-format items still drafts, awaiting the owner):
+ *     nothing can be served, so the workspace advertises nothing: no daily
+ *     plan, no Auto set or Choose chapter, no mini mock, no progress chart and
+ *     no zero counts; the timed April papers are still there;
+ *   - with the old-format items approved, picked by the owner's approval
+ *     rules (every item of content/msse-{mr,en,math,intel}/{pup,pss}-pyq-<year>.jsonl
+ *     that isn't retired or flagged; written straight into the copy with a
+ *     test-only review log, nothing in the repo): the daily set, a chapter
+ *     set, an Auto set and the mock all serve questions, some of them
+ *     old-format, and none is an April 2026 PSE/UPS question, plays easy
+ *     (toughness 1 or the pack's level "easy") or has a disputed key.
+ *
+ * Ports MSSE_PRACTICE_PORT (default 5594) and the next one.
+ */
+"use strict";
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const L = require("./lib");
+const { check, info } = L;
+
+const ROOT = L.ROOT;
+const PORT = Number(process.env.MSSE_PRACTICE_PORT || 5594);
+const BANKS = ["msse-mr", "msse-en", "msse-math", "msse-intel"];
+const YEARS = [2023, 2024, 2025, 2026];
+const TODAY = new Date().toISOString().slice(0, 10);
+const RESERVED = { "msse-4": "MSCE PSE Class 4", "msse-7": "MSCE UPS Class 7" };
+const OLD = { "msse-4": "MSCE PUP Class 5", "msse-7": "MSCE PSS Class 8" };
+const EXCLUDE = [".git", "node_modules", "public", "reports", "marketing", "screenshots", "ops", "content-test", "content-preview", ".claude"];
+
+function copySite(tag) {
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-msse-practice-" + tag + "-"));
+  L.copyTree(ROOT, site, EXCLUDE);
+  return site;
+}
+
+// The owner's approval (approve-old.sh) in the copy: the releasable old-format items to approved,
+// through the review steps an item of that kind takes. Returns the approved count.
+function approveOld(site) {
+  const steps = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
+  let n = 0;
+  for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
+    const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
+    if (!fs.existsSync(f)) continue;
+    const out = fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
+      const it = JSON.parse(l), s = it.review.status;
+      if (s !== "retired" && s !== "flagged" && s !== "approved") {
+        const chain = steps(it);
+        let from = s;
+        for (const to of chain.slice(chain.indexOf(from) + 1)) { it.review.log.push({ from, to, by: "test", at: TODAY, note: "test only: the owner's approval of the old-format papers" }); from = to; }
+        it.review.status = "approved";
+        n++;
+      }
+      return JSON.stringify(it);
+    });
+    fs.writeFileSync(f, out.join("\n") + "\n");
+  }
+  const run = (args) => execFileSync(process.execPath, args, { cwd: site, stdio: ["ignore", "pipe", "pipe"] }).toString();
+  run([path.join(site, "tools", "build-content.js")]);
+  run([path.join(site, "tools", "landing-five.js"), "msse-4", "msse-7"]);
+  run([path.join(site, "tools", "build-packs.js")]);
+  return n;
+}
+
+async function serve(site, port, fn) {
+  const RS = require("./route-server");
+  const pub = L.renderBuild(site);
+  const { server } = await RS.start({ port, dir: pub });
+  try { await fn("http://127.0.0.1:" + port + "/"); } finally { await new Promise(r => server.close(r)); }
+}
+
+// Signed in, the pack's page with Marathi medium chosen; returns the page.
+async function openPack(browser, base, id, errors) {
+  const page = await browser.newPage();
+  page.on("pageerror", err => errors.push(id + ": " + err.message));
+  page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errors.push(id + ": " + m.text()); });
+  await page.goto(base + id + "/", { waitUntil: "load" });
+  await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+  if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+  await page.waitForFunction(() => !document.getElementById("ehMedium").hidden && document.querySelector("#ehPractice") && document.querySelector("[data-pyq-start]"), { timeout: 20000 });
+  return page;
+}
+const home = (page) => page.evaluate(() => ({
+  tasks: document.querySelectorAll("[data-pf-task]").length,
+  auto: document.querySelectorAll("[data-pf-auto]").length,
+  choose: document.querySelectorAll("[data-pf-choose]").length,
+  mock: document.querySelectorAll("[data-mk-open]").length,
+  papers: document.querySelectorAll("[data-pyq-start]").length,
+  chart: (() => { const c = document.getElementById("ehChartSlot"); return !!c && !c.hidden && !!c.offsetParent; })(),
+  zero: /(^|\D)0 (questions|प्रश्न)|Mini mock: 0|मिनी सराव परीक्षा: ०|(^|[^०-९])० प्रश्न/.test(document.getElementById("ehPractice").textContent),
+}));
+
+// The set now open (practice or mock), as rule-relevant fields.
+async function served(page, kind, id) {
+  const ok = await page.waitForFunction((k) => { const r = k === "mock" ? window.MOCK && MOCK.state() : window.RUNNER && RUNNER.state(); return r && r.questions && r.questions.length > 0; }, { timeout: 20000 }, kind).then(() => true).catch(() => false);
+  if (!ok) return [];
+  return page.evaluate((k, pid) => (k === "mock" ? MOCK.state() : RUNNER.state()).questions.map(q => ({
+    id: q._id, exam: q._pyq ? q._pyq.exam : null, year: q._pyq ? q._pyq.year : null, kd: !!(q._pyq && q._pyq.keyDisputed), t: q._toughness, lv: q._levels ? q._levels[pid] : null,
+  })), kind, id);
+}
+function rules(id, label, qs) {
+  const bad = qs.filter(q => (q.exam === RESERVED[id] && q.year === 2026) || q.t === 1 || q.kd || q.lv === "easy");
+  const old = qs.filter(q => q.exam === OLD[id]).length;
+  check(qs.length > 0 && bad.length === 0 && old > 0,
+    `${id} ${label}: serves ${qs.length} question(s), ${old} from the old-format ${OLD[id].replace("MSCE ", "")} papers; none April 2026 ${RESERVED[id].replace("MSCE ", "")}, none easy (toughness 1 / level easy), none with a disputed key`, { n: qs.length, old, bad });
+}
+
+async function draftChecks(base) {
+  const errors = [];
+  const { browser } = await L.launch({ exam: null, viewport: { width: 1366, height: 768 } });
+  try {
+    for (const id of ["msse-4", "msse-7"]) {
+      const page = await openPack(browser, base, id, errors);
+      await L.sleep(800);
+      const h = await home(page);
+      check(h.tasks === 0 && h.auto === 0 && h.choose === 0 && h.mock === 0 && !h.chart && !h.zero && h.papers > 0,
+        `${id} (old-format papers awaiting approval): no daily plan, practice buttons, mini mock, chart or zero counts; the timed April papers are there`, h);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+  check(errors.length === 0, "awaiting approval: no console errors or page errors", errors);
+}
+
+async function approvedChecks(base) {
+  const errors = [];
+  const { browser } = await L.launch({ exam: null, viewport: { width: 1366, height: 768 } });
+  try {
+    for (const id of ["msse-4", "msse-7"]) {
+      const page = await openPack(browser, base, id, errors);
+      await L.sleep(800);
+      const h = await home(page);
+      check(h.tasks > 0 && h.auto > 0 && h.choose > 0 && h.mock > 0 && h.chart && !h.zero && h.papers > 0,
+        `${id} (old-format papers approved): the daily plan, Auto set, Choose chapter, the mock and the chart all show`, h);
+      const back = async () => { await page.evaluate((x) => WORKSPACE.openExam(x), id); await page.waitForSelector("[data-pf-auto]", { timeout: 20000 }); };
+
+      // Today's plan: its first task.
+      await page.click("[data-pf-task]");
+      rules(id, "daily set", await served(page, "practice", id));
+      // A chapter set: the first subject's first chapter.
+      await back();
+      await page.click("[data-pf-choose]");
+      const sel = await page.$eval("[data-pf-chapter]", s => { const o = [...s.options].find(x => x.value); s.value = o ? o.value : ""; s.dispatchEvent(new Event("change", { bubbles: true })); return s.value; });
+      await page.click("[data-pf-start]");
+      rules(id, "chapter set (" + sel + ")", await served(page, "practice", id));
+      // Auto set.
+      await back();
+      await page.click("[data-pf-auto]");
+      rules(id, "Auto set", await served(page, "practice", id));
+      // The mock (full-length when the practice pool fills the paper, else a mini mock).
+      await back();
+      await page.waitForSelector("[data-mk-open]", { timeout: 20000 });
+      await page.click("[data-mk-open]");
+      // The start button is enabled once the paper is assembled (and only when it has questions).
+      const built = await page.waitForFunction(() => { const b = document.getElementById("mkIntroStart"); return b && b.offsetParent && !b.disabled; }, { timeout: 20000 }).then(() => true).catch(() => false);
+      check(built, `${id}: the mock's start screen assembles a paper (its start button enabled)`);
+      await page.click("#mkIntroStart");
+      rules(id, "mock (full-length or mini, as the pool allows)", await served(page, "mock", id));
+      await page.close();
+    }
+  } finally { await browser.close(); }
+  check(errors.length === 0, "approved: no console errors or page errors", errors);
+}
+
+(async () => {
+  const draft = copySite("draft");
+  const appr = copySite("approved");
+  try {
+    const n = approveOld(appr);
+    info(n + " old-format item(s) approved in the copy " + appr);
+    check(n > 0, "the copy has old-format items to approve (content/msse-*/{pup,pss}-pyq-<year>.jsonl)");
+    await serve(draft, PORT, draftChecks);
+    await serve(appr, PORT + 1, approvedChecks);
+  } finally {
+    for (const d of [draft, appr]) fs.rmSync(d, { recursive: true, force: true });
+  }
+  process.exit(L.summary() ? 1 : 0);
+})().catch(err => { console.error(err); process.exit(1); });
