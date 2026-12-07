@@ -207,3 +207,83 @@ The 34 solver lines:
 Three hint problems were introduced by the 82de8a55 rewrite, so they go to the author only, not the solver: 7uni9qv03d, 4aevz69jpj and wehucg1ws8.
 
 The round is not done until the open critical line (1, author) and major lines (31 to the author, 34 to the solver) are closed, and the changed items have had a change audit.
+
+---
+
+## Re-review, round 2 (4c64d87a; content fixes in d75461c6)
+
+**Verdict: FAIL.** 3 items are still held; the other 407 live items may be promoted now.
+
+### Scope
+
+- **Items checked:** 63. These are every item changed since 9d0ad928, and they include all 32 round-1 holds.
+- **Keys, options and stems:** none changed.
+- **What did change:** the fixes were limited to hints, levels, notes, one explanation, two alt texts, one dispute flag and two review-status clears.
+- **Validator:** `--strict --sweep` gives 0 errors in all four banks (the same 2 pack.json warnings as before).
+- **Feedback lines from round 1:** all 60 author lines are marked fixed. The 34 solver lines stay open for the solver's checklist.
+
+### Round-1 holds (32)
+
+29 holds are cleared. 3 are still held, for a new reason.
+
+| Group | Outcome |
+|---|---|
+| e0xvki94ns | Now key_disputed, with a dispute note and an explanation that gives both readings. Cleared. |
+| 4 t3 items that played easy (f6tcr1kbyq, kdr3dvxbyv, a4okqbqqic, gz9ve7ofdk) | Now medium t1. Hints rewritten. Cleared. |
+| 11 held flags | All now t1, with hints rewritten where they were the cause. Cleared. |
+| 16 hint giveaways | All 16 hints are rewritten as method pointers, and each passes the hint-plus-options test, including word overlap (भरून is gone from 4ytaym7l6b). 13 cleared; 3 still held (below). |
+
+### Still held (3), all at medium t2
+
+These are my own round-1 misses: in round 1 I judged only their hints.
+
+| ID | Why it plays easy |
+|---|---|
+| msse-en:7uni9qv03d | Two options are the same phrase, "inspite of" (the second is labelled "repeated as printed"), so neither can be the single key. That leaves "at" against "instead of": one obvious choice. |
+| msse-en:66obwy0zcc | Choosing "an" before "ardent" is a one-word decision. |
+| msse-en:m1ekxhylhw | Choosing "a" for "one rupee note" is a one-word a/an decision. The 2024 precedent, mjrp38lmeh ("a European"), is at t1. |
+
+The fix for each is toughness 1. I've added three open author lines (major).
+
+### Other changed items
+
+- **One-notch over-labels:** all 20 have been lowered one notch.
+  - en: ih25tw9jpy, uh9kie8ep2, 3fn6ax9za5, 7wpw6aeg46, 6uql69g8p0, h9gpuhbf8z, nwlbhe6g6s, k5arvljes8, qysv4do99a, corws8m7v3, mw002wgr15, v7y0ayvmzj (hint also rewritten).
+  - mbx60c9dwr is now medium-hard t3.
+  - math: gztkalgq9g, 7th010bzoy, 5gr27hro1x, b4yaheo2dy, f3e9rhae54, drdvl0e22i, 3u95ph1cck.
+  - Pass.
+- **Hints:**
+  - xcf9l67of4 and 6srs47d1xj: now method pointers. Pass.
+  - vsdcald0vw: no longer suggests a split. Pass.
+  - 4elojvoyw2: Marathi hint reworded only. Pass.
+- **Explanation:** nz8f326bk8 now explains why SEW and CUT do not count. Pass.
+- **Alt text:**
+  - 9ntu9839dv now describes the quarters without stating the rule.
+  - tl0qaqe70y now says only "four orientations".
+  - Pass.
+- **jqbsoilog4:** the explanation and notes now agree (ॲ after ऋ and before ए and ओ). The notes say the 2009 GR could not be found online. The key holds; the fact-checker line stays open and does not block. Pass.
+- **6zwoxgn8dq:** the note now records the digital-root rule. Pass. Its review status is still `flagged`; clearing it is for the coordinator.
+- **hwc4kxn2o0 and 0a46tr462w:** the import flag is cleared (now draft). Pass.
+
+### Promotion and error rates
+
+- **Promotable now:** all 410 non-retired items except msse-en:7uni9qv03d, msse-en:66obwy0zcc and msse-en:m1ekxhylhw, which is 407 items.
+  - Of these, 19 are key_disputed and 112 are t1; the platform keeps both groups out of practice.
+  - That leaves 276 practice-eligible items (279 once the 3 held items are set to t1).
+- **Still `flagged` in review.status:** v43aloh2sp (fact-checker), m1zi8izwgr, wbm8q4h3j9, vcorwvmuc8, sgt2yjdm38, 6zwoxgn8dq, k7wqddgubq, uge49dzgmd and a5hmu47n0d. Clearing these is the coordinator's call. All are undisputed-key passes or disputed items.
+- **Error rates** (Wilson 95%):
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Wrong official key | 3/410 (unchanged, all disputed) | 0.73% | 0.25–2.13% |
+| Wrong key among undisputed items | 0/391 | 0% | 0–0.98% |
+| Held in this round | 3/63 | 4.8% | 1.6–13.1% |
+| Held across the batch | 3/410 | 0.73% | 0.25–2.13% |
+
+### Spot check, round 2 (2%)
+
+- **Pool:** the 44 changed items that passed and are not t1 or disputed.
+- **Sample:** seed 20261207 gives ceil(2% of 44) = 1 item, msse-en:mbx60c9dwr, now medium-hard t3.
+- The round-1 sample still stands: msse-intel:9dx202nfwk, msse-intel:cgqtc2qf2k, msse-intel:edzot0m7un, msse-mr:71wz7pazwh and msse-mr:gg7w5c3k0s.
+
+The round-2 scorecards are 63 lines appended to the scorecards file, each marked `"round": 2`.
