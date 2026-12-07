@@ -167,7 +167,7 @@
     return `<section class="eh-card ql-card" id="qlCard" aria-labelledby="qlLabel">` +
       `<h2 id="qlLabel" class="ql-label" tabindex="-1">${esc(label)}</h2>` +
       `<div class="ql-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts">${parts}</div>` : "") +
-      `<div class="ql-options" role="group" aria-label="Answer choices">${opts}</div>` +
+      `<div class="ql-options" role="group" aria-label="${root.I18N && typeof root.I18N.t === "function" ? esc(root.I18N.t("common.answerChoices")) : "Answer choices"}">${opts}</div>` +
       `<p class="ql-picked" id="qlPicked" role="status" aria-live="polite"></p></section>` +
       `<section class="eh-card pf-guest ql-signup" id="qlSignup" aria-labelledby="qlSignupTitle">` +
       `<h2 id="qlSignupTitle" class="eh-card-title">Sign up free to see why</h2>` +

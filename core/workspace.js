@@ -262,7 +262,9 @@
       return `<li${title ? ' class="is-featured"' : ""}><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}${title ? " is-featured" : ""}" data-exam="${esc(e.id)}">` +
         name + badge +
         (tagline ? `<span class="exam-option-tagline">${esc(tagline)}</span>` : "") +
-        `<span class="exam-option-desc">${esc(e.description)}</span>` +
+        // An exam with no practice: only what is there, its pattern and syllabus (tester N2: its
+        // pack description names practice it doesn't have yet).
+        `<span class="exam-option-desc">${esc(stage === "soon" ? "The exam pattern and syllabus for the " + markedName(e.name) + "." : e.description)}</span>` +
         (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
         `<span class="exam-option-go" aria-hidden="true">${stage === "soon" ? "See the pattern and syllabus" : "Start your prep"} →</span>` +
         `</button></li>`;
@@ -594,7 +596,9 @@
     $("ehMeta").textContent = long !== T(J.names) ? long : "";
     syncFooter(pack.id);
     moveChart(pack);
-    $("ehChartSlot").hidden = false;   // core/runner.js renderHome hides it when practice has nothing to serve
+    // An exam with no practice has no progress chart (tester N2: no empty "Daily progress" for an
+    // exam with nothing to practise); core/runner.js renderHome also hides it when practice serves nothing.
+    $("ehChartSlot").hidden = !isReady(pack.id);
     // The student's variant (the scholarship exams' school medium; the default until one is stored).
     const variant = P().activeVariant ? P().activeVariant(pack.id) : null;
     $("ehPatternBody").innerHTML = patternHtml(J, variant);
@@ -862,9 +866,11 @@
     const checked = paper.verifiedOn || (J.facts || {}).verifiedOn;
     const bits = [];
     if (MODE[F(paper.mode)]) bits.push(esc(MODE[F(paper.mode)]));
-    if (J.exam && J.exam.conductingBody) bits.push("by " + esc(J.exam.conductingBody));
+    // conductingBodyLabel / a source's label ({ en, mr }): the name and citation in the page's
+    // language (the scholarship packs; tester B5); else the plain conductingBody and title.
+    if (J.exam && J.exam.conductingBody) bits.push("by " + esc(T(J.exam.conductingBodyLabel) || J.exam.conductingBody));
     if (src) {
-      const title = esc(src.title || src.url);
+      const title = esc(T(src.label) || src.title || src.url);
       bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
     }
     if (checked) bits.push("checked " + esc(checked));

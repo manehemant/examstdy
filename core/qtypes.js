@@ -231,6 +231,13 @@
   }
 
   // The choice buttons, each with its cross-out button, appended to el.
+  // "Answer choices" for screen readers in the page's language: the question area is content, so
+  // core/i18n.js doesn't translate inside it (tester B5). SAT's own screens stay English.
+  function choicesLabel(el) {
+    const sat = el && el.closest && el.closest("#quiz,#results,#testReport");
+    const I = root.I18N;
+    return !sat && I && typeof I.t === "function" ? I.t("common.answerChoices") : "Answer choices";
+  }
   function choiceRows(el, q, options) {
     const doc = el.ownerDocument;
     options.forEach((opt, i) => {
@@ -274,7 +281,7 @@
     choices(q) { return q && Array.isArray(q.options) ? q.options.length : 0; },
     newStruck(q) { return q.options.map(() => false); },
     render(el, q) {
-      el.setAttribute("aria-label", "Answer choices");
+      el.setAttribute("aria-label", choicesLabel(el));
       el.innerHTML = "";
       choiceRows(el, q, q.options);
     },
@@ -559,7 +566,7 @@
       newStruck(q) { return opts(q).map(() => false); },
       render(el, q) {
         el.setAttribute("aria-label", spec.label);
-        el.innerHTML = spec.partsHtml(q, false) + `<div class="qt-choices" role="group" aria-label="Answer choices"></div>`;
+        el.innerHTML = spec.partsHtml(q, false) + `<div class="qt-choices" role="group" aria-label="${choicesLabel(el)}"></div>`;
         choiceRows(el.querySelector(".qt-choices"), q, opts(q));
       },
       sync: MCQ.sync,

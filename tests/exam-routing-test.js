@@ -339,6 +339,8 @@ async function browserChecks() {
       "picker: PSAT™ and SAT® practice (F10 heading); an exam with practice has no badge or coverage note, only its pack.json tagline; one without has no badge, note or tagline; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge + " | " + i.tagline));
     check(pk.items.find(i => i.id === "gre").badge === "" && pk.items.every(i => !/coming soon|still being written|early practice|practice ready|so far|being added|covered yet|limited coverage/i.test(i.text)),
       "picker: GRE has no badge; no card says Coming soon, still being written, Early practice, Practice ready, so far, being added or covered yet", pk.items.map(i => i.id + ": " + i.text.slice(0, 80)));
+    check(pk.items.filter(i => !feat(i) && !hasPractice(i.id)).every(i => /^The exam pattern and syllabus for the /.test(i.desc) && !/practi[cs]e/i.test(i.text)),
+      "picker: an exam without practice describes only its pattern and syllabus (no practice claim, tester N2)", pk.items.filter(i => !hasPractice(i.id)).map(i => i.id + ": " + i.text.slice(0, 90)));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/not affiliated with any exam body/.test(pk.notice) && pk.tmHref === "/trademarks/", "picker: the trademark line and its link to the full notice (/trademarks/) are on the page", pk);
@@ -359,6 +361,7 @@ async function browserChecks() {
       rows: document.querySelectorAll(".eh-more .eh-table tbody tr").length, moreOpen: document.querySelector(".eh-more").open,
       subjects: [...document.querySelectorAll(".eh-subj")].map(d => ({ open: d.open, name: d.querySelector(".eh-subj-name").textContent, count: d.querySelector(".eh-subj-count").textContent, top: !!d.querySelector(".eh-subj-top") })),
       chapters: document.querySelectorAll(".eh-chapter").length,
+      chartShown: !document.getElementById("ehChartSlot").hidden, practiseText: /practi[cs]e/i.test(document.getElementById("ehPractice").textContent + " " + document.getElementById("ehSoon").textContent),
     }));
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
     check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === "ehTitle", "choose: focus is on #ehTitle, not the page body");
@@ -367,8 +370,11 @@ async function browserChecks() {
     const greReady = hasManifest("gre");
     if (greReady) check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
     else check(!ws.soonHidden && !ws.practice && ws.soon === "GRE General Test: the exam pattern and syllabus.", "GRE held back (E2.5 F1): a one-line heading naming the exam and its pattern and syllabus (no coming soon), no practice", ws);
-    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && (greReady ? /estimate here/ : /scores show here as you practise/).test(ws.empty || "") &&
+    // An exam with no practice shows only what is true (tester N2, 2026-12-07): no progress chart,
+    // no "practice" anywhere in its workspace offer.
+    if (greReady) check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && /estimate here/.test(ws.empty || "") &&
       JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "workspace: the pack's own chart (its series, empty until a set is finished)", ws);
+    else check(ws.chartParent === "ehChartSlot" && !ws.chartShown && !ws.practiseText, "GRE without practice: no progress chart and no practice claim in its workspace", ws);
     check(ws.tiles.length >= 3 && ws.tiles.length <= 5 && ws.tiles.includes("Duration") && ws.tiles.includes("Questions") && ws.rows === 5 && ws.moreOpen === false,
       "pattern: 3 to 5 key-fact tiles; the 5 sections folded under \"See the full pattern\"", ws);
     check(ws.subjects.length === 2 && ws.subjects.every(x => !x.open && x.top) && ws.subjects[0].count === "3 chapters" && ws.subjects[1].count === "4 chapters" && ws.chapters === 7,
