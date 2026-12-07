@@ -22,6 +22,8 @@ const { check, info, sleep } = L;
 const BASE = L.BASE;
 // paused: false: the paused UPSC and MPSC as offered (tests only; the pause: civil-pause-test.js).
 const GUEST_HOOK = { backend: "mock", paused: false, features: { firstVisit: true } };
+// Every offered exam: the seven, plus each scholarship exam once its practice opens (approved content).
+const ALL_N = 7 + ["msse-4", "msse-7"].filter(id => require("fs").existsSync(path.join(L.ROOT, "packs", id, "manifest.json"))).length;
 
 async function guestPage(viewport) {
   const { browser } = await L.launch({ autologin: false, exam: null, viewport });
@@ -84,7 +86,7 @@ scenarios.nomatch = async () => {
   const s = await pickerState(page);
   check(s.card === "We don't have “xyz” yet" && s.cardShown && s.cardUnderSearch && s.go === "Request xyz", "no match: the request card right under the search, \"Request xyz\"", s);
   check(!s.findBtn && !s.vote, "no match: no \"Find my exam\" button (results update as you type) and no vote wording", s);
-  check(s.titleShown && s.title === "All exams" && s.cards === 7, "no match: \"All exams\" with every card, never an empty band", s);
+  check(s.titleShown && s.title === "All exams" && s.cards === ALL_N, "no match: \"All exams\" with every card, never an empty band", s);
   // One click sends it; counted by name only (mock server) and kept on the device.
   await page.click("#examBuildGo");
   await sleep(300);
@@ -106,7 +108,7 @@ scenarios.olympiad = async () => {
   for (const q of ["Olympiad", "ओलंपियाड", "IOQM"]) {
     await search(page, q);
     const s = await pickerState(page);
-    check(s.card === "We don't have Olympiads yet" && s.go === "Request Olympiads" && s.title === "All exams" && s.cards === 7 && !s.vote,
+    check(s.card === "We don't have Olympiads yet" && s.go === "Request Olympiads" && s.title === "All exams" && s.cards === ALL_N && !s.vote,
       `signed in, "${q}": not offered yet, "Request Olympiads", all exams`, s);
   }
   await search(page, "Olympiad");

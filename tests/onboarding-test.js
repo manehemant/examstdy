@@ -41,6 +41,8 @@ const RS = require("./route-server");
 if (!process.env.SATPREP_MINOR_ACCOUNTS) process.env.SATPREP_MINOR_ACCOUNTS = "on";
 
 const ROOT = path.resolve(__dirname, "..");
+// Every offered exam: the seven, plus each scholarship exam once its practice opens (approved content).
+const ALL_N = 7 + ["msse-4", "msse-7"].filter(id => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))).length;
 const PORT = Number(process.env.ONBOARD_PORT || 5641);
 const DEMO_PORT = PORT + 1;
 let BASE = process.env.BASE_URL || `http://127.0.0.1:${PORT}/`;
@@ -371,7 +373,7 @@ scenarios.guest = async () => {
   check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Which exam are you preparing for?" && head.titleTag === "H2" && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings; the search's prompt (h2) has focus", head);
   check(JSON.stringify(head.h1) === JSON.stringify(["homeHeadline:Champion your exam."]) && head.headSub === "Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.",
     "guest: the page's one h1 is \"Champion your exam.\" with its sub-line", head);
-  check(head.cards.length === 7 && head.listTitle === "Choose the exam you'll conquer" && /sign up free/.test(head.sub) && !/without an account|try up to/i.test(head.sub), "guest: every offered exam as a card under the box; practice starts with a free account (sign up first)", head);
+  check(head.cards.length === ALL_N && head.listTitle === "Choose the exam you'll conquer" && /sign up free/.test(head.sub) && !/without an account|try up to/i.test(head.sub), "guest: every offered exam as a card under the box; practice starts with a free account (sign up first)", head);
   check((await managedKeys(page)).length === 0, "guest: nothing in the progress keys on arrival");
   await page.type("#examSearch", "IIT");
   const s1 = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam), status: document.getElementById("examSearchStatus").textContent }));
@@ -387,7 +389,7 @@ scenarios.guest = async () => {
   const none = await page.evaluate(() => ({ n: document.querySelectorAll(".exam-option").length, title: document.getElementById("examListTitle").textContent,
     card: (document.querySelector("#examBuild [data-build-card]") || {}).textContent || "", go: (document.getElementById("examBuildGo") || {}).textContent,
     box: document.querySelectorAll("#examPicker input:not(#examSearch):not([type=checkbox])").length, tick: !!document.getElementById("examBuildNotify") }));
-  check(none.n === 7 && none.title === "All exams" && /We don't have “Bank PO” yet/.test(none.card) && none.go === "Request Bank PO" && none.box === 0 && !none.tick,
+  check(none.n === ALL_N && none.title === "All exams" && /We don't have “Bank PO” yet/.test(none.card) && none.go === "Request Bank PO" && none.box === 0 && !none.tick,
     "guest search: an exam that isn't here says so, with \"Request Bank PO\" (no second text box, no email option signed out) and all exams below", none);
   await page.click("#examBuildGo");
   await sleep(300);
@@ -830,7 +832,7 @@ scenarios.flagoff = async () => {
   await p.goto(BASE, { waitUntil: "networkidle0" });
   await L.waitScreen(p, "examPicker");
   const pk = await p.evaluate(() => ({ cards: document.querySelectorAll(".exam-option").length, box: !!document.getElementById("examSearch"), focus: document.activeElement.id }));
-  check(pk.cards === 7 && pk.box && pk.focus === "pickerTitle", "signed in, no exam yet: the search page with all 7 exams (the picker it replaces)", pk);
+  check(pk.cards === ALL_N && pk.box && pk.focus === "pickerTitle", "signed in, no exam yet: the search page with every offered exam (the picker it replaces)", pk);
   await b.browser.close();
 };
 

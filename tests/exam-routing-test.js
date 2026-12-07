@@ -332,7 +332,9 @@ async function browserChecks() {
     // with practice shows its tagline (pack.json tagline); only one with none says Coming soon.
     const hasPractice = (id) => id === "sat" || fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
     const tagOf = (id) => (JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")).tagline || {}).en || "";
-    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items.every(i => hasPractice(i.id) ? i.badge === "" && i.note === "" && !!i.tagline && i.tagline === tagOf(i.id) : i.badge === "Coming soon" && i.tagline === "") && pk.items.every(i => i.desc.length > 20),
+    // A scholarship exam's card is its Marathi and English title (picker.featured), with no badge, note or tagline.
+    const feat = (i) => MSSE.includes(i.id);
+    check(pk.items.find(i => i.id === "sat").name === "PSAT™ and SAT® practice" && pk.items.every(i => feat(i) ? i.badge === "" && i.note === "" && /शिष्यवृत्ती परीक्षा/.test(i.name) : hasPractice(i.id) ? i.badge === "" && i.note === "" && !!i.tagline && i.tagline === tagOf(i.id) : i.badge === "Coming soon" && i.tagline === "") && pk.items.every(i => feat(i) || i.desc.length > 20),
       "picker: PSAT™ and SAT® practice (F10 heading); an exam with practice has no badge or coverage note, only its pack.json tagline; one without says Coming soon, no tagline; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge + " | " + i.tagline));
     check(pk.items.find(i => i.id === "gre").badge === "Coming soon" && pk.items.every(i => !/early practice|practice ready|so far|being added|covered yet|limited coverage/i.test(i.text)),
       "picker: GRE says Coming soon; no card says Early practice, Practice ready, so far, being added or covered yet", pk.items.map(i => i.id + ": " + i.text.slice(0, 80)));

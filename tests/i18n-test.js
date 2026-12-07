@@ -273,7 +273,9 @@ async function screens(browser, landing, ready) {
       check(s.lang === "mr" && s.sw <= s.iw && s.outside.length === 0 && deva(await textOf(page, '[data-panel="signup"]')), `sign-up ${tag} in Marathi: nothing sideways, the switch and buttons inside`, s);
       check(s.font, `sign-up ${tag}: the Devanagari font (ExamStdy Devanagari) is loaded`, s.font);
       check(s.lh >= 1.6, `sign-up ${tag}: body line height ${s.lh.toFixed(2)} leaves room for the matras (>= 1.6)`, s.lh);
-      check(Math.round(s.fs) === (vp.w >= 1024 ? 18 : 19), `sign-up ${tag}: the Marathi base size is ${vp.w >= 1024 ? 18 : 19}px`, s.fs);
+      // The scholarship exams use their larger type everywhere (19px, owner's large fonts).
+      const want = /^msse-/.test(landing) ? 19 : vp.w >= 1024 ? 18 : 19;
+      check(Math.round(s.fs) === want, `sign-up ${tag}: the Marathi base size is ${want}px`, s.fs);
       await shot(page, "signup-mr-" + vp.w);
       const fontReq = log.responses.filter(r => /noto-sans-devanagari-\d+\.woff2/.test(r.url));
       check(fontReq.length > 0 && fontReq.every(r => r.status === 200 && r.url.startsWith(BASE)), `${tag}: the font comes from our own host`, fontReq.map(r => r.status + " " + r.url));
