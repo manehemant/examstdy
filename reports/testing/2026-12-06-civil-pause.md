@@ -1,4 +1,37 @@
-# civil-pause test report: d460adb3 (2026-12-06)
+# civil-pause test report: 7bddf52c retest (2026-12-07), first round d460adb3 (2026-12-06)
+
+**Verdict for 7bddf52c: PASS** (base origin/phase-4c 00c9192d; also merged with origin/phase-4c 9f4ee00e, clean merge)
+
+## Retest of 7bddf52c (one commit on d460adb3)
+Delta: `git diff d460adb3 7bddf52c` touches core/workspace.js (keepPaused, pausedQuery, a "paused" search kind; sendBuild and requestAfterAuth refuse paused names), index.html (workspace.js v32), sw.js (SHELL_VERSION 118), workers/src/scoring.ts (a request triaged to a paused pack waits), tests/civil-pause-test.js and tests/picker-polish-test.js. `node --check` passes on the changed files. Nothing deleted: `git diff --diff-filter=D 00c9192d 7bddf52c` = 0 files, and 0 for merged vs origin/phase-4c. build-packs and build-content `--check` are up to date, with UPSC still at 12 chunks/2069 questions and MPSC at 22 chunks/3828. workers `npm test`: 54/0. The worktrees were fresh (`cp2-test`, `cp2-merged`, `cp2-base`); probes and private-port servers ran from a private scratch folder.
+
+**Bug 1 (My exams lost paused exams): fixed.** Mock student seeded with `{"activeExam":"upsc-pre","exams":["upsc-pre","mpsc-pre","neet"]}`, with Settings' exam switcher off (production) and on:
+- On the paused screen, and after opening the picker: `xp.pf.enrol` is unchanged.
+- After picking JEE Main and reloading: `{"activeExam":"jee-main","exams":["neet","jee-main","upsc-pre","mpsc-pre"]}`.
+- Settings, My exams Remove NEET: `["jee-main","upsc-pre","mpsc-pre"]`. Then picking NEET: `["jee-main","neet","upsc-pre","mpsc-pre"]`.
+- My exams shows only NEET-UG and JEE Main. `xp.upsc-pre.profile` is kept throughout. The list order changes, which is harmless.
+
+**Bug 2 (search offered to build UPSC): fixed, checked at text level.** 31 queries were run for a visitor and a signed-in adult, reading the status line, list title, cards, builder card and every UPSC/MPSC/civil-services/IAS/Prelims word in `body.innerText`:
+- upsc, mpsc, ias, civil services, UPSC Prelims, upcs, यूपीएससी, rajyaseva, csat, collector, ips, state services and civil all give "No exam matches your search." with "All exams" (sat, jee-main, jee-adv, neet, gre). There is no builder card, no Request button, no email opt-in and no UPSC wording anywhere on the page.
+- clat, bpsc, rpsc, tnpsc, kpsc, ssc, ssc cgl, cat, nda, gate, polity, ibps, olympiad and xyz still get the request card. "civil engineering" matches JEE Main as before. No page errors.
+
+**Bug 3 (picker-polish stale): fixed.** With each tree served on a private port (BASE_URL), base gives 38/0 and branch gives 38/0.
+
+**New low-severity note:** pausedQuery's fuzzy match also swallows **uppsc**, **mppsc** and **maharashtra**. These now get "No exam matches your search." with no request card. UPPSC and MPPSC are other states' public-service exams that a visitor could otherwise ask the exam builder for. This is minor and not a blocker; it could be tightened (exact alias hits only for the paused check) if the owner wants those requests.
+
+**Real-Chrome probe (same script as round 1), 1366×768 and 390×664:** 374/0 on 7bddf52c and 374/0 on merged. The student flow with production features (switcher off) gives 32/0.
+
+**Suites on 7bddf52c vs base 00c9192d:**
+- Identical, 0 failed: civil-pause 188/0, plus acquisition, auth-confirm, exam-builder, exam-routing (157; merged 157), landing-fit, landing-funnel, landing-g3, landing-v2, m0-signup-flow, onboarding, payments, phase4c-unit, platform-practice, question-link, signup-fast, signup-first, csp, pwa, mock, pyq, no-psat89, content-toolchain, build-packs-safety, scoring and preview.
+- Private-port :583x runs: picker-polish 38/0, qtypes-e22 63/0, no-easy 37/0, practice-nav 63/0 on both base and branch.
+- Same failures as base: admin-dashboard 98/1 (the same Traffic-filter check; merged 100/0), loader 7, pack 33, p4c-retest1 7 (LAN_URL), ops 12/1, and the environment crashes in migration, qtypes and dashboard-pack.
+- An earlier attempt showed practice-nav 62/1 and qtypes-e22 exiting early. That happened while another session held :5500; both were clean when rerun on a private port.
+
+**Still open (low, unchanged from round 1, not blockers):** privacy.html line 42 still names "civil-services exams", and line 78 uses the example campaign name in-launch-upsc-2612; whether to keep that is for the owner and compliance. In demo/development configs only, Settings opened from the paused screen shows "coming soon" for an empty workspace select. Before deploying, confirm that the UPSC/MPSC ads are off (the v4 ads linked to `/upsc-pre/?q=` and `/mpsc-pre/?q=`).
+
+---
+
+# Round 1: d460adb3 (2026-12-06)
 
 **Verdict: FAIL** (against d460adb3; base origin/phase-4c 00c9192d; also merged with origin/phase-4c 9f4ee00e)
 
