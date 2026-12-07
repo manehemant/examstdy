@@ -5212,8 +5212,24 @@ body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
 .lp-top .lang-opt { font-size: 15px; }
 /* The landing's slim bar on a phone: the switch takes the dots' room; "1 of 5" stays. */
 @media (max-width: 480px) { .lp-top:has(.lang-switch) .lp-dots-row { display: none; } }
-/* The practice bar on a phone: the switch takes the brand name's room (the logo stays, a link home). */
-@media (max-width: 480px) { .pbar:has(> .lang-switch) .pbar-brand .brand-name { display: none; } }
+/* 360-400px: "1 of 5" keeps its own width (it overflowed its box and touched the brand in
+   Marathi, tester 2026-12-07); the bar's pieces are a little tighter to make the room. */
+@media (max-width: 400px) {
+  .lp-top:has(.lang-switch) .lp-dots { flex: 0 0 auto; min-width: max-content; margin-left: auto; }
+  .lp-top:has(.lang-switch) .lp-brand { font-size: 16px; gap: 0.35rem; }
+  .lp-top:has(.lang-switch) .lp-brand .brand-mark { width: 28px; height: 28px; }
+  .lp-top:has(.lang-switch) { gap: 0.4rem; }
+  .lp-top .lang-opt { padding: 0 0.5rem; }
+  .lp-top:has(.lang-switch) .lp-top-cta { padding: 0 0.6rem; }
+  .lp-top:has(.lang-switch) .lp-dots-text { font-size: 14px; }
+}
+/* The practice bar on a phone: the switch takes the Dashboard label's room (its icon stays, the
+   name stays for screen readers); "ExamStdy" stays, a 44px link home (tester N3, 2026-12-07). */
+@media (max-width: 480px) {
+  .pbar:has(> .lang-switch) .pbar-link { min-width: 44px; justify-content: center; }
+  .pbar:has(> .lang-switch) .pbar-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pbar:has(> .lang-switch) .pbar-brand { min-width: 44px; }
+}
 
 /* The sidebar's language switch (core/i18n.js, #navLang; tester B4, 2026-12-07): from 1024px the
    exam page's header, which has the switch, gives way to the sidebar, so the sidebar carries it. */
