@@ -391,7 +391,7 @@ The round-2 scorecards are 164 lines appended to the scorecards file, each marke
 ### Spot check, round 3
 
 - **Pool:** the 2 changed items that are neither t1 nor disputed.
-- **Sample:** seed 20261207 gives 1 item: **msse-intel:6n1vqysms6** (PSS Paper 2, Q40).
+- **Sample:** seed 20261207 gives 1 item: **msse-intel:6n1vqysms6** (PUP Paper 2, Q40).
 - **Check:** in the water reflection the crossed box moves to the lower left, the circle goes to the top, and the triangle goes to the bottom pointing down. That is figure (1), so key (A) is correct. The explanation matches.
 
 The round-3 scorecards are 4 lines, each marked `"round": 3`. The 4 round-2 feedback lines are answered. No new feedback lines.
