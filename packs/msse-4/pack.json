@@ -2643,9 +2643,14 @@
     "qtypeShare": {},
     "pyq": {
       "reserveRecentYears": 1,
-      "reservedYears": [2026],
+      "reservedYears": [
+        {
+          "exam": "MSCE PSE Class 4",
+          "year": 2026
+        }
+      ],
       "floor": true,
-      "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06); reservedYears pins 2026, so a newer paper does not release it into practice. floor: questions rated easy, or that play easy (toughness 1), stay out of topic, daily and past-paper practice (owner rule 2026-11-20); full papers show the paper as printed. linkReserved \"landing\": a question link (?q=) shows a reserved-year question only when the landing list names it (the ad showcase exception, coordinator 2026-12-06); it still counts in the full papers.",
+      "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06); reservedYears pins the April 2026 PSE paper (not the same year's old-format papers), so a newer paper does not release it into practice. floor: questions rated easy, or that play easy (toughness 1), stay out of topic, daily and past-paper practice (owner rule 2026-11-20); full papers show the paper as printed. linkReserved \"landing\": a question link (?q=) shows a reserved-year question only when the landing list names it (the ad showcase exception, coordinator 2026-12-06); it still counts in the full papers.",
       "linkReserved": "landing"
     }
   },
@@ -2817,5 +2822,36 @@
       "msse-math:7f0q5zl0je"
     ],
     "includeNote": "Ads 1 and 4 link here (April 2026, Paper 1, Q27): always in the landing list (tools/landing-five.js)."
+  },
+  "landing": {
+    "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
+    "body": "MSCE",
+    "hook": {
+      "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
+      "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
+    },
+    "stage": "the scholarship exam",
+    "nextStage": "the merit list",
+    "paper": "Paper 1",
+    "five": [
+      "msse-math:7f0q5zl0je",
+      "msse-math:adp79gp1vv",
+      "msse-math:jqf27tslxs",
+      "msse-math:k9nmw8a8se",
+      "msse-math:0cam59uov6"
+    ],
+    "spare": [
+      "msse-math:a086zmmszv",
+      "msse-math:aig3zd9m32",
+      "msse-math:dcrzot8spp",
+      "msse-math:eoxi1nyxkm",
+      "msse-math:ffs52p5h9p",
+      "msse-math:g2qimo4im7",
+      "msse-math:k9rc3zrewf",
+      "msse-math:kiehr5qah6",
+      "msse-math:l3ueylgj4i",
+      "msse-math:m7mq0gzrgy"
+    ],
+    "cutoffs": []
   }
 }

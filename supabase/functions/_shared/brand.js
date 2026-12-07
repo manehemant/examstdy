@@ -39,7 +39,7 @@
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
   // this date (and the pinned hash) are updated, so "Last updated" stays true.
-  const PRIVACY_UPDATED = "2026-12-06";
+  const PRIVACY_UPDATED = "2026-12-07";
   // The date trademarks/index.html (the full notice below) last changed.
   const TRADEMARKS_UPDATED = "2026-11-17";
 

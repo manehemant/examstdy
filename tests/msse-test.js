@@ -97,7 +97,7 @@ function allQuestions(root, id) {
 }
 
 function nodeRepoChecks() {
-  // The repo as it is (no msse content yet).
+  // The repo as it is (draft or approved content).
   const reg = fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8");
   const cat = JSON.parse(/EXAM_CATALOG = (\[[\s\S]*?\n  \]);/.exec(reg)[1]);
   check(cat[0].id === "msse-4" && cat[1].id === "msse-7" && cat.slice(0, 2).every(e => e.featured === true && e.status === "beta" && e.title && /शिष्यवृत्ती परीक्षा – इयत्ता [४७]/.test(e.title.mr) && /^Scholarship Exam – Class [47]$/.test(e.title.en)),
@@ -121,7 +121,10 @@ function nodeRepoChecks() {
   }
   for (const id of ["msse-4", "msse-7"]) {
     const j = readJson(path.join(ROOT, "packs", id, "pack.json"));
-    check(j.landing === undefined, `${id}: no landing block without approved content, so the landing stays hidden and unlinked`);
+    // The landing exists exactly when approved content does (tools/landing-five.js); msse-4's leads with the ads' question.
+    const approved = fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
+    check(approved ? !!(j.landing && j.landing.five.length === 5 && (id !== "msse-4" || j.landing.five[0] === FX.SHOWCASE)) : j.landing === undefined,
+      approved ? `${id}: approved content, so a landing block of five${id === "msse-4" ? " led by the ads' question " + FX.SHOWCASE : ""}` : `${id}: no landing block without approved content, so the landing stays hidden and unlinked`, j.landing && j.landing.five);
     check(j.audience.signUpBy === "parent" && j.languages.default === "mr" && j.onboarding.medium.options.join() === "mr,en", `${id}: parent sign-up, Marathi by default, school medium Marathi or English`);
     const s = JSON.stringify(j);
     check(!/18\+|adults? only|coming soon|early practice|so far|not covered yet/i.test(s), `${id}: pack.json has no 18+, coverage or downplaying wording`);
@@ -219,8 +222,19 @@ function nodeChecks(site) {
   // makes 2026 no longer the newest year) they stay out of practice; without the pin they would open.
   const q26 = by("MSCE PSE Class 4", 2026)[0];
   const withPP = (pp) => Object.assign({}, p4, { json: Object.assign({}, p4.json, { practice: Object.assign({}, p4.json.practice, { pyq: Object.assign({}, p4.json.practice.pyq, pp) }) }) });
-  check(p4.json.practice.pyq.reservedYears.includes(2026) && PY.isReserved(withPP({ reserveRecentYears: 0 }), q26) && !PY.isReserved(withPP({ reserveRecentYears: 0, reservedYears: [] }), q26),
-    "practice: April 2026 stays reserved for good (practice.pyq.reservedYears [2026]), not only while it is the newest year");
+  check(p4.json.practice.pyq.reservedYears.some(e => e.exam === "MSCE PSE Class 4" && e.year === 2026) && PY.isReserved(withPP({ reserveRecentYears: 0 }), q26) && !PY.isReserved(withPP({ reserveRecentYears: 0, reservedYears: [] }), q26),
+    "practice: April 2026 stays reserved for good (practice.pyq.reservedYears [{ PSE, 2026 }]), not only while it is the newest year");
+  // The pin names the new-format exam: a Feb 2026 old-format item (PUP Class 5, PSS Class 8) of the same
+  // year is another exam, so it stays in practice (unless it plays easy or its key is disputed).
+  for (const [P, oldExam, newExam] of [[p4, "MSCE PUP Class 5", "MSCE PSE Class 4"], [EP.get("msse-7"), "MSCE PSS Class 8", "MSCE UPS Class 7"]]) {
+    const base = old.find(q => q._levels["msse-4"] !== "easy" && q._toughness !== 1);
+    const lv = { "msse-4": "medium", "msse-7": "medium" };
+    const pinOnly = Object.assign({}, P, { json: Object.assign({}, P.json, { practice: Object.assign({}, P.json.practice, { pyq: Object.assign({}, P.json.practice.pyq, { reserveRecentYears: 0 }) }) }) });
+    const oldQ = Object.assign({}, base, { _levels: lv, _toughness: 2, _pyq: Object.assign({}, base._pyq, { exam: oldExam, year: 2026, keyDisputed: false }) });
+    const newQ = Object.assign({}, oldQ, { _pyq: Object.assign({}, oldQ._pyq, { exam: newExam }) });
+    check(PY.inPractice(pinOnly, oldQ) && !PY.inPractice(pinOnly, newQ) && !PY.inPractice(pinOnly, Object.assign({}, oldQ, { _toughness: 1 })) && !PY.inPractice(pinOnly, Object.assign({}, oldQ, { _pyq: Object.assign({}, oldQ._pyq, { keyDisputed: true }) })),
+      `${P.id}: a Feb 2026 ${oldExam.split(" ")[1]} question is in practice, an April 2026 ${newExam.split(" ")[1]} one is not (the pin names its exam); toughness 1 or a disputed key still keep the old one out`);
+  }
   const show = all.find(q => q._id === FX.SHOWCASE), other = by("MSCE PSE Class 4", 2026, q => q._id !== FX.SHOWCASE && !p4.json.landing.five.concat(p4.json.landing.spare || []).includes(q._id))[0];
   check(show && PY.linkable(p4, show) && other && !PY.linkable(p4, other), "?q= links: a reserved April 2026 question shows only when the landing lists it (the ads' " + FX.SHOWCASE + ")");
   check(p4.json.landing.five[0] === FX.SHOWCASE && p4.json.landing.five.length === 5 && p4.json.landing.five.every(id => { const q = all.find(x => x._id === id); return q && !q._pyq.shift; }),
@@ -247,6 +261,7 @@ function nodeChecks(site) {
 // set is what passes, so it must drop out of every paper and the landing. ──
 const BANKS = ["msse-math", "msse-intel", "msse-mr", "msse-en"];
 const FAILED = "msse-4 shared Paper 1, first non-showcase maths item";   // picked in promoteDrafts
+const TODAY = ((d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date());   // after any real log entry (the owner's release)
 function promoteDrafts(site) {
   let failed = null;
   const step = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
@@ -256,14 +271,14 @@ function promoteDrafts(site) {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".jsonl"))) {
       const lines = fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map(l => {
         const it = JSON.parse(l);
-        const fails = !failed && it.id !== FX.SHOWCASE && it.id.startsWith("msse-math:") && it.review.status === "draft" && it.packs && it.packs["msse-4"] && it.provenance.pyq.paper === "Paper 1" && !it.provenance.pyq.shift;
+        const fails = !failed && it.id !== FX.SHOWCASE && it.id.startsWith("msse-math:") && ["draft", "reviewed", "approved"].includes(it.review.status) && it.packs && it.packs["msse-4"] && it.provenance.pyq.paper === "Paper 1" && !it.provenance.pyq.shift;
         if (fails) {
           failed = it.id;
-          it.review.log.push({ from: "draft", to: "flagged", by: "test", at: "2026-12-06", note: "test only: stands in for a blind-solve failure" });
+          it.review.log.push({ from: it.review.status, to: "flagged", by: "test", at: TODAY, note: "test only: stands in for a blind-solve failure" });
           it.review.status = "flagged";
-        } else if (it.review.status === "draft") {
-          let from = "draft";
-          for (const to of step(it)) { it.review.log.push({ from, to, by: "test", at: "2026-12-06", note: "test only: promoted to build the real papers" }); from = to; }
+        } else if (it.review.status === "draft" || it.review.status === "reviewed") {   // whichever state the owner's release is in
+          let from = it.review.status;
+          for (const to of step(it).slice(step(it).indexOf(from) + 1)) { it.review.log.push({ from, to, by: "test", at: TODAY, note: "test only: promoted to build the real papers" }); from = to; }
           it.review.status = "approved";
         }
         items.push(it);

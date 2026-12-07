@@ -2566,9 +2566,14 @@
     "qtypeShare": {},
     "pyq": {
       "reserveRecentYears": 1,
-      "reservedYears": [2026],
+      "reservedYears": [
+        {
+          "exam": "MSCE UPS Class 7",
+          "year": 2026
+        }
+      ],
       "floor": true,
-      "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06); reservedYears pins 2026, so a newer paper does not release it into practice. floor: questions rated easy, or that play easy (toughness 1), stay out of topic, daily and past-paper practice (owner rule 2026-11-20); full papers show the paper as printed. linkReserved \"landing\": a question link (?q=) shows a reserved-year question only when the landing list names it (the ad showcase exception, coordinator 2026-12-06); it still counts in the full papers.",
+      "reserveNote": "The April 2026 papers (the only new-format year) are served only as full timed papers (owner plan 2026-12-06); reservedYears pins the April 2026 UPS paper (not the same year's old-format papers), so a newer paper does not release it into practice. floor: questions rated easy, or that play easy (toughness 1), stay out of topic, daily and past-paper practice (owner rule 2026-11-20); full papers show the paper as printed. linkReserved \"landing\": a question link (?q=) shows a reserved-year question only when the landing list names it (the ad showcase exception, coordinator 2026-12-06); it still counts in the full papers.",
       "linkReserved": "landing"
     }
   },
@@ -2747,5 +2752,36 @@
     },
     "stage": "the scholarship exam",
     "nextStage": "the merit list"
+  },
+  "landing": {
+    "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
+    "body": "MSCE",
+    "hook": {
+      "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
+      "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
+    },
+    "stage": "the scholarship exam",
+    "nextStage": "the merit list",
+    "paper": "Paper 1",
+    "five": [
+      "msse-math:2y89vyt63y",
+      "msse-math:5tw3rhkqh2",
+      "msse-math:6b8iw9y22q",
+      "msse-math:bqnsh3ft88",
+      "msse-math:fvc4wzzu3c"
+    ],
+    "spare": [
+      "msse-math:li13sk36d5",
+      "msse-math:pd9fxqtwh0",
+      "msse-math:yi43iuiw64",
+      "msse-math:07a9hgy34h",
+      "msse-math:0hpwoyj0oh",
+      "msse-math:1tc7o47n4h",
+      "msse-math:1x3fgbzibw",
+      "msse-math:6cupnkixk2",
+      "msse-math:8jjonhn124",
+      "msse-math:9628kptr47"
+    ],
+    "cutoffs": []
   }
 }

@@ -317,14 +317,15 @@
     for (const m of (M && M.papers) || []) if (m.exam === exam && m.year > y) y = m.year;
     return y;
   }
-  // practice.pyq.reservedYears: years kept for the full papers for good, whatever newer paper
-  // arrives (the scholarship exams' April 2026 papers: a 2027 paper doesn't release them).
-  function pinnedYears(p) {
+  // practice.pyq.reservedYears: papers kept for the full papers for good, whatever newer paper
+  // arrives, each { exam, year } (the scholarship exams' April 2026 new-format papers: a 2027 paper
+  // doesn't release them, and the same year's old-format papers, another exam, stay in practice).
+  function pinned(p, exam, year) {
     const y = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.reservedYears;
-    return Array.isArray(y) ? y : [];
+    return Array.isArray(y) && y.some(e => e && e.exam === exam && e.year === year);
   }
   function reservedYear(p, exam, year) {
-    if (pinnedYears(p).includes(year)) return true;
+    if (pinned(p, exam, year)) return true;
     const r = reserveYears(p, exam);
     return r > 0 && year > newestYear(p, exam) - r;
   }

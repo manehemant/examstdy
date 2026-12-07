@@ -185,7 +185,7 @@
     "home.step3": { en: "Prove it under exam conditions", mr: "खऱ्या परीक्षेसारखी तयारी" },
     "home.step3Text": { en: "Take timed tests in the exam's pattern and review your mistakes. With an account, your practice progress saves to every device.", mr: "परीक्षेच्या स्वरूपातल्या वेळेच्या परीक्षा द्या आणि चुका पुन्हा पाहा. खात्यामुळे सरावाची प्रगती प्रत्येक डिव्हाइसवर जतन होते." },
     "home.why": { en: "Built for focused practice", mr: "मन लावून सराव करण्यासाठी" },
-    "home.whyText": { en: "Questions are written for {brand} and checked before they go live. Spot a problem? Report it from any question.", mr: "प्रश्न खास {brand} साठी लिहिले जातात आणि तपासूनच दिले जातात. चूक दिसली? कोणत्याही प्रश्नावरून कळवा." },
+    "home.whyText": { en: "Questions are written for {brand} or taken from real past papers (labelled with exam, year and paper), and checked before they go live. Spot a problem? Report it from any question.", mr: "प्रश्न खास {brand} साठी लिहिलेले किंवा मागील वर्षांच्या प्रश्नपत्रिकांतील (परीक्षा, वर्ष व पेपरसह) असतात आणि तपासूनच दिले जातात. चूक दिसली? कोणत्याही प्रश्नावरून कळवा." },
     "home.why1": { en: "Adaptive sets", mr: "पातळीनुसार संच" },
     "home.why1Text": { en: "Your level per subject decides what comes next.", mr: "प्रत्येक विषयातील तुमची पातळी पुढचा प्रश्न ठरवते." },
     "home.why2": { en: "Real exam patterns", mr: "खऱ्या परीक्षेचे स्वरूप" },

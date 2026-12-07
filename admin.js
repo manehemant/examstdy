@@ -312,7 +312,7 @@
   const DASH_START = (() => {
     // Tests pin it (SATPREP_TEST_HOOK.dashStart), so their dates don't move with the calendar.
     const h = self.SATPREP_TEST_HOOK && self.SATPREP_TEST_HOOK.dashStart;
-    return typeof h === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h) ? h : "2026-12-21";
+    return typeof h === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h) ? h : "2026-12-07";
   })();
   function currentRange() {
     const today = istToday();
