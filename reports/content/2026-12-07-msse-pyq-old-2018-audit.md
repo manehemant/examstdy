@@ -265,3 +265,50 @@ There are 365 undisputed single-key items. Key positions 1 to 4 are 89, 97, 93 a
 | solver | 18 | 10 major: jzekgpgh9s was noted but not raised; the three underline gaps were missed; the alt-text leak on c2w3gtectq was missed; five t3 easy-playing items were missed. 8 minor: easy-playing t2 items not reported. Checklist additions: confirm every "underlined" stem names its word; read alt text and transcriptions for stated answers; treat optionMarks with no rule as a key fault |
 
 The round is not done until the 18 major author lines are closed and the changed items have had a change audit.
+
+## Round 2: re-review after fix round 2 (2026-12-07)
+
+- **Scope:** `origin/msse-pyq-old-2018-fix2`, head 565b1328, content commit 2f27cc22. It changes 37 entries: 36 items and the set stimulus 5h876q60cu.
+- **Method:** a field-level diff of every changed entry from 61fb51ec to 2f27cc22. It covers text, levels, pack levels, hints, notes, the dispute fields and the alt text. I re-checked all 18 held items and every change, and checked the new underline note on s0qosfjv5h against the scan (pss-p2-mr page 4).
+  - Keys and optionMarks are unchanged on all 36 items.
+  - Every live key still equals row 1 of `content/_pyq-keys`: 404 checked, 0 mismatches.
+
+**Verdict: PASS on all four papers (PUP P1, PUP P2, PSS P1, PSS P2).** No item is held by this review. pruaz9g6bl stays held by the coordinator. 403 live items may be promoted, and practice will serve 305.
+
+| Item | Round-1 finding | Round-2 check | Verdict |
+|---|---|---|---|
+| jzekgpgh9s (PSS P2 Q69) | optionMarks accept 48, which no rule gives | `key_disputed: true`, and the key_dispute says MSCE accepts 48 with no supporting rule while the rule gives 50. The en and mr explanations say the same. Out of practice | pass |
+| j7udnvuz4l, igoflxfhc2, bmb0f6y4c2 | underline not shown | each stem now ends with the bank's "(अधोरेखित शब्द: …)" line: बघता बघता, दुसरा ‘भाव’ and पहिला ‘डाव’. Each now has a single key (क्रियाविशेषण अव्यय, दर, कारस्थान), and the levels are unchanged (t4, t2, t3) | pass |
+| 5h876q60cu (set alt text) | alt text stated "Six rows carry a paper-clip icon" | it now reads "some rows carry a paper-clip icon for an attachment", with no count. The "(attachment)" row tags remain as a faithful transcription of the icons, and the item they serve (c2w3gtectq) is now t1 | pass |
+| c2w3gtectq, rxgryzyajs, qnejhn3x70, xft82hf2nw, xh0ghot789, 3d89z5tda8 | t3 plays easy | each is now medium t1, with the MSCE-easy note and a matching pack level. xh0ghot789's hint is now "Ask what each link on the page is for.", which is method only and does not point at the Verification text | pass |
+| 42fetbp8yt, 3y3t1m0j5b, c38sstpp73, hk34zap0mm, 94slxejmpx, d63cpemypf, rdpo9pjenq, 6hx8x3dfhq | t2 plays easy | each is now t1, with the MSCE-easy note. hk34zap0mm's hint is now the method-only "Try each option in the blank and read the whole sentence for sense." | pass |
+| cemvmaigjx (PSS P1 Q24) | stem says "underlined" but nothing is marked | the stem now adds "(Nothing is underlined in the booklet; the word meant is ‘HAND’.)" **This wording is acceptable.** It keeps the printed stem, tells the student honestly why nothing is marked, and names only the word the stem already quotes. It gives no meaning, so the hint-plus-options test is unaffected | pass |
+| s0qosfjv5h, pur2m1f2xr, e95is5iqlx, 8vihopw4y9, wxsckr3a4b | underline note missing (minor) | notes added. The s0qosfjv5h note "It is not desirable for them" matches the underline in the booklet (pss-p2-mr page 4). The others name the only candidate word | pass |
+| w2dvr58e6f, ugeua9k0m2, 949g48wrdv | medium-hard with t4 | medium-hard t3. No medium-hard t4 is left in the batch | pass |
+| xombtcbp86, 5jagdmqk7t, owvh7grcyc, y31i8ct6bg, kehrm86l1d, g5382wrjea, jym3t5oe5r | t3 plays t2 | each is medium t2, with label, toughness and pack level consistent. None plays easy, because each still needs a step, an elimination or the concept | pass |
+| o2cakhmfbt, 6n5rxmb0h7 | hint all but defines the answer, or names three of four dimensions | both now use the method-only hints proposed in round 1 | pass |
+
+- **Validator:** `node tools/validate-content.js msse-{math,intel,mr,en} --strict --sweep` reports 0 errors and 2 pack.json warnings in each bank.
+- **Final counts:**
+
+| Paper | Live | Held | Promotable | Disputed / t1 / served | Verdict |
+|---|---|---|---|---|---|
+| PUP Paper 1 | 97 | 0 | 97 | 1 / 23 / 73 | PASS |
+| PUP Paper 2 | 104 | 0 | 104 | 7 / 27 / 70 | PASS |
+| PSS Paper 1 | 101 | 0 | 101 | 6 / 13 / 82 | PASS |
+| PSS Paper 2 | 102 | 1 (pruaz9g6bl, held by the coordinator) | 101 | 5 / 16 / 80 | PASS |
+| **Total** | **404** | **1** | **403** | **19 / 79 / 305** | |
+
+- **Levels now:** medium t1: 79; medium t2: 93; medium-hard t3: 145; hard t4: 85; hard t5: 2. None is labelled easy, no labels are inconsistent, and every pack level matches its label.
+- **Error rates (Wilson 95%), after round 2:**
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Fail | 0/404 | 0% | 0–0.94% |
+| Held by this review | 0/404 | 0% | 0–0.94% |
+| Official key with no single defensible answer or scoring (all disputed, out of practice) | 19/404 (plus pruaz9g6bl) | 4.70% | 3.03–7.23% |
+
+- **Scorecards:** updated in place for the 36 changed items. 403 now read pass with `held: false`. pruaz9g6bl stays `held: true` (coordinator).
+- **Spot check:** the round-1 sample of 6 items stands, because none of them changed.
+- **Feedback:** no new lines. The 54 round-1 lines are marked fixed at 565b1328, and I agree with every one.
+- **Status:** I made no status changes. The 14 flagged disputed items are unchanged, and promotion is the coordinator's call.
