@@ -12,7 +12,8 @@
   "names": {
     "en": "Upper Primary Scholarship Examination (Class 7)",
     "long": {
-      "en": "Maharashtra Upper Primary Scholarship Examination, Std. 7 (UPS), conducted by the Maharashtra State Council of Examination, Pune"
+      "en": "Maharashtra Upper Primary Scholarship Examination, Std. 7 (UPS), conducted by the Maharashtra State Council of Examination, Pune",
+      "mr": "महाराष्ट्र उच्च प्राथमिक शिष्यवृत्ती परीक्षा, इ. ७ वी (UPS); आयोजक: महाराष्ट्र राज्य परीक्षा परिषद, पुणे"
     },
     "mr": "उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इ. ७ वी)"
   },
@@ -2646,10 +2647,12 @@
     ],
     "notes": [
       {
-        "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking."
+        "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking.",
+        "mr": "२०१७ पासून परीक्षा परिषदेच्या प्रत्येक शिष्यवृत्ती प्रश्नपत्रिकेत प्रत्येक पेपरला ७५ प्रश्न, प्रत्येकी २ गुण, वजा गुण नाहीत."
       },
       {
-        "en": "Old Class 8 papers (2017-2026) include up to 20% questions with two correct options that must both be marked; those items use the msse-pss-two-correct scheme."
+        "en": "Old Class 8 papers (2017-2026) include up to 20% questions with two correct options; both must be marked to earn the marks.",
+        "mr": "इ. ८ वी च्या जुन्या प्रश्नपत्रिकांमध्ये (२०१७-२०२६) सुमारे २०% पर्यंत प्रश्नांना दोन बरोबर पर्याय आहेत; गुण मिळवण्यासाठी दोन्ही पर्याय नोंदवावे लागतात."
       }
     ],
     "media": {
@@ -2679,7 +2682,7 @@
         "color": "s1",
         "label": {
           "en": "Paper 1",
-          "mr": "पेपर 1"
+          "mr": "पेपर १"
         }
       },
       {
@@ -2687,7 +2690,7 @@
         "color": "s2",
         "label": {
           "en": "Paper 2",
-          "mr": "पेपर 2"
+          "mr": "पेपर २"
         }
       }
     ],
@@ -2750,8 +2753,14 @@
       "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
       "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
     },
-    "stage": "the scholarship exam",
-    "nextStage": "the merit list"
+    "stage": {
+      "en": "scholarship exam",
+      "mr": "शिष्यवृत्ती परीक्षेची"
+    },
+    "nextStage": {
+      "en": "the merit list",
+      "mr": "गुणवत्ता यादी"
+    }
   },
   "landing": {
     "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
@@ -2760,8 +2769,14 @@
       "en": "Scholarship Exam Class 7: how many of these 5 can your child get?",
       "mr": "शिष्यवृत्ती परीक्षा इ. ७: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
     },
-    "stage": "the scholarship exam",
-    "nextStage": "the merit list",
+    "stage": {
+      "en": "scholarship exam",
+      "mr": "शिष्यवृत्ती परीक्षेची"
+    },
+    "nextStage": {
+      "en": "the merit list",
+      "mr": "गुणवत्ता यादी"
+    },
     "paper": "Paper 1",
     "five": [
       "msse-math:2y89vyt63y",

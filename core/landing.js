@@ -286,11 +286,16 @@
   }
 
   function cardHtml() {
-    const Q = root.QTYPES, j = st.items[st.i], q = root.QLINK.asQuestion(j), t = Q.of(q);
+    // In the page's language when the payload has it (Marathi on the Marathi landing, tester B3).
+    const lang = root.I18N ? root.I18N.lang() : "en";
+    const Q = root.QTYPES, j = st.items[st.i], q = root.QLINK.asQuestion(j, lang), t = Q.of(q);
+    const tr = q._lang !== "en" ? j.tr[q._lang] : null;
     const label = root.PYQ.labelFor(q, st.pack);
     const stem = t.stemHtml ? t.stemHtml(q) : Q.textHtml(q, q.question);
     const parts = t.partsHtml ? t.partsHtml(q, false) : "";
-    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}" decoding="async"></span>` : "";
+    // Its size (preloaded in render()) goes on the tag, so fit() can size it before it paints.
+    const dim = q.fig ? figDims[q.fig.url] : null;
+    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}"${dim ? ` width="${dim[0]}" height="${dim[1]}"` : ""} decoding="async"></span>` : "";
     const done = Number.isInteger(st.picks[st.i]), pick = st.picks[st.i], ans = j.answer;
     // Short choices ("Only two", "All four") sit two by two; short statements in two columns.
     const short = !q.fig && q.options.every(o => String(o).length <= 22 && !/\$|\\\(/.test(String(o)));
@@ -307,7 +312,8 @@
     if (done) {
       const right = pick === ans;
       const keyLine = q._pyq.keySource !== "official" && root.PYQ.markedBy ? root.PYQ.markedBy(q) : "";
-      const teaser = j.teaser ? j.teaser + "…" : L("lp.teaser");
+      const tz = tr && tr.teaser ? tr.teaser : j.teaser;
+      const teaser = tz ? tz + "…" : L("lp.teaser");
       // "Why D is right, and why the others are traps": the part after the comma gives way on a phone.
       const lock = String(st.lock || L("lp.lock")).replace("{answer}", letter(ans));
       const cut = lock.indexOf(", ");
@@ -326,8 +332,8 @@
     const showQ = done ? `<button type="button" class="lp-showq" data-lp-showq aria-expanded="${st.showQ ? "true" : "false"}">${esc(L(st.showQ ? "lp.hideQ" : "lp.showQ"))}</button>` : "";
     return `<article class="lp-card${done ? " is-answered" : ""}${st.showQ ? " is-qopen" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
       `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` + showQ +
-      `<div class="ql-stem lp-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}">${parts}</div>` : "") +
-      `<div class="lp-options${short ? " is-short" : ""}" role="group" aria-label="${esc(L("common.answerChoices"))}">${opts}</div>${after}</article>`;
+      `<div class="ql-stem lp-stem" lang="${q._lang}">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}" lang="${q._lang}">${parts}</div>` : "") +
+      `<div class="lp-options${short ? " is-short" : ""}" role="group" lang="${q._lang}" aria-label="${esc(L("common.answerChoices"))}">${opts}</div>${after}</article>`;
   }
   const subjectOf = (j) => st.subjects[shortId(j.id)] || "";
 
@@ -340,10 +346,13 @@
     const cut = st.cuts[0];
     // One line on the cut-off (the newest verified one), or the share of the marks without one.
     let line = L("lp.share", { pct: "<b>" + N((pct < 0 ? "−" + Math.abs(pct) : pct) + "%") + "</b>" });
-    let more = L("lp.more", { stage: esc(st.stage) });
+    // The pack's stage in the page's language ({ en, mr }: the scholarship packs; read now, so a
+    // language switch on the score card shows it in the new one).
+    const stage = T(conf(st.pack).stage) || st.stage;
+    let more = L("lp.more", { stage: esc(stage) });
     if (cut) {
       const cutPct = Math.round(cut.marks / cut.outOf * 100), need = max * cut.marks / cut.outOf;
-      line = L("lp.cut", { stage: esc(st.stage), year: cut.year, category: esc(cut.category || L("lp.general")), marks: cut.marks.toFixed(2), outOf: num(cut.outOf), pct: cutPct }) + " " +
+      line = L("lp.cut", { stage: esc(stage), year: cut.year, category: esc(cut.category || L("lp.general")), marks: cut.marks.toFixed(2), outOf: num(cut.outOf), pct: cutPct }) + " " +
         "<b>" + (total >= need ? L("lp.above", { n }) : L("lp.short", { gap: (need - total).toFixed(2), n })) + "</b>";
       more = L("lp.moreYear", { year: cut.year });
     }
@@ -398,12 +407,37 @@
     box.classList.toggle("is-folded", !!l.fold);
     box.classList.toggle("is-squeezed", !!l.squeeze);
   }
+  // A figure (the scholarship papers' diagrams) is sized here too (tester B2, 2026-12-07: three
+  // questions with a figure ran off the screen): as large as the column, 2.5 times its own size
+  // and 45% of the screen allow, then smaller, step by step, down to a floor (a third of the
+  // screen at the first type size, a fifth after), before the type gets smaller. --lp-fig is
+  // its height; styles.css keeps its shape (object-fit).
+  const figDims = {};   // url -> [width, height], preloaded by render()
+  function figOf(box) { return box.querySelector(".lp-stem .ql-fig img"); }
+  function figSize(img) {
+    const w = img.naturalWidth || Number(img.getAttribute("width")) || 0, h = img.naturalHeight || Number(img.getAttribute("height")) || 0;
+    return w && h ? [w, h] : null;
+  }
+  function tryLevel(box, l, k) {
+    apply(box, l);
+    const img = figOf(box), d = img && figSize(img);
+    if (!d) { box.style.removeProperty("--lp-fig"); return over() <= 0; }
+    const ih = root.innerHeight || 0, col = (img.closest(".lp-stem") || box).clientWidth || d[0];
+    const top = Math.floor(Math.min(d[1] * 2.5, ih * 0.45, col * d[1] / d[0]));
+    box.style.setProperty("--lp-fig", top + "px");
+    const o = over();
+    if (o <= 0) return true;
+    const floor = Math.min(top, Math.max(110, Math.floor(ih * (k === 0 ? 0.33 : 0.2))));
+    const h = Math.max(floor, top - o);
+    box.style.setProperty("--lp-fig", h + "px");
+    return over() <= 0;
+  }
   // The roomiest step at which the page doesn't scroll (else the last); true when it fits.
   function fit() {
     const box = $("lpFive");
     if (!box || !box.isConnected) return false;
     const all = levels();
-    for (const l of all) { apply(box, l); if (over() <= 0) return true; }
+    for (let k = 0; k < all.length; k++) if (tryLevel(box, all[k], k)) return true;
     return false;
   }
   let fitFrame = 0;
@@ -417,17 +451,16 @@
   function fitsHere(j, pos) {
     const box = $("lpFive"), stage = $("lpStage"), hook = $("lpTitle");
     const keep = { items: st.items, picks: st.picks, i: st.i, schemes: st.schemes, fromAd: st.fromAd };
-    const last = levels().slice(-1)[0];
+    const all = levels(), last = all[all.length - 1];
     try {
       st.items = [j]; st.i = 0; st.fromAd = false; st.schemes = [schemeOfItem(st.pack, j) || st.scheme];
       if (hook) hook.classList.toggle("sr-only", pos !== 0);
-      apply(box, last);
       st.picks = [];
       stage.innerHTML = cardHtml();
-      if (over() > 0) return false;
+      if (!tryLevel(box, last, all.length - 1)) return false;
       st.picks = [(j.answer + 1) % 4];
       stage.innerHTML = cardHtml();
-      return over() <= 0;
+      return tryLevel(box, last, all.length - 1);
     } finally {
       Object.assign(st, keep);
       stage.innerHTML = "";
@@ -467,13 +500,18 @@
       ids.forEach((id, k) => { if (list[k]) byId.set(id, list[k]); });
       const found = ids.filter(id => byId.has(id));
       if (!found.length || !scheme) { root.RUNNER.renderGuest(pack); return false; }
+      // Figures load first (each at most 5 s), so whether a question fits is judged with them.
+      return preloadFigs(found.map(id => byId.get(id))).then(() => ({ lead, found, byId }));
+    }).then((r) => {
+      if (!r || !still()) return false;
+      const { lead, found, byId } = r;
       const cfg = root.PYQ.config(pack);
       const first = byId.get(found[0]);
       const e = cfg && cfg.exams.find(x => x.exam === first.pyq.exam);
       const numeric = e && e.optionLabels === "numeric";
       const leadOk = !!lead && byId.has(lead);
       st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, scheme, schemes: [], cuts: cutoffsOf(pack),
-        seconds: secondsOf(pack), body: c.body || "", stage: c.stage || "Prelims", nextStage: c.nextStage || "the next stage",
+        seconds: secondsOf(pack), body: c.body || "", stage: T(c.stage) || "Prelims", nextStage: T(c.nextStage) || "the next stage",
         lock: T(c.lock) || "", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, [...byId.values()]) };
       const hook = T(c.hook) || T(c.kicker) || "";
@@ -495,6 +533,16 @@
       if (still()) { layout(false); root.RUNNER.renderGuest(pack); }
       return false;
     });
+  }
+  function preloadFigs(items) {
+    const urls = [...new Set(items.filter(j => j && j.fig && typeof j.fig.src === "string").map(j => "content-dist/" + j.fig.src))].filter(u => !figDims[u]);
+    if (!urls.length || typeof Image !== "function") return Promise.resolve();
+    return Promise.all(urls.map(u => new Promise(done => {
+      const im = new Image();
+      const t = setTimeout(done, 5000);
+      im.onload = im.onerror = () => { clearTimeout(t); if (im.naturalWidth && im.naturalHeight) figDims[u] = [im.naturalWidth, im.naturalHeight]; done(); };
+      im.src = u;
+    })));
   }
   // Subject pills: the question's chapter (its topic's first two parts, gs.history), named
   // short for the GS subjects ("History", "Maharashtra history"), else the syllabus's chapter name.

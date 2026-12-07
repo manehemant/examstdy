@@ -12,7 +12,8 @@
   "names": {
     "en": "Primary Scholarship Examination (Class 4)",
     "long": {
-      "en": "Maharashtra Primary Scholarship Examination, Std. 4 (PSE), conducted by the Maharashtra State Council of Examination, Pune"
+      "en": "Maharashtra Primary Scholarship Examination, Std. 4 (PSE), conducted by the Maharashtra State Council of Examination, Pune",
+      "mr": "महाराष्ट्र प्राथमिक शिष्यवृत्ती परीक्षा, इ. ४ थी (PSE); आयोजक: महाराष्ट्र राज्य परीक्षा परिषद, पुणे"
     },
     "mr": "प्राथमिक शिष्यवृत्ती परीक्षा (इ. ४ थी)"
   },
@@ -2723,7 +2724,8 @@
     ],
     "notes": [
       {
-        "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking."
+        "en": "Every MSCE scholarship paper since 2017 has 75 questions per paper, 2 marks each, no negative marking.",
+        "mr": "२०१७ पासून परीक्षा परिषदेच्या प्रत्येक शिष्यवृत्ती प्रश्नपत्रिकेत प्रत्येक पेपरला ७५ प्रश्न, प्रत्येकी २ गुण, वजा गुण नाहीत."
       }
     ],
     "media": {
@@ -2753,7 +2755,7 @@
         "color": "s1",
         "label": {
           "en": "Paper 1",
-          "mr": "पेपर 1"
+          "mr": "पेपर १"
         }
       },
       {
@@ -2761,7 +2763,7 @@
         "color": "s2",
         "label": {
           "en": "Paper 2",
-          "mr": "पेपर 2"
+          "mr": "पेपर २"
         }
       }
     ],
@@ -2816,8 +2818,14 @@
       "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
       "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
     },
-    "stage": "the scholarship exam",
-    "nextStage": "the merit list",
+    "stage": {
+      "en": "scholarship exam",
+      "mr": "शिष्यवृत्ती परीक्षेची"
+    },
+    "nextStage": {
+      "en": "the merit list",
+      "mr": "गुणवत्ता यादी"
+    },
     "include": [
       "msse-math:7f0q5zl0je"
     ],
@@ -2830,8 +2838,14 @@
       "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
       "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
     },
-    "stage": "the scholarship exam",
-    "nextStage": "the merit list",
+    "stage": {
+      "en": "scholarship exam",
+      "mr": "शिष्यवृत्ती परीक्षेची"
+    },
+    "nextStage": {
+      "en": "the merit list",
+      "mr": "गुणवत्ता यादी"
+    },
     "paper": "Paper 1",
     "five": [
       "msse-math:7f0q5zl0je",
