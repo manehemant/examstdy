@@ -151,3 +151,54 @@ Seed 20261207, drawn from the 352 passed items that are not key_disputed (ceil 2
 ## 12. Feedback written
 
 53 open lines appended to reports/content/feedback/msse-pyq-old-2025.jsonl: 46 to author (32 hint rewrites, hjauu5i9ja alt and hint, 8 toughness, n08vbk2y99 key_disputed with alt and hint, plus 4 minor image, hint and explanation notes), 5 to fact-checker (tjzgzj5wc2, w656hvjzj0, u1g2796mtk, and minor lrrocognrn, bev3ll2ll5), 1 to solver (the missed giveaways, the alt leak and ambiguity, and t2 items that play easy) and 1 to coordinator (flag clears). Per-item verdicts are in 2026-12-07-msse-pyq-old-2025-audit.scorecards.jsonl.
+
+---
+
+# Round 2 re-review (2026-12-07), msse-pyq-old-2025 at 67d9bfe3 (content fixes 0da08ffd)
+
+Scope: the 45 held items plus every item changed since 9b21104a, 58 items in all (55 changed, and the 3 fact-held items, which are unchanged). Each change was diffed field by field against 9b21104a; options and keys are unchanged, so the round-1 blind keys and cue tables still apply. Round-2 lines are appended to the scorecards with `"round": 2`.
+
+## Verdict: FAIL (4 items still held); 404 of 408 live items releasable
+
+| Measure | Count | Rate | Wilson 95% |
+|---|---|---|---|
+| Wrong official key | 0 / 408 | 0.0% | 0.0-0.9% |
+| Held after round 2 | 4 / 408 | 1.0% | 0.4-2.5% |
+| Regressions introduced by 0da08ffd | 0 / 55 | 0.0% | 0.0-6.5% |
+
+## What was checked
+
+- **Hints (33 rewritten, en and mr):** every new hint passes the hint-plus-options test. Each one names the kind of work ("try operations on the digits until all three examples fit", "recall the definition and test each line") without the rule, the deciding property or the trap, and none shares words with its key. yme2e283ej ("factorise the numerator") passes narrowly. rpehi8kgcx and qwc4dnsjwx (minor notes) are also fixed.
+- **Levels:** yilox22vam, y7zawxa8tq, o3lla7bvej, 6t6n2kl4fv, cyby917gqp, heaj12zua9 and 9bm2idp44f are now toughness 1. v50rbznleu and y2qtj4z1qf are now medium-hard t3, which matches the work.
+- **n08vbk2y99:** now key_disputed, with a key_dispute naming 13 vs 14. The alt describes the outline as taller than it is wide, and the hint no longer says "up to the whole figure". The explanation gives both counts. It passes as full paper only, but its `review.status` is still `flagged`, so the coordinator has to clear it on promotion.
+- **hjauu5i9ja:** the alt text no longer lists the angles, and the hint no longer gives the count formula. It passes.
+- **Image and text:** the q67 image (w7fqu052a3) is recropped and the figure is complete. The z55htd4unk explanation now says that AD is an abbreviation; it has a small redundancy, which does not block.
+- **Flags cleared:** so8vvijj8x, e60md0yaqq, 6zlst9d1dd, o131chqbfl, rvc4npze0y, k61wm0pofe, aniorm5qcm, rtb5620njz and x8lgc40upv are now draft, as I ruled. Their content is unchanged.
+- **Validator:** `--strict --sweep` gives 0 errors on msse-mr, msse-en, msse-math and msse-intel. The same 2 pack.json warnings per bank remain.
+
+## Still held (4)
+
+- `msse-intel:tjzgzj5wc2`: unverified fact. It is unchanged and still flagged, and its fact-checker lines are open.
+- `msse-intel:w656hvjzj0`: unverified fact. It is unchanged and still flagged, and its fact-checker lines are open.
+- `msse-mr:u1g2796mtk`: unverified fact. It is unchanged and still flagged, and its fact-checker line is open.
+- `msse-en:m1akpd5xv1`: level mismatch (flag). The new hint is clean. But the item is medium t2 and is still decided by one obvious marker: the one "!" sentence among three imperatives. Round 1 already noted this. Set it to toughness 1.
+
+## Releasable
+
+All non-retired items except the 4 above: 404 items.
+- 12 are key_disputed and go in the full paper only: xrisr41gi6, 3pvfnz69ur, 6zlst9d1dd, fm4eskjq4j, o131chqbfl, rvc4npze0y, k61wm0pofe, aniorm5qcm, rtb5620njz, x8lgc40upv, wacv11dhe9 and n08vbk2y99.
+- 136 are toughness 1 and also go in the full paper only.
+- 256 are practice-eligible.
+- One item, n08vbk2y99, still needs its flag cleared.
+
+## Spot-check
+
+Round-1 sample unchanged. Round-2 addition (seed 20261207, 2% of the 46 round-2 passes that are not key_disputed): `msse-intel:5nlbiera9o`.
+
+## Feedback written
+
+2 open lines:
+- to author: m1akpd5xv1 toughness;
+- to coordinator: clear the n08vbk2y99 flag on promotion.
+
+The 3 fact-checker lines from round 1 stay open.
