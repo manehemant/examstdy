@@ -256,3 +256,92 @@ The 70 solver lines:
 The round is not done until two things happen:
 - all 74 major author lines and 43 major solver lines are closed;
 - the changed items have had a change audit.
+
+---
+
+## Re-review, round 2 (5ba690e7; content fixes in e1d109e3)
+
+**Verdict: PASS on all four papers.** No item is held. All 410 live items may be promoted now, and practice will serve 253 of them.
+
+### Scope
+
+- **Items checked:** 164. These are every item changed in e1d109e3, and they include all 74 round-1 holds.
+- **Keys, options, stems and figures:** none changed. I diffed every field of every item against 32e4ad0b. Besides hints, levels, disputes and explanations, the only other changes are translation rev bumps, `notes`, the mirrored `packs.*.level`, and one `provenance.sources` entry (7umilcyaf7).
+- **Keys:** all 410 still equal MSCE row 1.
+- **What did change:**
+  - Hints on about 100 items.
+  - Toughness on 71 items:
+    - 43 moved to t1: the 27 held flags, the 11 level fails, and 5 hint fails at t2 (mw1wwode94, fzdp029xtz, rbbs9ug2yd, nm26sfgo37, 5v8e21nbx8).
+    - 28 lowered one notch: exactly the round-1 one-notch flags.
+  - key_disputed set on 3 items: ky8eooz3y3, yy2k5oq6at and 7umilcyaf7.
+  - Explanation notes on 4 items: cqpjrzaro1, 7umilcyaf7, 2h8dbn79z2 and mupdmtvxro.
+- **Validator:** `--strict --sweep` gives 0 errors in all four banks, with the same 2 pack.json warnings as before.
+- **Round-1 feedback:** 197 of 198 lines are marked fixed. The ghr1jd5tu8 stem-note line stays as decided by the coordinator: the weekday note in the explanation is enough, because the stem stays exactly as MSCE printed it. It is not held.
+- **Level judged first:** I re-judged the level of all 164 changed items before their hints. This includes the 38 round-1 passes whose hints were rewritten. None of them plays easy at t2 or above, and none of the 28 lowered items is now under-labelled.
+
+### Round-1 holds (74): all cleared
+
+| Group | Outcome |
+|---|---|
+| 2 with no single key (ky8eooz3y3, yy2k5oq6at) | Now key_disputed. Each key_dispute note states the round-1 finding, and the full paper keeps MSCE's key. Cleared. |
+| 34 hint giveaways | 5 are now t1, so out of practice. The other 29 hints are rewritten as method pointers ("compare part by part", "look for one rule that fits the complete rows", "try each option in the blanks", "write each letter's position number"). Each passes the hint-plus-options test, word overlap included. The named traps, categories, splits, counts and deciding lines are gone. Cleared. |
+| 11 level fails (t3 playing easy) | All now medium t1. Cleared. |
+| 27 held flags (t2 playing easy) | All now medium t1. Cleared. |
+
+### New dispute and explanations
+
+- **7umilcyaf7:** now key_disputed. The note cites Date and Karve's Maharashtra Shabdakosh (कटक = राजधानी, राजाचे ठाणे) against Molesworth, which I accept.
+  - Minor flag: the explanation still says "तुकडा, तांबे आणि शहर ... बसत नाहीत" and then says शहर is defensible. Drop "आणि शहर" from the first sentence.
+- **mupdmtvxro:** the explanation now cites the Wren and Martin convention, and the item is now t3. Pass.
+- **cqpjrzaro1:** the explanation now cites the गतप्राण pattern and गैरहजर as नञ् तत्पुरुष. Pass.
+- **2h8dbn79z2:** the note explains that वासरांना is a misprint for पाडसांना. The item is now t1. Pass.
+- **New disputed items in draft:** ky8eooz3y3, yy2k5oq6at and 7umilcyaf7 are draft, which the coordinator accepted. All three are out of practice.
+
+### Other notes (minor, not held)
+
+- **6n1vqysms6:** with the method hint, the item plays t3 at t4 (one notch over).
+- **rbbs9ug2yd:** now t1. Its hint "प्रत्येक शब्दाचे लिंग ठरवा" still names the deciding category, which is acceptable for a t1 item kept out of practice.
+- **wsxedhekdh:** "write each area as a product of two of l, b, h" is a strong method pointer, but it is not decisive.
+- **Stem-restating hints pass:** 8tjoaoekkp and 5np1asr3i0 ("decide each word's gender / recall the number rules") only restate what their stems already ask for.
+- **Round-1 minor flags left unchanged** stay minor and are not held.
+
+### Promotion and error rates
+
+| Paper | Live | Held | Promotable | Disputed / t1 / practice-eligible | Verdict |
+|---|---|---|---|---|---|
+| PUP Paper 1 | 100 | 0 | 100 | 2 / 50 / 48 | PASS |
+| PUP Paper 2 | 103 | 0 | 103 | 4 / 39 / 60 | PASS |
+| PSS Paper 1 | 101 | 0 | 101 | 2 / 21 / 78 | PASS |
+| PSS Paper 2 | 106 | 0 | 106 | 11 / 28 / 67 | PASS |
+| **Total** | **410** | **0** | **410** | **19 / 138 / 253** | **PASS** |
+
+- **Promotable now:** all 410 live items, every `msse-*:` item in `content/msse-{mr,en,math,intel}/{pup,pss}-pyq-2021.jsonl` except the retired fwm4gnwwd4.
+  - 19 are key_disputed: the 16 accepted in round 1, plus ky8eooz3y3, yy2k5oq6at and 7umilcyaf7.
+  - 138 are undisputed t1. f2415bi3i0 is both disputed and t1 and is counted as disputed.
+  - The platform keeps both groups out of practice, so practice serves 253 items.
+- **Still `flagged` in review.status:** the 13 disputed items listed in section 2. Clearing them is the coordinator's call. I made no status changes.
+- **Levels now:** medium t1: 139; medium t2: 81; medium-hard t3: 140; hard t4: 48; hard t5: 2. No item is labelled easy.
+- **No-solve cues:** the options are unchanged, so section 7 stands.
+- **Error rates** (Wilson 95%):
+
+| Measure | Count | Rate | 95% interval |
+|---|---|---|---|
+| Official key with no single defensible answer | 19/410 (all now disputed) | 4.63% | 2.99–7.12% |
+| Wrong key among undisputed items | 0/391 | 0% | 0–0.97% |
+| Held in this round | 0/164 | 0% | 0–2.29% |
+| Held across the batch | 0/410 | 0% | 0–0.93% |
+
+### Spot check, round 2 (2%)
+
+- **Pool:** the 108 changed items that passed in this round and are not t1 or disputed.
+- **Sample:** seed 20261207 gives ceil(2% of 108) = 3 items:
+
+| ID | Paper | Q | Level | Change |
+|---|---|---|---|---|
+| msse-intel:3rhyw5sfe3 | PSS Paper 2 | 46 | hard t4 | hint rewritten (round-1 fail) |
+| msse-mr:q2q4amdvea | PSS Paper 1 | 3 (Marathi medium) | medium t2 | hint rewritten (round-1 fail) |
+| msse-en:vlq91a8yv5 | PUP Paper 2 | 23 (Marathi medium) | medium t2 | lowered from t3 |
+
+- The round-1 sample still stands: msse-intel:o40zp9dcrx, msse-intel:b5i84ez56v, msse-intel:mocz1pmq25 and msse-intel:mjvy2q2aw0.
+
+The round-2 scorecards are 164 lines appended to the scorecards file, each marked `"round": 2`. The 4 new feedback lines are all minor and all to the author. They are appended to `feedback/msse-pyq-old-2021.jsonl` with status `open`, and none of them blocks promotion.
