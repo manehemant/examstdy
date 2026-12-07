@@ -238,3 +238,93 @@ Six of these, all in msse-intel, are promotable once the coordinator clears thei
 ## 13. Release recommendation
 
 Promote the 340 IDs listed in section 10. Hold the 70 IDs in section 9 until the author's fixes have been re-reviewed. Even promoted items do not reach practice until the reservedYears pin is scoped per exam on msse-platform. Until then they appear only as full past papers.
+
+---
+
+# Re-review (round 2): msse-pyq-old at fb2acd6f (author fixes d3154387)
+
+Date: 2026-12-07. Reviewer: xp-quality-reviewer.
+
+Scope:
+- the 70 held items;
+- every item changed since 3aa6ce2d: 114 items, of which 108 have a rev bump and 6 had their flag cleared by a log entry only;
+- the 10 extra hint rewrites on items I had passed;
+- the 6 intel flag clears;
+- rulings on n7diopdp1i and 1gjw1auiwa.
+
+Method: I diffed every field between 3aa6ce2d and fb2acd6f, ignoring the revisions entries. I re-ran the hint-plus-options test, including word overlap with the key, on every new hint in EN and MR. I re-ran the validator with `--strict --sweep --base 3aa6ce2d`.
+
+## Verdict: PASS for 408 items; 2 held
+
+- **Releasable (408):** every non-retired item except msse-intel:n7diopdp1i and msse-mr:6rylbtggei.
+  - 9 of the 408 are key_disputed, so they appear in full papers only and practice skips them: o9ywfl1k84, ioxpomhvqn, ib5ad6cc1o, w5fwgnmk4b, lhkwlizfg9, bgdxpxgk8n, 1gjw1auiwa, m07xm3uk56, r40notr704.
+  - 87 of the 408 are toughness 1, so practice skips them by the floor.
+- **Held (2):**
+  - `msse-intel:n7diopdp1i`: needs key_disputed (ruling below).
+  - `msse-mr:6rylbtggei`: still flagged; the fact-checker line is open.
+
+| Measure | Count | Rate | Wilson 95% |
+|---|---|---|---|
+| Wrong official key | 0 / 410 | 0% | 0-0.93% |
+| Defects still blocking after round 2 | 1 / 410 (n7diopdp1i) | 0.24% | 0.04-1.37% |
+| Held | 2 / 410 | 0.49% | 0.13-1.76% |
+
+## The 70 held items
+
+69 are resolved and 1 is unchanged (6rylbtggei, which is the fact-checker's).
+
+- **Two defensible answers (7):** all now carry key_disputed with a key_dispute line that names the second option. I agree with each.
+  - **1gjw1auiwa: agree.** The booklet prints अलगत and the standard spelling is अलगद, so there are two incorrect words. The new explanation says so in Marathi, and the hint no longer points at the विसर्ग.
+- **Hint giveaways (32):** all rewritten in EN and in MR where the item is bilingual. No rewritten hint shares words with its key or leaves only the key with the options. Spot-checked examples:
+  - 4xphjljaih now says to compare letters with sounds;
+  - 646pw69rcp now asks for each animal's verb;
+  - sb6v0mu4q2 now asks for each person's award year;
+  - nxft4gp7dt now asks to identify the logo, and its alt text no longer names G20.
+- **Alt-text leaks (2):**
+  - almexxv59s: the counts are removed.
+  - nqyyoqmgue: "sieve" is replaced by "a round, flat kitchen utensil ... shaking it", which is what a sighted student sees. Acceptable.
+- **Level (35):** all 32 easy-playing items are now toughness 1. The 5 medium-hard items that played easy are relabelled medium with toughness 1. 6kgbe8yc0p is medium t2; byezfp19an and v4y0jaksvf are medium-hard t3. Toughness-1 count: 55 -> 87.
+
+## The 10 extra hint rewrites on passed items
+
+- bu9rezm5no, 39c2t362ru, lffk4z9vw9, pww1gkh3ki, quag54kbpe and xqa1qw15pk;
+- plus the MINOR-list hints on 8r7d2pepso, cxm8y4k8en, h8z5dqkf8z, 9hmy0akrv3, 9vkdpwd1fk and j4z77450tk.
+
+All are method-only hints, and none narrows the options to the key. I checked xqa1qw15pk against the key: मालिनी has 15 syllables per line, so "12 letters" is the false statement. Pass.
+
+The 20 toughness-1 hint rewrites also pass. Two other toughness-1 items still have giveaway hints: v31gebe8qc and wc4ps849b6. They are out of practice, so this is minor feedback only.
+
+## The six intel flag clears: acceptable under REVIEW.md
+
+The items are y963qdcid4, w0bik3bvgf, nkl7rzcuv8, hozrjmjv09, ux4uvtq53q and fljadx059s. The move is acceptable because:
+- REVIEW.md says to append a transition to `review.log` and set `review.status`, never editing earlier entries. On `flagged` it says "the author fixes it and moves the item back to `draft`".
+- SCHEMA's transition table allows flagged -> draft, and review.js has no command for that step, so a hand-appended entry is the documented way.
+- The entries are append-only and dated, and they cite this audit. The validator with `--base 3aa6ce2d` accepts the logs.
+
+Per REVIEW.md, the items "go through every stage again". The solver's blind solve and mine both agree with each key, so `review.js promote` can take them through the stages with the normal log.
+
+## n7diopdp1i (tamarind : tartaric :: tomato : ?): ruling key_disputed
+
+- NCERT Class 10 Science, Ch. 2, Table 2.3 lists tomato with oxalic acid and orange/lemon with citric acid. It does not say tomato lacks citric acid.
+- Citric acid is offered (option 4), and it is in fact the predominant acid in tomatoes, with oxalic a minor one.
+- So NCERT's pairing does not make citric clearly wrong, and two options are defensible.
+
+The author should set key_disputed (oxalic stays the official key) and correct the explanation's "some citric acid". My round-1 note said citric was not offered. That was my error: it understated the problem, and I should have held the item in round 1. Held.
+
+## Other checks
+
+- **Explanation notes:** added as asked on 3dsv8t5yf2, yq997s2cyx, psaxge1qhy, h8z5dqkf8z, v4y0jaksvf, 8hwmgjl69o, uqpzfggg2v and k8sl7v77qy. Both languages are consistent.
+- **Validator:** all four banks report 0 errors with `--strict --sweep --base 3aa6ce2d`. The only warning is that the pack.json files are not on this branch.
+- **Platform:** the coordinator line is still open, and origin/msse-platform e874f1e1 still pins `reservedYears:[2026]` for every exam. Promoted items reach full papers only until that pin is scoped per exam.
+
+## Owner spot-check (2% of the 399 passed items that are not key_disputed, seed 20261207)
+
+8 items: msse-en:hr6npfvhqy, msse-en:pyqz3j45wg, msse-en:qkt1z9syw7, msse-en:ry3gf2u7as, msse-intel:jh0df7abli, msse-intel:nkl7rzcuv8, msse-mr:8aqouxzf8s, msse-mr:lffk4z9vw9.
+
+## Scorecards and feedback
+
+- 115 round-2 scorecard lines are appended, with `"round": 2`.
+- 3 new open feedback lines:
+  - author, major: n7diopdp1i key_disputed and explanation;
+  - author, minor: two toughness-1 hints;
+  - solver: check fact-based analogies against real-world facts.
