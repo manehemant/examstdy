@@ -2947,40 +2947,40 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "a32f65443d40",
+    "version": "df9c1d13fffb",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-07",
     "banks": {
       "msse-en": {
         "idPrefix": "msse-en:",
         "ids": {
-          "file": "msse-en/ids.75c6efd5c335.json",
-          "bytes": 1974,
-          "sha256": "75c6efd5c335eece51efbb749d47175d7b59e32fe7cf694d8047b474d6ebc0ed"
+          "file": "msse-en/ids.0a0e62915e13.json",
+          "bytes": 8396,
+          "sha256": "0a0e62915e1338ad1bed1c02586d58f3bb1d321f2d68d2d072254c484985c7eb"
         }
       },
       "msse-intel": {
         "idPrefix": "msse-intel:",
         "ids": {
-          "file": "msse-intel/ids.4ee6137df762.json",
-          "bytes": 1991,
-          "sha256": "4ee6137df76276a1a62457b765ccb725dbb232e7663888d4c41a4e21ebaddbd6"
+          "file": "msse-intel/ids.acd7d3c9d95d.json",
+          "bytes": 9024,
+          "sha256": "acd7d3c9d95d0e57fce4dcfe35e3e2024e2d1ca2da264db1696b10d7b1eb512c"
         }
       },
       "msse-math": {
         "idPrefix": "msse-math:",
         "ids": {
-          "file": "msse-math/ids.c2ddd79e57e3.json",
-          "bytes": 1769,
-          "sha256": "c2ddd79e57e3d98019a78dde2289c3abed32b415e6578833bf4ee4aa92e23c02"
+          "file": "msse-math/ids.1a09ee306217.json",
+          "bytes": 8269,
+          "sha256": "1a09ee3062173ae620e1f085f7413c3f53d6ad99601a01b5966de62c6e3ffaae"
         }
       },
       "msse-mr": {
         "idPrefix": "msse-mr:",
         "ids": {
-          "file": "msse-mr/ids.4c8be8a0dd43.json",
-          "bytes": 1607,
-          "sha256": "4c8be8a0dd43e433ecc99ca25d24b6f0679ac204e94da12379fd6988a55cb7a4"
+          "file": "msse-mr/ids.8ffb54e484bf.json",
+          "bytes": 8068,
+          "sha256": "8ffb54e484bf67f3836fc41fe84f77aa37845efd0f101e346a8c5807db0d07a2"
         }
       }
     },
@@ -2989,7 +2989,7 @@
         "id": "msse-en.fl-vocabulary",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-vocabulary.3239c0685b84.en.json",
+        "file": "msse-en/fl-vocabulary.867c8712dcf2.en.json",
         "topics": [
           "msse-en.fl-vocabulary.word-formation",
           "msse-en.fl-vocabulary.homophones",
@@ -3013,15 +3013,15 @@
           "msse-en.fl-vocabulary.clue-words",
           "msse-en.fl-vocabulary.abbreviations"
         ],
-        "count": 10,
-        "bytes": 6223,
-        "sha256": "3239c0685b84aa74bde64ead6e9423d24f9decc2a0c48ae7b78d6a8c0f8b3c84"
+        "count": 52,
+        "bytes": 34287,
+        "sha256": "867c8712dcf28ec53e71120db9d415d97089cb046ff8c2a235a2cc4134e7eec7"
       },
       {
         "id": "msse-en.fl-word-games",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-word-games.79a49803c23f.en.json",
+        "file": "msse-en/fl-word-games.99f150311eb5.en.json",
         "topics": [
           "msse-en.fl-word-games.puzzles",
           "msse-en.fl-word-games.word-register",
@@ -3033,15 +3033,15 @@
           "msse-en.fl-word-games.word-web",
           "msse-en.fl-word-games.grid"
         ],
-        "count": 3,
-        "bytes": 1926,
-        "sha256": "79a49803c23ffea7131de5a0137412ee7da7bdb2eaf7599d62c752fe1041bc8f"
+        "count": 21,
+        "bytes": 16572,
+        "sha256": "99f150311eb508ab8744da7332a4d29c31734dc9612476df549b2495e58a778f"
       },
       {
         "id": "msse-en.fl-grammar",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-grammar.390577095cef.en.json",
+        "file": "msse-en/fl-grammar.62cad382a0f3.en.json",
         "topics": [
           "msse-en.fl-grammar.nouns",
           "msse-en.fl-grammar.pronouns",
@@ -3060,15 +3060,15 @@
           "msse-en.fl-grammar.compound-conjunctions",
           "msse-en.fl-grammar.wh-questions"
         ],
-        "count": 9,
-        "bytes": 5801,
-        "sha256": "390577095cefd35e600801d3305ba45bb77fc70195ce119d879cb97f949817f9"
+        "count": 62,
+        "bytes": 42429,
+        "sha256": "62cad382a0f3684be014d55c7b5ae9813a2f7f04446be2ff1f95d501bc0e12ca"
       },
       {
         "id": "msse-en.fl-language-study",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-language-study.293162f5c385.en.json",
+        "file": "msse-en/fl-language-study.cc6f095f6b57.en.json",
         "topics": [
           "msse-en.fl-language-study.punctuation",
           "msse-en.fl-language-study.contractions",
@@ -3085,15 +3085,15 @@
           "msse-en.fl-language-study.sentence-kinds",
           "msse-en.fl-language-study.figures-of-speech"
         ],
-        "count": 7,
-        "bytes": 4978,
-        "sha256": "293162f5c38574e8fe39b4f2735720a0e3b08ec0c75e9c951cb415dc785cc235"
+        "count": 38,
+        "bytes": 26319,
+        "sha256": "cc6f095f6b57bcbb312b9b082980cd14c48049cf7b21efc62bc7a464471df567"
       },
       {
         "id": "msse-en.fl-creative-writing",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-creative-writing.b3e1189dff21.en.json",
+        "file": "msse-en/fl-creative-writing.79fd520e439a.en.json",
         "topics": [
           "msse-en.fl-creative-writing.titles-captions",
           "msse-en.fl-creative-writing.paragraph-story",
@@ -3109,15 +3109,15 @@
           "msse-en.fl-creative-writing.report",
           "msse-en.fl-creative-writing.write-up"
         ],
-        "count": 3,
-        "bytes": 2676,
-        "sha256": "b3e1189dff218f76ba0dc8e369054b16ac7c1194d933f85670ad3591d0e3a217"
+        "count": 29,
+        "bytes": 27005,
+        "sha256": "79fd520e439a958b0f1accad65c28e391bdf6edf2075650cef4844b37aa33436"
       },
       {
         "id": "msse-en.fl-reading",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-reading.9e5363702b46.en.json",
+        "file": "msse-en/fl-reading.0d7952e1502a.en.json",
         "topics": [
           "msse-en.fl-reading.passages",
           "msse-en.fl-reading.leaflet",
@@ -3131,15 +3131,15 @@
           "msse-en.fl-reading.write-up",
           "msse-en.fl-reading.compering"
         ],
-        "count": 14,
-        "bytes": 11251,
-        "sha256": "9e5363702b4685534acbcb314a3c8c2f390d9dd68c47724ee014729b798a72d4"
+        "count": 99,
+        "bytes": 91531,
+        "sha256": "0d7952e1502af9948a1f28f3854e2ad8155284bb93dfd9272e01a95a5481bca9"
       },
       {
         "id": "msse-en.fl-misc",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-misc.f9edeec52b41.en.json",
+        "file": "msse-en/fl-misc.4d642a92f385.en.json",
         "topics": [
           "msse-en.fl-misc.numbers",
           "msse-en.fl-misc.non-english-words",
@@ -3148,28 +3148,28 @@
           "msse-en.fl-misc.stock-expressions",
           "msse-en.fl-misc.loan-words"
         ],
-        "count": 3,
-        "bytes": 1873,
-        "sha256": "f9edeec52b41611662f90d4d0da79db0f7642fbf9f57808c9e198f025d4dc5b6"
+        "count": 19,
+        "bytes": 12984,
+        "sha256": "4d642a92f3850cd4d7959eba02e24499127e8733e2b6a6312215974298afe42c"
       },
       {
         "id": "msse-en.tl-alphabet",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-alphabet.9dd7c544ffd7.en.json",
+        "file": "msse-en/tl-alphabet.43574ba4cf77.en.json",
         "topics": [
           "msse-en.tl-alphabet.letter-sounds",
           "msse-en.tl-alphabet.word-formation"
         ],
-        "count": 2,
-        "bytes": 1457,
-        "sha256": "9dd7c544ffd78315cb35974f13246e14be550fa53c83726de04aff55bc08d1f8"
+        "count": 8,
+        "bytes": 4814,
+        "sha256": "43574ba4cf774d5eff7097ecca74dfbf63079164fe941427d15c06155e7902c3"
       },
       {
         "id": "msse-en.tl-vocabulary",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-vocabulary.e4eb205a91e7.en.json",
+        "file": "msse-en/tl-vocabulary.fc993aca870b.en.json",
         "topics": [
           "msse-en.tl-vocabulary.picture-words",
           "msse-en.tl-vocabulary.rhyming",
@@ -3190,15 +3190,15 @@
           "msse-en.tl-vocabulary.figures-of-speech",
           "msse-en.tl-vocabulary.homophones"
         ],
-        "count": 12,
-        "bytes": 8255,
-        "sha256": "e4eb205a91e75e4473d5b2d0836e0f73d0c0f4ebad59728c85bc42a401548d0b"
+        "count": 69,
+        "bytes": 47071,
+        "sha256": "fc993aca870bb9a15854f43ab5efa2c149631f9dd88edee60ab52fba7d5e517c"
       },
       {
         "id": "msse-en.tl-punctuation",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-punctuation.2ef7f1945895.en.json",
+        "file": "msse-en/tl-punctuation.82dd04af647f.en.json",
         "topics": [
           "msse-en.tl-punctuation.capitals",
           "msse-en.tl-punctuation.comma",
@@ -3207,58 +3207,58 @@
           "msse-en.tl-punctuation.apostrophe",
           "msse-en.tl-punctuation.exclamation"
         ],
-        "count": 3,
-        "bytes": 1950,
-        "sha256": "2ef7f1945895decf14674f584908e372b2d9694fe7947743ed76804b21271b37"
+        "count": 18,
+        "bytes": 12019,
+        "sha256": "82dd04af647fa68a156740c4b925f6efccb7640c6faf7b344780c41e350a7622"
       },
       {
         "id": "msse-en.tl-numerical",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-numerical.dc3e75d09aab.en.json",
+        "file": "msse-en/tl-numerical.7c06cf97d85f.en.json",
         "topics": [
           "msse-en.tl-numerical.days",
           "msse-en.tl-numerical.months",
           "msse-en.tl-numerical.cardinal-ordinal",
           "msse-en.tl-numerical.directions-maps"
         ],
-        "count": 3,
-        "bytes": 2053,
-        "sha256": "dc3e75d09aab5a6433f203da4a979aa75cb6113bf52fd6a57cd023b7c7eb8ac0"
+        "count": 16,
+        "bytes": 10103,
+        "sha256": "7c06cf97d85ff613fac01926cb9082a7ab7242419a91a57a9ce6f6f3ae19073a"
       },
       {
         "id": "msse-en.tl-creative-thinking",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-creative-thinking.69f5681298f4.en.json",
+        "file": "msse-en/tl-creative-thinking.a5c687101d03.en.json",
         "topics": [
           "msse-en.tl-creative-thinking.clue-words",
           "msse-en.tl-creative-thinking.mottos-messages",
           "msse-en.tl-creative-thinking.puzzles",
           "msse-en.tl-creative-thinking.riddles"
         ],
-        "count": 2,
-        "bytes": 1507,
-        "sha256": "69f5681298f45ff4496148f70b7b4582e2f3adb09e93845db52ccc89855c6f23"
+        "count": 13,
+        "bytes": 10388,
+        "sha256": "a5c687101d03cb69e362c9ffa988626187395b235627e1030d30cfbacd35acf9"
       },
       {
         "id": "msse-en.tl-stock-expressions",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-stock-expressions.b45cf5f5ed73.en.json",
+        "file": "msse-en/tl-stock-expressions.614eedad2a10.en.json",
         "topics": [
           "msse-en.tl-stock-expressions.greetings",
           "msse-en.tl-stock-expressions.instructions-pictures"
         ],
-        "count": 1,
-        "bytes": 1072,
-        "sha256": "b45cf5f5ed73a911551336a026138d96fdc88cc820f3278bf92e8b78e5927a10"
+        "count": 15,
+        "bytes": 11126,
+        "sha256": "614eedad2a10e16b3a9abc91cd9d78eca670c4bafc865a2c36f1f33d8dfa1c91"
       },
       {
         "id": "msse-en.tl-grammar",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-grammar.820140869b28.en.json",
+        "file": "msse-en/tl-grammar.7fca6c320edc.en.json",
         "topics": [
           "msse-en.tl-grammar.nouns",
           "msse-en.tl-grammar.pronouns",
@@ -3271,35 +3271,35 @@
           "msse-en.tl-grammar.speech",
           "msse-en.tl-grammar.degrees"
         ],
-        "count": 7,
-        "bytes": 4806,
-        "sha256": "820140869b28654f16dadc8509021ba2a0402ba01a3bbaf0fa23d160a3b001a7"
+        "count": 30,
+        "bytes": 20751,
+        "sha256": "7fca6c320edc1d34bfbf5ffe2eda2bb33e9ef08ba98255e7a515d5ef0d6249d3"
       },
       {
         "id": "msse-en.tl-reading",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-reading.d360f374b8b8.en.json",
+        "file": "msse-en/tl-reading.7dbe81513e98.en.json",
         "topics": [
           "msse-en.tl-reading.prose"
         ],
-        "count": 7,
-        "bytes": 5977,
-        "sha256": "d360f374b8b858d4479bb0977bc49b745f87a195b5168164bbd8b1d2aee30fc9"
+        "count": 39,
+        "bytes": 33030,
+        "sha256": "7dbe81513e98cc8fd48eb40fd8e9ab8a9c770961fbab92bbf5c1364992e7f052"
       },
       {
         "id": "msse-intel.comprehension",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/comprehension.10ab84a85904.en.json",
+        "file": "msse-intel/comprehension.b48b8766f26f.en.json",
         "topics": [
           "msse-intel.comprehension.instructions",
           "msse-intel.comprehension.number-sequence",
           "msse-intel.comprehension.alphabet"
         ],
-        "count": 11,
-        "bytes": 9909,
-        "sha256": "10ab84a8590428f91a30bdafe74f9174808ae45f89cb3c1ff0338e5b921d4036",
+        "count": 65,
+        "bytes": 57124,
+        "sha256": "b48b8766f26f9896076f907236a1216d15ccc10946d9880fed75dfba69f73903",
         "langs": {
           "mr": {
             "file": "msse-intel/comprehension.cfafaec35948.mr.json",
@@ -3313,16 +3313,16 @@
         "id": "msse-intel.classification",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/classification.46998825c5de.en.json",
+        "file": "msse-intel/classification.bd432ce4d903.en.json",
         "topics": [
           "msse-intel.classification.words",
           "msse-intel.classification.figures",
           "msse-intel.classification.numbers",
           "msse-intel.classification.alphabet"
         ],
-        "count": 11,
-        "bytes": 7516,
-        "sha256": "46998825c5ded41943e72fde828d7ad79deb69ef4cd3b288f513dca72cea85c0",
+        "count": 72,
+        "bytes": 54084,
+        "sha256": "bd432ce4d90349bf09702701e6d08d7db5dd56c51c48efef11658daf6976ce98",
         "langs": {
           "mr": {
             "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -3336,16 +3336,16 @@
         "id": "msse-intel.analogy",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/analogy.f44a9a8c622f.en.json",
+        "file": "msse-intel/analogy.2fdaac47024e.en.json",
         "topics": [
           "msse-intel.analogy.words",
           "msse-intel.analogy.figures",
           "msse-intel.analogy.numbers",
           "msse-intel.analogy.alphabet"
         ],
-        "count": 11,
-        "bytes": 10856,
-        "sha256": "f44a9a8c622f99df97ac9a8253d39eacb5190e2403c3891abe848b6853b699ca",
+        "count": 69,
+        "bytes": 71590,
+        "sha256": "2fdaac47024e64fe3b642455fe07e680abd5354b6bc12fb8859423694f21e88a",
         "langs": {
           "mr": {
             "file": "msse-intel/analogy.7fcae6c55e8c.mr.json",
@@ -3359,7 +3359,7 @@
         "id": "msse-intel.series",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/series.e7c143cb2534.en.json",
+        "file": "msse-intel/series.c31e2f2d39bf.en.json",
         "topics": [
           "msse-intel.series.numbers",
           "msse-intel.series.figures",
@@ -3367,9 +3367,9 @@
           "msse-intel.series.wrong-term",
           "msse-intel.series.alphabet"
         ],
-        "count": 10,
-        "bytes": 8386,
-        "sha256": "e7c143cb25341b907e886f4674e0a4528149d8797b26c40d141823d300cb2c5b",
+        "count": 62,
+        "bytes": 47774,
+        "sha256": "c31e2f2d39bf901ff695a9c94ac239613251e2993579088d62481fc2deaea6ca",
         "langs": {
           "mr": {
             "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -3383,16 +3383,16 @@
         "id": "msse-intel.like-terms",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/like-terms.5f4a2df7a1fd.en.json",
+        "file": "msse-intel/like-terms.41fb823bfaa7.en.json",
         "topics": [
           "msse-intel.like-terms.words",
           "msse-intel.like-terms.figures",
           "msse-intel.like-terms.numbers",
           "msse-intel.like-terms.alphabet"
         ],
-        "count": 8,
-        "bytes": 5905,
-        "sha256": "5f4a2df7a1fd6e5d17b199a1ace5a8d5d6a3e937831994a60f02f470f6909ec7",
+        "count": 35,
+        "bytes": 29048,
+        "sha256": "41fb823bfaa7ca1451b35898f0fa62f8dd1c2ba4b817f219abaf36b6a386b95d",
         "langs": {
           "mr": {
             "file": "msse-intel/like-terms.c72b55ed3ccf.mr.json",
@@ -3406,15 +3406,15 @@
         "id": "msse-intel.water-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/water-image.c35cdf6152e3.en.json",
+        "file": "msse-intel/water-image.125b44858c44.en.json",
         "topics": [
           "msse-intel.water-image.figures",
           "msse-intel.water-image.numbers",
           "msse-intel.water-image.letters"
         ],
-        "count": 4,
-        "bytes": 4015,
-        "sha256": "c35cdf6152e3da3103837eb2b62fdb0c985b24b3029f4bc57c6e35a128c558b7",
+        "count": 21,
+        "bytes": 19411,
+        "sha256": "125b44858c4445fdf6c5f90f4d4e1b4a9e5e20f89db4e38977b43e4ed776a3bc",
         "langs": {
           "mr": {
             "file": "msse-intel/water-image.40c53a99fac4.mr.json",
@@ -3428,15 +3428,15 @@
         "id": "msse-intel.mirror-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/mirror-image.fc8cbdf94870.en.json",
+        "file": "msse-intel/mirror-image.1101d321d2f1.en.json",
         "topics": [
           "msse-intel.mirror-image.figures",
           "msse-intel.mirror-image.numbers",
           "msse-intel.mirror-image.letters"
         ],
-        "count": 4,
-        "bytes": 4403,
-        "sha256": "fc8cbdf948705b52dc1fac634423e4b2a01cf8d13a7ba2b62a91e760d4fac614",
+        "count": 22,
+        "bytes": 20574,
+        "sha256": "1101d321d2f1ea203db68f54fb0a791f3507aa6186403747347baf7eea4f6d48",
         "langs": {
           "mr": {
             "file": "msse-intel/mirror-image.b47698610c81.mr.json",
@@ -3450,13 +3450,13 @@
         "id": "msse-intel.similar-figures",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/similar-figures.c650feb05295.en.json",
+        "file": "msse-intel/similar-figures.7eec8d9ff4bb.en.json",
         "topics": [
           "msse-intel.similar-figures.figures"
         ],
-        "count": 2,
-        "bytes": 2094,
-        "sha256": "c650feb052956e76b08c150f7f753e1e58d0b6fa0bd12449a24392788f05967a",
+        "count": 13,
+        "bytes": 12915,
+        "sha256": "7eec8d9ff4bb732b1d531eeef2be1d23a537a2fdd20913bdfa730ec817bcb54e",
         "langs": {
           "mr": {
             "file": "msse-intel/similar-figures.b6f0734a8c9e.mr.json",
@@ -3470,14 +3470,14 @@
         "id": "msse-intel.logic",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/logic.781f0d516e50.en.json",
+        "file": "msse-intel/logic.273d58799f17.en.json",
         "topics": [
           "msse-intel.logic.verbal",
           "msse-intel.logic.counting-figures"
         ],
-        "count": 10,
-        "bytes": 8137,
-        "sha256": "781f0d516e5061d92cfeece4bf234dbecd8856a481f3b5b2ad6a6a23a6aee461",
+        "count": 57,
+        "bytes": 50519,
+        "sha256": "273d58799f170410e0d9fa39b26d1762da43599999ab19eb391815ec7a1fe94c",
         "langs": {
           "mr": {
             "file": "msse-intel/logic.55a20945283d.mr.json",
@@ -3491,7 +3491,7 @@
         "id": "msse-intel.puzzles",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/puzzles.1a5023eccd2b.en.json",
+        "file": "msse-intel/puzzles.0a693af37243.en.json",
         "topics": [
           "msse-intel.puzzles.queue-position",
           "msse-intel.puzzles.directions",
@@ -3501,9 +3501,9 @@
           "msse-intel.puzzles.math-puzzles",
           "msse-intel.puzzles.number-rule"
         ],
-        "count": 20,
-        "bytes": 17265,
-        "sha256": "1a5023eccd2ba13e64370c8c31d9590e2961added3cb7c060c73c73c9ea77bbe",
+        "count": 99,
+        "bytes": 84903,
+        "sha256": "0a693af37243ca13643e7c4f52609d3bd252758815aef9e978f341c0746320d3",
         "langs": {
           "mr": {
             "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",
@@ -3517,16 +3517,16 @@
         "id": "msse-intel.coding",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/coding.3a41fe22fb4b.en.json",
+        "file": "msse-intel/coding.482cb190809b.en.json",
         "topics": [
           "msse-intel.coding.symbols-numbers-words",
           "msse-intel.coding.figures",
           "msse-intel.coding.numbers",
           "msse-intel.coding.letters"
         ],
-        "count": 11,
-        "bytes": 11690,
-        "sha256": "3a41fe22fb4b270cc800445d21e42bc703bc334549c6e37a142bf676135967d4",
+        "count": 63,
+        "bytes": 62954,
+        "sha256": "482cb190809b9e727983d6860ced5593a418e12b707f83eac40ccce35629633a",
         "langs": {
           "mr": {
             "file": "msse-intel/coding.aa536f68d768.mr.json",
@@ -3540,13 +3540,13 @@
         "id": "msse-intel.special",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/special.8384766443e9.en.json",
+        "file": "msse-intel/special.3967573f11ce.en.json",
         "topics": [
           "msse-intel.special.emotional-social"
         ],
-        "count": 1,
-        "bytes": 887,
-        "sha256": "8384766443e9d4d571bec7d9a981a3082998da72ea82af5fbe15f2c677d039f7",
+        "count": 11,
+        "bytes": 8550,
+        "sha256": "3967573f11ceef570967e582fe0b74f18dad7d2f6c0cb533bd56c4add8820429",
         "langs": {
           "mr": {
             "file": "msse-intel/special.66487df544b5.mr.json",
@@ -3560,7 +3560,7 @@
         "id": "msse-math.numbers",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/numbers.a32e0b3f97a4.en.json",
+        "file": "msse-math/numbers.7945627a3d75.en.json",
         "topics": [
           "msse-math.numbers.international-numerals",
           "msse-math.numbers.five-digit",
@@ -3575,9 +3575,9 @@
           "msse-math.numbers.rational-operations",
           "msse-math.numbers.number-line"
         ],
-        "count": 13,
-        "bytes": 9638,
-        "sha256": "a32e0b3f97a464f60a146663101e80f3d95f1250efea044a103fe5c3a24afdbc",
+        "count": 68,
+        "bytes": 44690,
+        "sha256": "7945627a3d7596205d6ebeec384fb84eaa48266face4583fddd72b4cfd33bb24",
         "langs": {
           "mr": {
             "file": "msse-math/numbers.9749d6b4e827.mr.json",
@@ -3591,7 +3591,7 @@
         "id": "msse-math.operations",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/operations.d3671126a88f.en.json",
+        "file": "msse-math/operations.04bd2729c79d.en.json",
         "topics": [
           "msse-math.operations.addition",
           "msse-math.operations.subtraction",
@@ -3607,9 +3607,9 @@
           "msse-math.operations.time-work-speed",
           "msse-math.operations.average"
         ],
-        "count": 18,
-        "bytes": 10515,
-        "sha256": "d3671126a88f02c24225a5bd1b0b7c978c733317ef84ea6fc9e30a1bd1a5de86",
+        "count": 118,
+        "bytes": 70268,
+        "sha256": "04bd2729c79d4d9d6669a0c5208ec71200f377189977175b9843c33a44cee0c1",
         "langs": {
           "mr": {
             "file": "msse-math/operations.d25130f4ff80.mr.json",
@@ -3623,15 +3623,15 @@
         "id": "msse-math.fractions",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/fractions.13d24f995471.en.json",
+        "file": "msse-math/fractions.e5871d6c44c2.en.json",
         "topics": [
           "msse-math.fractions.meaning",
           "msse-math.fractions.like-unlike",
           "msse-math.fractions.proper-improper-mixed"
         ],
-        "count": 7,
-        "bytes": 5067,
-        "sha256": "13d24f995471d3504c06dfea6389ec8ef4d205877ab9ab044ed750a9a67690ad",
+        "count": 39,
+        "bytes": 25637,
+        "sha256": "e5871d6c44c296f7e0c3791f92b7f4597e9f56a24ffd6cfeca4f41dbc1403ee3",
         "langs": {
           "mr": {
             "file": "msse-math/fractions.a01550e5f60e.mr.json",
@@ -3645,7 +3645,7 @@
         "id": "msse-math.measurement",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/measurement.6ebdfc78ccd3.en.json",
+        "file": "msse-math/measurement.3d961b691a5f.en.json",
         "topics": [
           "msse-math.measurement.metric-units",
           "msse-math.measurement.time",
@@ -3657,9 +3657,9 @@
           "msse-math.measurement.area",
           "msse-math.measurement.surface-volume"
         ],
-        "count": 18,
-        "bytes": 11186,
-        "sha256": "6ebdfc78ccd3856c8ce7c66186a6a295db3e51bd90d8849c794fd964d272e7d7",
+        "count": 141,
+        "bytes": 92804,
+        "sha256": "3d961b691a5f7adf7c1360405017e75360ea9d4170bf06c748355446d0cf675e",
         "langs": {
           "mr": {
             "file": "msse-math/measurement.e11d1afd3bcd.mr.json",
@@ -3673,15 +3673,15 @@
         "id": "msse-math.patterns",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/patterns.aeaa82dd1c9e.en.json",
+        "file": "msse-math/patterns.b37c8fdc9090.en.json",
         "topics": [
           "msse-math.patterns.shape-patterns",
           "msse-math.patterns.number-patterns",
           "msse-math.patterns.freehand-patterns"
         ],
-        "count": 4,
-        "bytes": 4323,
-        "sha256": "aeaa82dd1c9e603f05331e764477e13d0b04b12cfbfd3845229b335e8abde43e",
+        "count": 7,
+        "bytes": 6550,
+        "sha256": "b37c8fdc90905a8e1c6a063ef09066a4d2493c091f10eb3d2d2a760c2f317e91",
         "langs": {
           "mr": {
             "file": "msse-math/patterns.cececd09563e.mr.json",
@@ -3695,7 +3695,7 @@
         "id": "msse-math.geometry",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/geometry.53c98d50ecfc.en.json",
+        "file": "msse-math/geometry.3663e9563bcc.en.json",
         "topics": [
           "msse-math.geometry.angles",
           "msse-math.geometry.symmetry",
@@ -3713,9 +3713,9 @@
           "msse-math.geometry.pythagoras",
           "msse-math.geometry.quadrilateral-properties"
         ],
-        "count": 19,
-        "bytes": 13734,
-        "sha256": "53c98d50ecfc13f5515e5327072f90e14f415ab8bd2badf4a014ac4d19fabaac",
+        "count": 97,
+        "bytes": 72160,
+        "sha256": "3663e9563bcc1d3aab16e2b550232dcbaef7c23663da61f321de18ea7aa47adc",
         "langs": {
           "mr": {
             "file": "msse-math/geometry.f114ec89e581.mr.json",
@@ -3729,13 +3729,13 @@
         "id": "msse-math.pictographs",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/pictographs.145f48c48fd1.en.json",
+        "file": "msse-math/pictographs.a8585e446c4d.en.json",
         "topics": [
           "msse-math.pictographs.reading"
         ],
-        "count": 3,
-        "bytes": 2138,
-        "sha256": "145f48c48fd174d74da822627d3676696f8318362df3c0e823758e4ca97ec470",
+        "count": 13,
+        "bytes": 9689,
+        "sha256": "a8585e446c4d2f9b4d5f0f58e7fce7ea58a1494b82d6e57b5c6a21f0401fed0d",
         "langs": {
           "mr": {
             "file": "msse-math/pictographs.c493797a642d.mr.json",
@@ -3749,7 +3749,7 @@
         "id": "msse-mr.fl-comprehension",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-comprehension.bdfee9b33157.en.json",
+        "file": "msse-mr/fl-comprehension.d1ff048c92ca.en.json",
         "topics": [
           "msse-mr.fl-comprehension.passage",
           "msse-mr.fl-comprehension.poem",
@@ -3757,15 +3757,15 @@
           "msse-mr.fl-comprehension.coherent-paragraph",
           "msse-mr.fl-comprehension.advertisement"
         ],
-        "count": 12,
-        "bytes": 19025,
-        "sha256": "bdfee9b3315723ca0d542ece6a83041f0f5d2de9603261278600fd749a36acf5"
+        "count": 81,
+        "bytes": 143236,
+        "sha256": "d1ff048c92ca5d208e8f7553fc48e7872884c455e51ecf26c44ab2d4becdf8fe"
       },
       {
         "id": "msse-mr.fl-vocabulary",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-vocabulary.0250bce9915b.en.json",
+        "file": "msse-mr/fl-vocabulary.df06d88c977e.en.json",
         "topics": [
           "msse-mr.fl-vocabulary.synonyms",
           "msse-mr.fl-vocabulary.antonyms",
@@ -3782,15 +3782,15 @@
           "msse-mr.fl-vocabulary.correct-spelling",
           "msse-mr.fl-vocabulary.technical-terms"
         ],
-        "count": 16,
-        "bytes": 20343,
-        "sha256": "0250bce9915b2ff6785e18cb855b59dd8ee6611241ae032e23d865ddc142a6d9"
+        "count": 95,
+        "bytes": 121327,
+        "sha256": "df06d88c977e3875311357af884104cdbb40866d4fea3f37516a3d1465d50c2a"
       },
       {
         "id": "msse-mr.fl-grammar",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-grammar.c8a9fe508b16.en.json",
+        "file": "msse-mr/fl-grammar.343abdac7797.en.json",
         "topics": [
           "msse-mr.fl-grammar.alphabet",
           "msse-mr.fl-grammar.dictionary-order",
@@ -3808,15 +3808,15 @@
           "msse-mr.fl-grammar.voice",
           "msse-mr.fl-grammar.sentence-types"
         ],
-        "count": 20,
-        "bytes": 22673,
-        "sha256": "c8a9fe508b165833869d9e6f695e8e09f6489ade5f1dbd7f101e4afa8dab5cf6"
+        "count": 104,
+        "bytes": 129470,
+        "sha256": "343abdac7797947586f4bbe2eab7e1bfbab7fdfa1271ebdb261df15655c1f0d5"
       },
       {
         "id": "msse-mr.fl-literature",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-literature.6beed3ac0477.en.json",
+        "file": "msse-mr/fl-literature.bbcfae89cffb.en.json",
         "topics": [
           "msse-mr.fl-literature.authors-poets",
           "msse-mr.fl-literature.sports",
@@ -3824,30 +3824,30 @@
           "msse-mr.fl-literature.awards",
           "msse-mr.fl-literature.literature-awards"
         ],
-        "count": 2,
-        "bytes": 2299,
-        "sha256": "6beed3ac04777290037aca5d4ec27cd0ac79b1c5f6a711cd7206973c0b3bed2d"
+        "count": 19,
+        "bytes": 26294,
+        "sha256": "bbcfae89cffb0496e6520af6587ed6fbf59b9b17e86e54f96d121de5896b13f3"
       },
       {
         "id": "msse-mr.tl-comprehension",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/tl-comprehension.bce7e031576d.en.json",
+        "file": "msse-mr/tl-comprehension.695a5fa6eebf.en.json",
         "topics": [
           "msse-mr.tl-comprehension.passage",
           "msse-mr.tl-comprehension.poem",
           "msse-mr.tl-comprehension.dialogue",
           "msse-mr.tl-comprehension.coherent-paragraph"
         ],
-        "count": 10,
-        "bytes": 15962,
-        "sha256": "bce7e031576d1e2a4defe0526b0823a5dd8ffa7b1b23c91bac88d3bcd7d875ec"
+        "count": 69,
+        "bytes": 113423,
+        "sha256": "695a5fa6eebfa0383f6a5e73fabcef2989b6894374895afb4c2f49fe8e7c0286"
       },
       {
         "id": "msse-mr.tl-vocabulary",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/tl-vocabulary.6bbc85c46360.en.json",
+        "file": "msse-mr/tl-vocabulary.1eb03d4a7c34.en.json",
         "topics": [
           "msse-mr.tl-vocabulary.synonyms",
           "msse-mr.tl-vocabulary.antonyms",
@@ -3862,15 +3862,15 @@
           "msse-mr.tl-vocabulary.word-building",
           "msse-mr.tl-vocabulary.correct-spelling"
         ],
-        "count": 21,
-        "bytes": 25340,
-        "sha256": "6bbc85c46360c0c9875357d83329f587f7fd1f3431e18acf7c064a32f9810e24"
+        "count": 121,
+        "bytes": 138586,
+        "sha256": "1eb03d4a7c348059cc5fafbc84dbd9e25a9cafe70537e0d34f7b85470728835d"
       },
       {
         "id": "msse-mr.tl-grammar",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/tl-grammar.65bf1280cc3b.en.json",
+        "file": "msse-mr/tl-grammar.cd4fc6c135df.en.json",
         "topics": [
           "msse-mr.tl-grammar.parts-of-speech",
           "msse-mr.tl-grammar.gender",
@@ -3880,58 +3880,98 @@
           "msse-mr.tl-grammar.phonology",
           "msse-mr.tl-grammar.tense"
         ],
-        "count": 15,
-        "bytes": 18915,
-        "sha256": "65bf1280cc3b6b110cc6c68bbf21cf2aa885cd11f74008151381d88d6b65d447"
+        "count": 85,
+        "bytes": 90756,
+        "sha256": "cd4fc6c135dfc38904a1aaf51f764733993ccb188d3a71d6c51afb30ecb4e243"
       },
       {
         "id": "msse-mr.tl-literature",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/tl-literature.b7cf47520440.en.json",
+        "file": "msse-mr/tl-literature.f00e07ba9811.en.json",
         "topics": [
           "msse-mr.tl-literature.authors-pen-names",
           "msse-mr.tl-literature.literary-gk"
         ],
-        "count": 4,
-        "bytes": 4578,
-        "sha256": "b7cf4752044011e260346fd6151a5717f79572c3e2e67860eae04ca32bcf23c8"
+        "count": 23,
+        "bytes": 26615,
+        "sha256": "f00e07ba98112d63043732dcbbbff4a3c6245339d14cbcfbf31f28e33771ae70"
       }
     ],
     "counts": {
+      "msse-en.fl-creative-writing.autobiography": {
+        "medium": {
+          "mcq-single": 3
+        }
+      },
+      "msse-en.fl-creative-writing.letters": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
       "msse-en.fl-creative-writing.paragraph-story": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-en.fl-creative-writing.titles-captions": {
         "medium": {
+          "mcq-single": 5
+        }
+      },
+      "msse-en.fl-grammar.adjectives": {
+        "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.fl-grammar.adverbs": {
         "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.fl-grammar.articles": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-en.fl-grammar.nouns": {
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-en.fl-grammar.prepositions": {
+          "mcq-single": 2
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
+      "msse-en.fl-grammar.prepositions": {
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
       "msse-en.fl-grammar.pronouns": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-grammar.subject-predicate": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-grammar.verbs": {
+        "medium": {
+          "mcq-single": 6
         }
       },
       "msse-en.fl-language-study.contractions": {
@@ -3941,37 +3981,95 @@
       },
       "msse-en.fl-language-study.idioms-phrases": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 3
+        }
+      },
+      "msse-en.fl-language-study.instructions-signs": {
+        "medium": {
+          "mcq-single": 2
         }
       },
       "msse-en.fl-language-study.punctuation": {
         "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-language-study.sentence-making": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-misc.non-english-words": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.fl-misc.numbers": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
+        }
+      },
+      "msse-en.fl-misc.stock-expressions": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "msse-en.fl-reading.leaflet": {
+        "medium": {
+          "mcq-single": 6
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-en.fl-reading.passages": {
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 15
+        },
+        "medium-hard": {
+          "mcq-single": 1
         }
       },
       "msse-en.fl-reading.poem": {
+        "hard": {
+          "mcq-single": 1
+        },
         "medium": {
-          "mcq-single": 3
+          "mcq-single": 13
+        }
+      },
+      "msse-en.fl-reading.skit-conversation": {
+        "medium": {
+          "mcq-single": 7
         }
       },
       "msse-en.fl-vocabulary.alphabetical-order": {
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-vocabulary.antonyms-synonyms": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-vocabulary.compound-words": {
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.fl-vocabulary.homophones": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-en.fl-vocabulary.jumbled-spellings": {
@@ -3981,50 +4079,148 @@
       },
       "msse-en.fl-vocabulary.one-word": {
         "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-vocabulary.professions": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-vocabulary.short-from-long": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.fl-vocabulary.singular-plural": {
         "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-vocabulary.sound-words": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-vocabulary.spelling": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.fl-vocabulary.word-formation": {
+        "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-vocabulary.word-puzzles": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.fl-vocabulary.young-ones": {
+        "medium": {
+          "mcq-single": 3
         }
       },
       "msse-en.fl-word-games.puzzles": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-en.fl-word-games.related-words": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-en.fl-word-games.word-register": {
+        "medium": {
+          "mcq-single": 1
+        },
         "medium-hard": {
           "mcq-single": 1
+        }
+      },
+      "msse-en.fl-word-games.words-pictures": {
+        "medium": {
+          "mcq-single": 2
         }
       },
       "msse-en.tl-alphabet.letter-sounds": {
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-en.tl-alphabet.word-formation": {
+          "mcq-single": 2
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
+      "msse-en.tl-alphabet.word-formation": {
+        "medium": {
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.tl-creative-thinking.clue-words": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
       "msse-en.tl-creative-thinking.mottos-messages": {
         "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
+      "msse-en.tl-creative-thinking.puzzles": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
       "msse-en.tl-creative-thinking.riddles": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "msse-en.tl-grammar.adverbs": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.tl-grammar.articles": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "msse-en.tl-grammar.nouns": {
         "medium": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-grammar.prepositions": {
+        "medium": {
+          "mcq-single": 3
+        },
         "medium-hard": {
           "mcq-single": 1
         }
@@ -4036,7 +4232,7 @@
       },
       "msse-en.tl-grammar.simple-tenses": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-en.tl-grammar.singular-plural": {
@@ -4046,76 +4242,152 @@
       },
       "msse-en.tl-numerical.cardinal-ordinal": {
         "medium": {
+          "mcq-single": 6
+        }
+      },
+      "msse-en.tl-numerical.days": {
+        "medium": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-numerical.directions-maps": {
         "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-numerical.months": {
         "medium": {
+          "mcq-single": 4
+        }
+      },
+      "msse-en.tl-punctuation.apostrophe": {
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-punctuation.capitals": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-en.tl-punctuation.exclamation": {
+        "medium": {
+          "mcq-single": 4
+        },
         "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.tl-punctuation.full-stop": {
+        "medium": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-punctuation.question-mark": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-en.tl-reading.prose": {
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 15
+        }
+      },
+      "msse-en.tl-stock-expressions.greetings": {
+        "medium": {
+          "mcq-single": 8
         }
       },
       "msse-en.tl-stock-expressions.instructions-pictures": {
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-en.tl-vocabulary.body-plants-animals": {
+          "mcq-single": 6
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
-      "msse-en.tl-vocabulary.contractions": {
+      "msse-en.tl-vocabulary.animals-homes-sounds": {
         "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
+      "msse-en.tl-vocabulary.body-plants-animals": {
+        "medium": {
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.tl-vocabulary.comparisons": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-en.tl-vocabulary.contractions": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "msse-en.tl-vocabulary.dictionary-skills": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-en.tl-vocabulary.names": {
+        "medium": {
+          "mcq-single": 3
+        }
+      },
       "msse-en.tl-vocabulary.opposites": {
+        "medium": {
+          "mcq-single": 3
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-vocabulary.picture-words": {
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 9
         }
       },
       "msse-en.tl-vocabulary.rhyming": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-en.tl-vocabulary.small-words": {
+        "medium": {
+          "mcq-single": 2
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-en.tl-vocabulary.word-register": {
         "medium": {
+          "mcq-single": 6
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
@@ -4126,23 +4398,29 @@
       },
       "msse-intel.analogy.figures": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 6
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-intel.analogy.numbers": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 7
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.analogy.words": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 6
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-intel.classification.alphabet": {
@@ -4152,48 +4430,75 @@
       },
       "msse-intel.classification.figures": {
         "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 5
         }
       },
       "msse-intel.classification.numbers": {
         "hard": {
-          "mcq-single": 2
+          "mcq-single": 9
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-intel.classification.words": {
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-intel.coding.symbols-numbers-words": {
         "hard": {
-          "mcq-single": 3
+          "mcq-single": 16
         },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
         },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 14
         }
       },
       "msse-intel.comprehension.alphabet": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 10
         },
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-intel.comprehension.instructions": {
+          "mcq-single": 4
+        },
         "medium-hard": {
           "mcq-single": 2
         }
       },
-      "msse-intel.comprehension.number-sequence": {
+      "msse-intel.comprehension.instructions": {
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "msse-intel.comprehension.number-sequence": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
@@ -4203,155 +4508,249 @@
         }
       },
       "msse-intel.like-terms.figures": {
+        "hard": {
+          "mcq-single": 4
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-intel.like-terms.numbers": {
+        "hard": {
+          "mcq-single": 5
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-intel.like-terms.words": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 8
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.logic.counting-figures": {
         "hard": {
-          "mcq-single": 3
+          "mcq-single": 16
         }
       },
       "msse-intel.logic.verbal": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         },
         "medium": {
-          "mcq-single": 4
+          "mcq-single": 7
+        },
+        "medium-hard": {
+          "mcq-single": 9
         }
       },
       "msse-intel.mirror-image.figures": {
-        "medium-hard": {
+        "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.mirror-image.letters": {
         "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "msse-intel.mirror-image.numbers": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.puzzles.calendar": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 7
         },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-intel.puzzles.directions": {
+        "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "mcq-single": 1
+        },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 4
         }
       },
       "msse-intel.puzzles.numbers-in-figures": {
         "hard": {
+          "mcq-single": 10
+        },
+        "medium-hard": {
           "mcq-single": 2
         }
       },
       "msse-intel.puzzles.queue-position": {
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
           "mcq-single": 1
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-intel.puzzles.venn": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 4
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-intel.series.figures": {
         "hard": {
+          "mcq-single": 6
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-intel.series.numbers": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.series.symbols": {
-        "medium-hard": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-intel.series.wrong-term": {
+        "hard": {
+          "mcq-single": 4
+        },
         "medium": {
           "mcq-single": 1
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-intel.similar-figures.figures": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 2
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 10
         }
       },
       "msse-intel.special.emotional-social": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 11
         }
       },
       "msse-intel.water-image.figures": {
-        "medium-hard": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "msse-intel.water-image.letters": {
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-intel.water-image.numbers": {
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-math.fractions.like-unlike": {
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
-          "mcq-single": 3
+          "mcq-single": 7
+        },
+        "medium-hard": {
+          "mcq-single": 6
         }
       },
       "msse-math.fractions.meaning": {
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 9
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 8
         }
       },
       "msse-math.fractions.proper-improper-mixed": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 3
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-math.geometry.angles": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 2
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-math.geometry.area": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-math.geometry.circle": {
+        "medium": {
+          "mcq-single": 5
+        },
         "medium-hard": {
           "mcq-single": 1
         }
@@ -4362,21 +4761,39 @@
         }
       },
       "msse-math.geometry.cube-cuboid": {
+        "medium": {
+          "mcq-single": 3
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-math.geometry.perimeter": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 3
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-math.geometry.polygons": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-math.geometry.solids-nets": {
+        "hard": {
+          "mcq-single": 1
+        },
         "medium": {
           "mcq-single": 1
         }
@@ -4388,43 +4805,58 @@
       },
       "msse-math.measurement.calendar": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-math.measurement.metric-units": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 14
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-math.measurement.money": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 18
+        },
+        "medium-hard": {
+          "mcq-single": 16
+        }
+      },
+      "msse-math.measurement.paper-measure": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
           "mcq-single": 1
         },
         "medium-hard": {
-          "mcq-single": 1
-        }
-      },
-      "msse-math.measurement.paper-measure": {
-        "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-math.measurement.time": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 7
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 8
         }
       },
       "msse-math.numbers.even-odd": {
         "medium": {
+          "mcq-single": 3
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
@@ -4434,7 +4866,21 @@
         }
       },
       "msse-math.numbers.greatest-smallest": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "msse-math.numbers.international-numerals": {
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
@@ -4443,85 +4889,145 @@
           "mcq-single": 2
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "msse-math.numbers.ordering": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-math.numbers.place-value": {
-        "medium-hard": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 5
+        },
+        "medium-hard": {
+          "mcq-single": 6
         }
       },
       "msse-math.numbers.prime-composite": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 5
         }
       },
       "msse-math.operations.addition": {
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 8
         }
       },
       "msse-math.operations.division": {
-        "medium": {
+        "hard": {
           "mcq-single": 2
         },
+        "medium": {
+          "mcq-single": 9
+        },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 18
         }
       },
       "msse-math.operations.multiplication": {
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 15
+        },
+        "medium-hard": {
+          "mcq-single": 5
         }
       },
       "msse-math.operations.subtraction": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 5
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-math.patterns.number-patterns": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         },
         "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-math.patterns.shape-patterns": {
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 3
         }
       },
       "msse-math.pictographs.reading": {
         "medium": {
+          "mcq-single": 8
+        },
+        "medium-hard": {
+          "mcq-single": 5
+        }
+      },
+      "msse-mr.fl-comprehension.advertisement": {
+        "medium": {
           "mcq-single": 2
         },
         "medium-hard": {
           "mcq-single": 1
+        }
+      },
+      "msse-mr.fl-comprehension.coherent-paragraph": {
+        "medium": {
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 3
+        }
+      },
+      "msse-mr.fl-comprehension.dialogue": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-mr.fl-comprehension.passage": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 10
+        },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 5
         }
       },
       "msse-mr.fl-comprehension.poem": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 3
+        },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 10
         }
       },
       "msse-mr.fl-grammar.affixes": {
@@ -4529,52 +5035,108 @@
           "mcq-single": 1
         }
       },
+      "msse-mr.fl-grammar.correct-spelling": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
       "msse-mr.fl-grammar.dictionary-order": {
+        "medium-hard": {
+          "mcq-single": 5
+        }
+      },
+      "msse-mr.fl-grammar.gender": {
+        "medium": {
+          "mcq-single": 2
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.fl-grammar.number": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-grammar.parts-of-speech": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
         },
+        "medium": {
+          "mcq-single": 4
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-mr.fl-grammar.punctuation": {
         "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-grammar.sentence-parts": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-grammar.tense": {
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.fl-literature.awards": {
+          "mcq-single": 4
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
-      "msse-mr.fl-vocabulary.antonyms": {
+      "msse-mr.fl-literature.authors-poets": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 3
+        }
+      },
+      "msse-mr.fl-literature.awards": {
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.fl-literature.days": {
         "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.fl-vocabulary.antonyms": {
+        "medium": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-vocabulary.collective-words": {
-        "medium": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-vocabulary.crossword": {
@@ -4585,298 +5147,468 @@
       "msse-mr.fl-vocabulary.figurative-words": {
         "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-mr.fl-vocabulary.idioms": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 5
         }
       },
       "msse-mr.fl-vocabulary.multiple-meanings": {
+        "hard": {
+          "mcq-single": 1
+        },
         "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-vocabulary.one-word": {
+        "medium": {
+          "mcq-single": 7
+        },
         "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.fl-vocabulary.paired-words": {
-        "medium-hard": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.fl-vocabulary.proverbs": {
+        "hard": {
+          "mcq-single": 4
+        },
         "medium": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.fl-vocabulary.synonyms": {
+        "medium": {
+          "mcq-single": 6
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.fl-vocabulary.word-building": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 3
+        },
+        "medium-hard": {
+          "mcq-single": 3
+        }
+      },
+      "msse-mr.fl-vocabulary.young-home-sound": {
+        "medium": {
+          "mcq-single": 5
         }
       },
       "msse-mr.tl-comprehension.coherent-paragraph": {
         "medium": {
+          "mcq-single": 6
+        }
+      },
+      "msse-mr.tl-comprehension.dialogue": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.tl-comprehension.passage": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 8
+        },
+        "medium-hard": {
           "mcq-single": 3
         }
       },
       "msse-mr.tl-comprehension.poem": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 2
         },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 10
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-mr.tl-grammar.correct-spelling": {
         "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "msse-mr.tl-grammar.gender": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-mr.tl-grammar.number": {
-        "medium-hard": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "msse-mr.tl-grammar.parts-of-speech": {
         "medium": {
+          "mcq-single": 8
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "msse-mr.tl-grammar.punctuation": {
+        "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.tl-literature.authors-pen-names": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 3
+        }
+      },
+      "msse-mr.tl-literature.literary-gk": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 3
+        }
+      },
+      "msse-mr.tl-vocabulary.antonyms": {
+        "medium": {
+          "mcq-single": 6
+        }
+      },
+      "msse-mr.tl-vocabulary.collective-words": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "msse-mr.tl-vocabulary.home-words": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 4
         },
         "medium-hard": {
           "mcq-single": 1
         }
       },
-      "msse-mr.tl-grammar.punctuation": {
-        "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-literature.authors-pen-names": {
-        "medium-hard": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-literature.literary-gk": {
-        "medium-hard": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-vocabulary.antonyms": {
-        "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-vocabulary.collective-words": {
+      "msse-mr.tl-vocabulary.idioms": {
         "hard": {
           "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-vocabulary.home-words": {
+        },
         "medium": {
-          "mcq-single": 1
-        }
-      },
-      "msse-mr.tl-vocabulary.idioms": {
-        "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.tl-vocabulary.multiple-meanings": {
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 6
         }
       },
       "msse-mr.tl-vocabulary.one-word": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.tl-vocabulary.paired-words": {
+        "medium": {
+          "mcq-single": 2
+        },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 4
         }
       },
       "msse-mr.tl-vocabulary.proverbs": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.tl-vocabulary.sound-words": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "msse-mr.tl-vocabulary.synonyms": {
         "medium": {
+          "mcq-single": 5
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "msse-mr.tl-vocabulary.word-building": {
         "hard": {
+          "mcq-single": 5
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       }
     },
-    "total": 207,
+    "total": 1221,
     "practice": {
-      "msse-en.fl-creative-writing.paragraph-story": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.fl-creative-writing.titles-captions": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.fl-grammar.adverbs": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-grammar.articles": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-grammar.nouns": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-grammar.pronouns": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.fl-creative-writing.autobiography": "medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-creative-writing.letters": "medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2023|1|1",
+      "msse-en.fl-creative-writing.paragraph-story": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-creative-writing.titles-captions": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|2",
+      "msse-en.fl-grammar.adjectives": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-grammar.adverbs": "medium-hard|MSCE PUP Class 5|2025|2|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-en.fl-grammar.articles": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-grammar.nouns": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-en.fl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-grammar.pronouns": "medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-grammar.subject-predicate": "medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-grammar.verbs": "medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-en.fl-language-study.contractions": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-language-study.idioms-phrases": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-language-study.punctuation": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-misc.numbers": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.fl-reading.passages": "medium|MSCE PSE Class 4|2026|1|2",
-      "msse-en.fl-reading.poem": "medium|MSCE PSE Class 4|2026|1|3",
-      "msse-en.fl-vocabulary.alphabetical-order": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-vocabulary.homophones": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-language-study.idioms-phrases": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-language-study.instructions-signs": "medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-language-study.punctuation": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-en.fl-language-study.sentence-making": "medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-misc.non-english-words": "medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2023|1|1",
+      "msse-en.fl-misc.numbers": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-misc.stock-expressions": "medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-reading.leaflet": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|2",
+      "msse-en.fl-reading.passages": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|1|2;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|4;medium|MSCE PUP Class 5|2024|1|3;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-en.fl-reading.poem": "hard|MSCE PUP Class 5|2023|2|1;medium|MSCE PSE Class 4|2026|1|3;medium|MSCE PUP Class 5|2022|1|3;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|3;medium|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-reading.skit-conversation": "medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-vocabulary.alphabetical-order": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-vocabulary.antonyms-synonyms": "medium|MSCE PUP Class 5|2023|1|1",
+      "msse-en.fl-vocabulary.compound-words": "medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-en.fl-vocabulary.homophones": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2026|0|1",
       "msse-en.fl-vocabulary.jumbled-spellings": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.fl-vocabulary.one-word": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-vocabulary.singular-plural": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-word-games.puzzles": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-word-games.related-words": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.fl-word-games.word-register": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-alphabet.letter-sounds": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-alphabet.word-formation": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-creative-thinking.mottos-messages": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-creative-thinking.riddles": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-en.fl-vocabulary.one-word": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-vocabulary.professions": "medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-vocabulary.short-from-long": "medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-vocabulary.singular-plural": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-vocabulary.sound-words": "medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-vocabulary.spelling": "medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-en.fl-vocabulary.word-formation": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-en.fl-vocabulary.word-puzzles": "medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.fl-vocabulary.young-ones": "medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-word-games.puzzles": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.fl-word-games.related-words": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-en.fl-word-games.word-register": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.fl-word-games.words-pictures": "medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.tl-alphabet.letter-sounds": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-en.tl-alphabet.word-formation": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-creative-thinking.clue-words": "medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-creative-thinking.mottos-messages": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-en.tl-creative-thinking.puzzles": "hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-en.tl-creative-thinking.riddles": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-grammar.adverbs": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.tl-grammar.articles": "medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-grammar.nouns": "medium|MSCE PUP Class 5|2022|0|1",
+      "msse-en.tl-grammar.prepositions": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1",
       "msse-en.tl-grammar.pronouns": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-grammar.simple-tenses": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-grammar.simple-tenses": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|2;medium|MSCE PUP Class 5|2026|1|1",
       "msse-en.tl-grammar.singular-plural": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-numerical.cardinal-ordinal": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-numerical.directions-maps": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-numerical.months": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-punctuation.capitals": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-punctuation.exclamation": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-punctuation.question-mark": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-en.tl-reading.prose": "medium|MSCE PSE Class 4|2026|1|2",
-      "msse-en.tl-stock-expressions.instructions-pictures": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.body-plants-animals": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.contractions": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.opposites": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.picture-words": "medium|MSCE PSE Class 4|2026|0|2",
-      "msse-en.tl-vocabulary.rhyming": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.small-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-en.tl-vocabulary.word-register": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-en.tl-numerical.cardinal-ordinal": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-numerical.days": "medium|MSCE PUP Class 5|2022|1|1",
+      "msse-en.tl-numerical.directions-maps": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-numerical.months": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-punctuation.apostrophe": "medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-en.tl-punctuation.capitals": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-punctuation.exclamation": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-punctuation.full-stop": "medium|MSCE PUP Class 5|2024|2|1",
+      "msse-en.tl-punctuation.question-mark": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-en.tl-reading.prose": "medium|MSCE PSE Class 4|2026|1|2;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|4;medium|MSCE PUP Class 5|2025|1|3;medium|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-en.tl-stock-expressions.greetings": "medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-stock-expressions.instructions-pictures": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|2",
+      "msse-en.tl-vocabulary.animals-homes-sounds": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2023|1|1",
+      "msse-en.tl-vocabulary.body-plants-animals": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.tl-vocabulary.comparisons": "medium|MSCE PUP Class 5|2022|2|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-vocabulary.contractions": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-vocabulary.dictionary-skills": "medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-vocabulary.names": "medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-en.tl-vocabulary.opposites": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-vocabulary.picture-words": "medium|MSCE PSE Class 4|2026|0|2;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-en.tl-vocabulary.rhyming": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-en.tl-vocabulary.small-words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-en.tl-vocabulary.word-register": "medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-intel.analogy.alphabet": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.analogy.figures": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.analogy.numbers": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.analogy.words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.analogy.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.analogy.numbers": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|2|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2024|2|1;medium-hard|MSCE PUP Class 5|2025|0|1",
+      "msse-intel.analogy.words": "hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|3",
       "msse-intel.classification.alphabet": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.classification.figures": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.classification.numbers": "hard|MSCE PSE Class 4|2026|0|2",
-      "msse-intel.classification.words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.coding.symbols-numbers-words": "hard|MSCE PSE Class 4|2026|0|3;medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.comprehension.alphabet": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.comprehension.instructions": "medium-hard|MSCE PSE Class 4|2026|0|2",
-      "msse-intel.comprehension.number-sequence": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.classification.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2025|2|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-intel.classification.numbers": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|2|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.classification.words": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2025|0|3;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.coding.symbols-numbers-words": "hard|MSCE PSE Class 4|2026|0|3;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|4;hard|MSCE PUP Class 5|2024|0|3;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2026|0|2;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|3;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|3;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-intel.comprehension.alphabet": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|2;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-intel.comprehension.instructions": "hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-intel.comprehension.number-sequence": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-intel.like-terms.alphabet": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.like-terms.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.like-terms.numbers": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.like-terms.words": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.logic.counting-figures": "hard|MSCE PSE Class 4|2026|0|3",
-      "msse-intel.logic.verbal": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|4",
-      "msse-intel.mirror-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.mirror-image.letters": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.puzzles.calendar": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.puzzles.directions": "medium-hard|MSCE PSE Class 4|2026|0|2",
-      "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2",
-      "msse-intel.puzzles.queue-position": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.puzzles.venn": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.series.numbers": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.series.symbols": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.series.wrong-term": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.similar-figures.figures": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.special.emotional-social": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-intel.water-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.water-image.numbers": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.fractions.like-unlike": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|2",
-      "msse-math.fractions.meaning": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.fractions.proper-improper-mixed": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.angles": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.area": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.geometry.circle": "medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.like-terms.figures": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.like-terms.numbers": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.like-terms.words": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|0|2;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-intel.logic.counting-figures": "hard|MSCE PSE Class 4|2026|0|3;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|3;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|3",
+      "msse-intel.logic.verbal": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|1|4;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-intel.mirror-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-intel.mirror-image.letters": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.mirror-image.numbers": "medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-intel.puzzles.calendar": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|2;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
+      "msse-intel.puzzles.directions": "hard|MSCE PUP Class 5|2022|2|1;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2024|2|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.puzzles.queue-position": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|2;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.puzzles.venn": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2026|0|3;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2024|0|1",
+      "msse-intel.series.numbers": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-intel.series.symbols": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-intel.series.wrong-term": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-intel.similar-figures.figures": "hard|MSCE PUP Class 5|2024|2|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-intel.special.emotional-social": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|2;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-intel.water-image.figures": "hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-intel.water-image.letters": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.water-image.numbers": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1",
+      "msse-math.fractions.like-unlike": "hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|3;medium-hard|MSCE PUP Class 5|2025|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|2;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-math.fractions.meaning": "hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|3;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|2;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|2",
+      "msse-math.fractions.proper-improper-mixed": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-math.geometry.angles": "hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-math.geometry.area": "medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-math.geometry.circle": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-math.geometry.cone-cylinder-sphere": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.cube-cuboid": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.perimeter": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.polygons": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.geometry.solids-nets": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.geometry.cube-cuboid": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-math.geometry.perimeter": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-math.geometry.polygons": "hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-math.geometry.solids-nets": "hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PSE Class 4|2026|0|1",
       "msse-math.geometry.symmetry": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.measurement.calendar": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.measurement.metric-units": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.measurement.money": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.measurement.paper-measure": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.measurement.time": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.numbers.even-odd": "medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.measurement.calendar": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1",
+      "msse-math.measurement.metric-units": "hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|2;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|0|3;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-math.measurement.money": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|3;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|5;medium-hard|MSCE PUP Class 5|2026|0|4;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|1|4;medium|MSCE PUP Class 5|2024|0|3;medium|MSCE PUP Class 5|2024|1|3;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|3;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-math.measurement.paper-measure": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-math.measurement.time": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|4;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-math.numbers.even-odd": "medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1",
       "msse-math.numbers.five-digit": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.numbers.greatest-smallest": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.numbers.one-to-hundred": "hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.numbers.ordering": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.numbers.place-value": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-math.numbers.prime-composite": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.operations.addition": "medium|MSCE PSE Class 4|2026|1|2",
-      "msse-math.operations.division": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.operations.multiplication": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.operations.subtraction": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-math.patterns.number-patterns": "hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-math.patterns.shape-patterns": "medium-hard|MSCE PSE Class 4|2026|0|2",
-      "msse-math.pictographs.reading": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|2",
-      "msse-mr.fl-comprehension.passage": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-comprehension.poem": "medium-hard|MSCE PSE Class 4|2026|0|2;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-math.numbers.greatest-smallest": "hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.numbers.international-numerals": "medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-math.numbers.one-to-hundred": "hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1",
+      "msse-math.numbers.ordering": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-math.numbers.place-value": "hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-math.numbers.prime-composite": "hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-math.operations.addition": "medium|MSCE PSE Class 4|2026|1|2;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-math.operations.division": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|4;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2025|0|5;medium-hard|MSCE PUP Class 5|2026|0|3;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-math.operations.multiplication": "medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|2;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2023|1|3;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|2;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-math.operations.subtraction": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-math.patterns.number-patterns": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-math.patterns.shape-patterns": "medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1",
+      "msse-math.pictographs.reading": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|1|2;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.fl-comprehension.advertisement": "medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|2",
+      "msse-mr.fl-comprehension.coherent-paragraph": "medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|2;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.fl-comprehension.dialogue": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2026|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.fl-comprehension.passage": "hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|0|2;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|2;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.fl-comprehension.poem": "hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|3;medium-hard|MSCE PUP Class 5|2025|0|3;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2026|0|1",
       "msse-mr.fl-grammar.affixes": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-grammar.dictionary-order": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-grammar.number": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-grammar.parts-of-speech": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.fl-grammar.punctuation": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-grammar.sentence-parts": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-grammar.tense": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.fl-literature.awards": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.fl-vocabulary.collective-words": "medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-grammar.correct-spelling": "hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2026|2|1",
+      "msse-mr.fl-grammar.dictionary-order": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-grammar.gender": "medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.fl-grammar.number": "medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-mr.fl-grammar.parts-of-speech": "hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|2;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.fl-grammar.punctuation": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2023|0|1",
+      "msse-mr.fl-grammar.sentence-parts": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.fl-grammar.tense": "medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-literature.authors-poets": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-literature.awards": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-literature.days": "medium-hard|MSCE PUP Class 5|2023|0|2;medium|MSCE PUP Class 5|2022|0|1",
+      "msse-mr.fl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-mr.fl-vocabulary.collective-words": "hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|1|1",
       "msse-mr.fl-vocabulary.crossword": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.figurative-words": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.fl-vocabulary.idioms": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.fl-vocabulary.multiple-meanings": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.one-word": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.paired-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.proverbs": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.fl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-comprehension.coherent-paragraph": "medium|MSCE PSE Class 4|2026|1|3",
-      "msse-mr.tl-comprehension.poem": "hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.tl-grammar.correct-spelling": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-grammar.gender": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-grammar.number": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-grammar.parts-of-speech": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-grammar.punctuation": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.tl-literature.authors-pen-names": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-literature.literary-gk": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.collective-words": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.home-words": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.tl-vocabulary.idioms": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.multiple-meanings": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.one-word": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.tl-vocabulary.paired-words": "medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.proverbs": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.sound-words": "medium|MSCE PSE Class 4|2026|0|1",
-      "msse-mr.tl-vocabulary.synonyms": "medium|MSCE PSE Class 4|2026|1|1",
-      "msse-mr.tl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1"
+      "msse-mr.fl-vocabulary.figurative-words": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2025|2|1;medium|MSCE PSE Class 4|2026|1|1",
+      "msse-mr.fl-vocabulary.idioms": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-vocabulary.multiple-meanings": "hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1",
+      "msse-mr.fl-vocabulary.one-word": "medium-hard|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|2;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|0|2",
+      "msse-mr.fl-vocabulary.paired-words": "hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-vocabulary.proverbs": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.fl-vocabulary.synonyms": "medium-hard|MSCE PUP Class 5|2023|2|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.fl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|3",
+      "msse-mr.fl-vocabulary.young-home-sound": "medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.tl-comprehension.coherent-paragraph": "medium|MSCE PSE Class 4|2026|1|3;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2023|1|2",
+      "msse-mr.tl-comprehension.dialogue": "medium-hard|MSCE PUP Class 5|2024|0|2;medium|MSCE PUP Class 5|2024|1|1",
+      "msse-mr.tl-comprehension.passage": "hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|3;medium|MSCE PUP Class 5|2025|1|3;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.tl-comprehension.poem": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|2;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|1|2;medium|MSCE PUP Class 5|2026|1|2",
+      "msse-mr.tl-grammar.correct-spelling": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.tl-grammar.gender": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.tl-grammar.number": "hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2025|2|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2024|0|1",
+      "msse-mr.tl-grammar.parts-of-speech": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|2;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.tl-grammar.punctuation": "medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.tl-literature.authors-pen-names": "hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.tl-literature.literary-gk": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.tl-vocabulary.antonyms": "medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.tl-vocabulary.collective-words": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.tl-vocabulary.home-words": "hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.tl-vocabulary.idioms": "hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.tl-vocabulary.multiple-meanings": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-mr.tl-vocabulary.one-word": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.tl-vocabulary.paired-words": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2025|1|1",
+      "msse-mr.tl-vocabulary.proverbs": "hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2024|0|1",
+      "msse-mr.tl-vocabulary.sound-words": "medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
+      "msse-mr.tl-vocabulary.synonyms": "medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2025|1|1;medium|MSCE PUP Class 5|2026|1|1",
+      "msse-mr.tl-vocabulary.word-building": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2025|0|1"
     },
     "pyq": {
       "papers": [
@@ -4924,51 +5656,278 @@
           "n": 32,
           "hm": 1,
           "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 1",
+          "n": 49,
+          "dropped": 1,
+          "hm": 8
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 1",
+          "n": 25,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 1",
+          "n": 25,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 2",
+          "n": 47,
+          "leftOut": 1,
+          "hm": 6
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 2",
+          "n": 26,
+          "leftOut": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2022,
+          "paper": "Paper 2",
+          "n": 25,
+          "leftOut": 2,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 1",
+          "n": 50,
+          "hm": 8
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 1",
+          "n": 25,
+          "hm": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 1",
+          "n": 25,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 2",
+          "n": 46,
+          "hm": 4
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 2",
+          "n": 29,
+          "hm": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2023,
+          "paper": "Paper 2",
+          "n": 29,
+          "hm": 2,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 1",
+          "n": 48,
+          "hm": 4
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 1",
+          "n": 25,
+          "dropped": 2,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 1",
+          "n": 27,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 2",
+          "n": 44,
+          "hm": 4
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 2",
+          "n": 30,
+          "dropped": 1,
+          "hm": 2,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2024,
+          "paper": "Paper 2",
+          "n": 30,
+          "dropped": 1,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 1",
+          "n": 49,
+          "hm": 10
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 1",
+          "n": 25,
+          "dropped": 1,
+          "hm": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 1",
+          "n": 26,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 2",
+          "n": 47,
+          "hm": 3
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 2",
+          "n": 28,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2025,
+          "paper": "Paper 2",
+          "n": 28,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 1",
+          "n": 49,
+          "hm": 6
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 1",
+          "n": 26,
+          "hm": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 1",
+          "n": 26,
+          "shift": "marathi-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 2",
+          "n": 44,
+          "hm": 4
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 2",
+          "n": 30,
+          "dropped": 1,
+          "hm": 1,
+          "shift": "english-medium"
+        },
+        {
+          "exam": "MSCE PUP Class 5",
+          "year": 2026,
+          "paper": "Paper 2",
+          "n": 31,
+          "hm": 1,
+          "shift": "marathi-medium"
         }
       ],
       "chapters": {
-        "msse-en.fl-creative-writing": 2,
-        "msse-en.fl-grammar": 5,
-        "msse-en.fl-language-study": 3,
-        "msse-en.fl-misc": 1,
-        "msse-en.fl-reading": 5,
-        "msse-en.fl-vocabulary": 5,
-        "msse-en.fl-word-games": 3,
-        "msse-en.tl-alphabet": 2,
-        "msse-en.tl-creative-thinking": 2,
-        "msse-en.tl-grammar": 4,
-        "msse-en.tl-numerical": 3,
-        "msse-en.tl-punctuation": 3,
-        "msse-en.tl-reading": 2,
-        "msse-en.tl-stock-expressions": 1,
-        "msse-en.tl-vocabulary": 8,
-        "msse-intel.analogy": 6,
-        "msse-intel.classification": 6,
-        "msse-intel.coding": 6,
-        "msse-intel.comprehension": 5,
-        "msse-intel.like-terms": 4,
-        "msse-intel.logic": 8,
-        "msse-intel.mirror-image": 2,
-        "msse-intel.puzzles": 10,
-        "msse-intel.series": 5,
-        "msse-intel.similar-figures": 2,
-        "msse-intel.special": 1,
-        "msse-intel.water-image": 2,
-        "msse-math.fractions": 7,
-        "msse-math.geometry": 9,
-        "msse-math.measurement": 9,
-        "msse-math.numbers": 9,
-        "msse-math.operations": 10,
-        "msse-math.patterns": 4,
-        "msse-math.pictographs": 3,
-        "msse-mr.fl-comprehension": 6,
-        "msse-mr.fl-grammar": 8,
-        "msse-mr.fl-literature": 1,
-        "msse-mr.fl-vocabulary": 10,
-        "msse-mr.tl-comprehension": 6,
-        "msse-mr.tl-grammar": 6,
-        "msse-mr.tl-literature": 2,
-        "msse-mr.tl-vocabulary": 11
+        "msse-en.fl-creative-writing": 12,
+        "msse-en.fl-grammar": 33,
+        "msse-en.fl-language-study": 11,
+        "msse-en.fl-misc": 10,
+        "msse-en.fl-reading": 45,
+        "msse-en.fl-vocabulary": 25,
+        "msse-en.fl-word-games": 13,
+        "msse-en.tl-alphabet": 8,
+        "msse-en.tl-creative-thinking": 13,
+        "msse-en.tl-grammar": 19,
+        "msse-en.tl-numerical": 16,
+        "msse-en.tl-punctuation": 18,
+        "msse-en.tl-reading": 15,
+        "msse-en.tl-stock-expressions": 15,
+        "msse-en.tl-vocabulary": 44,
+        "msse-intel.analogy": 34,
+        "msse-intel.classification": 36,
+        "msse-intel.coding": 32,
+        "msse-intel.comprehension": 28,
+        "msse-intel.like-terms": 31,
+        "msse-intel.logic": 36,
+        "msse-intel.mirror-image": 12,
+        "msse-intel.puzzles": 48,
+        "msse-intel.series": 30,
+        "msse-intel.similar-figures": 13,
+        "msse-intel.special": 11,
+        "msse-intel.water-image": 12,
+        "msse-math.fractions": 39,
+        "msse-math.geometry": 41,
+        "msse-math.measurement": 84,
+        "msse-math.numbers": 49,
+        "msse-math.operations": 68,
+        "msse-math.patterns": 7,
+        "msse-math.pictographs": 13,
+        "msse-mr.fl-comprehension": 47,
+        "msse-mr.fl-grammar": 38,
+        "msse-mr.fl-literature": 9,
+        "msse-mr.fl-vocabulary": 56,
+        "msse-mr.tl-comprehension": 36,
+        "msse-mr.tl-grammar": 36,
+        "msse-mr.tl-literature": 12,
+        "msse-mr.tl-vocabulary": 66
       }
     }
   };
