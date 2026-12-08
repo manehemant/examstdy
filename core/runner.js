@@ -162,11 +162,14 @@
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
       if (!subject || (only && !only.includes(subject))) continue;
+      // by: the same count per set difficulty (pickUnits' BUCKET), so a plan task can say how
+      // many questions its set really serves (taskServes).
       let n = 0, all = 0;
-      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) n += k; }
-      if (served) for (const t of c.topics) n += practiceCount(p, served[t]);
+      const by = {};
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) { n += k; bump(by, level, k); } }
+      if (served) for (const t of c.topics) n += practiceCount(p, served[t], by);
       if (!all) continue;
-      chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
+      chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n, by };
     }
     // order: chapters practice can serve; all: every chapter with questions (the full past
     // papers load from these: a paper keeps its reserved year and easy questions, tester N1).
@@ -192,10 +195,12 @@
     return languages(ctxCache[cacheKey] = out);
   }
 
+  const bump = (by, level, k) => { const b = BUCKET[level] || "medium"; by[b] = (by[b] || 0) + (Number(k) || 0); };
   // The questions one topic's practice buckets ("level|exam|year|flags|n;...",
   // tools/build-content.js practiceBucket) may serve: the same tests as
   // loadChapters (servable, then PYQ.inPractice) on a stand-in question per bucket.
-  function practiceCount(p, text) {
+  // by (optional): also counted per set difficulty.
+  function practiceCount(p, text, by) {
     let n = 0;
     for (const b of typeof text === "string" && text ? text.split(";") : []) {
       const [level, exam, year, flags, k] = b.split("|");
@@ -205,6 +210,7 @@
       if (!q._pyq && !FLOOR().servable(level)) continue;
       if (root.PYQ && !root.PYQ.inPractice(p, q)) continue;
       n += Number(k) || 0;
+      if (by) bump(by, level, k);
     }
     return n;
   }
@@ -415,6 +421,8 @@
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
+      // A plan task's line shows the count its set really served (taskLabel).
+      if (s.task && !s.ids) noteServed(C, s.task, questions.length);
       run = {
         spec: s, pack: pack.id, questions, index: 0, started: Date.now(), strike: false,
         states: questions.map(q => newState(q)),
@@ -443,7 +451,8 @@
     $("pfQuizTitle").textContent = run.spec.label || "Practice set";
     const usedUp = $("pfQuizNote");
     if (usedUp) {
-      usedUp.textContent = run.spec.usedUpAll ? "You've answered every question in this chapter, so this set repeats questions. More questions are on the way; try another chapter for new ones."
+      // No "more are on the way" (owner copy rules, 2026-11-21); core/strings.js q.usedUp* in Marathi.
+      usedUp.textContent = run.spec.usedUpAll ? "You've answered every question in this chapter, so this set repeats questions. Try another chapter for new ones."
         : run.spec.usedUp ? "This chapter has only a few questions you haven't seen, so some repeat. Try another chapter for new ones." : "";
       usedUp.hidden = !run.spec.usedUp;
     }
@@ -1079,10 +1088,42 @@
       start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
       return;
     }
-    const diff = { easy: "medium", medium: "medium", hard: "hard" }[t.difficulty] || "mixed";   // easy: a task planned before the floor
+    const diff = TASK_DIFF[t.difficulty] || "mixed";
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
     start({ series: t.section === "mixed" ? null : t.section, chapters, difficulty: diff, length: t.length || 10, task: t.id,
       label: "Plan · " + (chapters.length ? chapters.map(c => C.chapter[c].name).join(", ") : "Mixed") + " · " + (DIFF_NAMES[diff] || diff) });
+  }
+  // A plan task's set difficulty (easy: a task planned before the floor).
+  const TASK_DIFF = { easy: "medium", medium: "medium", hard: "hard" };
+  // How many questions a plan set task's set serves (startTask, then pickUnits): one difficulty
+  // takes only that difficulty's questions when its chapters have any, else any of them; never
+  // more than the task's length. A thin chapter's "10-question" task serves fewer.
+  function taskServes(C, t) {
+    const len = t.length || 10;
+    const chapters = (t.topics || []).filter(c => C.chapter[c]);
+    if (!chapters.length) return len;
+    const diff = TASK_DIFF[t.difficulty] || "mixed";
+    const total = chapters.reduce((a, c) => a + C.chapter[c].count, 0);
+    const one = diff === "mixed" ? 0 : chapters.reduce((a, c) => a + ((C.chapter[c].by || {})[diff] || 0), 0);
+    return Math.min(len, one || total);
+  }
+  // The task's line with the true count (coach.js writes "<length>-question <series> set: ..."; the
+  // page's translator puts it in Marathi with that count, plan.setMedium): what its set served once
+  // started (served, noteServed), before that what it will serve. Never a promise of more.
+  function taskLabel(C, t) {
+    if (!t || t.kind !== "set" || typeof t.label !== "string") return t ? t.label : "";
+    const n = Number.isInteger(t.served) && t.served > 0 ? t.served : taskServes(C, t);
+    return n === t.length ? t.label : t.label.replace(/^\d+-question /, n + "-question ");
+  }
+  // A plan task's set has started with n questions: kept on today's plan, so its line says so.
+  function noteServed(C, id, n) {
+    const key = keyOf("plan", C.id);
+    const s = readObj(key);
+    if (s.day !== today() || !Array.isArray(s.tasks)) return;
+    const t = s.tasks.find(x => x && x.id === id);
+    if (!t || t.kind !== "set" || t.served === n) return;
+    t.served = n;
+    writeJson(key, s);
   }
 
   // The stat tiles at the top of the exam's home (web layout): today's goal
@@ -1129,7 +1170,7 @@
     const est = C.series.filter(s => level[s.key] !== null && level[s.key] !== undefined).map(s => esc(s.label) + " <b>" + level[s.key] + "</b>" + unit);
     const tasks = store.tasks.map(t => {
       const done = (store.done || []).includes(t.id);
-      return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(t.label)}</span>${t.why ? `<span class="pf-task-why">${esc(t.why)}</span>` : ""}</div>` +
+      return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(taskLabel(C, t))}</span>${t.why ? `<span class="pf-task-why">${esc(t.why)}</span>` : ""}</div>` +
         (done ? `<span class="pf-task-done">Done</span>` : `<button type="button" class="btn btn-primary pf-task-go" data-pf-task="${esc(t.id)}">Start</button>`) + `</li>`;
     }).join("");
     // Practice by subject: one row per score series (subject or paper) with
@@ -1388,6 +1429,9 @@
     pack: () => pack,
     // The pack as this runner knows it (core/mock.js builds its papers from it).
     ctxFor: (p) => ctx(p),
+    // For tests: how many questions a plan task's set serves, and its line with that count.
+    taskServes: (t) => taskServes(ctx(pack), t),
+    taskLabel: (t) => taskLabel(ctx(pack), t),
     // The questions practice may serve in one topic (manifest "practice" buckets), or null without them.
     servedIn: (p, topic) => { const M = root.LOADER.forPack(p.id).manifest; return M && M.practice ? practiceCount(p, M.practice[topic]) : null; },
     // A finished mock's answers (core/mock.js): the daily goal's counts across

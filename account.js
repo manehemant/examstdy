@@ -2181,6 +2181,16 @@
     if (s < 86400) return Math.round(s / 3600) + " h ago";
     return new Date(iso).toLocaleDateString();
   }
+  // "Progress synced …": a day or more ago on a Marathi page, the date with Marathi month names
+  // (core/mock.js dayText writes its dates the same way) in the whole Marathi line (core/strings.js
+  // acct.syncedOn, dom: false: the page's translator can't match a date in month names).
+  function syncedText(iso) {
+    const I = window.I18N;
+    if (Date.now() - Date.parse(iso) >= 86400000 && I && typeof I.lang === "function" && I.lang() === "mr") {
+      try { return I.t("acct.syncedOn", { t: new Intl.DateTimeFormat("mr-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) }); } catch (_) {}
+    }
+    return "Progress synced " + ago(iso) + ".";
+  }
 
   function renderSyncStatus(st) {
     if (!user) return;
@@ -2191,7 +2201,7 @@
     else if (s.state === "offline") text = "Offline: your progress is saved on this device." + (waiting || " It syncs when you're back online.");
     else if (s.state === "syncing") text = "Syncing…";
     else if (s.state === "error") text = "Couldn't sync just now; it will try again." + waiting;
-    else if (s.lastSync) text = "Progress synced " + ago(s.lastSync) + "." + waiting;
+    else if (s.lastSync) text = syncedText(s.lastSync) + waiting;
     else text = "Progress syncs to your account." + waiting;
     acct.sync.textContent = text;
     acct.syncNow.hidden = !canSync();

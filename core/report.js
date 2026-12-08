@@ -3,6 +3,8 @@
  * question's explanation opens one dialog: what's wrong (wrong answer, unclear
  * question, typo, explanation wrong, other) and an optional comment (at most
  * 500 characters), with a line asking not to include personal information.
+ * The link and the dialog are in the page's language (core/strings.js q.report
+ * and report.*); SAT's screens keep English.
  *
  * Where the link shows: platform practice (core/runner.js: the feedback after
  * an answer and the results' review), a platform mock's review (core/mock.js),
@@ -179,26 +181,46 @@
   }
 
   let dlg = null, current = null, opener = null;
+  // The dialog's words in the page's language (core/strings.js "report.*" through I18N.t), as
+  // linkHtml's link is: a Marathi screen's dialog is all Marathi, the privacy line included
+  // (compliance N1, 2026-12-08). A report from SAT's screens stays English. The English here is
+  // the source (send()'s messages, admin and tests read it); the dialog is data-no-i18n, so the
+  // page's translator never half-translates it ("Cancel" alone on an English SAT dialog).
+  function say(key, en, vals) {
+    const v = vals || {};
+    const I = root.I18N;
+    if (!(current && current.pack === "sat") && I && typeof I.t === "function" && typeof I.lang === "function" && I.lang() !== "en") {
+      const s = I.t(key, v);
+      if (s && s !== key) return s;
+    }
+    return en.replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));
+  }
+  const PRIVACY = "Please don't include personal information, such as your name, email, phone number or school.";
+  const countText = (n) => say("report.count", "{n} of {max} characters", { n, max: MAX_COMMENT });
+  // A result's message in the page's language: send() returns the English (MESSAGES) and its code.
+  const messageOf = (res) => { const k = res.ok ? res.where : res.code; return MESSAGES[k] ? say("report.msg." + k, MESSAGES[k]) : res.message; };
   function build() {
     if (dlg) return dlg;
     dlg = document.createElement("dialog");
     dlg.id = "reportDialog";
     dlg.className = "settings-dialog report-dialog";
     dlg.setAttribute("aria-labelledby", "reportTitle");
+    dlg.setAttribute("data-no-i18n", "");
+    // The words go in on every open (labels()): the language may have changed since.
     dlg.innerHTML =
       `<form id="reportForm" class="settings-form" novalidate>` +
-      `<div class="settings-head"><h2 id="reportTitle" class="settings-title">Report a problem</h2>` +
-      `<button type="button" id="reportClose" class="icon-btn" aria-label="Close">✕</button></div>` +
-      `<fieldset class="settings-group report-reasons"><legend class="field-label">What's wrong with this question?</legend>` +
-      REASONS.map(r => `<label class="report-reason"><input type="radio" name="reportReason" value="${r.id}" /><span>${esc(r.label)}</span></label>`).join("") +
+      `<div class="settings-head"><h2 id="reportTitle" class="settings-title"></h2>` +
+      `<button type="button" id="reportClose" class="icon-btn">✕</button></div>` +
+      `<fieldset class="settings-group report-reasons"><legend class="field-label" id="reportLegend"></legend>` +
+      REASONS.map(r => `<label class="report-reason"><input type="radio" name="reportReason" value="${r.id}" /><span data-reason-label="${r.id}"></span></label>`).join("") +
       `</fieldset>` +
-      `<div class="report-comment"><label class="field-label" for="reportComment">Anything to add? <span class="report-optional">(optional)</span></label>` +
+      `<div class="report-comment"><label class="field-label" for="reportComment"><span id="reportAdd"></span> <span class="report-optional" id="reportOptional"></span></label>` +
       `<textarea id="reportComment" class="report-text" rows="3" maxlength="${MAX_COMMENT}" aria-describedby="reportPrivacy reportCount"></textarea>` +
-      `<p class="report-count" id="reportCount">0 of ${MAX_COMMENT} characters</p></div>` +
-      `<p class="field-note report-privacy" id="reportPrivacy">Please don't include personal information, such as your name, email, phone number or school.</p>` +
+      `<p class="report-count" id="reportCount"></p></div>` +
+      `<p class="field-note report-privacy" id="reportPrivacy"></p>` +
       `<p id="reportStatus" class="report-status" role="status" hidden></p>` +
-      `<div class="onboard-actions report-actions"><button type="button" id="reportCancel" class="btn btn-secondary">Cancel</button>` +
-      `<button type="submit" id="reportSend" class="btn btn-primary" disabled>Send report</button></div></form>`;
+      `<div class="onboard-actions report-actions"><button type="button" id="reportCancel" class="btn btn-secondary"></button>` +
+      `<button type="submit" id="reportSend" class="btn btn-primary" disabled></button></div></form>`;
     document.body.appendChild(dlg);
     const form = $("reportForm");
     form.addEventListener("change", sync);
@@ -210,9 +232,23 @@
     dlg.addEventListener("close", () => { const o = opener; opener = null; current = null; if (o && o.isConnected) o.focus({ preventScroll: true }); });
     return dlg;
   }
+  function labels() {
+    const I = root.I18N;
+    const sat = !!(current && current.pack === "sat");
+    dlg.lang = !sat && I && typeof I.lang === "function" ? I.lang() : "en";
+    $("reportTitle").textContent = say("q.report", "Report a problem");
+    $("reportClose").setAttribute("aria-label", say("report.close", "Close"));
+    $("reportLegend").textContent = say("report.legend", "What's wrong with this question?");
+    for (const r of REASONS) dlg.querySelector(`[data-reason-label="${r.id}"]`).textContent = say("report.reason." + r.id, r.label);
+    $("reportAdd").textContent = say("report.add", "Anything to add?");
+    $("reportOptional").textContent = say("report.optional", "(optional)");
+    $("reportPrivacy").textContent = say("report.privacy", PRIVACY);
+    $("reportCancel").textContent = say("common.cancel", "Cancel");
+    $("reportSend").textContent = say("report.send", "Send report");
+  }
   function sync() {
     const n = $("reportComment").value.length;
-    $("reportCount").textContent = n + " of " + MAX_COMMENT + " characters";
+    $("reportCount").textContent = countText(n);
     const picked = dlg.querySelector('input[name="reportReason"]:checked');
     $("reportSend").disabled = !picked || n > MAX_COMMENT || dlg.dataset.done === "1" || dlg.dataset.busy === "1";
   }
@@ -235,7 +271,7 @@
     $("reportStatus").textContent = "";
     $("reportStatus").className = "report-status";
     $("reportSend").hidden = false;
-    $("reportCancel").textContent = "Cancel";
+    labels();
     sync();
     if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
     const first = dlg.querySelector('input[name="reportReason"]');
@@ -258,7 +294,7 @@
       if (current !== ctx) return;
       dlg.dataset.busy = "";
       const st = $("reportStatus");
-      st.textContent = res.message;
+      st.textContent = messageOf(res);
       st.className = "report-status " + (res.ok ? "is-ok" : "is-error");
       st.hidden = false;
       if (res.ok || /^rate-limited/.test(res.code)) {
@@ -267,7 +303,7 @@
         dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.disabled = true; });
         $("reportComment").disabled = true;
         $("reportSend").hidden = true;
-        $("reportCancel").textContent = "Close";
+        $("reportCancel").textContent = say("report.close", "Close");
         $("reportCancel").focus({ preventScroll: true });
       }
       sync();

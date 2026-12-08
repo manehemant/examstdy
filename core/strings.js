@@ -322,6 +322,34 @@
     "q.noQuestions": { en: "There are no questions for that choice yet.", mr: "या निवडीसाठी अजून प्रश्न नाहीत." },
     "q.cantLoad": { en: "Those questions couldn't load. Check your connection and try again.", mr: "प्रश्न आले नाहीत. कनेक्शन तपासून पुन्हा प्रयत्न करा." },
     "q.report": { en: "Report a problem", mr: "चूक कळवा" },
+    // The "Report a problem" dialog (core/report.js asks for each, dom: false; compliance N1,
+    // 2026-12-08). The English must stay the same as core/report.js's. report.privacy keeps the
+    // English meaning exactly: no personal information, such as name, email, phone number or school.
+    "report.close": { en: "Close", mr: "बंद करा", dom: false },
+    "report.legend": { en: "What's wrong with this question?", mr: "या प्रश्नात काय चूक आहे?", dom: false },
+    "report.reason.wrong-answer": { en: "The marked answer is wrong", mr: "बरोबर म्हणून दाखवलेले उत्तर चुकीचे आहे", dom: false },
+    "report.reason.unclear": { en: "The question is unclear", mr: "प्रश्न स्पष्ट नाही", dom: false },
+    "report.reason.typo": { en: "Typo or formatting problem", mr: "टंकलेखनाची किंवा मांडणीची चूक", dom: false },
+    "report.reason.explanation": { en: "The explanation is wrong", mr: "स्पष्टीकरण चुकीचे आहे", dom: false },
+    "report.reason.other": { en: "Something else", mr: "दुसरे काही", dom: false },
+    "report.add": { en: "Anything to add?", mr: "आणखी काही सांगायचे आहे का?", dom: false },
+    "report.optional": { en: "(optional)", mr: "(ऐच्छिक)", dom: false },
+    "report.count": { en: "{n} of {max} characters", mr: "{max} पैकी {n} अक्षरे", dom: false },
+    "report.privacy": { en: "Please don't include personal information, such as your name, email, phone number or school.", mr: "कृपया तुमचे नाव, ईमेल, फोन नंबर किंवा शाळा अशी कोणतीही वैयक्तिक माहिती लिहू नका.", dom: false },
+    "report.send": { en: "Send report", mr: "चूक कळवा", dom: false },
+    "report.msg.demo": { en: "Thanks: in this demo, reports stay in your browser.", mr: "धन्यवाद! या डेमोमध्ये कळवलेल्या चुका तुमच्या ब्राउझरमध्येच राहतात.", dom: false },
+    "report.msg.device": { en: "Thanks: this report is saved in your browser only, because you aren't signed in.", mr: "धन्यवाद! तुम्ही साइन इन केलेले नाही, म्हणून ही नोंद फक्त तुमच्या ब्राउझरमध्ये जतन झाली आहे.", dom: false },
+    "report.msg.server": { en: "Thanks: we'll check this question.", mr: "धन्यवाद! आम्ही हा प्रश्न तपासू.", dom: false },
+    "report.msg.rate-limited": { en: "You've sent a lot of reports today. Please try again tomorrow.", mr: "आज तुम्ही बऱ्याच चुका कळवल्या आहेत. कृपया उद्या पुन्हा प्रयत्न करा.", dom: false },
+    "report.msg.rate-limited-item": { en: "You've already reported this question a few times today. Thanks: we have it.", mr: "हा प्रश्न तुम्ही आज आधीच काही वेळा कळवला आहे. धन्यवाद! तो आमच्याकडे नोंदला आहे.", dom: false },
+    "report.msg.consent-required": { en: "Reports can be sent once a parent or guardian has agreed to your account.", mr: "पालकांनी तुमच्या खात्याला संमती दिल्यानंतर चुका कळवता येतील.", dom: false },
+    "report.msg.network": { en: "Your report couldn't be sent. Check your connection and try again.", mr: "तुमची नोंद पाठवता आली नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.", dom: false },
+    "report.msg.invalid": { en: "That report couldn't be sent. Choose what's wrong and keep the comment under 500 characters.", mr: "ही नोंद पाठवता आली नाही. काय चूक आहे ते निवडा आणि आणखी लिहिलेले ५०० अक्षरांच्या आत ठेवा.", dom: false },
+    "report.msg.storage": { en: "Your report couldn't be saved in this browser.", mr: "तुमची नोंद या ब्राउझरमध्ये जतन करता आली नाही.", dom: false },
+    "report.msg.unknown": { en: "Your report couldn't be sent. Please try again.", mr: "तुमची नोंद पाठवता आली नाही. कृपया पुन्हा प्रयत्न करा.", dom: false },
+    // A chosen chapter with few new questions left (core/runner.js #pfQuizNote).
+    "q.usedUpAll": { en: "You've answered every question in this chapter, so this set repeats questions. Try another chapter for new ones.", mr: "या प्रकरणातील सर्व प्रश्न तुम्ही सोडवले आहेत, म्हणून या संचात प्रश्न पुन्हा येतील. नव्या प्रश्नांसाठी दुसरे प्रकरण निवडा." },
+    "q.usedUp": { en: "This chapter has only a few questions you haven't seen, so some repeat. Try another chapter for new ones.", mr: "या प्रकरणात न पाहिलेले प्रश्न थोडेच आहेत, म्हणून काही प्रश्न पुन्हा येतील. नव्या प्रश्नांसाठी दुसरे प्रकरण निवडा." },
     // Our words inside the question area, which the page's translator leaves alone (content):
     // core/qtypes.js say() and core/report.js ask for them (tester B5, 2026-12-08).
     "q.press": { en: "Press {letter}", mr: "{letter} दाबा", dom: false },
@@ -556,6 +584,11 @@
     "acct.syncedMin": { en: "Progress synced {n} min ago.", mr: "प्रगती {n} मिनिटांपूर्वी सिंक झाली." },
     "acct.syncedHour": { en: "Progress synced {n} h ago.", mr: "प्रगती {n} तासांपूर्वी सिंक झाली." },
     "acct.syncing": { en: "Syncing…", mr: "सिंक होत आहे…" },
+    // A day or more ago: account.js syncedText fills {t} with a Marathi date ("७ डिसेंबर, २०२६").
+    "acct.syncedOn": { en: "Progress synced {t}.", mr: "प्रगती {t} रोजी सिंक झाली.", dom: false },
+    // The account line's stored birth year (account.js renderAccount: "Signed in with email · India ·
+    // born 1990"). It only shows a year already saved on the account; it asks for nothing.
+    "acct.born": { en: "born {n}", mr: "जन्मवर्ष {n}" },
     "acct.syncs": { en: "Progress syncs to your account.", mr: "प्रगती तुमच्या खात्यात सिंक होते." },
     "acct.withEmail": { en: "Signed in with email", mr: "ईमेलने साइन इन" },
     "acct.withGoogle": { en: "Signed in with Google", mr: "Google ने साइन इन" },

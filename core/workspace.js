@@ -873,13 +873,21 @@
       const title = esc(T(src.label) || src.title || src.url);
       bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
     }
-    if (checked) bits.push("checked " + esc(checked));
+    if (checked) bits.push("checked " + esc(checkedText(checked)));
     if (bits.length) html += `<p class="eh-source">${v.name ? esc(T(v.name)) + " · " : ""}${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
     if (groups.length) {
       const wrap = (g) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc((g.paper || "Sections") + (g.minutes ? " · " + minutesText(g.minutes) : ""))}</caption>${tableHead}<tbody>${sectionRows(J, g.sections)}</tbody></table></div>`;
       html += `<details class="eh-more"><summary>See the full pattern</summary>${groups.map(wrap).join("")}</details>`;
     }
     return html;
+  }
+  // The pattern's "checked" date: on a Marathi page with Marathi month names ("६ डिसेंबर, २०२६",
+  // as core/mock.js dayText writes its dates; pt.checked translates the words around it). English
+  // keeps the ISO date. A language switch opens the page again (core/i18n.js redraw).
+  function checkedText(iso) {
+    const I = root.I18N;
+    if (!(I && typeof I.lang === "function" && I.lang() === "mr") || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return String(iso);
+    try { return new Intl.DateTimeFormat("mr-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso + "T12:00:00")); } catch (_) { return String(iso); }
   }
 
   // What a chapter's weight is (compliance F2). None of them is the exam's own

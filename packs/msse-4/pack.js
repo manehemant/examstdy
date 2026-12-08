@@ -2700,8 +2700,7 @@
             "mr": "पूर्व उच्च प्राथमिक इ. ५ वी"
           },
           "optionLabels": "numeric",
-          "proposed": true,
-          "note": "Old-format Pre-Upper Primary Scholarship Examination (Class 5) papers 2017-2026 (same two-paper 75+75 structure, one class higher). Whether they are listed in this pack is an owner decision (facts.md).",
+          "note": "Old-format Pre-Upper Primary Scholarship Examination (Class 5) papers (same two-paper 75+75 structure, one class higher), live in this pack: the content manifest lists their papers, served in practice and as full timed papers (tests/msse-practice-test.js). No longer \"proposed\" (msse-polish-1, 2026-12-08); which years are listed is the content manifest's to say.",
           "reserveRecentYears": 0
         }
       ],
