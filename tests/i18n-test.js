@@ -165,13 +165,15 @@ function packsForTest() {
     const e = entry(id);
     return e && !e.paused && e.practice === "ready" && j.landing && Array.isArray(j.landing.five) && j.landing.five.length;
   }) || null;
-  const ready = ["jee-main", "neet", "jee-adv"].find(id => { const e = entry(id); return e && !e.paused && e.practice === "ready"; }) || null;
+  // An English pack with practice: paused since 2026-12-08 (scholarship-only site), so its pages run
+  // with the test hook's paused: false (as tests/lib.js does), testing the code that comes back with it.
+  const ready = ["jee-main", "neet", "jee-adv"].find(id => { const e = entry(id); return e && e.practice === "ready"; }) || null;
   return { landing, ready };
 }
 
 async function toggle(browser, exam) {
   const vp = VIEWPORTS[0];
-  const { ctx, page, log } = await newPage(browser, vp, {}, null);
+  const { ctx, page, log } = await newPage(browser, vp, { paused: false }, null);
   await page.goto(BASE + exam + "/", { waitUntil: "networkidle0", timeout: 90000 });
   await page.waitForSelector("#pfGuest, #lpFive", { timeout: 30000 });
   const sel = (await page.$("#pfGuestTitle")) ? "#examHome .eh" : "#lpFive";
@@ -195,7 +197,7 @@ async function toggle(browser, exam) {
 }
 
 async function packDefault(browser, exam, other) {
-  const hook = { packLang: { [exam]: "mr" } };
+  const hook = { packLang: { [exam]: "mr" }, paused: false };
   const { ctx, page, log } = await newPage(browser, VIEWPORTS[0], hook, null);
   await page.goto(BASE + exam + "/", { waitUntil: "networkidle0", timeout: 90000 });
   await page.waitForSelector("#pfGuest, #lpFive", { timeout: 30000 });
@@ -218,7 +220,7 @@ async function packDefault(browser, exam, other) {
 // Sign-up from an exam's page with the parents' wording, in English then Marathi.
 async function parents(browser, exam) {
   for (const lang of ["en", "mr"]) {
-    const { ctx, page, log } = await newPage(browser, VIEWPORTS[1], { packParents: [exam] }, lang);
+    const { ctx, page, log } = await newPage(browser, VIEWPORTS[1], { packParents: [exam], paused: false }, lang);
     await page.goto(BASE + exam + "/", { waitUntil: "networkidle0", timeout: 90000 });
     await page.waitForSelector("#pfGuest, #lpFive", { timeout: 30000 });
     await page.evaluate(() => document.querySelector("[data-guest-act=signup]").click());
@@ -293,7 +295,7 @@ async function screens(browser, landing, ready) {
       const page = await ctx.newPage();
       const log = L.instrument(page);
       await page.evaluateOnNewDocument(() => {
-        window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "grade9", track: { sink: () => {} } };
+        window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "grade9", paused: false, track: { sink: () => {} } };
         try { localStorage.setItem("examstdy.lang", "mr"); } catch (_) {}
       });
       if (vp.phone) await page.setUserAgent(IOS);

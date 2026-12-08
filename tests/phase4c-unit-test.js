@@ -737,8 +737,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // Owner 2026-11-19 (ads launch): the sign-in screen's pitch names no exam body's mark, so its footer is the one line only.
     const idx = pages.find(([f]) => f === "index.html")[1];
     const authPart = idx.slice(idx.indexOf('<section id="authScreen"'), idx.indexOf("</section>", idx.indexOf('<section id="authScreen"')));
-    check(/data-tm-short><span data-tm-line data-tm-plain><\/span>/.test(authPart) && !/SAT|PSAT|GRE|®|™/.test(BR.tagline + authPart.replace(/<!--[\s\S]*?-->/g, "")) && BR.tagline === "Daily exam practice, explained." && /<li>For JEE Main, JEE Advanced and NEET-UG<\/li>/.test(authPart),
-      "sign-in screen: a neutral pitch (no SAT, PSAT or GRE), and the short non-affiliation line with the Trademarks link (no College Board footnote)");
+    check(/data-tm-short><span data-tm-line data-tm-plain><\/span>/.test(authPart) && !/SAT|PSAT|GRE|®|™/.test(BR.tagline + authPart.replace(/<!--[\s\S]*?-->/g, "")) && BR.tagline === "Daily exam practice, explained." && /<li>For Maharashtra's scholarship exams<\/li>/.test(authPart) && !/JEE|NEET|UPSC|MPSC|entrance/i.test(authPart.replace(/<!--[\s\S]*?-->/g, "")),
+      "sign-in screen: a neutral pitch (no SAT, PSAT or GRE; since 2026-12-08 the scholarship exams, no entrance exam), and the short non-affiliation line with the Trademarks link (no College Board footnote)");
   }
   const allMails = {
     request: tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/c", privacyUrl: "https://app/privacy.html", consentAge: 13, countryName: "United States", method: "card" }),

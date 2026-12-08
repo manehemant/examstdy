@@ -2,6 +2,7 @@
   "id": "neet",
   "version": "2026.1",
   "status": "beta",
+  "paused": true,
   "names": {
     "en": "NEET-UG",
     "long": {

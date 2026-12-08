@@ -266,6 +266,8 @@ async function browserChecks() {
     return { ctx, page, log };
   }
   const shown = (page) => page.evaluate(() => [...document.querySelectorAll("main .screen")].filter(s => !s.hidden).map(s => s.id));
+  // The tab title: the brand, then the site's own words (2026-12-08: "ExamStdy · शिष्यवृत्ती परीक्षा सराव · Scholarship exam practice"), never an exam's name or mark.
+  const titleOk = (t) => /^ExamStdy( · |$)/.test(t) && !/\b(SAT|PSAT|NMSQT|GRE|JEE|NEET|UPSC|MPSC)\b|®|™/.test(t);
   const waitScreen = (page, id) => page.waitForFunction((n) => { const e = document.getElementById(n); return e && !e.hidden; }, { timeout: 30000 }, id);
   const enrol = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem("xp.pf.enrol")); } catch (_) { return "corrupt"; } });
 
@@ -342,7 +344,7 @@ async function browserChecks() {
     check(pk.items.filter(i => !feat(i) && !hasPractice(i.id)).every(i => /^The exam pattern and syllabus for the /.test(i.desc) && !/practi[cs]e/i.test(i.text)),
       "picker: an exam without practice describes only its pattern and syllabus (no practice claim, tester N2)", pk.items.filter(i => !hasPractice(i.id)).map(i => i.id + ": " + i.text.slice(0, 90)));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
-    check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
+    check(pk.metas.length === 0 && titleOk(pk.title), "picker: no exam name in the title or any meta tag", pk);
     check(/not affiliated with any exam body/.test(pk.notice) && pk.tmHref === "/trademarks/", "picker: the trademark line and its link to the full notice (/trademarks/) are on the page", pk);
     check(pk.focus === "pickerTitle" && !/Settings/.test(pk.switcherHint), "picker: focus on its heading; no mention of a switcher while the flag is off");
     check((await enrol(page)) === null, "picker: nothing is stored before a choice");
@@ -568,7 +570,7 @@ async function browserChecks() {
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
       ready: document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden,
     }));
-    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^.+: the exam pattern and syllabus\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && w.title === "ExamStdy" && w.chart === "ehChartSlot",
+    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^.+: the exam pattern and syllabus\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && titleOk(w.title) && w.chart === "ehChartSlot",
       `${id}: practice (approved content) or the pattern-and-syllabus heading, pattern table, syllabus, the pack's non-affiliation notice once (the footer), its chart; the title names no exam`, w);
     // Heights of the collapsed workspace (coordinator target: about 1.5 screens
     // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's

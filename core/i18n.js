@@ -12,7 +12,10 @@
  *      language here ("mr" for the Class 4 and Class 7 scholarship packs);
  *      the exam is body[data-workspace] (core/workspace.js), its pack from
  *      EXAM_PACKS or its packs/registry.js entry (lang, from build-packs);
- *   3. else English. Every exam without a default stays in English.
+ *   3. on a page no exam decides (the home page, a paused exam's message):
+ *      the default every exam on offer shares (site(); 2026-12-08: only the
+ *      scholarship packs are on offer, so Marathi, with the parents' wording);
+ *   4. else English. Every exam without a default stays in English.
  * Before the app's scripts load (the sign-in screen of a fresh page load) the
  * open exam isn't known yet, so the default of the exam open last in this tab
  * (sessionStorage "examstdy.lang.pack") stands in until it is.
@@ -103,6 +106,18 @@
     if (a.signUpBy === "parent") return true;
     const age = Array.isArray(a.typicalAge) ? a.typicalAge : null;
     return !!age && age.length > 0 && age.every(n => typeof n === "number" && n <= 13);
+  }
+  // The pages no exam decides (the home page, a paused exam's message): when every exam on offer
+  // (core/exam-router.js catalog) has the same default language, that one, and the parents' wording
+  // when every one is a parents' exam (owner, 2026-12-08: the scholarship platform, Marathi first,
+  // for parents). With English exams on offer (tests that bring the paused exams back), English.
+  function site() {
+    const R = root.EXAM_ROUTER;
+    let cat = [];
+    try { cat = R && typeof R.catalog === "function" ? R.catalog() : []; } catch (_) { cat = []; }
+    if (!cat.length) return { lang: null, parents: false };
+    const langs = cat.map(e => packDefault(e.id) || "en");
+    return { lang: langs.every(l => l === langs[0]) && langs[0] !== "en" ? langs[0] : null, parents: cat.every(e => parentsFor(e.id)) };
   }
   // The open exam: undefined before core/workspace.js has started, null on the home page and SAT.
   function openExam() {
@@ -328,7 +343,8 @@
     const id = openExam();
     let d, p;
     if (id === undefined) { const r = remembered(); d = r && LANGS.includes(r.lang) ? r.lang : null; p = !!(r && r.parents); }
-    else { d = packDefault(id); p = parentsFor(id); remember(id ? { lang: d, parents: p } : null); }
+    else if (id === null) { const s = site(); d = s.lang; p = s.parents; remember(d || p ? { lang: d, parents: p } : null); }
+    else { d = packDefault(id); p = parentsFor(id); remember({ lang: d, parents: p }); }
     return { lang: choice() || d || "en", parents: p };
   }
   function setLang(next, nextParents) {

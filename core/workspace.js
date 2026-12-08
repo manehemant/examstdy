@@ -29,9 +29,14 @@
  *                practice" band, a closing call to action and the footer; the
  *                visitor-only parts are .home-guest (styles.css).
  *   paused       #examPaused, for a paused exam (core/exam-router.js paused;
- *                owner, 2026-12-06): its address (an ad's ?q= link too) and a
- *                student's stored choice of it show one plain message and the
- *                way to another exam (showPaused). Nothing stored is changed.
+ *                owner, 2026-12-06 and 2026-12-08): its address (an ad's ?q=
+ *                link too) shows one plain message and the way to the home
+ *                page (showPaused). A stored choice of it is passed over: the
+ *                root opens the home page. Nothing stored is changed.
+ *   scholarship  #schHome (owner, 2026-12-08): while every exam on offer is a
+ *                scholarship exam, the home page is the scholarship platform's,
+ *                Marathi first and for parents, with one card per exam from the
+ *                registry (renderScholarship below).
  *   medium       the scholarship exams (msse-4, msse-7; 2026-12-06): featured
  *                at the top of the picker under their own titles (pack.json
  *                picker, via the registry), and once a signed-in parent opens
@@ -184,7 +189,12 @@
     setWorkspaceAttr(null);
     renderPicker();
     root.showScreen("examPicker");
-    const h = $("pickerTitle");
+    // The scholarship home at the root: its history entry says so, so Back from an exam opened
+    // here comes back to it (popstate below).
+    if (schMode() && R().parse(location.pathname).root) {
+      try { history.replaceState(Object.assign({}, history.state, { home: true, exam: null }), ""); } catch (_) {}
+    }
+    const h = schMode() ? $("schTitle") : $("pickerTitle");
     if (h) h.focus({ preventScroll: true });
   }
 
@@ -202,7 +212,70 @@
     saved: "Saved. You can change the medium any time from this page.",
   };
 
+  // ── The scholarship home (#schHome; owner, 2026-12-08: "make it look like a scholarship-exam
+  // platform. More scholarship exams will be added later.") ──
+  // While every exam on offer is in the scholarship catalogue (registry category "scholarship",
+  // pack.json picker.category), the home page is a Marathi-first page for parents: a headline and
+  // one card per scholarship exam whose practice is open, in the registry's order, each with its
+  // official name in both languages (pack.json picker.title, the page's language first). A new
+  // scholarship pack gets its card with no change here or in index.html
+  // (tests/scholarship-only-test.js adds a third one). A visitor's card offers the exam's landing
+  // questions (registry tryFive: how many, and the year of the paper they come from); a parent's
+  // card opens the exam's practice. body[data-home="scholarship"] hides the multi-exam home
+  // (search, popular exams, the exam grid, the sales bands), which comes back by itself when an
+  // exam outside the catalogue is offered again. Every string is an entry of core/strings.js
+  // (sch.*): the headline in English here (core/i18n.js shows the Marathi), the cards drawn in the
+  // page's language (redrawn when it changes).
+  const SCH = "scholarship";
+  const SCH_TEXT = {
+    title: "Can your child solve real scholarship exam questions?",
+    sub: "Choose your child's class and try questions from a past paper, free.",
+    titleUser: "Which scholarship exam is your child preparing for?",
+    subUser: "Each exam's progress stays saved in your account.",
+  };
+  const schCatalog = () => R().catalog().filter(e => e.category === SCH && practiceStage(e) === "ready");
+  function schMode() {
+    const all = R().catalog();
+    return schCatalog().length > 0 && all.every(e => e.category === SCH);
+  }
+  const say = (key, vals, en) => (root.I18N ? root.I18N.t(key, vals) : en);
+  function renderScholarship() {
+    const on = schMode();
+    if (on) document.body.dataset.home = SCH; else delete document.body.dataset.home;
+    const box = $("schHome");
+    if (!box) return on;
+    box.hidden = !on;
+    if (!on) return false;
+    $("schTitle").textContent = guest() ? SCH_TEXT.title : SCH_TEXT.titleUser;
+    $("schSub").textContent = guest() ? SCH_TEXT.sub : SCH_TEXT.subUser;
+    renderSchList();
+    return true;
+  }
+  function renderSchList() {
+    const ul = $("schList");
+    if (!ul) return;
+    const lang = root.I18N ? root.I18N.lang() : "en";
+    const pickText = (v) => (v && typeof v === "object" ? v[lang] || v.en || "" : "");
+    ul.innerHTML = schCatalog().map((e, k) => {
+      const name = pickText(e.title) || e.name;
+      // The official name in the other language too, so a parent reading either finds it.
+      const other = e.title && typeof e.title === "object" ? Object.entries(e.title).find(([l, v]) => l !== lang && v && v !== name) : null;
+      const grade = pickText(e.grade);
+      const go = !guest() ? say("sch.start", null, "Start practice →")
+        : e.tryFive ? say("sch.try", { n: e.tryFive.n, year: e.tryFive.year }, "Try " + e.tryFive.n + " questions from the " + e.tryFive.year + " paper →")
+          : say("sch.see", null, "See the exam →");
+      return `<li><button type="button" class="sch-card" data-exam="${esc(e.id)}" data-sch-card="${k + 1}">` +
+        (grade ? `<span class="sch-grade" aria-hidden="true" lang="${esc(lang)}">${esc(grade)}</span>` : "") +
+        `<span class="sch-name" lang="${esc(lang)}">${esc(name)}</span>` +
+        (other ? `<span class="sch-name-alt" lang="${esc(other[0])}">${esc(other[1])}</span>` : "") +
+        `<span class="sch-go" lang="${esc(lang)}">${esc(go)}</span></button></li>`;
+    }).join("");
+  }
+  // The page's language changed (core/i18n.js): the cards again in it.
+  if (root.I18N && typeof root.I18N.onChange === "function") root.I18N.onChange(() => { const p = $("examPicker"); if (p && !p.hidden) renderSchList(); });
+
   function renderPicker() {
+    renderScholarship();
     const list = $("examList");
     if (!list) return;
     $("pickerTitle").textContent = PICK_TITLE;
@@ -533,7 +606,9 @@
     if (guest()) { try { localStorage.setItem("satprep:guest-exam", id); } catch (_) {} }
     else { addMyExam(id); R().setActiveExam(localStorage, id); }
     const p = R().parse(location.pathname);
-    if (!p.root) {
+    // From the scholarship home the exam gets its own address too (/msse-4/): Back returns to the
+    // home page (showPicker marks its history entry), and a reload stays on the exam.
+    if (!p.root || (schMode() && R().hasPath(id))) {
       try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
     }
     if (id === "sat" && !gated()) openSat();
@@ -1059,7 +1134,8 @@
   function chosenExam() {
     const a = R().activeExam(localStorage);
     if (a && R().entry(a)) return a;
-    return typeof root.isSatUser === "function" && root.isSatUser() ? "sat" : null;
+    // SAT for an old SAT user only while SAT is offered (paused 2026-12-08).
+    return typeof root.isSatUser === "function" && root.isSatUser() && R().entry("sat") ? "sat" : null;
   }
   function navTarget(kind, item) {
     const t = NAV_TARGETS[kind] && NAV_TARGETS[kind][item];
@@ -1152,7 +1228,7 @@
   // ── Wiring ──
 
   document.addEventListener("click", (e) => {
-    const opt = e.target.closest && e.target.closest(".exam-option[data-exam]");
+    const opt = e.target.closest && e.target.closest(".exam-option[data-exam], .sch-card[data-exam]");
     if (opt) { choose(opt.dataset.exam); return; }
     if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
     if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
@@ -1184,6 +1260,16 @@
 
   // Home page: in-page links, the popular exams and the footer's exam links
   // (each opens its exam as its card does; the href is the fallback).
+  // The scholarship home's clicks, in the landing funnel's counts (track.js; no new event type,
+  // so no server change): a card opens its exam, which track.js counts as exam_picked (with the
+  // exam); the top bar's Sign up and Sign in are lp_signup_click 30 and 31 (the landing's own
+  // buttons are 1-5, 10 and 20). Bare counts, once per page load, nothing about the visitor.
+  const HOME_PLACE = { signup: 30, signin: 31 };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("#examPicker [data-guest-act]");
+    if (!b || !schMode() || !HOME_PLACE[b.dataset.guestAct]) return;
+    try { if (root.TRACK) root.TRACK.once("lp_signup_click", { value: HOME_PLACE[b.dataset.guestAct] }); } catch (_) {}
+  }, true);
   document.addEventListener("click", (e) => {
     const j = e.target.closest && e.target.closest("[data-home-jump]");
     if (j) { e.preventDefault(); jump(j.dataset.homeJump); return; }
@@ -1235,6 +1321,8 @@
   root.addEventListener("popstate", (e) => {
     const p = R().parse(location.pathname);
     if (p.paused) { showPaused(p.paused); return; }
+    // Back to the scholarship home's own entry: the home page, whichever exam was on show.
+    if (p.root && e.state && e.state.home === true) { if (document.body.dataset.screen !== "examPicker") showPicker(); return; }
     let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
     if (!id && p.root) id = R().activeExam(localStorage);
     // Forward from a paused address to the root: the home page.

@@ -100,8 +100,8 @@ function nodeRepoChecks() {
   // The repo as it is (draft or approved content).
   const reg = fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8");
   const cat = JSON.parse(/EXAM_CATALOG = (\[[\s\S]*?\n  \]);/.exec(reg)[1]);
-  check(cat[0].id === "msse-4" && cat[1].id === "msse-7" && cat.slice(0, 2).every(e => e.featured === true && e.status === "beta" && e.title && /शिष्यवृत्ती परीक्षा – इयत्ता [४७]/.test(e.title.mr) && /^Scholarship Exam – Class [47]$/.test(e.title.en)),
-    "registry: msse-4 and msse-7 come first, featured, titled \"शिष्यवृत्ती परीक्षा – इयत्ता ४ / ७\" (and in English)", cat.slice(0, 2));
+  check(cat[0].id === "msse-4" && cat[1].id === "msse-7" && cat.slice(0, 2).every(e => e.featured === true && e.status === "beta" && e.title && /^(उच्च )?प्राथमिक शिष्यवृत्ती परीक्षा \(इयत्ता [४७]\)$/.test(e.title.mr) && /^(Upper )?Primary Scholarship Examination \(Class [47]\)$/.test(e.title.en)),
+    "registry: msse-4 and msse-7 come first, featured, under their official names (प्राथमिक / उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ४ / ७), and in English; owner 2026-12-08)", cat.slice(0, 2));
   // Before its practice opens a scholarship exam is offered nowhere: no card, no /msse-4/ page (it falls
   // back to the picker, so nobody meets a "coming soon" page); once ready it is.
   {
@@ -376,7 +376,7 @@ async function browserChecks(site) {
       await page.goto(BASE, { waitUntil: "load" });
       await visibleScreen(page, "examPicker");
       const cards = await page.$$eval("#examList .exam-option", els => els.slice(0, 3).map(e => ({ id: e.dataset.exam, featured: e.classList.contains("is-featured"), name: (e.querySelector(".exam-option-name") || {}).textContent, lang: (e.querySelector(".exam-option-name") || { getAttribute() {} }).getAttribute("lang"), en: (e.querySelector(".exam-option-title-en") || {}).textContent })));
-      check(cards[0].id === "msse-4" && cards[1].id === "msse-7" && cards[0].featured && cards[0].lang === "mr" && cards[0].name === "शिष्यवृत्ती परीक्षा – इयत्ता ४" && cards[1].name === "शिष्यवृत्ती परीक्षा – इयत्ता ७" && cards[0].en === "Scholarship Exam – Class 4" && !cards[2].featured,
+      check(cards[0].id === "msse-4" && cards[1].id === "msse-7" && cards[0].featured && cards[0].lang === "mr" && cards[0].name === "प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ४)" && cards[1].name === "उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ७)" && cards[0].en === "Primary Scholarship Examination (Class 4)" && !cards[2].featured,
         `${vp.tag}: the picker leads with the two classes, in Marathi with the English under it`, cards);
       await overflow(page, vp.tag + " picker");
       if (vp.tag === "1366") await L.shot(page, "msse-picker-1366", false);

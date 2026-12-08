@@ -28,24 +28,28 @@
  * a stored active exam naming it is ignored.
  *
  * A paused pack (registry paused: true, from pack.json "paused"; owner,
- * 2026-12-06: the civil-services exams, UPSC and MPSC, are paused) is offered
- * nowhere either: not in catalog(), so no picker card, search hit, popular
- * link or switcher entry. Its path and aliases still parse (parse().paused),
- * and resolve() returns { exam: null, paused: id } for them and for a stored
- * active exam naming it: core/workspace.js shows the paused message there,
- * with the way to another exam. Nothing stored is changed. Deleting
+ * 2026-12-06: the civil-services exams, UPSC and MPSC; owner, 2026-12-08:
+ * every exam that isn't a scholarship exam, so SAT, JEE Main, JEE Advanced,
+ * NEET-UG and GRE too) is offered nowhere either: not in catalog(), so no
+ * picker card, search hit, popular link or switcher entry. Its path and
+ * aliases still parse (parse().paused), and resolve() returns
+ * { exam: null, paused: id } for them: core/workspace.js shows the paused
+ * message there, with the way to the home page. A stored active exam naming
+ * it is passed over like a hidden one (the root opens the home page, never a
+ * paused message: 2026-12-08). Nothing stored is changed. Deleting
  * "paused": true from the pack.json (then node tools/build-packs.js) brings
- * the exam back everywhere.
+ * the exam back everywhere. (SAT and GRE have no path, so no paused address.)
  *
  * Which exam opens (resolve()):
  *   1. the path names one (/neet/...)                         source "path"
  *      (a paused exam's path: { exam: null, paused }            "paused")
  *   2. else the stored active exam (STORAGE_KEYS.readActiveExam: the
- *      activeExam field of xp.pf.enrol, synced with the account) "profile"
- *      (a paused one: { exam: null, paused }                    "paused")
+ *      activeExam field of xp.pf.enrol, synced with the account), when it
+ *      is offered (a paused or hidden one is passed over)      "profile"
  *   3. else someone with SAT progress from before E1.8 (scores, mistakes,
- *      seen questions, a finished goal screen, practice tests): SAT  "sat-user"
- *   4. else nothing: the root shows the exam picker             "picker"
+ *      seen questions, a finished goal screen, practice tests): SAT, while
+ *      SAT is offered (paused since 2026-12-08: never)          "sat-user"
+ *   4. else nothing: the root shows the home page (the picker)  "picker"
  * Visiting a path never writes anything; only picking an exam (the picker or
  * the switcher in Settings) sets activeExam. A page at the root stays at the
  * root (a local server without rewrites, python3 -m http.server, keeps
@@ -127,13 +131,12 @@
     const p = parse(o.pathname !== undefined ? o.pathname : root.location && root.location.pathname);
     if (p.exam) return { exam: p.exam, source: "path", lang: p.lang };
     if (p.paused) return { exam: null, paused: p.paused, source: "paused", lang: p.lang };
+    // A stored choice of a paused (or hidden) exam is passed over, never routed to: the root
+    // opens the home page (owner, 2026-12-08: a browser with old SAT history or a stored SAT,
+    // JEE or NEET choice saw that exam at the root). The choice itself stays stored.
     const stored = activeExam(o.storage);
     if (stored) return { exam: stored, source: "profile", lang: p.lang };
-    // A student whose chosen exam is paused: the paused message, their choice kept.
-    const K = keys();
-    let raw = null;
-    try { raw = K && o.storage ? K.readActiveExam(o.storage) : null; } catch (_) { raw = null; }
-    if (raw && paused(raw)) return { exam: null, paused: raw, source: "paused", lang: p.lang };
+    // SAT for an SAT user from before E1.8 only while SAT is offered (it is paused: never).
     if (o.satUser && entry("sat")) return { exam: "sat", source: "sat-user", lang: p.lang };
     // Automated suites written for SAT (SATPREP_TEST_HOOK.exam, see tests/lib.js):
     // what a root visit opens when nothing is stored. Writes nothing; real

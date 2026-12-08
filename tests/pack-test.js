@@ -110,7 +110,9 @@ function loadPacks(packSrc) {
   const P = loadPacks();
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, "packs", "sat", "pack.json"), "utf8"));
   check(P.ACTIVE === "sat" && P.active() && P.active().id === "sat" && P.get("sat") === P.active() && P.get("gre") === null, "registry: sat is registered and active; get() of an unknown pack is null");
-  check(JSON.stringify(P.get("sat").json) === JSON.stringify(json), "registry: the registered data is pack.json");
+  // As published (tools/build-packs.js published): without the notes for us, e.g. "paused" (SAT is paused since 2026-12-08).
+  const pub = JSON.parse(require("../tools/build-packs.js").published(fs.readFileSync(path.join(ROOT, "packs", "sat", "pack.json"), "utf8")));
+  check(JSON.stringify(P.get("sat").json) === JSON.stringify(pub) && json.paused === true && !("paused" in pub), "registry: the registered data is pack.json as published (its \"paused\" note left out)");
   check(json.keys.prefix === "sat-prep-" && json.dashboard.series.map(s => s.key).join() === "rw,math" && json.variants.map(v => v.id).join() === "psat,sat",
     "pack.json: legacy key prefix, dashboard series rw/math, variants psat/sat (PSAT 8/9 left the site, owner 2026-11-29)");
 

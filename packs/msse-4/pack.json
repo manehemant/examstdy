@@ -4,9 +4,14 @@
   "status": "beta",
   "picker": {
     "featured": true,
+    "category": "scholarship",
     "title": {
-      "mr": "शिष्यवृत्ती परीक्षा – इयत्ता ४",
-      "en": "Scholarship Exam – Class 4"
+      "mr": "प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ४)",
+      "en": "Primary Scholarship Examination (Class 4)"
+    },
+    "grade": {
+      "mr": "इयत्ता ४",
+      "en": "Class 4"
     }
   },
   "names": {

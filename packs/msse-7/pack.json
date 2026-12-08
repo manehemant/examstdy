@@ -4,9 +4,14 @@
   "status": "beta",
   "picker": {
     "featured": true,
+    "category": "scholarship",
     "title": {
-      "mr": "शिष्यवृत्ती परीक्षा – इयत्ता ७",
-      "en": "Scholarship Exam – Class 7"
+      "mr": "उच्च प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ७)",
+      "en": "Upper Primary Scholarship Examination (Class 7)"
+    },
+    "grade": {
+      "mr": "इयत्ता ७",
+      "en": "Class 7"
     }
   },
   "names": {

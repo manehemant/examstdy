@@ -1074,7 +1074,19 @@
     // too (core/landing.js), reading "Sign in to see why", never this device's
     // progress: it is set aside first (forVisitor).
     if (!appBooted && !parentBooted && firstVisitOn() && onExamPage() && forVisitor()) return startGuest({ returning: true });
+    // A device whose only progress is SAT's from before accounts, at the site's root: the home
+    // page, as for a new visitor (owner, 2026-12-08: the root opens the scholarship platform
+    // even with old SAT history). Visitor mode shows none of it (a visitor never gets SAT's own
+    // workspace, and SAT is paused) and writes nothing, so it stays as it is for whoever signs in
+    // here (their first sign-in uploads it, as before). Anything else keeps the sign-in screen.
+    if (!appBooted && !parentBooted && firstVisitOn() && !onExamPage() && onlyOldSatProgress()) return startGuest();
     showPanel("signin");
+  }
+  // No account remembered, no owner tag, and every progress key is one of SAT's own (sat-prep-*).
+  function onlyOldSatProgress() {
+    if (readJson("account") || ownerTag()) return false;
+    const keys = S.progressKeys(localStorage, true).filter(k => k !== "xp.pf.reports");
+    return keys.length > 0 && keys.every(k => /^sat-prep-/.test(k));
   }
 
   // The address is an exam's own path (/upsc-pre/, /neet/...) or a question link.

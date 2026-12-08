@@ -90,10 +90,8 @@
     "common.passage": { en: "Shared passage", mr: "उतारा" },
 
     // ── Sign-in screen: the side panel ──
-    "auth.point.exams": { en: "For the UPSC and MPSC Prelims, JEE Main and NEET-UG", mr: "UPSC व MPSC पूर्व परीक्षा, JEE Main आणि NEET-UG साठी",
-      parent: { en: "For the Class 4 and Class 7 scholarship exams", mr: "इ. ४ थी व इ. ७ वी शिष्यवृत्ती परीक्षांसाठी" } },
-    "auth.point.examsNow": { en: "For JEE Main, JEE Advanced and NEET-UG", mr: "JEE Main, JEE Advanced आणि NEET-UG साठी",
-      parent: { en: "For the Class 4 and Class 7 scholarship exams", mr: "इ. ४ थी व इ. ७ वी शिष्यवृत्ती परीक्षांसाठी" } },
+    // The exams on offer (owner, 2026-12-08: the scholarship exams only), named as a group, so a new one needs no change.
+    "auth.point.examsNow": { en: "For Maharashtra's scholarship exams", mr: "महाराष्ट्रातील शिष्यवृत्ती परीक्षांसाठी" },
     "auth.point.level": { en: "Practice sets that follow your level, with every answer explained", mr: "तुमच्या पातळीनुसार सराव संच, प्रत्येक उत्तराच्या स्पष्टीकरणासह",
       parent: { en: "Practice sets that follow your child's level, with every answer explained", mr: "तुमच्या मुलाच्या पातळीनुसार सराव संच, प्रत्येक उत्तराच्या स्पष्टीकरणासह" } },
     "auth.point.tests": { en: "Full-length timed practice tests", mr: "पूर्ण वेळेच्या सराव परीक्षा" },
@@ -161,21 +159,18 @@
     "home.nav.exams": { en: "Exams", mr: "परीक्षा" },
     "home.nav.how": { en: "How it works", mr: "हे कसे चालते" },
     "home.nav.why": { en: "Why {brand}", mr: "{brand} च का?" },
-    "home.eyebrow": { en: "Free practice for India's entrance and civil-services exams, and SAT® practice", mr: "भारतातील प्रवेश व स्पर्धा परीक्षांचा मोफत सराव, आणि SAT® सराव" },
-    "home.eyebrowNow": { en: "Free practice for India's entrance exams, and SAT® practice", mr: "भारतातील प्रवेश परीक्षांचा मोफत सराव, आणि SAT® सराव" },
+    "home.eyebrowNow": { en: "Free exam practice, every answer explained", mr: "मोफत परीक्षा-सराव, प्रत्येक उत्तराच्या स्पष्टीकरणासह" },
     "home.headline": { en: "Champion your exam.", mr: "तुमची परीक्षा जिंका." },
     "home.headlineSub": { en: "Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.", mr: "परीक्षेच्या स्वरूपातला कसून सराव, जो रोज तयारी अधिक धारदार करतो. भारतातील मोठ्या परीक्षांसाठी." },
     "home.pick": { en: "Which exam are you preparing for?", mr: "तुम्ही कोणत्या परीक्षेची तयारी करत आहात?" },
     "home.pickSub": { en: "Pick one to open its workspace. You can change it later.", mr: "परीक्षा निवडा, तिचे पान उघडेल. नंतर बदलता येईल." },
     "home.search": { en: "Search for your exam", mr: "तुमची परीक्षा शोधा" },
-    "home.searchPh": { en: "Type your exam: JEE, NEET, UPSC, MPSC, SAT…", mr: "परीक्षेचे नाव लिहा: JEE, NEET, UPSC, MPSC, SAT…" },
-    "home.searchPhNow": { en: "Type your exam: JEE, NEET, SAT…", mr: "परीक्षेचे नाव लिहा: JEE, NEET, SAT…" },
-    "home.searchHint": { en: "Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.", mr: "छोटी नावे, दुसरे शब्द (IIT, मेडिकल, IAS) आणि हिंदी किंवा मराठी नावेही चालतात." },
-    "home.searchHintNow": { en: "Short names, other words for it (IIT, medical) and Hindi or Marathi names work too.", mr: "छोटी नावे, दुसरे शब्द (IIT, मेडिकल) आणि हिंदी किंवा मराठी नावेही चालतात." },
+    "home.searchPhNow": { en: "Type your exam's name…", mr: "परीक्षेचे नाव लिहा…" },
+    "home.searchHintNow": { en: "Short names and Hindi or Marathi names work too.", mr: "छोटी नावे आणि हिंदी किंवा मराठी नावेही चालतात." },
     "home.popular": { en: "Popular exams", mr: "लोकप्रिय परीक्षा" },
     "home.seeAll": { en: "See all exams →", mr: "सर्व परीक्षा पाहा →" },
     "home.listTitle": { en: "Choose the exam you'll conquer", mr: "जिंकायची परीक्षा निवडा" },
-    "home.listLead": { en: "Each exam has its own syllabus and paper pattern, with timed practice tests once its practice is open.", mr: "प्रत्येक परीक्षेचा स्वतःचा अभ्यासक्रम आणि प्रश्नपत्रिकेचे स्वरूप आहे, सोबत वेळेच्या सराव परीक्षा." },
+    "home.listLead": { en: "Each exam has its own syllabus and paper pattern.", mr: "प्रत्येक परीक्षेचा स्वतःचा अभ्यासक्रम आणि प्रश्नपत्रिकेचे स्वरूप आहे." },
     "home.cantFind": { en: "Can't find your exam? Search for it", mr: "तुमची परीक्षा सापडत नाही? शोधून पाहा" },
     "home.how": { en: "How it works", mr: "हे कसे चालते" },
     "home.step1": { en: "Set your goal", mr: "ध्येय ठरवा" },
@@ -226,6 +221,18 @@
     "home.legal": { en: "Legal and help", mr: "कायदेशीर माहिती व मदत" },
     "home.optout": { en: "Don't count my visits", mr: "माझ्या भेटी मोजू नका" },
     "home.signupFree": { en: "Sign up free", mr: "मोफत नोंदणी" },
+
+    // ── The scholarship home (owner, 2026-12-08; index.html #schHome, core/workspace.js
+    // renderScholarship): for parents, Marathi first. The cards' words are drawn in the page's
+    // language by the code (dom: false); the exam names come from the packs (picker.title). ──
+    "sch.title": { en: "Can your child solve real scholarship exam questions?", mr: "तुमचे मूल शिष्यवृत्ती परीक्षेचे खरे प्रश्न सोडवू शकेल का?" },
+    "sch.sub": { en: "Choose your child's class and try questions from a past paper, free.", mr: "मुलाची इयत्ता निवडा आणि मागील प्रश्नपत्रिकेतील प्रश्न मोफत सोडवून पाहा." },
+    "sch.titleUser": { en: "Which scholarship exam is your child preparing for?", mr: "तुमचे मूल कोणत्या शिष्यवृत्ती परीक्षेची तयारी करत आहे?" },
+    "sch.subUser": { en: "Each exam's progress stays saved in your account.", mr: "प्रत्येक परीक्षेची प्रगती तुमच्या खात्यात जतन राहते." },
+    "sch.list": { en: "Scholarship exams", mr: "शिष्यवृत्ती परीक्षा" },
+    "sch.try": { en: "Try {n} questions from the {year} paper →", mr: "{year} च्या पेपरमधील {n} प्रश्न सोडवा →", dom: false },
+    "sch.start": { en: "Start practice →", mr: "सराव सुरू करा →", dom: false },
+    "sch.see": { en: "See the exam →", mr: "परीक्षा पाहा →", dom: false },
 
     // ── An exam's page (core/workspace.js) ──
     "eh.pattern": { en: "Exam pattern", mr: "परीक्षेचे स्वरूप" },

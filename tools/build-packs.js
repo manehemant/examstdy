@@ -57,6 +57,12 @@ const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold
 // pack.json as published: as written when it has none of INTERNAL, else
 // without them (re-serialised, two-space indent).
 function published(text) {
+  // "paused" goes as its own line first (owner, 2026-12-08: SAT, JEE, NEET and GRE paused), so
+  // a pack.json with no other note keeps its own layout: pausing never rewrites its pack.js.
+  if (/^[ \t]*"paused":/m.test(text)) {
+    const without = text.replace(/^[ \t]*"paused":[ \t]*(true|false),[ \t]*\r?\n/m, "");
+    try { if (!("paused" in JSON.parse(without))) text = without; } catch (_) { /* left to the general cut below */ }
+  }
   const data = JSON.parse(text);
   let cut = false;
   for (const [a, b] of INTERNAL) {
@@ -108,6 +114,8 @@ const TEMPLATE = (id) => {
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const enText = (v) => (v && typeof v === "object" ? v.en : v) || "";
+// A { mr, en } text as the registry carries it: language codes with non-empty strings only.
+const langText = (v) => Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter(([k, x]) => /^[a-z]{2}$/.test(k) && typeof x === "string" && x));
 
 // The banks a pack's syllabus draws on: the plan's shape names one per entry;
 // the model shape lists them (syllabus.banks / bankFiles, or each subject's bank).
@@ -277,7 +285,15 @@ function catalog(opts) {
       // its reason): a parent's exam checklist offers neither kind (parent.js).
       // A main choice on the home page (pack.json picker: the scholarship exams), with its
       // card title in each language it has ({ mr, en }); core/workspace.js shows these first.
-      ...(p.picker && p.picker.featured === true ? { featured: true, title: Object.fromEntries(Object.entries(p.picker.title || {}).filter(([k, v]) => /^[a-z]{2}$/.test(k) && typeof v === "string" && v)) } : {}),
+      ...(p.picker && p.picker.featured === true ? { featured: true, title: langText(p.picker.title) } : {}),
+      // Its catalogue (pack.json picker.category; owner, 2026-12-08: "scholarship", the home page's
+      // "Scholarship exams" cards, core/workspace.js), with the class it is for ({ mr, en }), and
+      // what the card's button offers a visitor: the landing's questions (landing.five, all from
+      // landingFrom's paper; tests/scholarship-only-test.js checks each payload's year).
+      ...(p.picker && typeof p.picker.category === "string" && /^[a-z][a-z-]{1,19}$/.test(p.picker.category) ? { category: p.picker.category } : {}),
+      ...(p.picker && p.picker.grade ? { grade: langText(p.picker.grade) } : {}),
+      ...(p.landing && Array.isArray(p.landing.five) && p.landing.five.length && p.landingFrom && Number.isInteger(p.landingFrom.year)
+        ? { tryFive: { n: Math.min(5, p.landing.five.length), year: p.landingFrom.year } } : {}),
       minorsExpected: !!(p.audience && p.audience.minorsExpected === true),
       ...(p.contentHold ? { contentHold: true } : {}),
       // A paused pack (pack.json "paused": true; owner, 2026-12-06): on no picker,

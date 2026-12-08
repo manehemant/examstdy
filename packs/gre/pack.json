@@ -2,6 +2,7 @@
   "id": "gre",
   "version": "2026.11",
   "status": "soon",
+  "paused": true,
   "contentHold": {
     "reason": "Compliance F1 (reports/compliance/2026-11-16-e25-practice-release.md): no originality search recorded for gre-q and gre-v. Remove this field and run node tools/build-content.js once the check is in reports/content/.",
     "since": "2026-11-16"

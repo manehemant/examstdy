@@ -22,9 +22,16 @@
  *              heading 28px or more and the text ~19px, the button inside the
  *              screen, no sideways scroll; the page view still counted with
  *              its path and exam; the button opens the home page at /;
- *            - a signed-in student whose stored exam is UPSC: the paused
- *              message with "Choose another exam", their stored choice kept
- *              until they pick another one.
+ *            - a signed-in student whose stored exam is UPSC: at the root, the
+ *              home page (owner, 2026-12-08: a paused stored choice never traps
+ *              the root), their stored choice kept until they pick another one;
+ *              on UPSC's own address, the paused message with "Choose another
+ *              exam".
+ * Since 2026-12-08 every exam that isn't a scholarship exam is paused too (SAT,
+ * JEE Main, JEE Advanced, NEET-UG, GRE): tests/scholarship-only-test.js covers
+ * those and the scholarship home; this suite keeps UPSC and MPSC's own checks.
+ * The English wording is checked with English chosen (examstdy.lang); the
+ * Marathi paused message is scholarship-only-test's.
  * Screenshots: tests/screenshots/civil-pause-*.png.
  *
  *   node tests/civil-pause-test.js
@@ -48,7 +55,7 @@ function unit() {
   delete require.cache[require.resolve("../packs/registry.js")];
   require("../packs/registry.js");
   const reg = globalThis.EXAM_CATALOG;
-  check(JSON.stringify(reg.filter(e => e.paused).map(e => e.id)) === JSON.stringify(PAUSED), "registry: exactly UPSC and MPSC are paused", reg.map(e => [e.id, !!e.paused]));
+  check(PAUSED.every(id => (reg.find(e => e.id === id) || {}).paused === true) && reg.filter(e => !e.paused).every(e => e.category === "scholarship"), "registry: UPSC and MPSC are paused (with every other non-scholarship exam since 2026-12-08)", reg.map(e => [e.id, !!e.paused]));
   for (const id of PAUSED) {
     const pj = JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8"));
     const js = fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8");
@@ -62,19 +69,19 @@ function unit() {
   delete require.cache[require.resolve("../core/exam-router.js")];
   const R = require("../core/exam-router.js");
   const ids = R.catalog().map(e => e.id);
-  check(PAUSED.every(id => !ids.includes(id) && !R.entry(id) && !R.hasPath(id) && R.paused(id)) && ids.includes("neet") && !R.paused("neet"),
-    "router: the paused exams are in no catalogue, entry or path; the others are", ids);
+  check(PAUSED.every(id => !ids.includes(id) && !R.entry(id) && !R.hasPath(id) && R.paused(id)) && ids.includes("msse-4") && !R.paused("msse-4"),
+    "router: the paused exams are in no catalogue, entry or path; the scholarship exams are", ids);
   const res = (p, st) => R.resolve({ pathname: p, storage: st });
   for (const [p, id] of [["/upsc-pre/", "upsc-pre"], ["/mpsc-pre/x", "mpsc-pre"], ["/upsc", "upsc-pre"], ["/mpsc/", "mpsc-pre"], ["/hi/upsc-pre/", "upsc-pre"]]) {
     const r = res(p);
     check(r.exam === null && r.paused === id && r.source === "paused", `router: ${p} resolves to the paused ${id}`, r);
   }
   const st = { d: {}, getItem(k) { return k in this.d ? this.d[k] : null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
-  st.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "neet"] }));
+  st.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "msse-7"] }));
   const before = st.getItem("xp.pf.enrol");
   const r = R.resolve({ pathname: "/", storage: st, satUser: true });
-  check(r.paused === "upsc-pre" && r.exam === null && res("/neet/", st).exam === "neet" && st.getItem("xp.pf.enrol") === before,
-    "router: a stored UPSC choice resolves to paused at the root (another exam's path still opens it); nothing stored changes", r);
+  check(!r.paused && r.exam === null && r.source === "picker" && res("/msse-7/", st).exam === "msse-7" && st.getItem("xp.pf.enrol") === before,
+    "router: a stored UPSC choice gives the home page at the root (2026-12-08; another exam's path still opens it); nothing stored changes", r);
   const S = require("../core/exam-search.js");
   for (const q of ["upsc", "mpsc", "ias", "civil services", "rajyaseva", "यूपीएससी"]) {
     const v = S.classify(q, R.catalog());
@@ -86,7 +93,8 @@ function unit() {
     "content build --check: up to date, UPSC and MPSC chunks built, nothing stale to prune", (out.stdout + out.stderr).slice(-400));
 }
 
-const HOOK_GUEST = () => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } }; };
+// English chosen (the site opens in Marathi since 2026-12-08): this suite checks the English wording.
+const HOOK_GUEST = () => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } }; try { localStorage.setItem("examstdy.lang", "en"); } catch (_) {} };
 
 async function newPage(browser, vp, hookFn, arg) {
   const ctx = await browser.createBrowserContext();
@@ -104,6 +112,8 @@ const errorsOf = (log) => log.errors.concat(log.console.filter(c => /^error/.tes
 // The home page shows no paused exam anywhere, and the search finds none.
 async function home(page, tag) {
   const h = await page.evaluate(() => ({
+    // The scholarship home's cards (2026-12-08); the multi-exam home's lists, hidden there, too.
+    sch: [...document.querySelectorAll("#schList [data-exam]")].map(b => b.dataset.exam),
     cards: [...document.querySelectorAll("#examList [data-exam]")].map(b => b.dataset.exam),
     quick: [...document.querySelectorAll("#homeQuick [data-quick-exam]")].map(b => b.dataset.quickExam),
     foot: [...document.querySelectorAll("#footExams [data-quick-exam]")].map(a => a.dataset.quickExam),
@@ -111,8 +121,8 @@ async function home(page, tag) {
     text: document.getElementById("examPicker").innerText,
     ph: document.getElementById("examSearch").placeholder + " " + document.getElementById("examSearchHint").textContent,
   }));
-  check(h.cards.length >= 4 && !h.cards.some(id => PAUSED.includes(id)) && !h.quick.some(id => PAUSED.includes(id)) && !h.foot.some(id => PAUSED.includes(id)) && h.foot.includes("neet"),
-    `${tag}: no UPSC or MPSC card, popular link or footer link (others still listed)`, h);
+  check(JSON.stringify(h.sch) === '["msse-4","msse-7"]' && ![h.cards, h.quick, h.foot].some(l => l.some(id => PAUSED.includes(id))),
+    `${tag}: no UPSC or MPSC card, popular link or footer link (the scholarship exams listed)`, h);
   check(!h.links.some(l => /upsc|mpsc/.test(l)) && !WORDS.test(h.text) && !WORDS.test(h.ph), `${tag}: no link to them and no UPSC, MPSC or civil-services wording on the page`,
     { links: h.links.filter(l => /upsc|mpsc/.test(l)), text: (h.text.match(WORDS) || [])[0], ph: h.ph });
   const search = (q) => page.$eval("#examSearch", (b, v) => { b.value = v; b.dispatchEvent(new Event("input", { bubbles: true })); }, q);
@@ -189,37 +199,44 @@ async function student(browser, vp) {
   const tag = `signed-in student (stored UPSC) ${vp.w}x${vp.h}`;
   const { ctx, page, log } = await newPage(browser, vp, () => {
     window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { examSwitcher: true } };
-    // The stored choice from before the pause (synced field of xp.pf.enrol).
-    try { if (!sessionStorage.getItem("cp-seeded")) { sessionStorage.setItem("cp-seeded", "1"); localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "mpsc-pre", "neet"] })); } } catch (_) {}
+    // The stored choice from before the pause (synced field of xp.pf.enrol); English chosen.
+    try { if (!sessionStorage.getItem("cp-seeded")) { sessionStorage.setItem("cp-seeded", "1"); localStorage.setItem("examstdy.lang", "en"); localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "upsc-pre", exams: ["upsc-pre", "mpsc-pre", "msse-7"] })); } } catch (_) {}
   });
+  const enrol = () => page.evaluate(() => JSON.parse(localStorage.getItem("xp.pf.enrol") || "null"));
+  // At the root: the home page, never the paused message (owner, 2026-12-08).
   await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 90000 });
+  const atHome = await waitScreen(page, "examPicker").then(() => true).catch(() => false);
+  check(atHome && await page.evaluate(() => !document.getElementById("schHome").hidden && document.getElementById("examPaused").hidden),
+    `${tag}: the root opens the scholarship home, not the paused message`, await page.evaluate(() => document.body.dataset.screen));
+  if (!atHome) { await ctx.close(); return; }
+  const e0 = await enrol();
+  check(e0 && e0.activeExam === "upsc-pre", `${tag}: the stored choice is untouched`, e0);
+  if (vp.w === 1366) await home(page, "signed-in home");
+  // On UPSC's own address: the paused message for a student.
+  await page.goto(BASE + "/upsc-pre/", { waitUntil: "networkidle0", timeout: 90000 });
   const ok = await waitScreen(page, "examPaused").then(() => true).catch(() => false);
-  check(ok, `${tag}: the paused screen shows where the exam would load`, await page.evaluate(() => document.body.dataset.screen));
+  check(ok, `${tag}: /upsc-pre/ shows the paused screen`, await page.evaluate(() => document.body.dataset.screen));
   if (!ok) { await ctx.close(); return; }
   const m = await pausedLook(page, tag, vp, "student");
   check(m.go === "Choose another exam" && /account and progress are saved/.test(m.text), `${tag}: "Choose another exam", account and progress kept`, m);
-  const enrol = () => page.evaluate(() => JSON.parse(localStorage.getItem("xp.pf.enrol") || "null"));
-  const e0 = await enrol();
-  check(e0 && e0.activeExam === "upsc-pre", `${tag}: the stored choice is untouched`, e0);
   await page.click("#pausedGo");
   await waitScreen(page, "examPicker");
-  if (vp.w === 1366) await home(page, "signed-in home");
   const e1 = await enrol();
-  check(e1 && e1.activeExam === "upsc-pre", `${tag}: opening the picker writes nothing`, e1);
-  await page.click('#examList [data-exam="jee-main"]');
+  check(e1 && e1.activeExam === "upsc-pre" && await page.evaluate(() => location.pathname) === "/", `${tag}: "Choose another exam" opens the home page at / and writes nothing`, e1);
+  await page.click('#schList [data-exam="msse-4"]');
   await waitScreen(page, "examHome");
   const e2 = await enrol();
   const kept = (e) => !!e && Array.isArray(e.exams) && PAUSED.every(id => e.exams.includes(id));
-  check(e2 && e2.activeExam === "jee-main" && kept(e2) && e2.exams.includes("neet") && e2.exams.includes("jee-main"),
-    `${tag}: picking JEE Main makes it the exam; UPSC and MPSC stay in the stored list (archived, not shown)`, e2);
+  check(e2 && e2.activeExam === "msse-4" && kept(e2) && e2.exams.includes("msse-7") && e2.exams.includes("msse-4"),
+    `${tag}: picking the Class 4 exam makes it the exam; UPSC and MPSC stay in the stored list (archived, not shown)`, e2);
   // Settings, My exams: the paused ones aren't listed, and removing another keeps them stored.
   await page.evaluate(() => document.getElementById("settingsBtn").click());
-  await page.waitForSelector('[data-my-exam-remove="neet"]', { timeout: 10000 });
+  await page.waitForSelector('[data-my-exam-remove="msse-7"]', { timeout: 10000 });
   const mine = await page.evaluate(() => document.getElementById("myExams").innerText);
-  check(!WORDS.test(mine) && /JEE Main/.test(mine) && /NEET/.test(mine), `${tag}: My exams lists JEE Main and NEET, no UPSC or MPSC`, mine);
-  await page.evaluate(() => document.querySelector('[data-my-exam-remove="neet"]').click());
+  check(!WORDS.test(mine) && /Class 4/.test(mine) && /Class 7/.test(mine), `${tag}: My exams lists the Class 4 and Class 7 exams, no UPSC or MPSC`, mine);
+  await page.evaluate(() => document.querySelector('[data-my-exam-remove="msse-7"]').click());
   const e3 = await enrol();
-  check(kept(e3) && !e3.exams.includes("neet"), `${tag}: removing NEET from My exams keeps UPSC and MPSC stored`, e3);
+  check(kept(e3) && !e3.exams.includes("msse-7"), `${tag}: removing Class 7 from My exams keeps UPSC and MPSC stored`, e3);
   check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
   await ctx.close();
 }

@@ -6,14 +6,16 @@
   <!-- Exam paths (/neet/, /jee-main/, ...: core/exam-router.js) serve this page, so every
        relative URL below and in the scripts resolves from the site root. -->
   <base href="/" />
-  <title></title>
+  <!-- brand.js puts the product name before it (owner, 2026-12-08: a Maharashtra
+       scholarship-exam platform, Marathi first) -->
+  <title>शिष्यवृत्ती परीक्षा सराव · Scholarship exam practice</title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=25"></script>
+  <script src="supabase/functions/_shared/brand.js?v=26"></script>
   <!-- The page's language, English or Marathi (core/i18n.js, its words in core/strings.js): before
        first paint, so the Marathi type applies from the start; the language switch in the top bars -->
-  <script src="core/strings.js?v=7"></script>
-  <script src="core/i18n.js?v=2"></script>
-  <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
+  <script src="core/strings.js?v=8"></script>
+  <script src="core/i18n.js?v=3"></script>
+  <meta name="description" content="Maharashtra scholarship exam practice in Marathi and English: past-paper questions, every answer explained, and timed practice papers." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -32,7 +34,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=73" />
+  <link rel="stylesheet" href="styles.css?v=74" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -43,7 +45,7 @@
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <p class="auth-pitch" data-tagline></p>
         <ul class="auth-points">
-          <li>For JEE Main, JEE Advanced and NEET-UG</li>
+          <li>For Maharashtra's scholarship exams</li>
           <li>Practice sets that follow your level, with every answer explained</li>
           <li>Full-length timed practice tests</li>
           <li>Your progress on all your devices, even offline</li>
@@ -341,14 +343,36 @@
           <div class="guest-head" data-guest-only hidden>
             <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
             <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up free</button>
+            <!-- The scholarship home on a narrow phone: the same button, shorter, so the bar is one row (styles.css) -->
+            <button type="button" class="btn btn-primary guest-head-btn sch-short" data-guest-act="signup">Sign up</button>
           </div>
         </div>
       </header>
 
+      <!-- THE SCHOLARSHIP HOME (owner, 2026-12-08: a Maharashtra scholarship-exam platform, Marathi
+           first, for parents; core/workspace.js renderScholarship). Shown while every exam on offer is
+           a scholarship exam (registry category "scholarship"): the headline and one card per exam,
+           drawn from packs/registry.js, so a new scholarship pack appears here with no change to this
+           page. A card opens its exam (a visitor: its five past-paper questions). It fits one phone
+           screen with the short footer (styles.css body[data-home="scholarship"]); the multi-exam
+           home below (search, popular exams, the exam grid) is hidden meanwhile. -->
+      <section id="schHome" class="sch" aria-labelledby="schTitle" hidden>
+        <div class="home-wrap sch-wrap">
+          <h1 id="schTitle" class="sch-title" tabindex="-1">Can your child solve real scholarship exam questions?</h1>
+          <p id="schSub" class="sch-sub">Choose your child's class and try questions from a past paper, free.</p>
+          <h2 id="schListTitle" class="sch-h2">Scholarship exams</h2>
+          <ul id="schList" class="sch-list" aria-labelledby="schListTitle" data-no-i18n></ul>
+        </div>
+        <footer class="sch-foot">
+          <p class="sch-foot-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a><span aria-hidden="true"> · </span><a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button><span class="home-guest sch-foot-signin"><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-guest-act="signin">Sign in</button></span></p>
+          <p class="tm-notice sch-tm" data-tm-short><span data-tm-line data-tm-plain></span></p>
+        </footer>
+      </section>
+
       <div class="home-hero">
         <div class="home-wrap home-hero-row">
           <div class="home-hero-main">
-            <p class="home-eyebrow home-guest">Free practice for India's entrance exams, and SAT® practice</p>
+            <p class="home-eyebrow home-guest">Free exam practice, every answer explained</p>
             <h1 id="homeHeadline" class="home-headline">Champion your exam.</h1>
             <p id="homeHeadlineSub" class="home-headline-sub">Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.</p>
             <h2 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h2>
@@ -356,9 +380,9 @@
             <form id="examSearchForm" class="exam-search" role="search" novalidate>
               <label for="examSearch" class="sr-only">Search for your exam</label>
               <div class="exam-search-row">
-                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam's name…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
               </div>
-              <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical) and Hindi or Marathi names work too.</p>
+              <p id="examSearchHint" class="exam-search-hint">Short names and Hindi or Marathi names work too.</p>
             </form>
             <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
             <!-- No match (core/workspace.js renderBuild): "Did you mean", or "We don't have <exam> yet" with
@@ -378,7 +402,7 @@
         <div class="home-exams-head">
           <div>
             <h2 id="examListTitle" class="home-h2" tabindex="-1">Choose the exam you'll conquer</h2>
-            <p class="home-lead">Each exam has its own syllabus and paper pattern, with timed practice tests once its practice is open.</p>
+            <p class="home-lead">Each exam has its own syllabus and paper pattern.</p>
           </div>
           <button type="button" id="examRequestOpen" class="link-btn exam-request-open" data-home-jump="request">Can't find your exam? Search for it</button>
         </div>
@@ -422,13 +446,10 @@
               <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
               <p>Adaptive exam practice with instant feedback and timed practice tests.</p>
             </div>
-            <!-- Exam links: core/workspace.js renderFootExams redraws them from packs/registry.js (a paused exam has none) -->
+            <!-- Exam links: core/workspace.js renderFootExams draws them from packs/registry.js (a paused
+                 exam has none; none are written here, so the page's own markup names no exam on offer) -->
             <nav class="home-foot-col" id="footExams" aria-labelledby="footExamsTitle">
               <h2 id="footExamsTitle" class="home-foot-title">Exams</h2>
-              <a href="jee-main/" data-quick-exam="jee-main">JEE Main</a>
-              <a href="jee-adv/" data-quick-exam="jee-adv">JEE Advanced</a>
-              <a href="neet/" data-quick-exam="neet">NEET-UG</a>
-              <a href="#exams" data-quick-exam="sat">PSAT™ and SAT® practice</a>
             </nav>
             <nav class="home-foot-col" aria-labelledby="footSiteTitle">
               <h2 id="footSiteTitle" class="home-foot-title"><span data-brand></span></h2>
@@ -706,7 +727,9 @@
     </section>
 
     <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
-    <section id="landing" class="screen">
+    <!-- Hidden until core/workspace.js opens SAT (owner, 2026-12-08: SAT is paused, and the app
+         shell shows while its scripts load, so the SAT dashboard never shows by default) -->
+    <section id="landing" class="screen" hidden>
       <header class="app-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <div id="heroBadge" class="hero-badge">🎯 PSAT/NMSQT® &amp; PSAT™ 10 practice</div>
@@ -1609,10 +1632,10 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=9"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=19"></script>
-  <script type="text/plain" data-app-src="core/exam-router.js?v=9"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=20"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=10"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=37"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=38"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=32"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=20"></script>
@@ -1623,7 +1646,7 @@
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=6"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=10"></script>
-  <script type="text/plain" data-app-src="script.js?v=48"></script>
+  <script type="text/plain" data-app-src="script.js?v=49"></script>
   <script type="text/plain" data-parent-src="parent.js?v=15"></script>
   <script src="config.js?v=15"></script>
   <!-- Preview mode (?preview=<token>): read by account.js, track.js and every sign-in gate -->
@@ -1639,7 +1662,7 @@
   <script src="backend.js?v=53"></script>
   <script src="core/plans.js?v=12"></script>
   <script src="sync.js?v=7"></script>
-  <script src="account.js?v=48"></script>
+  <script src="account.js?v=49"></script>
   <script src="track.js?v=12"></script>
 </body>
 </html>

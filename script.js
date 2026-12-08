@@ -5800,7 +5800,9 @@ function migrateProgress() {
   saveDaily(daily);
   saveStats(st);
   const earned = checkBadges(false);
-  if (earned.length) celebrate("🏅", plural(earned.length, "badge") + " from your practice so far", "Open Badges to see them.");
+  // The badges are kept either way; the SAT toast only while SAT is offered (paused 2026-12-08:
+  // it showed on the scholarship home for a browser with old SAT progress).
+  if (earned.length && !(self.EXAM_ROUTER && EXAM_ROUTER.paused("sat"))) celebrate("🏅", plural(earned.length, "badge") + " from your practice so far", "Open Badges to see them.");
 }
 
 // ── Offline support and updates (service worker, see sw.js) ──
@@ -5971,8 +5973,11 @@ function isSatUser() {
   } catch (_) { return false; }
 }
 // Which exam opens (core/exam-router.js): the path (/neet/, /jee-main/, ...), the
-// stored active exam, SAT for an existing SAT user, else the picker.
-if (typeof WORKSPACE !== "object" || WORKSPACE.start({ satUser: isSatUser() }) === "sat") startSatWorkspace();
+// stored active exam, SAT for an existing SAT user (while SAT is offered), else the
+// picker. Without the workspace script, SAT opens only if it isn't paused (owner,
+// 2026-12-08: nothing SAT opens as a live exam while it is).
+if (typeof WORKSPACE === "object" ? WORKSPACE.start({ satUser: isSatUser() }) === "sat"
+  : !(self.EXAM_ROUTER && EXAM_ROUTER.paused("sat"))) startSatWorkspace();
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
 // Nothing saved yet: mark the schema current right away, so a set started in

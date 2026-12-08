@@ -84,7 +84,8 @@
     // manifest.webmanifest "description"): no College Board mark may appear
     // or ETS mark may appear in meta tags (compliance C2), and it claims only
     // what the site offers today, so it names no exam. The manifest must repeat it word for word (tests/phase4c-unit-test.js).
-    description: "Adaptive exam practice with instant feedback and timed practice tests.",
+    // Owner, 2026-12-08: the site is a Maharashtra scholarship-exam platform (no entrance-exam wording).
+    description: "Maharashtra scholarship exam practice in Marathi and English: past-paper questions, every answer explained, and timed practice papers.",
     // The site-level tagline (index.html sign-in screen, [data-tagline]):
     // platform-wide and neutral (owner, 2026-11-19, ads launch): the exams
     // with live practice, no exam body's mark (no SAT, PSAT or GRE), so the
