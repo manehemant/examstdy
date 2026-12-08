@@ -158,9 +158,19 @@ scenarios.devices = async () => {
     localStorage.setItem("sat-prep-mistakes-copy", JSON.stringify(m));
   }, own, READING[0].t);
   await setDb(B.page, await getDb(A.page));
-  // A device with someone's progress never starts guest mode: the sign-in screen.
+  // A device whose only progress is SAT's from before accounts, at the root: the home page as a
+  // visitor (owner, 2026-12-08: the root opens the scholarship platform even with old SAT history;
+  // account.js onlyOldSatProgress). Visitor mode writes nothing, so the progress is still all there
+  // for the first sign-in below, which merges it as before.
+  const bBefore = await B.page.evaluate(() => JSON.stringify(["sat-prep-stats", "sat-prep-seen", "sat-prep-mistakes"].map(k => localStorage.getItem(k))));
   await B.page.goto(BASE, { waitUntil: "networkidle0" });
-  check(await waitPanel(B.page, "signin") && !(await B.page.evaluate(() => document.body.dataset.guest)), "[devices] B (progress from before accounts): the sign-in screen, not guest mode");
+  // (Which page a visitor gets at the root is the router's: here the suite's SAT hook, with SAT brought
+  // back by tests/lib.js; on the live site the scholarship home, tests/scholarship-only-test.js.)
+  await B.page.waitForFunction(() => !document.getElementById("examPicker").hidden || !document.getElementById("examHome").hidden, { timeout: 20000 }).catch(() => {});
+  const bAt = await B.page.evaluate((b) => ({ guest: document.body.dataset.guest || "", home: !document.getElementById("examPicker").hidden || !document.getElementById("examHome").hidden,
+    auth: document.getElementById("authScreen").hidden ? "" : [...document.querySelectorAll("#authScreen [data-panel]")].filter(p => !p.hidden).map(p => p.dataset.panel).join(),
+    kept: JSON.stringify(["sat-prep-stats", "sat-prep-seen", "sat-prep-mistakes"].map(k => localStorage.getItem(k))) === b }), bBefore);
+  check(bAt.guest === "1" && bAt.home && !bAt.auth && bAt.kept, "[devices] B (only SAT progress from before accounts): visitor mode at the root, not the sign-in screen; its progress untouched", bAt);
   await B.page.evaluate(async (e) => { await SATPREP_ACCOUNT.backend.signInWithGoogle({ email: e }); }, email);
   check(await enter(B.page), "[devices] B: same account signs in on a device that already had progress");
   await sleep(1000);

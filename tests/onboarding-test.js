@@ -367,7 +367,9 @@ scenarios.guest = async () => {
     signup: !document.querySelector("#examPicker .guest-head").hidden, title: document.getElementById("pickerTitle").textContent,
     focus: document.activeElement && document.activeElement.id, cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam),
     listTitle: document.getElementById("examListTitle").textContent, sub: document.getElementById("pickerSub").textContent,
-    h1: [...document.querySelectorAll("#examPicker h1")].map(h => h.id + ":" + h.textContent), headSub: document.getElementById("homeHeadlineSub").textContent,
+    // The h1s on show: the scholarship home's own h1 (#schTitle, 2026-12-08) is in the markup too, hidden
+    // while an exam outside the scholarship catalogue is offered (this suite brings the paused exams back).
+    h1: [...document.querySelectorAll("#examPicker h1")].filter(h => !h.closest("[hidden]")).map(h => h.id + ":" + h.textContent), headSub: document.getElementById("homeHeadlineSub").textContent,
     titleTag: document.getElementById("pickerTitle").tagName,
   }));
   check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Which exam are you preparing for?" && head.titleTag === "H2" && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings; the search's prompt (h2) has focus", head);

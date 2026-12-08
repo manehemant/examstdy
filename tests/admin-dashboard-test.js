@@ -134,7 +134,8 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       const ctx = await browser.createBrowserContext();
       const p = await ctx.newPage();
       const plog = L.instrument(p);
-      await p.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock" });
+      // NEET as offered (paused since 2026-12-08): tests/lib.js's paused: false, kept in this hook.
+      await p.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock", paused: false });
       await injectHook(p, { stats: false });
       await p.goto(BASE, { waitUntil: "load" });
       await shown(p, "examPicker");

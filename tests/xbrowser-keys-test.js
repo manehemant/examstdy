@@ -20,7 +20,8 @@ async function run(name, vp) {
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: vp[0], height: vp[1] } });
   // Phase 4c: the app needs an account; the mock backend's test hook signs in (see tests/lib.js).
-  await ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" }; });
+  // SAT as offered and opened at the root (paused since 2026-12-08: tests/lib.js's exam: "sat" and paused: false).
+  await ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", exam: "sat", paused: false }; });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));
