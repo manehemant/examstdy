@@ -527,7 +527,8 @@ async function browserChecks(site) {
       await page.goto(BASE + "msse-4/?q=" + FX.SHOWCASE.split(":")[1], { waitUntil: "load" });
       await page.waitForFunction(() => document.body.classList.contains("lp-on") || document.querySelector(".lp, #lp, [data-lp]"), { timeout: 20000 }).catch(() => null);
       const lp = await page.evaluate(() => ({ has: !!(window.LANDING && LANDING.has(EXAM_PACKS.get("msse-4"))), text: (document.querySelector("#ehPractice") || {}).textContent || "", medium: !!document.getElementById("ehMediumCard") }));
-      check(lp.has && /Q27/.test(lp.text) && !lp.medium, "visitor: /msse-4/?q=<the ads' question> shows the landing with that April 2026 question first; no medium step for a visitor", lp.text.slice(0, 200));
+      // Q27, or प्रश्न २७ where the page is Marathi (the source line is all Marathi, tester B5 2026-12-08).
+      check(lp.has && /Q27|प्रश्न २७/.test(lp.text) && !lp.medium, "visitor: /msse-4/?q=<the ads' question> shows the landing with that April 2026 question first; no medium step for a visitor", lp.text.slice(0, 200));
       // A ?q= link to any other April 2026 question is refused (QLINK.accept, PYQ.linkable): the reservation holds.
       const acc = await page.evaluate((show) => {
         const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });

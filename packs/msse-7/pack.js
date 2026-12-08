@@ -2603,16 +2603,25 @@
         "en": "Previous year papers",
         "mr": "मागील वर्षांच्या प्रश्नपत्रिका"
       },
-      "label": "{exam} {year}, {paper}, Q{n}",
+      "label": {
+        "en": "{exam} {year}, {paper}, Q{n}",
+        "mr": "{exam} {year}, {paper}, प्रश्न {n}"
+      },
       "exams": [
         {
           "exam": "MSCE UPS Class 7",
-          "short": "UPS 7",
+          "short": {
+            "en": "UPS 7",
+            "mr": "उच्च प्राथमिक इ. ७ वी"
+          },
           "optionLabels": "numeric"
         },
         {
           "exam": "MSCE PSS Class 8",
-          "short": "PSS Class 8",
+          "short": {
+            "en": "PSS Class 8",
+            "mr": "पूर्व माध्यमिक इ. ८ वी"
+          },
           "optionLabels": "numeric",
           "proposed": true,
           "note": "Old-format Pre-Secondary Scholarship Examination (Class 8) papers 2017-2026 (same two-paper 75+75 structure, one class higher). Whether they are listed in this pack is an owner decision (facts.md).",
@@ -2624,7 +2633,7 @@
           "id": "Paper 1",
           "name": {
             "en": "Paper 1 (First language and Mathematics)",
-            "mr": "पेपर 1 (प्रथम भाषा व गणित)"
+            "mr": "पेपर १ (प्रथम भाषा व गणित)"
           },
           "subject": "math",
           "count": 75,
@@ -2646,7 +2655,7 @@
           "id": "Paper 2",
           "name": {
             "en": "Paper 2 (Third language and Intelligence test)",
-            "mr": "पेपर 2 (तृतीय भाषा व बुद्धिमत्ता चाचणी)"
+            "mr": "पेपर २ (तृतीय भाषा व बुद्धिमत्ता चाचणी)"
           },
           "subject": "intel",
           "count": 75,

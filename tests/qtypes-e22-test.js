@@ -217,13 +217,17 @@ function nodeChecks(ctx, items, authored) {
     const k = t.choices(q);
     if (t.name === "quant-comparison" && (k !== 4 || q.options !== undefined)) fail("qc-four", q._id);
     if (t.name !== "quant-comparison" && k !== q.options.length) fail("choices", q._id);
+    // Right: the key, or any choice a past paper's key accepts for the same full marks (pyq
+    // optionMarks, e.g. [2, 0, 0, 2]: core/qtypes.js accepted, tester 2026-12-08).
+    const om = q._pyq && Array.isArray(q._pyq.optionMarks) ? q._pyq.optionMarks : null;
+    const right = (i) => i === q.correct || (!!om && Math.max(...om) > 0 && om[i] >= Math.max(...om));
     for (let i = 0; i < k; i++) {
       const st = fresh(q);
       st.hinted = i === q.correct;
       const resp = t.response(st, i);
-      if (!resp || t.score(q, resp) !== (i === q.correct) || Q.result(q, resp).correct !== (i === q.correct)) fail("single-score", q._id + "#" + i);
+      if (!resp || t.score(q, resp) !== right(i) || Q.result(q, resp).correct !== right(i)) fail("single-score", q._id + "#" + i);
       if (i === q.correct && (resp.hinted !== true || Q.result(q, resp).hinted !== true)) fail("single-hinted", q._id);
-      if (t.scoreSaved(q, i) !== (i === q.correct)) fail("single-saved", q._id);
+      if (t.scoreSaved(q, i) !== right(i)) fail("single-saved", q._id);
     }
     const struck = fresh(q); struck.struck[q.correct] = true;
     if (t.response(struck, q.correct) !== null) fail("single-struck", q._id);

@@ -469,6 +469,8 @@
     const ch = ctx(pack).chapter[chapterOf(q)];
     $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
     const stim = $("pfStimulus");
+    // Its screen-reader name in the page's language: the box is content, which core/i18n.js skips (tester B5).
+    stim.setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
     if (q.passage) { stim.innerHTML = root.QTYPES.get("set").stimulusHtml(q); stim.hidden = false; }
     else { stim.innerHTML = ""; stim.hidden = true; }
     $("pfQuizBody").classList.toggle("has-stimulus", !!q.passage);

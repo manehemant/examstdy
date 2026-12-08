@@ -683,6 +683,8 @@
     $("mkQSec").textContent = sec.name;
     $("mkQMarks").textContent = markingText(sch);
     const stim = $("mkStimulus");
+    // Its screen-reader name in the page's language (the box is content, core/i18n.js skips it).
+    stim.setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
     if (q.passage) { stim.innerHTML = root.QTYPES.get("set").stimulusHtml(q); stim.hidden = false; }
     else { stim.innerHTML = ""; stim.hidden = true; }
     $("mkQArea").classList.toggle("has-stimulus", !!q.passage);

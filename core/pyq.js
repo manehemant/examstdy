@@ -45,6 +45,8 @@
   const P = () => root.EXAM_PACKS;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const T = (v) => (P() ? P().text(v) : v && typeof v === "object" ? v.en : v || "");
+  // A number in the page's language (Devanagari digits in Marathi, core/i18n.js).
+  const num = (n) => (root.I18N && typeof root.I18N.num === "function" && root.I18N.lang() === "mr" ? root.I18N.num(n) : n);
   const KEY_PREFIX = "pyq:";
   const LABEL = "{exam} {year}, {paper}, Q{n}";
 
@@ -56,8 +58,12 @@
       title: T(c.title) || "Previous year papers",
       intro: T(c.intro) || "",
       notes: Array.isArray(c.notes) ? c.notes.map(T).filter(Boolean) : [],
-      label: typeof c.label === "string" ? c.label : LABEL,
-      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false, examiner: T(e.examiner) || String(T(e.short) || e.exam).split(" ")[0],
+      // label and short may be { en, mr } (the scholarship packs' Marathi source line, tester B5);
+      // the examiner's name comes from the English short ("PUP"), as before.
+      label: T(c.label) || LABEL,
+      // Devanagari digits in the label only where the pack writes it in Marathi (not UPSC's English one).
+      labelMr: !!(c.label && typeof c.label === "object" && c.label.mr && T(c.label) === c.label.mr),
+      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false, examiner: T(e.examiner) || String((e.short && typeof e.short === "object" ? e.short.en : e.short) || e.exam).split(" ")[0],
         reserveRecentYears: Number.isInteger(e.reserveRecentYears) && e.reserveRecentYears >= 0 ? e.reserveRecentYears : null })),
       media: c.media && typeof c.media === "object" ? c.media : null,
       papers: c.papers.filter(x => x && typeof x.id === "string"),
@@ -182,8 +188,9 @@
       if (!cfg || !cfg.exams.some(e => e.exam === y.exam)) continue;
       const s = settings(cfg, y.exam, y.year, y.paper, y.shift);
       const paperName = s ? (T(s.labelName) || T(s.name) || y.paper) : y.paper;
-      return cfg.label.replace("{exam}", examShort(cfg, y.exam)).replace("{year}", y.year).replace("{paper}", paperName)
-        .replace("{shift}", y.shift ? (T(((s || {}).shifts || {})[y.shift]) || y.shift) : "").replace("{section}", y.section || "").replace("{n}", y.n).replace(/\s+,/g, ",").trim();
+      const n = (v) => (cfg.labelMr ? num(v) : v);
+      return cfg.label.replace("{exam}", examShort(cfg, y.exam)).replace("{year}", n(y.year)).replace("{paper}", paperName)
+        .replace("{shift}", y.shift ? (T(((s || {}).shifts || {})[y.shift]) || y.shift) : "").replace("{section}", y.section || "").replace("{n}", n(y.n)).replace(/\s+,/g, ",").trim();
     }
     return y.exam + " " + y.year + ", " + y.paper + ", Q" + y.n;
   }
@@ -225,7 +232,15 @@
     const open = [...new Set(list.filter(s => !reservedYear(p, s.exam, s.year)).map(s => s.year))].sort((a, b) => a - b);
     const chs = C.order.filter(c => C.chapter[c]);
     const yearOpts = (sel) => open.map(y => `<option value="${y}"${y === sel ? " selected" : ""}>${y}</option>`).join("");
-    const reserved = [...new Set(list.filter(s => reservedYear(p, s.exam, s.year)).map(s => s.year))].sort((a, b) => a - b);
+    // Which papers are kept back, named by exam: a year alone was false where one exam's papers of
+    // that year are kept and another's are served (the scholarship packs: April 2026 PSE/UPS kept,
+    // the 2026 old-format papers in practice; tester 2026-12-08). "2026 PSE 4", "2025–2026 UPSC Prelims".
+    const kept = new Map();
+    for (const s of list) if (reservedYear(p, s.exam, s.year)) (kept.get(s.exam) || kept.set(s.exam, new Set()).get(s.exam)).add(s.year);
+    const reserved = [...kept].map(([exam, ys]) => {
+      const y = [...ys].sort((a, b) => a - b);
+      return num(y[0]) + (y.length > 1 ? "–" + num(y[y.length - 1]) : "") + " " + examShort(cfg, exam);
+    });
     const topic = cfg.topicPractice && chs.length && open.length
       ? `<h3 class="mk-sub">Practise by topic</h3><div class="pf-choose pyq-topic">` +
         `<label class="pf-field" for="pyqChapter"><span>Topic</span><select id="pyqChapter">` + chs.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)}</option>`).join("") + `</select></label>` +
@@ -234,7 +249,7 @@
         `<label class="pf-field" for="pyqTo"><span>to</span><select id="pyqTo">${yearOpts(open[open.length - 1])}</select></label>` +
         `<button type="button" class="btn btn-primary" data-pyq-topic>Start set</button></div>` +
         `<p class="hint">New questions first, the length you chose under Practice by subject, marked like the exam. Every past question shows its year, paper and number.` +
-        (reserved.length ? ` Questions from ${reserved.length > 1 ? reserved[0] + "–" + reserved[reserved.length - 1] : reserved[0]} are kept for the full timed papers.` : "") +
+        (reserved.length ? ` Questions from the ${esc(reserved.join(", "))} papers are kept for the full timed papers.` : "") +
         ` Past questions whose answer may have changed since are shown only in their year's paper, marked “As of” that year.</p>`
       : "";
     return `<section class="eh-card pyq-card" id="pyqHome" aria-labelledby="pyqTitle"><h2 id="pyqTitle" class="eh-card-title">${esc(cfg.title)}</h2>` +

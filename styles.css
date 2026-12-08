@@ -5230,6 +5230,17 @@ body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
   .pbar:has(> .lang-switch) .pbar-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pbar:has(> .lang-switch) .pbar-brand { min-width: 44px; }
 }
+/* The logo never gives way (at 360px it was squeezed to 10-20px wide), and at 400px and below the
+   bar is a little tighter (the switch at the landing bar's 15px), so the whole "ExamStdy" fits in
+   Marathi too, where the switch shows the wider "English" (tester N3, 2026-12-08: "ExamStd", the
+   name 8px past its link). */
+.pbar-brand .brand-mark { flex: 0 0 auto; }
+@media (max-width: 400px) {
+  .pbar:has(> .lang-switch) { column-gap: 0.25rem; }
+  .pbar:has(> .lang-switch) .pbar-brand { gap: 0.35rem; }
+  .pbar > .lang-switch .lang-opt { padding: 0 0.45rem; font-size: 15px; }
+  .pbar:has(> .lang-switch) .pbar-settings { padding-left: 0.4rem; padding-right: 0.4rem; }
+}
 
 /* The sidebar's language switch (core/i18n.js, #navLang; tester B4, 2026-12-07): from 1024px the
    exam page's header, which has the switch, gives way to the sidebar, so the sidebar carries it. */

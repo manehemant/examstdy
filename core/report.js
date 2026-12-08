@@ -171,7 +171,11 @@
   function linkHtml(ctx) {
     const c = clean(ctx);
     if (!c) return "";
-    return `<p class="report-line"><button type="button" class="link-btn report-link" data-report-item="${esc(c.id)}" data-report-rev="${c.rev}" data-report-pack="${esc(c.pack)}" aria-haspopup="dialog">Report a problem</button></p>`;
+    // In the page's language: the link sits in the feedback, which the page's translator leaves
+    // alone as content (tester B5). SAT's screens stay English.
+    const I = root.I18N;
+    const label = c.pack !== "sat" && I && typeof I.t === "function" && I.lang() !== "en" ? I.t("q.report") : "Report a problem";
+    return `<p class="report-line"><button type="button" class="link-btn report-link" data-report-item="${esc(c.id)}" data-report-rev="${c.rev}" data-report-pack="${esc(c.pack)}" aria-haspopup="dialog">${esc(label)}</button></p>`;
   }
 
   let dlg = null, current = null, opener = null;
