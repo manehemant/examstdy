@@ -27,9 +27,15 @@
  *     (text, titles, aria-labels, screen-reader text); the Marathi words are
  *     there; in English the same screen keeps its English, and numbered choices
  *     say "Press 1", not "Press 1 or 1";
- *   - finding 3: the practice bar at 360, 375 and 430 px, Marathi and English,
- *     msse-4 and NEET: "ExamStdy" is whole inside its link and the logo is
- *     square (not squeezed); no sideways scroll.
+ *   - finding 3: the practice bar at 360, 375, 390, 412 and 430 px, Marathi and
+ *     English, msse-4, msse-7 and NEET, at the default text size, Settings ›
+ *     Text size Large and Chrome's default font at 20px (tester on ffbb8eb7):
+ *     "ExamStdy" is whole inside its link, the logo square (not squeezed),
+ *     Dashboard, the switch and Settings shown, nothing overlapping, no
+ *     sideways scroll; at the default size the bar is one row;
+ *   - Marathi leftovers on the results screen (tester on ffbb8eb7): the
+ *     estimate line of a set over both papers ("पेपर १ about 135 marks") and a
+ *     daily task's title ("Plan · ...") are all Marathi; English keeps "Plan".
  */
 "use strict";
 const fs = require("fs");
@@ -73,8 +79,9 @@ function nodeChecks() {
 }
 
 // ── Browser ──
-async function openPack(browser, base, id, lang, vp, errors) {
+async function openPack(browser, base, id, lang, vp, errors, before) {
   const page = await browser.newPage();
+  if (before) await before(page);
   page.on("pageerror", err => errors.push(id + " " + lang + ": " + err.message));
   page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|net::/.test(m.text())) errors.push(id + " " + lang + ": " + m.text()); });
   await page.evaluateOnNewDocument((lang) => { try { localStorage.setItem("examstdy.lang", lang); } catch (_) {} }, lang);
@@ -171,28 +178,75 @@ async function screenChecks(browser, base, errors) {
   }
 }
 
+// The practice bar at every phone width in three text sizes: the default, Settings › Text size
+// Large ("sat-prep-settings".fontSize "l") and Chrome's default font raised to 20px (CDP
+// Page.setFontSizes; rems scale with it). One page per pack, language and size, resized.
+const BAR_WIDTHS = [360, 375, 390, 412, 430];
+const BAR_SIZES = { default: null, large: "l", chrome20: 20 };
 async function barChecks(browser, base, errors) {
-  for (const id of ["msse-4", "neet"]) for (const lang of ["mr", "en"]) for (const w of [360, 375, 430]) {
-    const page = await openPack(browser, base, id, lang, { width: w, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, errors);
+  for (const [size, how] of Object.entries(BAR_SIZES)) for (const id of ["msse-4", "msse-7", "neet"]) for (const lang of ["mr", "en"]) {
+    const before = async (page) => {
+      if (how === "l") await page.evaluateOnNewDocument(() => { try { localStorage.setItem("sat-prep-settings", JSON.stringify({ theme: "light", fontSize: "l" })); } catch (_) {} });
+      if (typeof how === "number") { const cdp = await page.target().createCDPSession(); await cdp.send("Page.setFontSizes", { fontSizes: { standard: how, fixed: 13 } }); }
+    };
+    const vp = (w) => ({ width: w, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    const page = await openPack(browser, base, id, lang, vp(BAR_WIDTHS[0]), errors, before);
     await page.click("[data-pf-auto]");
     const shown = await page.waitForFunction(() => { const s = document.getElementById("pfQuiz"); return s && !s.hidden && RUNNER.state() && RUNNER.state().questions; }, { timeout: 30000 }).then(() => true).catch(() => false);
-    if (!shown) { check(false, `${id} ${lang} ${w}px: a practice set opens`); await page.close(); continue; }
-    await L.sleep(300);
-    const r = await page.evaluate(() => {
-      const bar = document.querySelector("#pfQuiz .pbar");
-      const brand = bar.querySelector(".pbar-brand"), name = brand.querySelector(".brand-name"), mark = brand.querySelector(".brand-mark");
-      const b = brand.getBoundingClientRect(), n = name.getBoundingClientRect(), m = mark.getBoundingClientRect();
-      const kids = [...bar.children].filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect());
-      let overlap = false;
-      for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) if (kids[i].right > kids[j].left + 0.5 && kids[j].right > kids[i].left + 0.5 && kids[i].bottom > kids[j].top && kids[j].bottom > kids[i].top) overlap = true;
-      const el = document.scrollingElement || document.documentElement;
-      const widths = [...bar.children].filter(k => k.getClientRects().length).map(k => k.className.split(" ").pop() + ":" + Math.round(k.getBoundingClientRect().width));
-      return { widths, text: name.textContent, nameRight: Math.round(n.right), brandRight: Math.round(b.right), nameClip: name.scrollWidth > name.clientWidth + 1, markW: Math.round(m.width), markH: Math.round(m.height), overlap, sideways: el.scrollWidth > innerWidth + 0.5, barRight: Math.round(bar.getBoundingClientRect().right), iw: innerWidth };
-    });
-    check(r.text === "ExamStdy" && r.nameRight <= r.brandRight + 0.5 && !r.nameClip && r.markW >= 24 && Math.abs(r.markW - r.markH) <= 1 && !r.overlap && !r.sideways && r.barRight <= r.iw + 0.5,
-      `${id} ${lang} ${w}px: the practice bar shows "ExamStdy" whole inside its link, the logo square (${r.markW}x${r.markH}), nothing overlapping, no sideways scroll`, r);
+    if (!shown) { check(false, `${id} ${lang} text ${size}: a practice set opens`); await page.close(); continue; }
+    for (const w of BAR_WIDTHS) {
+      await page.setViewport(vp(w));
+      await L.sleep(250);
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector("#pfQuiz .pbar");
+        const brand = bar.querySelector(".pbar-brand"), name = brand.querySelector(".brand-name"), mark = brand.querySelector(".brand-mark");
+        const b = brand.getBoundingClientRect(), n = name.getBoundingClientRect(), m = mark.getBoundingClientRect();
+        const shownKids = [...bar.children].filter(k => k.getClientRects().length);
+        const kids = shownKids.map(k => k.getBoundingClientRect());
+        let overlap = false;
+        for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) if (kids[i].right > kids[j].left + 0.5 && kids[j].right > kids[i].left + 0.5 && kids[i].bottom > kids[j].top + 0.5 && kids[j].bottom > kids[i].top + 0.5) overlap = true;
+        const el = document.scrollingElement || document.documentElement;
+        // Dashboard, the language switch and Settings are all still there and on screen.
+        const controls = ["[data-pbar=dash]", ".lang-switch", "[data-open-settings]"].map(s => bar.querySelector(s)).map(e => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().right <= innerWidth + 0.5);
+        return { text: name.textContent, nameRight: Math.round(n.right), brandRight: Math.round(b.right), nameClip: name.scrollWidth > name.clientWidth + 1 || brand.scrollWidth > brand.clientWidth + 1,
+          markW: Math.round(m.width), markH: Math.round(m.height), overlap, controls, sideways: el.scrollWidth > innerWidth + 0.5, barRight: Math.round(bar.getBoundingClientRect().right), iw: innerWidth,
+          rows: new Set(kids.map(k => Math.round(k.top + k.height / 2))).size, root: getComputedStyle(document.documentElement).fontSize,
+          widths: shownKids.map(k => k.className.split(" ").pop() + ":" + Math.round(k.getBoundingClientRect().width)) };
+      });
+      check(r.text === "ExamStdy" && r.nameRight <= r.brandRight + 0.5 && !r.nameClip && r.markW >= 24 && Math.abs(r.markW - r.markH) <= 1 && !r.overlap && r.controls.every(Boolean) && !r.sideways && r.barRight <= r.iw + 0.5,
+        `${id} ${lang} ${w}px, text ${size}: the practice bar shows "ExamStdy" whole inside its link, the logo square (${r.markW}x${r.markH}); Dashboard, the switch and Settings shown; nothing overlapping, no sideways scroll`, r);
+      // At the default size the bar stays one tidy row.
+      if (size === "default") check(r.rows === 1, `${id} ${lang} ${w}px, text default: the practice bar is one row`, r);
+    }
     await page.close();
   }
+}
+
+// Strings the results screen builds in English and the page shows in Marathi (I18N.translate,
+// the observer's own path): the estimate line of a set over both papers, and a daily task's
+// title ("Plan · <chapter> · <difficulty> · results", core/runner.js).
+async function resultStringChecks(browser, base, errors) {
+  const page = await openPack(browser, base, "msse-4", "mr", { width: 1280, height: 900 }, errors);
+  const r = await page.evaluate(() => {
+    const C = RUNNER.ctxFor(RUNNER.pack());
+    const papers = C.series.slice(0, 2).map(s => s.label);
+    const added = (list) => I18N_STRINGS["r.added"].en.replace("{list}", list);
+    const est2 = I18N.translate(added(papers[0] + " about 135 marks, " + papers[1] + " about 111 marks"));
+    const est1 = I18N.translate(added(papers[1] + " about 111 marks"));
+    const chapter = Object.values(C.chapter)[0].name;
+    const plan = I18N.translate("Plan · " + chapter + " · Medium · results");
+    const planMixed = I18N.translate("Plan · Mixed · Mixed · results");
+    const planQuiz = I18N.translate("Plan · " + chapter + " · Hard");
+    return { papers, est2, est1, chapter, plan, planMixed, planQuiz };
+  });
+  info("results strings: " + JSON.stringify(r));
+  const noLatin = (s) => typeof s === "string" && /[ऀ-ॿ]/.test(s) && !/[A-Za-z0-9]/.test(s);
+  check(r.papers.length === 2 && noLatin(r.est2) && r.est2.includes("पेपर १ सुमारे १३५ गुण, पेपर २ सुमारे १११ गुण"), "msse-4 mr: a set over both papers: the estimate line is all Marathi (पेपर १ सुमारे १३५ गुण, पेपर २ सुमारे १११ गुण)", r.est2);
+  check(noLatin(r.est1) && r.est1.includes("पेपर २ सुमारे १११ गुण"), "msse-4 mr: a set over one paper: the estimate line is still all Marathi", r.est1);
+  check(noLatin(r.plan) && /^नियोजन · /.test(r.plan) && /मध्यम · निकाल$/.test(r.plan), "msse-4 mr: a daily task's results title is all Marathi, no \"Plan\": " + r.plan);
+  check(noLatin(r.planMixed) && /^नियोजन · /.test(r.planMixed), "msse-4 mr: and with mixed chapters: " + r.planMixed);
+  check(noLatin(r.planQuiz) && /^नियोजन · /.test(r.planQuiz), "msse-4 mr: and the set's own title: " + r.planQuiz);
+  await page.close();
 }
 
 async function browserChecks() {
@@ -205,6 +259,7 @@ async function browserChecks() {
   try {
     await hintChecks(browser, base, errors);
     await screenChecks(browser, base, errors);
+    await resultStringChecks(browser, base, errors);
     await barChecks(browser, base, errors);
   } finally {
     await browser.close();

@@ -4717,10 +4717,10 @@ body[data-guest] .pbar [data-open-settings] { display: none; }
   .pbar { gap: 0.25rem 0.5rem; margin-top: -2.25rem; }
   .pbar-link { padding: 0.4rem 0.5rem; }
   .pbar-settings .pbar-settings-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* Large text at 360px: tighter gaps, and the brand may give way before Settings is clipped. */
+  /* Large text at 360px: tighter gaps. The brand never gives way (it was clipped to "ExamSt" and
+     "Exa"); see "The brand at any text size" below. */
   :root[data-font-size="l"] .pbar { gap: 0.25rem; }
   :root[data-font-size="l"] .pbar-link { padding: 0.4rem 0.35rem; }
-  .pbar-brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 }
 
 /* The practice set's question card, large (owner, 2026-11-22: body about 19px, headings 28-40px):
@@ -5240,6 +5240,19 @@ body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
   .pbar:has(> .lang-switch) .pbar-brand { gap: 0.35rem; }
   .pbar > .lang-switch .lang-opt { padding: 0 0.45rem; font-size: 15px; }
   .pbar:has(> .lang-switch) .pbar-settings { padding-left: 0.4rem; padding-right: 0.4rem; }
+}
+/* The brand at any text size, on a phone (tester on ffbb8eb7, 2026-12-08: "ExamSto" with Settings ›
+   Text size Large, "Exa" with Chrome's default font at 20px). It is the logo, so it keeps its own
+   px size and is never squeezed or clipped; if the bar's controls still don't fit beside it at a
+   very large text size, they wrap to a second row rather than cut the name. The switch keeps the
+   landing bar's 15px up to 480px too (at 412px and a 20px default it was 27px and pushed Settings
+   down a row). */
+@media (max-width: 480px) {
+  .pbar { flex-wrap: wrap; }
+  .pbar > .lang-switch .lang-opt { padding: 0 0.45rem; font-size: 15px; }
+  .pbar-brand { flex: 0 0 auto; min-width: 0; overflow: visible; font-size: 17px; }
+  .pbar-brand .brand-name { white-space: nowrap; }
+  .pbar-brand .brand-mark { width: 32px; height: 32px; font-size: 16px; }
 }
 
 /* The sidebar's language switch (core/i18n.js, #navLang; tester B4, 2026-12-07): from 1024px the

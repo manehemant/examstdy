@@ -407,6 +407,10 @@
     "set.mixed": { en: "{label} · Mixed", mr: "{label} · मिश्र" },
     "set.medium": { en: "{label} · Medium", mr: "{label} · मध्यम" },
     "set.hard": { en: "{label} · Hard", mr: "{label} · कठीण" },
+    // A daily task's set (core/runner.js: "Plan · <chapters or Mixed> · <difficulty>"). Whole, with
+    // {t} the rest: longer than "{label} · Mixed", so "Plan" never ends up alone (and a bare
+    // "Plan" entry would also turn the subscription "Plan" legend into this word).
+    "set.plan": { en: "Plan · {label} · {t}", mr: "नियोजन · {label} · {t}" },
     "set.weak": { en: "Review weak spots", mr: "कच्चे भाग पुन्हा सोडवा" },
     // Streaks and goals (core/runner.js celebrate).
     "streak.started": { en: "Your streak has started, across all your exams.", mr: "सलग सरावाला सुरुवात झाली, सर्व परीक्षांत मिळून." },
@@ -656,6 +660,10 @@
       mr: "प्रगतीच्या तक्त्यात भर: {list}. सरावाचा ढोबळ अंदाज: प्रश्नांच्या अजून न पडताळलेल्या मापांवर आधारित. तो कल म्हणून पाहा, अपेक्षित गुण म्हणून नाही." },
     "r.about": { en: "{label} about {n} marks", mr: "{label} सुमारे {n} गुण" },
     "r.aboutPct": { en: "{label} about {n}", mr: "{label} सुमारे {n}" },
+    // A set over both papers: {list} is two of the above. Matched whole, or the first paper's
+    // "{label}" swallowed "पेपर १ about 135 marks, पेपर २" (tester on ffbb8eb7).
+    "r.about2": { en: "{label} about {n} marks, {name} about {m} marks", mr: "{label} सुमारे {n} गुण, {name} सुमारे {m} गुण" },
+    "r.aboutPct2": { en: "{label} about {n}, {name} about {m}", mr: "{label} सुमारे {n}, {name} सुमारे {m}" },
 
     // ── The scholarship exams: school medium (core/workspace.js MEDIUM_TEXT) ──
     "msse.medium.title": { en: "Your child's school medium", mr: "तुमच्या मुलाच्या शाळेचे माध्यम" },
