@@ -241,7 +241,7 @@ scenarios.five = async (browser) => {
     top: document.getElementById("lpTop").innerText.replace(/\s+/g, " ").trim(), header: getComputedStyle(document.querySelector("#examHome > .app-header")).display,
     hidden: ["ehPattern", "ehSyllabus", "progressChart"].map(id => { const e = document.getElementById(id); return !e || e.getClientRects().length === 0; }), h1s: document.querySelectorAll("#examHome h1").length - [...document.querySelectorAll("#examHome h1")].filter(h => !h.getClientRects().length).length }));
   check(head.h1 === "The UPSC Prelims 5: how many can you get?" && !head.kicker, "five: Q1's one-line hook (landing.hook), no kicker or sub", head);
-  check(head.top === "E ExamStdy 1 of 5 Sign up" && head.header === "none", "five: the slim bar (logo, 1 of 5, Sign up) in place of the page's header", head);
+  check(head.top === "E ExamStdy 1 of 5 मराठी English Sign up" && head.header === "none", "five: the slim bar (logo, 1 of 5, language switch, Sign up) in place of the page's header", head);
   check(head.hidden.every(Boolean) && head.h1s === 1, "five: no exam pattern, syllabus or progress chart for a visitor; one visible h1", head);
   const label = await page.$eval("#lpLabel", e => ({ text: e.textContent, full: e.getAttribute("aria-label") }));
   check(label.text === "Prelims 2023 · GS I · Q45" && label.full === "UPSC Prelims 2023, GS Paper I, Q45", "five: the source line short (Prelims 2023 · GS I · Q45), in full for screen readers", label);

@@ -36,8 +36,9 @@ const ROOT = path.resolve(__dirname, "..");
 const PACKS = path.join(ROOT, "packs");
 const CONTENT = path.join(ROOT, "content");
 const REGISTRY = path.join(PACKS, "registry.js");
-// The picker's order (the owner's route list, 2026-11-15); other packs follow by id.
-const ORDER = ["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
+// The picker's order (the owner's route list, 2026-11-15; the scholarship exams first,
+// 2026-12-06: the home page's main choices); other packs follow by id.
+const ORDER = ["msse-4", "msse-7", "sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const block = (name) => new RegExp("([ \\t]*)(\\/\\/ BEGIN " + name.replace(/\./g, "\\.") + "[^\\n]*\\n)[\\s\\S]*?(\\n[ \\t]*\\/\\/ END " + name.replace(/\./g, "\\.") + ")");
 const BLOCKS = [
   { file: "pack.json", name: "PACK", idField: "id", re: block("pack.json") },
@@ -240,6 +241,14 @@ function coverageOf(id, pack, opts) {
   return { chapters: n, of: all.size };
 }
 
+// Whether the parent signs up and the child practises in the parent's account
+// (Marathi-first screens, 2026-12-06): same rule as core/i18n.js parentsFor.
+function parentsSignUp(a) {
+  if (!a || typeof a !== "object") return false;
+  if (a.signUpBy === "parent") return true;
+  return Array.isArray(a.typicalAge) && a.typicalAge.length > 0 && a.typicalAge.every(n => typeof n === "number" && n <= 13);
+}
+
 // The picker's list (packs/registry.js).
 function catalog(opts) {
   return packIds().map(id => {
@@ -250,6 +259,12 @@ function catalog(opts) {
       description: enText(p.description),
       // The card's one-line tagline (pack.json tagline), when the pack has one.
       ...(enText(p.tagline) ? { tagline: enText(p.tagline) } : {}),
+      // The page's language before the pack itself has loaded (core/i18n.js): its
+      // languages.default ("mr" for the scholarship packs), and parents: true when the
+      // parent signs up for the child (audience.signUpBy "parent", or a typicalAge of
+      // 13 or under, as core/i18n.js parentsFor reads pack.json). Absent otherwise.
+      ...(p.languages && typeof p.languages.default === "string" && p.languages.default !== "en" ? { lang: p.languages.default } : {}),
+      ...(parentsSignUp(p.audience) ? { parents: true } : {}),
       status: p.status || "hidden",
       // Practice runs only from built, reviewed content that the page loads:
       // a content manifest embedded in pack.js (its manifest block).
@@ -260,6 +275,9 @@ function catalog(opts) {
       // Whether under-18s are expected (pack.json audience.minorsExpected), and
       // whether its content is held back (contentHold; only that it is, never
       // its reason): a parent's exam checklist offers neither kind (parent.js).
+      // A main choice on the home page (pack.json picker: the scholarship exams), with its
+      // card title in each language it has ({ mr, en }); core/workspace.js shows these first.
+      ...(p.picker && p.picker.featured === true ? { featured: true, title: Object.fromEntries(Object.entries(p.picker.title || {}).filter(([k, v]) => /^[a-z]{2}$/.test(k) && typeof v === "string" && v)) } : {}),
       minorsExpected: !!(p.audience && p.audience.minorsExpected === true),
       ...(p.contentHold ? { contentHold: true } : {}),
       // A paused pack (pack.json "paused": true; owner, 2026-12-06): on no picker,

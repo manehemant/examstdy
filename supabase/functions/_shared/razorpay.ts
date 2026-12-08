@@ -91,7 +91,7 @@ export function receiptSender(admin: SupabaseClient) {
       planName: plan.name, examName: row.pack_id ? packName(row.pack_id) : null, childName, amountText,
       paidAt: row.paid_at, endsAt: row.period_end, renews: row.billing === "subscription", paymentId: row.rzp_payment_id,
       reference: row.rzp_order_id || row.rzp_subscription_id, testMode: env("RAZORPAY_KEY_ID").startsWith("rzp_test_"),
-      appUrl: site, privacyUrl: `${site}privacy.html`,
+      appUrl: site, privacyUrl: `${site}privacy.html`, lang: typeof u?.user?.user_metadata?.lang === "string" ? u.user.user_metadata.lang : undefined,
     });
     const sent = await sendEmail({ to, ...msg });
     if (!sent.error) await admin.from("payments").update({ receipt_sent_at: new Date().toISOString() }).eq("id", row.id);

@@ -275,8 +275,9 @@
     const forChild = target && target.child;
     const why = PC().purchaseProblem(u ? { role: u.role, birthYear: u.profile && u.profile.birthYear } : null, forChild ? { childOfPayer: true } : null);
     // What a plan includes: practice questions and the exam's mock test papers;
-    // an exam with no practice yet says "Coming soon" and isn't on sale.
-    const included = (e) => e.practice !== "ready" ? "Coming soon"
+    // an exam with no practice yet has its pattern and syllabus and isn't on sale (owner,
+    // 2026-11-21: no "coming soon" copy).
+    const included = (e) => e.practice !== "ready" ? "Exam pattern and syllabus."
       : PC().mockPapersText(P, e.id) ? "Practice questions; " + PC().mockPapersText(P, e.id) + "." : "Practice questions.";
     const rows = exams.map(e => `<tr data-pl-exam="${esc(e.id)}"><th scope="row">${esc(examName(e.id))}</th>` +
       `<td data-label="Included">${esc(included(e))}</td>` +

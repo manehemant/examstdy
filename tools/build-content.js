@@ -198,7 +198,8 @@ function questionRow(it, intern, setIndex) {
 // teaser (landing release, 2026-11-29): the explanation's opening words, at
 // most TEASER_MAX characters cut at a word, which the signed-out landing
 // shows blurred behind "Sign up free" (core/landing.js). Never the whole
-// explanation: a short one is cut to half its words.
+// explanation: a short one is cut to half its words. tr: { <lang>: { stem,
+// options, statements..., teaser } } for each reviewed translation.
 const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
 const TEASER_MAX = 140;
 function teaserOf(text) {
@@ -233,6 +234,20 @@ function linkPayload(it, packs) {
   out.keySource = pyq.key_source === "solved" ? "solved" : pyq.key_source === "official-provisional" ? "provisional" : "official";
   const teaser = teaserOf(c.explanation);
   if (teaser) out.teaser = teaser;
+  // Its reviewed translations (tr.status reviewed or approved at this rev), the same fields
+  // in the same shipped order, so the landing shows the Marathi when the page is in Marathi
+  // (tester B3, 2026-12-07); a translation missing a field isn't shipped.
+  for (const lang of Object.keys(it.content).filter(l => l !== "en").sort()) {
+    const m = it.content[lang];
+    if (!m || !m.tr || !S.TR_SHIP.includes(m.tr.status) || m.tr.rev !== it.rev) continue;
+    if (typeof m.stem !== "string" || !m.stem || !Array.isArray(m.options) || m.options.length !== 4) continue;
+    if (LINK_PARTS.some(f => Array.isArray(c[f]) && !Array.isArray(m[f]))) continue;
+    const tr = { stem: m.stem, options: m.options.slice() };
+    for (const f of LINK_PARTS) if (Array.isArray(m[f])) tr[f] = m[f].slice();
+    const tt = teaserOf(m.explanation);
+    if (tt) tr.teaser = tt;
+    (out.tr = out.tr || {})[lang] = tr;
+  }
   return out;
 }
 
@@ -269,6 +284,30 @@ function allowedBanks(root, id, cache, hold) {
   return out;
 }
 
+// What practice may serve, for a pack whose pack.json has practice.pyq (the
+// years pinned for full papers, or the floor: the scholarship exams): the manifest's
+// "practice" gives per topic its buckets as one string, "level|exam|year|flags|n"
+// joined by ";" (exam "" and year 0 for our own questions; flags 1 toughness 1,
+// 2 key_disputed, 4 the answer may have changed; one line per topic keeps pack.js
+// small), so the workspace counts only the questions
+// core/pyq.js inPractice lets through (core/runner.js ctx) without loading a
+// chunk: the counts, the plan and the mini mock then never offer what can't be
+// served (tester B1, 2026-12-07: every approved question reserved, "76 questions" shown).
+function practicePyq(root, id, cache) {
+  if (cache.has(id)) return cache.get(id);
+  const file = path.join(root, "packs", id, "pack.json");
+  const json = fs.existsSync(file) ? V.readJson(file) : null;
+  const pp = json && json.practice && json.practice.pyq;
+  const on = !!(pp && typeof pp === "object" && (pp.floor === true || Array.isArray(pp.reservedYears)));
+  cache.set(id, on);
+  return on;
+}
+function practiceBucket(it, level) {
+  const y = it.origin === "pyq" && it.provenance && it.provenance.pyq;
+  const flags = ((it.difficulty && it.difficulty.toughness) === 1 ? 1 : 0) | (y && y.key_disputed ? 2 : 0) | (y && it.provenance.validUntil ? 4 : 0);
+  return [level, y ? y.exam : "", y ? y.year : 0, flags].join("|");
+}
+
 function compile(root, opts) {
   // Three outputs: approved items (what ships, content-dist/ and packs/<id>/manifest.json);
   // --include-drafts, a local preview (content-preview/, manifests say preview);
@@ -287,6 +326,8 @@ function compile(root, opts) {
   const packBanks = {};    // pack -> Set(bank)
   const packAsOf = {};     // pack -> the latest review date of its items (YYYY-MM-DD)
   const packPyq = {};      // pack -> { papers: { key -> n }, chapters: { chapter -> n } }
+  const packPractice = {}; // pack -> topic -> bucket (practiceBucket) -> n
+  const pyqCfgCache = new Map();
   const bankMeta = {};     // bank -> { idPrefix, ids }
   const links = new Map(); // id without its bank prefix -> { payload, clash } (question links)
   const reports = [];
@@ -392,6 +433,12 @@ function compile(root, opts) {
           counts[t] = counts[t] || {};
           counts[t][lv] = counts[t][lv] || {};
           counts[t][lv][it.qtype] = (counts[t][lv][it.qtype] || 0) + 1;
+          if (practicePyq(root, p, pyqCfgCache) && it.qtype !== "set") {
+            const k = practiceBucket(it, lv);
+            const T = (packPractice[p] = packPractice[p] || {});
+            const B = (T[t] = T[t] || {});
+            B[k] = (B[k] || 0) + 1;
+          }
           if (it.origin === "pyq" && it.provenance && it.provenance.pyq) {
             const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {}, howMany: {} });
             const k = pyqKey(it.provenance.pyq);
@@ -458,6 +505,10 @@ function compile(root, opts) {
     if (opts.includeDrafts) { m.preview = true; m.statuses = statuses.slice(); }
     if (opts.includeReviewed) { m.test = true; m.statuses = statuses.slice(); }
     Object.assign(m, { banks, chunks, counts, total });
+    if (packPractice[p]) {
+      m.practice = sortKeys(Object.fromEntries(Object.entries(packPractice[p]).map(([t, b]) =>
+        [t, Object.keys(b).sort().map(k => k + "|" + b[k]).join(";")])));
+    }
     if (packPyq[p]) {
       m.pyq = {
         papers: Object.keys(packPyq[p].papers).sort().map(k => {

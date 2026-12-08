@@ -115,16 +115,22 @@
     if (!root.RUNNER || !root.RUNNER.hasContent(pack.id)) return null;
     const cfg = root.PYQ && root.PYQ.config(pack);
     if (!cfg || !j.pyq || !cfg.exams.some(e => e.exam === j.pyq.exam)) return null;
+    // A reserved year's question where the pack shows only its landing's showcase ones (core/pyq.js linkable).
+    if (root.PYQ.linkable && !root.PYQ.linkable(pack, { _id: j.id, _pyq: { exam: j.pyq.exam, year: j.pyq.year } })) return null;
     return j;
   }
   // The payload's keySource as core/pyq.js names it (provenance.pyq.key_source).
   const KEY_SOURCES = { official: "official", provisional: "official-provisional", solved: "solved" };
   // As a question for core/qtypes.js (a platform item with no key).
-  function asQuestion(j) {
-    const q = { _id: j.id, _bank: j.bank, qtype: j.qtype, question: j.stem, options: j.options.slice(),
+  // lang: the page's language; a payload with that reviewed translation (j.tr[lang],
+  // tools/build-content.js linkPayload) shows it instead of the English, in the same option order.
+  function asQuestion(j, lang) {
+    const t = lang && lang !== "en" && j.tr && j.tr[lang] && typeof j.tr[lang].stem === "string" ? j.tr[lang] : null;
+    const src = t || j;
+    const q = { _id: j.id, _bank: j.bank, qtype: j.qtype, question: src.stem, options: src.options.slice(), _lang: t ? lang : "en",
       _pyq: { exam: j.pyq.exam, year: j.pyq.year, paper: j.pyq.paper, n: j.pyq.n, shift: j.pyq.shift || null, section: j.pyq.section || null,
         keySource: KEY_SOURCES[j.keySource] || "official" } };
-    for (const f of PARTS) if (Array.isArray(j[f])) q[f] = j[f].slice();
+    for (const f of PARTS) if (Array.isArray(src[f])) q[f] = src[f].slice();
     if (j.math === "none") q._math = "none";
     if (j.fig && j.fig.kind === "img" && typeof j.fig.src === "string") q.fig = { kind: "img", url: "content-dist/" + j.fig.src, alt: j.fig.alt || "" };
     return q;
@@ -148,7 +154,7 @@
     return intentOf(shown);
   }
   function cardHtml(pack, j) {
-    const Q = root.QTYPES, q = asQuestion(j), t = Q.of(q);
+    const Q = root.QTYPES, q = asQuestion(j, root.I18N ? root.I18N.lang() : "en"), t = Q.of(q);
     const label = root.PYQ.labelFor(q, pack);
     const stem = t.stemHtml ? t.stemHtml(q) : Q.textHtml(q, q.question);
     const parts = t.partsHtml ? t.partsHtml(q, false) : "";
@@ -161,7 +167,7 @@
     return `<section class="eh-card ql-card" id="qlCard" aria-labelledby="qlLabel">` +
       `<h2 id="qlLabel" class="ql-label" tabindex="-1">${esc(label)}</h2>` +
       `<div class="ql-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts">${parts}</div>` : "") +
-      `<div class="ql-options" role="group" aria-label="Answer choices">${opts}</div>` +
+      `<div class="ql-options" role="group" aria-label="${root.I18N && typeof root.I18N.t === "function" ? esc(root.I18N.t("common.answerChoices")) : "Answer choices"}">${opts}</div>` +
       `<p class="ql-picked" id="qlPicked" role="status" aria-live="polite"></p></section>` +
       `<section class="eh-card pf-guest ql-signup" id="qlSignup" aria-labelledby="qlSignupTitle">` +
       `<h2 id="qlSignupTitle" class="eh-card-title">Sign up free to see why</h2>` +

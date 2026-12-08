@@ -144,7 +144,7 @@ export function applyFocus(cands: Candidate[], weights: Record<string, number>, 
 }
 
 // "Focus: UPSC and MPSC, then GRE; NEET and JEE Main small share" from the weights.
-const PACK_NAMES: Record<string, string> = { "upsc-pre": "UPSC", "mpsc-pre": "MPSC", gre: "GRE", neet: "NEET", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", sat: "SAT" };
+const PACK_NAMES: Record<string, string> = { "msse-4": "Scholarship Class 4", "msse-7": "Scholarship Class 7", "upsc-pre": "UPSC", "mpsc-pre": "MPSC", gre: "GRE", neet: "NEET", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", sat: "SAT" };
 export function focusLine(weights: Record<string, number>): string {
   const tier = (lo: number, hi: number) => Object.entries(weights).filter(([, w]) => w >= lo && w < hi).sort((a, b) => b[1] - a[1]).map(([p]) => PACK_NAMES[p] || p);
   const and = (xs: string[]) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];

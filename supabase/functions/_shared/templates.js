@@ -23,6 +23,13 @@
  *   accessUrl   confirm.html?a=parent: ask for new links by email
  * Tokens go in the address's fragment (#t=…), which browsers never send to a
  * server, so they stay out of the web host's access logs.
+ *
+ * Marathi (Marathi-first screens, 2026-12-06): the emails a parent of the
+ * scholarship packs gets (child added, parent PIN reset and changed, payment
+ * received, exam ready) take lang: "mr" (the account's user_metadata.lang,
+ * which sign-up sets from the page's language, core/i18n.js) and are then
+ * written in Marathi, dates and the subject included. The trademark line
+ * stays word for word (brand.js). English is the default, unchanged.
  */
 import "./brand.js";
 
@@ -35,11 +42,13 @@ export function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** "2026-10-06" -> "Tuesday, October 6" */
-export function formatDay(/** @type {string} */ day) {
+/** "2026-10-06" -> "Tuesday, October 6" (lang "mr": "मंगळवार, ६ ऑक्टोबर") */
+export function formatDay(/** @type {string} */ day, /** @type {string=} */ lang) {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === "mr" ? "mr-IN" : "en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 }
+// Marathi wanted (see the top): the account's language is "mr".
+const isMr = (/** @type {{ lang?: string }} */ p) => !!p && p.lang === "mr";
 
 const BRAND = B.name;
 // A placeholder until the owner sets it in brand.js (privacy.html shows the same).
@@ -73,15 +82,15 @@ const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).rep
 const footLink = (/** @type {string} */ url, /** @type {string} */ label) => `<a href="${esc(url)}" style="color:#6e6985">${esc(label)}</a>`;
 
 /**
- * @param {{ heading: string, paragraphs: string[], button?: { label: string, url: string }, rowsHtml?: string, footer: string[] }} p
- *   paragraphs and footer lines are HTML (already escaped by the caller)
+ * @param {{ heading: string, paragraphs: string[], button?: { label: string, url: string }, rowsHtml?: string, footer: string[], mr?: boolean }} p
+ *   paragraphs and footer lines are HTML (already escaped by the caller); mr: a Marathi email
  */
 function layout(p) {
   const btn = p.button
     ? `<p style="margin:24px 0"><a href="${esc(p.button.url)}" style="display:inline-block;background:#1e1b3a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">${esc(p.button.label)}</a></p>`
     : "";
-  const footer = p.footer.concat([esc(B.trademarkLine) + " Trademarks and disclaimers: " + footLink(B.trademarksUrl, B.trademarksUrl)]);
-  return `<!doctype html><html><body style="margin:0;background:#fafafd;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e1b3a">
+  const footer = p.footer.concat([esc(B.trademarkLine) + (p.mr ? " ट्रेडमार्क आणि स्पष्टीकरणे: " : " Trademarks and disclaimers: ") + footLink(B.trademarksUrl, B.trademarksUrl)]);
+  return `<!doctype html><html${p.mr ? ' lang="mr"' : ""}><body style="margin:0;background:#fafafd;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e1b3a${p.mr ? ";line-height:1.6" : ""}">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
 <div style="font-weight:800;font-size:15px;margin-bottom:16px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background:#1e1b3a;color:#fff;margin-right:8px">${esc(B.mark)}</span>${esc(BRAND)}</div>
 <div style="background:#ffffff;border:1px solid #ececf5;border-radius:14px;padding:24px">
@@ -93,8 +102,10 @@ ${btn}
 <div style="font-size:12px;line-height:1.5;color:#6e6985;margin-top:16px">${footer.map(x => `<p style="margin:0 0 8px">${x}</p>`).join("")}</div>
 </div></body></html>`;
 }
-// The plain-text version's last lines.
-const textEnd = () => ["", ...B.trademarkEmailLines];
+// The plain-text version's last lines (a Marathi email: the label of the second in Marathi).
+const textEnd = (/** @type {boolean=} */ mr) => ["", ...B.trademarkEmailLines.map(x => (mr ? x.replace(/^Trademarks and disclaimers:/, "ट्रेडमार्क आणि स्पष्टीकरणे:") : x))];
+// A Marathi email's last lines above the trademark line.
+const mrFooter = (/** @type {string} */ privacyUrl) => [`प्रश्न: ${esc(PRIVACY_CONTACT)}`, footLink(privacyUrl, "गोपनीयता सूचना")];
 
 /**
  * The notice a parent reads before consenting (COPPA 312.4(c)(1); GDPR Art.
@@ -164,9 +175,10 @@ export function familyConsentNotice(p) {
  * The confirmation a parent gets each time they add a child profile (the
  * second step of email plus for the family flow): what was added, the child
  * code, and how to remove the child and withdraw consent.
- * @param {{ childName: string, code?: string|null, addedAt: string, appUrl: string, privacyUrl: string }} p
+ * @param {{ childName: string, code?: string|null, addedAt: string, appUrl: string, privacyUrl: string, lang?: string }} p
  */
 export function childAddedEmail(p) {
+  if (isMr(p)) return childAddedEmailMr(p);
   const when = formatDay(String(p.addedAt).slice(0, 10));
   const subject = `You added ${p.childName} to ${BRAND}`;
   const intro = `On ${when}, you added a child profile for ${p.childName} to your ${BRAND} account and gave consent for them to practise, as their parent or guardian.`;
@@ -181,6 +193,25 @@ export function childAddedEmail(p) {
     paragraphs: [esc(intro), esc(code), esc(revoke)],
     button: { label: `Open ${BRAND}`, url: p.appUrl },
     footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/** childAddedEmail in Marathi. @param {{ childName: string, code?: string|null, addedAt: string, appUrl: string, privacyUrl: string }} p */
+function childAddedEmailMr(p) {
+  const when = formatDay(String(p.addedAt).slice(0, 10), "mr");
+  const subject = `तुम्ही ${BRAND} वर ${p.childName} यांची नोंद केली`;
+  const intro = `${when} रोजी तुम्ही तुमच्या ${BRAND} खात्यात ${p.childName} यांची नोंद केली आणि पालक म्हणून त्यांना सराव करण्याची संमती दिली.`;
+  const code = p.code
+    ? `त्यांचा कोड ${p.code} आहे. ते हा कोड आणि तुम्ही ठेवलेला पिन वापरून साइन इन करतात (पिन आम्हाला दिसत नाही, आम्ही तो पाठवू शकत नाही). पिन तुम्ही कधीही पालकांच्या पानावर बदलू शकता.`
+    : `${p.childName} तुम्ही साइन इन केलेल्या डिव्हाइसवर सराव करतील: "कोण सराव करत आहे?" खाली आपले नाव निवडून तुम्ही ठेवलेला पिन टाकतील (पिन आम्हाला दिसत नाही, आम्ही तो पाठवू शकत नाही). सरावातून बाहेर पडण्यासाठी तुमचा पालक-पिन लागतो. त्यांचा पिन तुम्ही कधीही पालकांच्या पानावर बदलू शकता.`;
+  const revoke = `हे तुम्ही केले नसेल, किंवा तुमचा विचार बदलला, तर ${BRAND} मध्ये साइन इन करून पालकांच्या पानावर ${p.childName} यांना काढून टाका: त्याने तुमची संमती मागे घेतली जाते आणि त्यांची नोंद व प्रगती पुसली जाते. तुम्ही ${PRIVACY_CONTACT} वरही लिहू शकता.`;
+  const text = [intro, "", code, "", revoke, "", `${BRAND} उघडा: ${p.appUrl}`, `गोपनीयता सूचना: ${p.privacyUrl}`, ...textEnd(true)].join("\n");
+  const html = layout({
+    heading: `${p.childName} यांची नोंद झाली`,
+    paragraphs: [esc(intro), esc(code), esc(revoke)],
+    button: { label: `${BRAND} उघडा`, url: p.appUrl },
+    footer: mrFooter(p.privacyUrl), mr: true,
   });
   return { subject, text, html };
 }
@@ -209,9 +240,16 @@ export function parentIdentityCheckEmail(p) {
 /**
  * "Forgot PIN?" (20261127000001_parent_pin_reset.sql, route b): a one-time
  * link to set a new parent PIN, to the parent's confirmed email. 30 minutes, once.
- * @param {{ link: string, privacyUrl: string }} p
+ * @param {{ link: string, privacyUrl: string, lang?: string }} p
  */
 export function parentPinResetEmail(p) {
+  if (isMr(p)) {
+    const intro = `तुमच्या ${BRAND} खात्यासाठी नवा पालक-पिन ठेवण्याची विनंती आली आहे. त्यासाठी ही लिंक ३० मिनिटांच्या आत उघडा. ती एकदाच चालते.`;
+    const safe = `ही विनंती तुम्ही केली नसेल, तर हा ईमेल दुर्लक्षित करा: तुमचा पालक-पिन आहे तसाच राहील. तुमच्या ईमेलशिवाय ही लिंक कोणी वापरू शकत नाही.`;
+    const text = [intro, "", p.link, "", safe, "", `प्रश्न: ${PRIVACY_CONTACT}`, `गोपनीयता सूचना: ${p.privacyUrl}`, ...textEnd(true)].join("\n");
+    const html = layout({ heading: "नवा पालक-पिन ठेवा", paragraphs: [esc(intro), esc(safe)], button: { label: "नवा पालक-पिन ठेवा", url: p.link }, footer: mrFooter(p.privacyUrl), mr: true });
+    return { subject: `${BRAND}: नवा पालक-पिन ठेवा`, text, html };
+  }
   const subject = `Set a new parent PIN for ${BRAND}`;
   const intro = `Someone asked to set a new parent PIN for your ${BRAND} account. To do it, open this link within 30 minutes. It works once.`;
   const safe = `If that wasn't you, ignore this email: your parent PIN stays as it is. Nobody can use this link without your mailbox.`;
@@ -227,9 +265,17 @@ export function parentPinResetEmail(p) {
 
 /**
  * After any parent PIN reset (either route): tells the parent it happened.
- * @param {{ when: string, how: "password" | "link", appUrl: string, privacyUrl: string }} p
+ * @param {{ when: string, how: "password" | "link", appUrl: string, privacyUrl: string, lang?: string }} p
  */
 export function parentPinChangedEmail(p) {
+  if (isMr(p)) {
+    const day = formatDay(String(p.when).slice(0, 10), "mr");
+    const intro = `${day} रोजी तुमच्या ${BRAND} खात्यासाठी नवा पालक-पिन ठेवला गेला, ${p.how === "password" ? "खात्याचा पासवर्ड टाकल्यानंतर" : "आम्ही ईमेलवर पाठवलेल्या लिंकवरून"}.`;
+    const safe = `हे तुम्ही केले नसेल, तर खात्याचा पासवर्ड बदला आणि पालकांच्या पानावरून नवा पालक-पिन ठेवा, किंवा ${PRIVACY_CONTACT} वर लिहा.`;
+    const text = [intro, "", safe, "", `${BRAND} उघडा: ${p.appUrl}`, `गोपनीयता सूचना: ${p.privacyUrl}`, ...textEnd(true)].join("\n");
+    const html = layout({ heading: "तुमचा पालक-पिन बदलला", paragraphs: [esc(intro), esc(safe)], button: { label: `${BRAND} उघडा`, url: p.appUrl }, footer: mrFooter(p.privacyUrl), mr: true });
+    return { subject: `तुमचा ${BRAND} पालक-पिन बदलला`, text, html };
+  }
   const when = formatDay(String(p.when).slice(0, 10));
   const subject = `Your ${BRAND} parent PIN was changed`;
   const intro = `On ${when}, a new parent PIN was set for your ${BRAND} account, ${p.how === "password" ? "after your account password was entered" : "from the link we emailed you"}.`;
@@ -251,9 +297,10 @@ export function parentPinChangedEmail(p) {
  * a tax invoice: whether and how GST invoices are issued is the owner's open
  * question (supabase/README.md, "Payments (Razorpay)").
  * @param {{ planName: string, examName?: string|null, childName?: string|null, amountText: string, paidAt: string, endsAt: string,
- *   renews: boolean, paymentId: string, reference: string, testMode?: boolean, appUrl: string, privacyUrl: string }} p
+ *   renews: boolean, paymentId: string, reference: string, testMode?: boolean, appUrl: string, privacyUrl: string, lang?: string }} p
  */
 export function paymentReceiptEmail(p) {
+  if (isMr(p)) return paymentReceiptEmailMr(p);
   const paid = formatDay(String(p.paidAt).slice(0, 10));
   const ends = formatDay(String(p.endsAt).slice(0, 10));
   const what = p.planName + (p.examName ? ` (${p.examName})` : "");
@@ -281,15 +328,51 @@ export function paymentReceiptEmail(p) {
   return { subject, text, html };
 }
 
+/** paymentReceiptEmail in Marathi (references, links and the amount as given). @param {Parameters<typeof paymentReceiptEmail>[0]} p */
+function paymentReceiptEmailMr(p) {
+  const paid = formatDay(String(p.paidAt).slice(0, 10), "mr");
+  const ends = formatDay(String(p.endsAt).slice(0, 10), "mr");
+  const what = p.planName + (p.examName ? ` (${p.examName})` : "");
+  const test = p.testMode ? `ही चाचणी-पेमेंट होती (Razorpay test mode): खरे पैसे गेले नाहीत.` : "";
+  const subject = `${p.testMode ? "[Test] " : ""}पेमेंट मिळाले: ${what}`;
+  const intro = `धन्यवाद. ${paid} रोजी ${what}${p.childName ? ` (${p.childName} यांच्या सरावासाठी)` : ""} साठी ${p.amountText} आम्हाला मिळाले.`;
+  const term = p.renews
+    ? `तुम्ही रद्द करेपर्यंत हे दर महिन्याला नूतनीकरण होते; भरलेला कालावधी ${ends} पर्यंत आहे. "Plan and billing" मधून (सेटिंग्जमध्ये, किंवा मुलाच्या प्लॅनसाठी पालकांच्या पानावर) कधीही रद्द करा: भरलेल्या कालावधीच्या शेवटपर्यंत सराव चालू राहतो.`
+    : `हे ${ends} पर्यंत चालते आणि आपोआप नूतनीकरण होत नाही.`;
+  const notInvoice = `हा ईमेल पेमेंट मिळाल्याची पावती आहे; हे कर-बीजक (tax invoice) नाही.`;
+  const safe = `तुमचे कार्ड, UPI किंवा बँकेचे तपशील आम्ही कधीच पाहत किंवा ठेवत नाही: ते आमचे पेमेंट प्रोसेसर Razorpay हाताळतात.`;
+  const rows = [["प्लॅन", what], ["रक्कम", p.amountText], ["भरल्याची तारीख", paid], [p.renews ? "भरलेला कालावधी" : "सराव", ends], ["पेमेंट संदर्भ", p.paymentId], ["ऑर्डर संदर्भ", p.reference]];
+  if (p.childName) rows.splice(1, 0, ["कोणासाठी", p.childName]);
+  const text = [intro, "", term, ...(test ? ["", test] : []), "", ...rows.map(([a, b]) => `${a}: ${b}`), "", notInvoice, safe, "",
+    `${BRAND} उघडा: ${p.appUrl}`, `गोपनीयता सूचना: ${p.privacyUrl}`, `प्रश्न: ${PRIVACY_CONTACT}`, ...textEnd(true)].join("\n");
+  const rowsHtml = `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px">${rows.map(([a, b]) =>
+    `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #f4f4fa;color:#4a4570;font-weight:600;vertical-align:top;width:42%">${esc(a)}</td><td style="padding:8px 0;border-top:1px solid #f4f4fa">${esc(b)}</td></tr>`).join("")}</table>`;
+  const html = layout({
+    heading: `${p.testMode ? "[Test] " : ""}पेमेंट मिळाले`,
+    paragraphs: [esc(intro), esc(term), ...(test ? [`<b>${esc(test)}</b>`] : [])],
+    rowsHtml: rowsHtml + `<p style="font-size:12px;color:#6e6985;margin:8px 0 0">${esc(notInvoice)} ${esc(safe)}</p>`,
+    button: { label: `${BRAND} उघडा`, url: p.appUrl },
+    footer: mrFooter(p.privacyUrl), mr: true,
+  });
+  return { subject, text, html };
+}
+
 /**
  * "Your exam is ready" (the exam builder, 20261118000004_exam_builder.sql):
  * sent once to a signed-in adult who asked to be emailed when the practice
  * for an exam they searched for and requested went live. The hourly
  * daily-report run sends it (_shared/exam-build-mail.ts), then deletes the
  * link between the account and the request, so this is the only email about it.
- * @param {{ examName: string, examUrl: string, privacyUrl: string }} p
+ * @param {{ examName: string, examUrl: string, privacyUrl: string, lang?: string }} p
  */
 export function examReadyEmail(p) {
+  if (isMr(p)) {
+    const intro = `${BRAND} वर ${p.examName} चा सराव सुरू झाला की ईमेल करा, असे तुम्ही सांगितले होते. तो सुरू झाला आहे: अभ्यासक्रम, परीक्षेचे स्वरूप आणि सरावाचे प्रश्न आता उपलब्ध आहेत.`;
+    const once = `तुमच्या विनंतीबद्दलचा हा एकमेव ईमेल आहे. तुमचे खाते आणि ही विनंती यांचा संबंध आम्ही आता काढून टाकला आहे.`;
+    const text = [intro, "", `${p.examName} उघडा: ${p.examUrl}`, "", once, "", `गोपनीयता सूचना: ${p.privacyUrl}`, `प्रश्न: ${PRIVACY_CONTACT}`, ...textEnd(true)].join("\n");
+    const html = layout({ heading: `${p.examName} चा सराव सुरू झाला`, paragraphs: [esc(intro), esc(once)], button: { label: `${p.examName} उघडा`, url: p.examUrl }, footer: mrFooter(p.privacyUrl), mr: true });
+    return { subject: `${BRAND} वर ${p.examName} चा सराव सुरू झाला`, text, html };
+  }
   const subject = `${p.examName} practice is ready on ${BRAND}`;
   const intro = `You asked us to email you when practice for ${p.examName} was ready on ${BRAND}. It is: its syllabus, exam pattern and practice questions are open now.`;
   const once = `This is the only email about your request. We've now removed the link between your account and it.`;

@@ -57,3 +57,19 @@ recompute the three hashes, change `VENDOR` in `core/math-render.js`, update
 this section, run `node tests/content-toolchain-test.js`, and delete the old
 folder. Once the page loads KaTeX, also add the files to `sw.js` and bump
 `SHELL_VERSION`.
+
+## Noto Sans Devanagari (`noto-sans-devanagari/`)
+
+The Marathi screens' font (core/i18n.js, styles.css `:root[lang="mr"]`; 2026-12-06). Served
+from our own host (CSP `font-src 'self'`), with a `unicode-range` of the Devanagari blocks, so
+only a Marathi page downloads it and Latin text keeps the system font.
+
+- Source: `NotoSansDevanagari[wdth,wght].ttf` from `github.com/google/fonts`
+  (`ofl/notosansdevanagari/`, main branch, read 2026-12-06; sha256 starts `14ec4af41f274822`).
+- Made with fontTools 4.69.1: `fonttools varLib.instancer … wght=400 wdth=100` (and 700),
+  then `pyftsubset --unicodes="U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A830-A839,U+A8E0-A8FF,U+0020,U+00A0" --layout-features='*' --flavor=woff2`.
+  All OpenType layout features are kept, so conjuncts, half forms and the reph shape as in the full font.
+- `noto-sans-devanagari-400.woff2` (46 KB), `noto-sans-devanagari-700.woff2` (50 KB).
+- License: SIL Open Font License 1.1, `noto-sans-devanagari/OFL.txt`.
+
+`sw.js` caches each file the first time a Marathi page needs it (like KaTeX's fonts).

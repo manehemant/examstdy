@@ -31,7 +31,8 @@ export async function notifyExamBuilds(admin: SupabaseClient, opts: { gapMs?: nu
     const { data: u } = await admin.auth.admin.getUserById(d.user_id);
     const to = u?.user?.email ?? null;
     // exam_build_due's display_name is live_name (required for live); the pack id only if a row predates that rule.
-    const msg = examReadyEmail({ examName: d.display_name || d.pack_id, examUrl: examUrl(site, d.pack_id), privacyUrl: `${site}privacy.html` });
+    const lang = u?.user?.user_metadata?.lang;
+    const msg = examReadyEmail({ examName: d.display_name || d.pack_id, examUrl: examUrl(site, d.pack_id), privacyUrl: `${site}privacy.html`, lang: typeof lang === "string" ? lang : undefined });
     const sent = to ? await sendEmail({ to, ...msg }) : { error: "no email address" };
     if (sent.error) {
       await admin.from("exam_build_waiters").update({ notified_at: null }).eq("request_id", d.request_id).eq("user_id", d.user_id);

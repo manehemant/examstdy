@@ -27,6 +27,16 @@
  *   PYQ.homeHtml(pack)          the workspace card
  *   PYQ.startPaper(key), startTopic(chapter, year)
  *   PYQ.planFor(pack, key, questions)  the paper's plan (pure; tests)
+ *
+ * Scholarship exams (msse-4, msse-7; 2026-12-06): pyq.media maps the student's
+ * variant (school medium) to the shift its language sections were printed
+ * under; maths and the intelligence test have no shift. A medium's paper is
+ * its own shift's questions plus the shared ones, as one sitting. A paper's
+ * variantPaper names the variant paper whose section names, subjects and
+ * eligibility line it takes. pyq.exams[].reserveRecentYears overrides the
+ * pack's for that exam (old-format papers: none reserved), and
+ * practice.pyq.floor keeps past questions rated easy out of practice (full
+ * papers show the paper as printed).
  */
 (function (root) {
   "use strict";
@@ -35,6 +45,8 @@
   const P = () => root.EXAM_PACKS;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const T = (v) => (P() ? P().text(v) : v && typeof v === "object" ? v.en : v || "");
+  // A number in the page's language (Devanagari digits in Marathi, core/i18n.js).
+  const num = (n) => (root.I18N && typeof root.I18N.num === "function" && root.I18N.lang() === "mr" ? root.I18N.num(n) : n);
   const KEY_PREFIX = "pyq:";
   const LABEL = "{exam} {year}, {paper}, Q{n}";
 
@@ -46,8 +58,14 @@
       title: T(c.title) || "Previous year papers",
       intro: T(c.intro) || "",
       notes: Array.isArray(c.notes) ? c.notes.map(T).filter(Boolean) : [],
-      label: typeof c.label === "string" ? c.label : LABEL,
-      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false, examiner: T(e.examiner) || String(T(e.short) || e.exam).split(" ")[0] })),
+      // label and short may be { en, mr } (the scholarship packs' Marathi source line, tester B5);
+      // the examiner's name comes from the English short ("PUP"), as before.
+      label: T(c.label) || LABEL,
+      // Devanagari digits in the label only where the pack writes it in Marathi (not UPSC's English one).
+      labelMr: !!(c.label && typeof c.label === "object" && c.label.mr && T(c.label) === c.label.mr),
+      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false, examiner: T(e.examiner) || String((e.short && typeof e.short === "object" ? e.short.en : e.short) || e.exam).split(" ")[0],
+        reserveRecentYears: Number.isInteger(e.reserveRecentYears) && e.reserveRecentYears >= 0 ? e.reserveRecentYears : null })),
+      media: c.media && typeof c.media === "object" ? c.media : null,
       papers: c.papers.filter(x => x && typeof x.id === "string"),
       overrides: Array.isArray(c.overrides) ? c.overrides.filter(o => o && typeof o === "object") : [],
       yearNotes: c.yearNotes && typeof c.yearNotes === "object" ? c.yearNotes : {},
@@ -80,17 +98,38 @@
     return out;
   }
   function examShort(cfg, exam) { const e = cfg.exams.find(x => x.exam === exam); return e ? e.short : exam; }
+  // The shift the student's medium was printed under (pyq.media), or null.
+  function mediumShift(p, cfg) {
+    if (!cfg.media) return null;
+    const v = P() && P().activeVariant ? P().activeVariant(p.id) : null;
+    return typeof cfg.media[v] === "string" ? cfg.media[v] : null;
+  }
+  // Manifest sittings, with a medium's shift and the shared questions as one (pyq.media).
+  function mediaPapers(p, cfg, list) {
+    if (!cfg.media) return list;
+    const mine = mediumShift(p, cfg), groups = new Map();
+    for (const m of list) {
+      if (m.shift && m.shift !== mine) continue;
+      const k = [m.exam, m.year, m.paper].join("|");
+      const g = groups.get(k) || { exam: m.exam, year: m.year, paper: m.paper, shift: null, n: 0, dropped: 0, leftOut: 0 };
+      if (m.shift) g.shift = m.shift;
+      g.n += Number(m.n) || 0; g.dropped += Number(m.dropped) || 0; g.leftOut += Number(m.leftOut) || 0;
+      groups.set(k, g);
+    }
+    return [...groups.values()];
+  }
   function sittings(p) {
     const cfg = config(p), M = manifestPyq(p);
     if (!cfg || !M || !Array.isArray(M.papers)) return [];
     const out = [];
-    for (const m of M.papers) {
+    for (const m of mediaPapers(p, cfg, M.papers)) {
       if (!cfg.exams.some(e => e.exam === m.exam && e.listPapers)) continue;
       const s = settings(cfg, m.exam, m.year, m.paper, m.shift || null);
       if (!s) continue;
       const name = T(s.name) || m.paper;
       out.push({ key: keyOf(m), exam: m.exam, short: examShort(cfg, m.exam), year: m.year, paper: m.paper, shift: m.shift || null, n: m.n,
-        name, fullName: T(s.fullName) || name, shiftName: m.shift ? (T((s.shifts || {})[m.shift]) || m.shift) : "", minutes: Number(s.minutes) || 0,
+        name, fullName: T(s.fullName) || name, shiftName: m.shift && !cfg.media ? (T((s.shifts || {})[m.shift]) || m.shift) : "", minutes: Number(s.minutes) || 0,
+        variantPaper: typeof s.variantPaper === "string" ? s.variantPaper : null,
         count: Number(s.count) || m.n, marking: s.marking || null, subject: s.subject || null, sections: Array.isArray(s.sections) ? s.sections : null,
         dropped: Number(m.dropped) || 0, leftOut: Number(m.leftOut) || 0, examiner: (cfg.exams.find(e => e.exam === m.exam) || {}).examiner || String(m.exam).split(" ")[0] });
     }
@@ -106,10 +145,15 @@
     const s = sittings(p).find(x => x.key === key);
     if (!s) return null;
     const qtypes = ["mcq-single", "statement-count", "match-list", "assertion-reason", "mcq-multi", "numeric", "matrix-match", "set"];
+    // The variant paper it is (variantPaper): its sections' names, subjects and counts, for the student's variant.
+    const vp = s.variantPaper && P() && P().variantOf ? ((P().variantOf(p.json, P().activeVariant(p.id)) || {}).papers || []).find(x => x && x.id === s.variantPaper) : null;
+    const vsec = (id) => (vp && (vp.sections || []).find(x => x && x.id === id)) || {};
+    // A section with no name of its own is named for its subject ("मराठी (प्रथम भाषा)", not "fl"; tester B5).
+    const subjectName = (sub) => { const m = ((p.model && p.model.subjects) || []).find(x => x.id === sub); return m ? T(m.name) : ""; };
     const secs = s.sections && s.sections.length
-      ? s.sections.map(x => ({ id: x.id, name: T(x.name) || x.id, subject: x.subject || s.subject, count: Number(x.count) || 0, qtype: qtypes, marking: x.marking || s.marking, minutes: null, set: null, written: false }))
+      ? s.sections.map(x => ({ id: x.id, name: T(x.name) || T(vsec(x.id).name) || subjectName(x.subject || vsec(x.id).subject) || x.id, subject: x.subject || vsec(x.id).subject || s.subject, count: Number(x.count) || Number(P() ? P().factValue(vsec(x.id).count) : 0) || 0, qtype: qtypes, marking: x.marking || s.marking, minutes: null, set: null, written: false }))
       : [{ id: s.paper, name: s.fullName, subject: s.subject, count: s.count, qtype: qtypes, marking: s.marking, minutes: null, set: null, written: false }];
-    return { key, name: titleOf(s), minutes: s.minutes, sections: secs, sectionTimed: false,
+    return { key, name: titleOf(s), minutes: s.minutes, sections: secs, sectionTimed: false, variantPaper: s.variantPaper || undefined,
       pyq: { exam: s.exam, year: s.year, paper: s.paper, shift: s.shift, count: s.count } };
   }
   function titleOf(s) { return s.short + " " + s.year + " · " + s.name + (s.shiftName ? " · " + s.shiftName : ""); }
@@ -119,7 +163,9 @@
     const paper = paperOf(p, key);
     if (!paper) return null;
     const k = parseKey(key);
-    const mine = questions.filter(q => q._pyq && q._pyq.exam === k.exam && q._pyq.year === k.year && q._pyq.paper === k.paper && (q._pyq.shift || null) === k.shift)
+    // pyq.media: the medium's shift and the shared (no shift) questions.
+    const media = !!(config(p) || {}).media;
+    const mine = questions.filter(q => q._pyq && q._pyq.exam === k.exam && q._pyq.year === k.year && q._pyq.paper === k.paper && ((q._pyq.shift || null) === k.shift || (media && !q._pyq.shift)))
       .sort((a, b) => a._pyq.n - b._pyq.n);
     const sections = paper.sections.map(s => ({ ...s, qs: [] }));
     for (const q of mine) {
@@ -142,8 +188,9 @@
       if (!cfg || !cfg.exams.some(e => e.exam === y.exam)) continue;
       const s = settings(cfg, y.exam, y.year, y.paper, y.shift);
       const paperName = s ? (T(s.labelName) || T(s.name) || y.paper) : y.paper;
-      return cfg.label.replace("{exam}", examShort(cfg, y.exam)).replace("{year}", y.year).replace("{paper}", paperName)
-        .replace("{shift}", y.shift ? (T(((s || {}).shifts || {})[y.shift]) || y.shift) : "").replace("{section}", y.section || "").replace("{n}", y.n).replace(/\s+,/g, ",").trim();
+      const n = (v) => (cfg.labelMr ? num(v) : v);
+      return cfg.label.replace("{exam}", examShort(cfg, y.exam)).replace("{year}", n(y.year)).replace("{paper}", paperName)
+        .replace("{shift}", y.shift ? (T(((s || {}).shifts || {})[y.shift]) || y.shift) : "").replace("{section}", y.section || "").replace("{n}", n(y.n)).replace(/\s+,/g, ",").trim();
     }
     return y.exam + " " + y.year + ", " + y.paper + ", Q" + y.n;
   }
@@ -185,7 +232,15 @@
     const open = [...new Set(list.filter(s => !reservedYear(p, s.exam, s.year)).map(s => s.year))].sort((a, b) => a - b);
     const chs = C.order.filter(c => C.chapter[c]);
     const yearOpts = (sel) => open.map(y => `<option value="${y}"${y === sel ? " selected" : ""}>${y}</option>`).join("");
-    const reserved = [...new Set(list.filter(s => reservedYear(p, s.exam, s.year)).map(s => s.year))].sort((a, b) => a - b);
+    // Which papers are kept back, named by exam: a year alone was false where one exam's papers of
+    // that year are kept and another's are served (the scholarship packs: April 2026 PSE/UPS kept,
+    // the 2026 old-format papers in practice; tester 2026-12-08). "2026 PSE 4", "2025–2026 UPSC Prelims".
+    const kept = new Map();
+    for (const s of list) if (reservedYear(p, s.exam, s.year)) (kept.get(s.exam) || kept.set(s.exam, new Set()).get(s.exam)).add(s.year);
+    const reserved = [...kept].map(([exam, ys]) => {
+      const y = [...ys].sort((a, b) => a - b);
+      return num(y[0]) + (y.length > 1 ? "–" + num(y[y.length - 1]) : "") + " " + examShort(cfg, exam);
+    });
     const topic = cfg.topicPractice && chs.length && open.length
       ? `<h3 class="mk-sub">Practise by topic</h3><div class="pf-choose pyq-topic">` +
         `<label class="pf-field" for="pyqChapter"><span>Topic</span><select id="pyqChapter">` + chs.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)}</option>`).join("") + `</select></label>` +
@@ -194,7 +249,7 @@
         `<label class="pf-field" for="pyqTo"><span>to</span><select id="pyqTo">${yearOpts(open[open.length - 1])}</select></label>` +
         `<button type="button" class="btn btn-primary" data-pyq-topic>Start set</button></div>` +
         `<p class="hint">New questions first, the length you chose under Practice by subject, marked like the exam. Every past question shows its year, paper and number.` +
-        (reserved.length ? ` Questions from ${reserved.length > 1 ? reserved[0] + "–" + reserved[reserved.length - 1] : reserved[0]} are kept for the full timed papers.` : "") +
+        (reserved.length ? ` Questions from the ${esc(reserved.join(", "))} papers are kept for the full timed papers.` : "") +
         ` Past questions whose answer may have changed since are shown only in their year's paper, marked “As of” that year.</p>`
       : "";
     return `<section class="eh-card pyq-card" id="pyqHome" aria-labelledby="pyqTitle"><h2 id="pyqTitle" class="eh-card-title">${esc(cfg.title)}</h2>` +
@@ -213,7 +268,9 @@
   // ── Starting ──
   function loadAll(p) {
     const C = root.RUNNER.ctxFor(p);
-    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[q._section]));
+    // Every chapter with questions, not only the practice ones: a full paper's reserved year
+    // and easy questions are kept out of practice but belong in the paper (tester N1).
+    return C.store.ensureChunks((C.all || C.order).slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[q._section]));
   }
   // Sign up first: no past paper or topic set without an account (as core/runner.js
   // and core/mock.js), except in the owner's preview (core/preview.js).
@@ -266,7 +323,10 @@
   // forward) are reserved for the full timed papers; and a past question whose
   // answer may have changed (asOf) shows only in its year's paper. Everything
   // else, past or ours, may be drawn by daily practice, sets and mocks.
-  function reserveYears(p) {
+  // exam: that exam's own count (pyq.exams[].reserveRecentYears) when it has one.
+  function reserveYears(p, exam) {
+    const cfg = exam ? config(p) : null, e = cfg && cfg.exams.find(x => x.exam === exam);
+    if (e && e.reserveRecentYears !== null) return e.reserveRecentYears;
     const r = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.reserveRecentYears;
     return Number.isInteger(r) && r > 0 ? r : 0;
   }
@@ -276,8 +336,16 @@
     for (const m of (M && M.papers) || []) if (m.exam === exam && m.year > y) y = m.year;
     return y;
   }
+  // practice.pyq.reservedYears: papers kept for the full papers for good, whatever newer paper
+  // arrives, each { exam, year } (the scholarship exams' April 2026 new-format papers: a 2027 paper
+  // doesn't release them, and the same year's old-format papers, another exam, stay in practice).
+  function pinned(p, exam, year) {
+    const y = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.reservedYears;
+    return Array.isArray(y) && y.some(e => e && e.exam === exam && e.year === year);
+  }
   function reservedYear(p, exam, year) {
-    const r = reserveYears(p);
+    if (pinned(p, exam, year)) return true;
+    const r = reserveYears(p, exam);
     return r > 0 && year > newestYear(p, exam) - r;
   }
   function isReserved(p, q) { return !!(q && q._pyq && reservedYear(p, q._pyq.exam, q._pyq.year)); }
@@ -285,7 +353,28 @@
   // May practice (daily plan, sets, mocks, topic sets) show q? Full papers ignore this.
   // A disputed official key (or no correct option): kept in full papers, scored by the official key, never in practice.
   function isDisputed(q) { return !!(q && q._pyq && q._pyq.keyDisputed); }
-  function inPractice(p, q) { return !q || !q._pyq || (!isReserved(p, q) && !isOutdated(q) && !isDisputed(q)); }
+  // practice.pyq.floor: a past question rated easy stays out of practice too (the difficulty floor),
+  // and so does one that plays easy (toughness 1) under a medium label (the scholarship exams'
+  // old papers, owner's no-easy rule).
+  function belowFloor(p, q) {
+    const f = p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true;
+    return f && (((q._levels && q._levels[p.id]) || q._difficulty) === "easy" || q._toughness === 1);
+  }
+  // A question link (?q=, core/qlink.js; the landing's ad questions) to a question of a reserved
+  // year: shown, unless the pack says practice.pyq.linkReserved "landing" (the scholarship exams,
+  // whose newest paper is only a full mock): then only a question its landing list names
+  // (pack.json landing.five or landing.spare), the explicit showcase exception. They still count in full papers.
+  function linkable(p, q) {
+    if (!q || !q._pyq || !isReserved(p, q)) return true;
+    const pp = p && p.json && p.json.practice && p.json.practice.pyq;
+    if (!pp || pp.linkReserved !== "landing") return true;
+    const L = p.json.landing || {}, short = (id) => String(id).slice(String(id).indexOf(":") + 1);
+    const want = short(q._id);
+    return [].concat(L.five || [], L.spare || []).some(id => short(id) === want);
+  }
+  // Our own questions under the floor too: one that plays easy (toughness 1) stays out of practice.
+  const ownBelowFloor = (p, q) => !!(p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true) && q._toughness === 1;
+  function inPractice(p, q) { return !q || (!q._pyq ? !ownBelowFloor(p, q) : !isReserved(p, q) && !isOutdated(q) && !isDisputed(q) && !belowFloor(p, q)); }
 
   // A topic set (pure; tests): from one chapter's questions, the practice-safe
   // ones; source "past" keeps only past questions; past questions only from
@@ -352,6 +441,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

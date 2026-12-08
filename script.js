@@ -2004,7 +2004,8 @@ function packStoreKey(pack, kind) {
 function packSyllabus(pack) { return pack.model || pack.json.syllabus; }
 
 // Names a pack writes as plain strings or as { en: ... }.
-function packText(v) { return v && typeof v === "object" ? v.en : v; }
+// In the page's language (core/exam-packs.js text: a pack's { en, mr } labels, e.g. the scholarship papers).
+function packText(v) { return v && typeof v === "object" ? (window.EXAM_PACKS ? window.EXAM_PACKS.text(v) : v.en) : v; }
 
 // The score series, in pack order: [{ key, label, color, cls, oldKeys, weight,
 // inTotal }]. label: the series' own, else its syllabus section's name. cls:

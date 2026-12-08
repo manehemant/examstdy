@@ -1,0 +1,876 @@
+{
+  "bank": "msse-math",
+  "version": "2026.12",
+  "status": "draft",
+  "name": {
+    "en": "Mathematics (MSCE scholarship exams)",
+    "mr": "गणित (शिष्यवृत्ती परीक्षा)"
+  },
+  "usedBy": [
+    "msse-4",
+    "msse-7"
+  ],
+  "note": "Union of the msse-4 (Class 4, PSE) and msse-7 (Class 7, UPS) draft packs' syllabus for this bank (packs/msse/*.pack.draft.json). Each chapter's weight is MSCE's official unit weightage (भारांश) within its section (msce-syllabus-2025-11); a topic's 'in' lists the packs whose official syllabus has it. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-12-06",
+  "sources": {
+    "msce-syllabus-2025-11": {
+      "url": "https://2027.puppssmsce.in/scholarship-syllabus",
+      "title": "MSCE syllabus PDFs for PSE (Std 4) and UPS (Std 7), issued under शासन पत्र क्र. संकीर्ण-2025/प्र.क्र.23/एसडी-5 (E-1142170), 04/11/2025; file list and hashes in packs/msse/facts.md",
+      "date": "2025-11-04"
+    }
+  },
+  "weightMethods": {
+    "msce-syllabus-2025-11-unit-weight": "Official. MSCE's syllabus PDF gives each unit a weightage (भारांश); the value is that share of its section (first language, third language, mathematics or intelligence test)."
+  },
+  "chapters": [
+    {
+      "id": "msse-math.numbers",
+      "name": {
+        "en": "Knowledge of numbers",
+        "mr": "संख्याज्ञान"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.numbers.international-numerals",
+          "name": {
+            "en": "Reading and writing international numerals",
+            "mr": "आंतरराष्ट्रीय संख्याचिन्हे वाचन व लेखन"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.five-digit",
+          "name": {
+            "en": "Reading and writing numbers up to five digits",
+            "mr": "पाच अंकांपर्यंतच्या संख्यांचे वाचन व लेखन"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.place-value",
+          "name": {
+            "en": "Face value, place value and expanded form",
+            "mr": "दर्शनी किंमत, स्थानिक किंमत, विस्तारित मांडणी"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.greatest-smallest",
+          "name": {
+            "en": "Greatest and smallest numbers from given digits",
+            "mr": "मोठ्यात मोठी व लहानात लहान संख्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.ordering",
+          "name": {
+            "en": "Ascending and descending order, comparison",
+            "mr": "चढता क्रम व उतरता क्रम, तुलना"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.one-to-hundred",
+          "name": {
+            "en": "Questions on the numbers 1 to 100",
+            "mr": "1 ते 100 संख्यांवर आधारित प्रश्न"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.even-odd",
+          "name": {
+            "en": "Even and odd numbers",
+            "mr": "सम, विषम संख्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.prime-composite",
+          "name": {
+            "en": "Prime, composite, triangular and square numbers up to 100",
+            "mr": "1 ते 100 मधील मूळ, संयुक्त, त्रिकोणी व चौरस संख्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.number-types",
+          "name": {
+            "en": "Even, odd, prime, twin prime, co-prime, composite and triangular numbers; Roman numerals",
+            "mr": "सम, विषम, मूळ, संयुक्त, सहमूळ, जोडमूळ, त्रिकोणी संख्या; रोमन संख्याचिन्हे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.number-systems",
+          "name": {
+            "en": "Natural and whole numbers, integers, rational numbers",
+            "mr": "नैसर्गिक, पूर्ण, पूर्णांक, परिमेय संख्या"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.rational-operations",
+          "name": {
+            "en": "Operations on rational numbers",
+            "mr": "परिमेय संख्या व त्यावरील क्रिया"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.numbers.number-line",
+          "name": {
+            "en": "The number line",
+            "mr": "संख्या रेषा"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.operations",
+      "name": {
+        "en": "Operations on numbers",
+        "mr": "संख्यांवरील क्रिया"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.2,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.18,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.operations.addition",
+          "name": {
+            "en": "Addition with carrying (up to five digits), word problems",
+            "mr": "हातच्याची बेरीज (पाच अंकी), शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.operations.subtraction",
+          "name": {
+            "en": "Subtraction with borrowing (up to five digits), word problems",
+            "mr": "हातच्याची वजाबाकी (पाच अंकी), शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.operations.multiplication",
+          "name": {
+            "en": "Multiplication (three-digit by two-digit), word problems",
+            "mr": "गुणाकार (तीन अंकी × दोन अंकी), शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.operations.division",
+          "name": {
+            "en": "Division (three-digit by two-digit), word problems",
+            "mr": "भागाकार (तीन अंकी ÷ दोन अंकी), शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.operations.divisibility",
+          "name": {
+            "en": "Dividend, divisor, tests of divisibility",
+            "mr": "विभाज्य, विभाजक, विभाज्यतेच्या कसोट्या"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.squares-cubes",
+          "name": {
+            "en": "Squares and square roots, cubes and cube roots",
+            "mr": "वर्ग आणि वर्गमूळ, घन आणि घनमूळ"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.hcf-lcm",
+          "name": {
+            "en": "HCF and LCM",
+            "mr": "लसावि, मसावि"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.fractions-decimals",
+          "name": {
+            "en": "Vulgar and decimal fractions",
+            "mr": "अपूर्णांक: दशांश अपूर्णांक, व्यवहारिक अपूर्णांक"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.indices",
+          "name": {
+            "en": "Indices",
+            "mr": "घातांक"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.ratio-proportion",
+          "name": {
+            "en": "Ratio, proportion and partnership",
+            "mr": "गुणोत्तर व प्रमाण, भागिदारी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.variation",
+          "name": {
+            "en": "Variation",
+            "mr": "चलन"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.time-work-speed",
+          "name": {
+            "en": "Time, speed and work",
+            "mr": "काळ, काम, वेळ"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.operations.average",
+          "name": {
+            "en": "Average",
+            "mr": "सरासरी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.fractions",
+      "name": {
+        "en": "Fractions",
+        "mr": "अपूर्णांक"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.fractions.meaning",
+          "name": {
+            "en": "Meaning, reading and writing fractions",
+            "mr": "अपूर्णांकाचे अर्थ, वाचन व लेखन"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.fractions.like-unlike",
+          "name": {
+            "en": "Like and unlike fractions, comparing and ordering",
+            "mr": "समच्छेद व भिन्नच्छेद अपूर्णांक, लहानमोठेपणा, चढता-उतरता क्रम"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.fractions.proper-improper-mixed",
+          "name": {
+            "en": "Proper, improper and mixed fractions, conversion and comparison",
+            "mr": "अंशाधिक, छेदाधिक व पूर्णांकयुक्त अपूर्णांक, तुलना व रूपांतर"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.measurement",
+      "name": {
+        "en": "Measurement",
+        "mr": "मापन / महत्त्वमापन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.2,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.measurement.metric-units",
+          "name": {
+            "en": "Length, mass and capacity: unit conversion, addition, subtraction, word problems",
+            "mr": "लांबी, वस्तुमान, धारकता एककांचे रूपांतर, बेरीज, वजाबाकी व शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.time",
+          "name": {
+            "en": "Time: a.m. and p.m., hours, minutes and seconds",
+            "mr": "कालमापन: घड्याळ (मध्यान्हपूर्व, मध्यान्होत्तर), तास, मिनिटे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.calendar",
+          "name": {
+            "en": "The calendar",
+            "mr": "दिनदर्शिका"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.paper-measure",
+          "name": {
+            "en": "Paper measurement (ream, gross)",
+            "mr": "कागदमापन"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.money",
+          "name": {
+            "en": "Coins and notes, rupee-paise conversion, word problems",
+            "mr": "नाणी-नोटा (रुपये-पैसे) रूपांतर, शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.units",
+          "name": {
+            "en": "Length, mass, capacity, time, coins and notes",
+            "mr": "परिमाणे: लांबी, वस्तुमान, धारकता, कालमापन, नाणी व नोटा"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.perimeter",
+          "name": {
+            "en": "Perimeter of triangle, quadrilateral, polygon, circle",
+            "mr": "परिमिती: त्रिकोण, चौकोन, बहुभुजाकृती, वर्तुळ"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.area",
+          "name": {
+            "en": "Area of triangle, square, rectangle (Marathi syllabus adds circle)",
+            "mr": "क्षेत्रफळ: त्रिकोण, चौरस, आयत, वर्तुळ"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.measurement.surface-volume",
+          "name": {
+            "en": "Surface area of cube and cuboid (Marathi syllabus adds volume)",
+            "mr": "घनफळ व पृष्ठफळ: इष्टिकाचिती व घन"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.patterns",
+      "name": {
+        "en": "Patterns",
+        "mr": "आकृतिबंध"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.patterns.shape-patterns",
+          "name": {
+            "en": "Patterns of geometric shapes",
+            "mr": "भौमितिक आकार"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.patterns.number-patterns",
+          "name": {
+            "en": "Number patterns",
+            "mr": "संख्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.patterns.freehand-patterns",
+          "name": {
+            "en": "Freehand shapes",
+            "mr": "विविध मुक्तहस्त आकृत्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.geometry",
+      "name": {
+        "en": "Geometry",
+        "mr": "भूमिती"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.18,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.22,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.geometry.angles",
+          "name": {
+            "en": "Angles and their types (right, acute, obtuse)",
+            "mr": "कोन व त्यांचे प्रकार"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.symmetry",
+          "name": {
+            "en": "Symmetry",
+            "mr": "सममिती"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.polygons",
+          "name": {
+            "en": "Triangle, square, rectangle: sides and vertices",
+            "mr": "शिरोबिंदू, बाजू: त्रिकोण, चौरस, आयत"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.circle",
+          "name": {
+            "en": "Circle: radius, chord, diameter, centre, circumference, interior, exterior",
+            "mr": "वर्तुळ: त्रिज्या, जीवा, व्यास, केंद्र, कड, अंतर्भाग, बाह्यभाग"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.perimeter",
+          "name": {
+            "en": "Perimeter of triangle, rectangle, square",
+            "mr": "परिमिती: त्रिकोण, आयत, चौरस"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.area",
+          "name": {
+            "en": "Area of rectangle and square",
+            "mr": "क्षेत्रफळ: आयत, चौरस"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.solids-nets",
+          "name": {
+            "en": "Three-dimensional objects and nets",
+            "mr": "त्रिमिती वस्तू व घडणी"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.cone-cylinder-sphere",
+          "name": {
+            "en": "Cone, cylinder, sphere (edges, corners)",
+            "mr": "दंडगोल, शंकू व गोल (कडा व कोपरे)"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.cube-cuboid",
+          "name": {
+            "en": "Cube and cuboid (edges, vertices, faces)",
+            "mr": "इष्टिकाचिती व घन (कडा, शिरोबिंदू, पृष्ठे)"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.basic-concepts",
+          "name": {
+            "en": "Point, segment, line, ray, kinds and pairs of angles, bisectors, concurrent lines, interior angles of polygons",
+            "mr": "भूमितीतील मूलभूत संबोध: बिंदू, रेषा, किरण, कोनांचे प्रकार व जोड्या, दुभाजक, एकसंपाती रेषा, बहुभुजाकृतीचे आंतरकोन"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.parallel-lines",
+          "name": {
+            "en": "Properties of parallel lines: corresponding, interior and alternate angles",
+            "mr": "समांतर रेषा गुणधर्म, संगतकोन, आंतरकोन, व्युत्क्रमकोन"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.circle-arcs",
+          "name": {
+            "en": "Circle: arc, central angle, measure of an arc",
+            "mr": "वर्तुळ: वर्तुळकंस, केंद्रियकोन, कंसाचे माप"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.triangle-properties",
+          "name": {
+            "en": "Properties of triangles",
+            "mr": "त्रिकोण गुणधर्म"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.pythagoras",
+          "name": {
+            "en": "Pythagoras theorem",
+            "mr": "पायथागोरस प्रमेय"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.geometry.quadrilateral-properties",
+          "name": {
+            "en": "Properties of quadrilaterals",
+            "mr": "चौकोन गुणधर्म"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.pictographs",
+      "name": {
+        "en": "Pictographs",
+        "mr": "चित्रालेख"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.pictographs.reading",
+          "name": {
+            "en": "Reading information from pictographs",
+            "mr": "चित्ररूप माहितीचे आकलन"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.statistics",
+      "name": {
+        "en": "Statistics",
+        "mr": "सांख्यिकी"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.statistics.mean-frequency",
+          "name": {
+            "en": "Mean, frequency distribution table",
+            "mr": "मध्यमान, वारंवारता सारणी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.statistics.bar-graphs",
+          "name": {
+            "en": "Bar graphs and joint bar graphs",
+            "mr": "स्तंभालेख, जोडस्तंभालेख"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.applied",
+      "name": {
+        "en": "Applied mathematics",
+        "mr": "व्यावहारिक गणित"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.14,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.applied.percentage",
+          "name": {
+            "en": "Percentage",
+            "mr": "शेकडेवारी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.applied.simple-interest",
+          "name": {
+            "en": "Simple interest and banking",
+            "mr": "बँक व सरळव्याज"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.applied.profit-loss",
+          "name": {
+            "en": "Profit and loss (Marathi syllabus adds rebate and commission)",
+            "mr": "नफा-तोटा, सूट (रिबेट), कमिशन (दलाली)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-math.algebra",
+      "name": {
+        "en": "Algebra",
+        "mr": "बीजगणित"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "math",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-math.algebra.expressions",
+          "name": {
+            "en": "Letters for numbers, algebraic expressions, their values, operations and factors",
+            "mr": "संख्येसाठी अक्षर, बैजिक राशी व त्यावरील क्रिया, किंमत, अवयव"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.algebra.identities",
+          "name": {
+            "en": "Identities and expansion of squares",
+            "mr": "नित्यसमानता: बैजिक सूत्रे, वर्गविस्तार"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-math.algebra.linear-equations",
+          "name": {
+            "en": "Equations in one variable and word problems",
+            "mr": "एकचल समीकरणे व शाब्दिक उदाहरणे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    }
+  ]
+}

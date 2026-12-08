@@ -65,7 +65,8 @@
 
   // ── Exams (the pack registry: offered packs only, never hidden ones; for
   // a child, only packs that expect under-18s (minorsExpected: true) and whose
-  // content isn't held back (contentHold)) ──
+  // content isn't held back (contentHold); a featured exam, the scholarship
+  // exams, once its practice is open, as on the picker) ──
   let registryLoad = null;
   function loadRegistry() {
     if (Array.isArray(root.EXAM_CATALOG)) return Promise.resolve();
@@ -82,7 +83,7 @@
   }
   const OFFERED = ["live", "beta", "soon"];
   const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : [])
-    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold);
+    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold && (!e.featured || e.practice === "ready"));
   function examName(id) {
     const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
     const name = e ? e.name : id;

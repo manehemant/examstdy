@@ -19,13 +19,13 @@ export async function sendChildConfirmation(admin: SupabaseClient, childId: stri
   const c = claimed && claimed[0];
   if (!c) return false;
   let to = parentEmail || null;
-  if (!to) {
-    const { data: u } = await admin.auth.admin.getUserById(c.parent_id);
-    to = u?.user?.email ?? null;
-  }
+  // The parent's language too (user_metadata.lang; templates.js writes Marathi for "mr").
+  const { data: u } = await admin.auth.admin.getUserById(c.parent_id);
+  if (!to) to = u?.user?.email ?? null;
+  const lang = typeof u?.user?.user_metadata?.lang === "string" ? u.user.user_metadata.lang : undefined;
   // Links in emails always point at the configured site, never one a caller sends.
   const site = siteUrl();
-  const msg = childAddedEmail({ childName: c.display_name, code: c.code ? F.formatCode(c.code) : null, addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html` });
+  const msg = childAddedEmail({ childName: c.display_name, code: c.code ? F.formatCode(c.code) : null, addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html`, lang });
   const sent = to ? await sendEmail({ to, ...msg }) : { error: "no parent email" };
   if (sent.error) {
     await admin.from("child_profiles").update({ confirm_sent_at: null }).eq("id", c.id);

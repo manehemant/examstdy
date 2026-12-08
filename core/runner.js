@@ -130,9 +130,16 @@
   // ── The pack, as this runner needs it ──
   // { id, json, store, series: [{ key, label, subjects, chapters }], chapter: { id: { name, subject, series, bank, count } },
   //   model (SCORING.model), priors, sections (paper sections of the default variant) }
+  // variant: the student's (EXAM_PACKS.activeVariant: the school medium of the
+  // scholarship exams). A pack whose variants list their subjects keeps only
+  // those chapters, and its sections are that variant's papers'.
   function ctx(p) {
-    if (ctxCache[p.id]) return ctxCache[p.id];
-    const J = p.json, store = root.LOADER.forPack(p.id), M = store.manifest;
+    const variant = P().activeVariant ? P().activeVariant(p.id) : null;
+    // The language too: series and chapter names are in it (core/i18n.js redraws on a switch).
+    const cacheKey = p.id + "|" + (variant || "") + "|" + (root.I18N ? root.I18N.lang() : "en");
+    if (ctxCache[cacheKey]) return languages(ctxCache[cacheKey]);
+    const J = p.json, M = root.LOADER.forPack(p.id).manifest;
+    const only = P().variantSubjects ? P().variantSubjects(J, variant) : null;
     const syl = P().syllabus(p.id);
     const chapterName = {};
     for (const sec of syl) for (const sub of sec.subjects) for (const c of sub.chapters) chapterName[c.id] = c.name;
@@ -146,39 +153,92 @@
     // level). count: only levels at or above the difficulty floor; a chapter
     // with only easy questions stays known (names in old results and mocks)
     // but isn't in order, so no set, plan or mock offers it.
-    const counts = M.counts || {};
+    // A manifest with "practice" buckets (tools/build-content.js: packs that pin
+    // years for full papers or keep easy-playing past questions out) counts only
+    // what PYQ.inPractice lets through, so a reserved year or a toughness-1
+    // question is never offered as a set, a plan task or a mini mock.
+    const counts = M.counts || {}, served = M.practice && typeof M.practice === "object" ? M.practice : null;
     const chapter = {};
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
-      if (!subject) continue;
+      if (!subject || (only && !only.includes(subject))) continue;
       let n = 0, all = 0;
-      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (FLOOR().servable(level)) n += k; }
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) n += k; }
+      if (served) for (const t of c.topics) n += practiceCount(p, served[t]);
       if (!all) continue;
       chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
     }
-    const order = [];
-    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t] && chapter[t].count) order.push(t);
+    // order: chapters practice can serve; all: every chapter with questions (the full past
+    // papers load from these: a paper keeps its reserved year and easy questions, tester N1).
+    const order = [], all = [];
+    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t]) { all.push(t); if (chapter[t].count) order.push(t); }
+    const bi = bilingualOf(J, variant, chapter);
+    const store = bi ? bilingualStore(root.LOADER.forPack(p.id), bi) : root.LOADER.forPack(p.id);
     const out = {
-      id: p.id, json: J, store, chapter, order, subjectName,
+      id: p.id, json: J, store, chapter, order, all, subjectName, variant, bi,
       // total: the series' chapters in the syllabus (with questions or not; tests, never shown).
       series: series.map(x => {
-        const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects;
+        const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects.filter(sub => !only || only.includes(sub));
         const total = p.model.subjects.filter(s => subs.includes(s.id)).reduce((a, s) => a + s.topics.length, 0);
         return { key: x.key, label: x.label, chapters: order.filter(c => chapter[c].series === x.key), total };
       }),
       banks: [...new Set(Object.values(chapter).map(c => c.bank))],
-      sections: paperSections(J),
+      sections: paperSections(J, variant),
       unscored: (J.scoring || {}).model === "irt-scaled",
     };
     const irt = J.irt || {};
     out.model = root.SCORING.model({ grid: { min: -4, max: 4, step: 0.05 }, thetaSpan: irt.thetaSpan || 2.2, practiceReach: irt.practiceReach || 1.0 });
     out.priors = { bByDifficulty: LEVEL_B, bJitter: 0.25, aDefault: 1, cByQtype: irt.cByQtype || {}, qtypeOf: (q) => root.QTYPES.of(q).name };
-    return (ctxCache[p.id] = out);
+    return languages(ctxCache[cacheKey] = out);
   }
 
-  // The default variant's paper sections (every paper's, for JEE Advanced).
-  function paperSections(J) {
-    const v = (J.variants || []).find(x => x.default) || {};
+  // The questions one topic's practice buckets ("level|exam|year|flags|n;...",
+  // tools/build-content.js practiceBucket) may serve: the same tests as
+  // loadChapters (servable, then PYQ.inPractice) on a stand-in question per bucket.
+  function practiceCount(p, text) {
+    let n = 0;
+    for (const b of typeof text === "string" && text ? text.split(";") : []) {
+      const [level, exam, year, flags, k] = b.split("|");
+      const f = Number(flags) || 0, y = Number(year) || 0;
+      const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
+      if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
+      if (!q._pyq && !FLOOR().servable(level)) continue;
+      if (root.PYQ && !root.PYQ.inPractice(p, q)) continue;
+      n += Number(k) || 0;
+    }
+    return n;
+  }
+
+  // Both languages together (pack.json languages.bilingual: the scholarship
+  // exams' Marathi-medium maths and intelligence test, which the booklets print
+  // in Marathi and English): { order, lang, chapters } for this variant, else
+  // null. Questions of those chapters load their translation (q.tr[lang]) with
+  // the chapter, and core/qtypes.js shows both while this pack is in use.
+  function bilingualOf(J, variant, chapter) {
+    const B = (J.languages || {}).bilingual;
+    if (!B || !Array.isArray(B.variants) || !B.variants.includes(variant) || !Array.isArray(B.order)) return null;
+    const lang = B.order.find(l => l !== "en");
+    const chapters = new Set(Object.keys(chapter).filter(c => (B.subjects || []).includes(chapter[c].subject)));
+    return lang && chapters.size ? { order: B.order.slice(), lang, chapters } : null;
+  }
+  // The pack's chunk store, whose ensureChunks also loads those chapters'
+  // translations (a missing or failed one: that question in English only).
+  function bilingualStore(base, bi) {
+    const store = Object.create(base);
+    store.ensureChunks = (ids) => base.ensureChunks(ids).then(list => {
+      const want = (ids || []).filter(id => bi.chapters.has(id) && (base.manifest.chunks.find(c => c.id === id) || {}).langs && base.manifest.chunks.find(c => c.id === id).langs[bi.lang]);
+      return Promise.all(want.map(id => base.loadLang(id, bi.lang).catch(err => console.warn("Translation didn't load: " + (err && err.message || err))))).then(() => list);
+    });
+    return store;
+  }
+  function languages(C) {
+    if (root.QTYPES && root.QTYPES.bilingual) root.QTYPES.bilingual(C.bi ? { order: C.bi.order, test: q => C.bi.chapters.has(q._section) } : null);
+    return C;
+  }
+
+  // A variant's paper sections (every paper's, for JEE Advanced); the default variant's when none is given.
+  function paperSections(J, variant) {
+    const v = (J.variants || []).find(x => x.id === variant) || (J.variants || []).find(x => x.default) || {};
     if (Array.isArray(v.papers)) return [].concat(...v.papers.map(x => x.sections || []));
     const s = F((J.paper || {}).sections);
     return Array.isArray(s) ? s : [];
@@ -219,10 +279,11 @@
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
   // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
-  // year, the full papers' reserved years included; never an outdated one or one with a disputed key.
+  // year, the full papers' reserved years included (core/pyq.js linkable: for some packs only the
+  // landing's showcase questions); never an outdated one or one with a disputed key.
   function loadLinked(C, chapters) {
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] &&
-      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q)))));
+      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q) || (root.PYQ.linkable && !root.PYQ.linkable(pack, q))))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -408,6 +469,8 @@
     const ch = ctx(pack).chapter[chapterOf(q)];
     $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
     const stim = $("pfStimulus");
+    // Its screen-reader name in the page's language: the box is content, which core/i18n.js skips (tester B5).
+    stim.setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
     if (q.passage) { stim.innerHTML = root.QTYPES.get("set").stimulusHtml(q); stim.hidden = false; }
     else { stim.innerHTML = ""; stim.hidden = true; }
     $("pfQuizBody").classList.toggle("has-stimulus", !!q.passage);
@@ -526,7 +589,7 @@
     const marks = C.unscored || a.revealed ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
     $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
-    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes + reportHtml(q);
+    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.bothHtml(q, "explanation")}</div>` + parts.notes + reportHtml(q);
     $("pfSubmit").hidden = true;
     $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
@@ -888,7 +951,7 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.bothHtml(q, "explanation")}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
   }
   // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
@@ -1050,6 +1113,11 @@
     // Old weak spots without levels: noted quietly, then drawn again (see noteLevels).
     noteLevels(C).then(changed => { if (changed && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
     const { store, state } = currentPlan(C);
+    // Nothing practice may serve yet (every approved question reserved for the full papers or
+    // playing easy): no plan tasks, chapter choice or subject rows that would open an empty set
+    // (tester B1, 2026-12-07). The full timed papers below still show. No "coming soon" copy.
+    const serves = C.order.length > 0;
+    if (!serves) store.tasks = [];
     const lv = state.skill;
     const pr = practiceStore();
     const length = [5, 10, 20].includes(pr.length) ? pr.length : ((p.json.practice || {}).defaultLength || 10);
@@ -1091,10 +1159,12 @@
     const next = store.tasks.find(t => !(store.done || []).includes(t.id));
     box.innerHTML =
       `<div class="pf-top"><p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
-      `<div class="pf-top-actions"><button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` +
+      `<div class="pf-top-actions">${serves ? `<button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` : ""}` +
       (next ? `<button type="button" class="btn btn-primary" data-pf-task="${esc(next.id)}">Start today's practice</button>` : "") + `</div></div>` +
       `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      statsHtml(C) +
+      // The stats strip counts practice sets: without any to serve it would show zeros and
+      // prompts to sets that don't exist (tester B1 residue).
+      (serves ? statsHtml(C) : "") + (serves ?
       `<section class="eh-card pf-today" id="pfTodayCard" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
       `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
@@ -1106,12 +1176,15 @@
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
       `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
-      `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
+      `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` : "") +
       // Full mock tests per paper (core/mock.js, P5).
       (root.MOCK ? root.MOCK.homeHtml(p) : "") +
       // Previous year papers (core/pyq.js), when the pack has them.
       (root.PYQ ? root.PYQ.homeHtml(p) : "");
     box.hidden = false;
+    // The progress chart charts practice sets: with none to serve, it isn't offered either.
+    const slot = $("ehChartSlot");
+    if (slot) slot.hidden = !serves;
     if (root.MOCK) root.MOCK.afterHome(p);
   }
 
@@ -1245,11 +1318,12 @@
     const name = esc(examName());
     const offer = ready
       ? `<p class="pf-guest-text">Adaptive practice sets, a daily plan, your level per subject, a progress chart and timed mock tests in the exam's pattern. Sign up free to start: practice is for signed-in students, so your progress is saved from the first question.</p>`
-      : `<p class="pf-guest-text">Practice for ${name} is coming soon. Sign up and you'll find it here when it opens.</p>`;
+      : `<p class="pf-guest-text">Sign up free and ${name} is in your account, with its exam pattern and syllabus.</p>`;
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
-      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
+      // An exam with no practice: no "Start practice" or "to practise" (tester N2, a false claim).
+      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">${ready ? `Start ${name} practice` : `${name} in your account`}</h2>${offer}` +
+      `<div class="pf-guest-save">${ready ? `<p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` : ""}` +
       (under18Line() ? `<p class="pf-guest-text">${under18Line()}</p>` : "") + signUpButtons() +
       // A mock needs an account: signing up from here opens this exam's mock
       // start screen afterwards (sign-in intent, core/intent.js).
@@ -1314,6 +1388,8 @@
     pack: () => pack,
     // The pack as this runner knows it (core/mock.js builds its papers from it).
     ctxFor: (p) => ctx(p),
+    // The questions practice may serve in one topic (manifest "practice" buckets), or null without them.
+    servedIn: (p, topic) => { const M = root.LOADER.forPack(p.id).manifest; return M && M.practice ? practiceCount(p, M.practice[topic]) : null; },
     // A finished mock's answers (core/mock.js): the daily goal's counts across
     // all exams and the banks' seen lists and weak spots, as a set's are.
     // items: [{ q, correct }] of the answered questions.

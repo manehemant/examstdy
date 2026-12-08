@@ -96,7 +96,7 @@ async function home(browser, who, vname) {
     check(c.tagline === t && !c.badge && /Start your prep →/.test(c.go), `${tag}: ${id} card has its tagline, no badge, "Start your prep →"`, { tagline: c.tagline, badge: c.badge, go: c.go });
   }
   const gre = h.cards.find(x => x.id === "gre") || {};
-  check(gre.badge === "Coming soon" && !gre.tagline && /See the pattern and syllabus/.test(gre.go), `${tag}: GRE: Coming soon, no tagline`, gre);
+  check(!gre.badge && !gre.tagline && /See the pattern and syllabus/.test(gre.go), `${tag}: GRE: no badge (no Coming soon), no tagline`, gre);
   check(h.overl.length === 0, `${tag}: no overlapping text inside the exam cards`, h.overl);
   if (who === "visitor") {
     check(JSON.stringify(h.steps) === JSON.stringify(["Set your goal", "Train harder every day", "Prove it under exam conditions"]), `${tag}: How it works steps`, h.steps);
@@ -255,7 +255,7 @@ async function plans(vname) {
     const t = await page.evaluate(() => document.getElementById("plansDialog").innerText);
     check(!BANNED.test(t) && !/chapters|coverage/i.test(t) && /What's included/i.test(t), `${tag}: Plans dialog has no banned wording, chapter count or coverage; says "What's included"`, ctx(t, /so far|early practice|chapters|coverage/i));
     const gre = await page.evaluate(() => { const r = document.querySelector('#plTable tr[data-pl-exam="gre"]'); return r ? r.innerText : ""; });
-    check(/Coming soon/.test(gre), `${tag}: GRE row says Coming soon`, gre);
+    check(/Exam pattern and syllabus\./.test(gre) && !/Coming soon/i.test(gre), `${tag}: GRE row: exam pattern and syllabus (no Coming soon)`, gre);
     const of = await page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("#plansDialog *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > w + 1 && !e.closest(".eh-table-wrap")).map(e => e.tagName + "." + e.className).slice(0, 5); });
     check(of.length === 0, `${tag}: Plans dialog doesn't overflow`, of);
     info("screenshot " + await L.shot(page, `nep-plans-${vname}`, false));

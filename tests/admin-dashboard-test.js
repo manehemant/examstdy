@@ -62,7 +62,7 @@ const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDa
 
 // The fixture as the mock's numbers, and the events into window.__trackSent.
 const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + ";\n" + OPS_SRC + `;
-  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES(), adminOpsIssues: ADMIN_OPS_ISSUES() }" : "{}"});
+  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES(), adminOpsIssues: ADMIN_OPS_ISSUES(), dashStart: '2000-01-01' }" : "{}"});
   ${sink ? "window.SATPREP_TEST_HOOK.track = { sink: (e) => { (window.__trackSent = window.__trackSent || []).push(e); } };" : ""}`);
 
 async function mcqIds(page, pack, n) {

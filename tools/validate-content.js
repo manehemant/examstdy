@@ -105,14 +105,16 @@ function readBank(bankDir, bank) {
   return { files, rows };
 }
 
-// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }.
+// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }, or
+// "exam|year|paper|shift" when the file names a shift (one printed version of a paper, e.g. an MSCE medium
+// whose key differs from the other medium's for a few questions).
 function pyqKeyRows(root) {
   const out = new Map();
   const dir = path.join(root, "content", "_pyq-keys");
   if (!fs.existsSync(dir)) return out;
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort()) {
     const j = readJson(path.join(dir, f));
-    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper, { file: "_pyq-keys/" + f, rows: j.rows });
+    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper + (typeof j.shift === "string" ? "|" + j.shift : ""), { file: "_pyq-keys/" + f, rows: j.rows });
   }
   return out;
 }
@@ -241,7 +243,7 @@ function validateBank(bank, opts = {}) {
   }
 
   // Past-paper keys: each origin "pyq" item keyed from an official key must match the key row recorded as data
-  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "#" } }); a "#"
+  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "3&4" | "#" } }); a "#"
   // (cancelled) row needs the item flagged. Items keyed "solved, not official" are not checked.
   const keyRows = pyqKeyRows(root);
   for (const r of rows) {
@@ -249,13 +251,20 @@ function validateBank(bank, opts = {}) {
     if (!q || it.qtype === "set" || !Number.isInteger(q.question_number)) continue;
     const where = { file: r.file, line: r.line, id: it.id };
     const official = typeof q.key_source === "string" && !/^solved/i.test(q.key_source);
-    const kr = keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
+    // A shift's own key file wins; items without a shift (or a shift with no file of its own) use the paper's.
+    const kr = (typeof q.shift === "string" && keyRows.get(q.exam + "|" + q.year + "|" + q.paper + "|" + q.shift)) || keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
     if (!kr) { if (official) add(where, { level: "warning", code: "pyq-key", path: "provenance.pyq", msg: `no key rows for ${q.exam} ${q.year} ${q.paper} in content/_pyq-keys/` }); continue; }
     if (!official) continue;
     const row = kr.rows[String(q.question_number)];
     const flagged = it.review && ["flagged", "retired", "rejected"].includes(it.review.status);
     if (row === undefined) add(where, { level: "error", code: "pyq-key", path: "key", msg: `no key row for question ${q.question_number} in ${kr.file}` });
     else if (row === "#") { if (!flagged) add(where, { level: "error", code: "pyq-key", path: "review.status", msg: `${kr.file} marks question ${q.question_number} cancelled ("#"), so the item must be flagged (not served)` }); }
+    else if (/^[1-9](&[1-9])+$/.test(row)) {
+      // Two (or more) options that must all be marked (old MSCE Class 8 "3&4" questions): an mcq-multi exact set.
+      const want = row.split("&").map(Number).sort((a, b) => a - b).join(",");
+      const got = it.key && Array.isArray(it.key.correct) ? it.key.correct.map(c => c + 1).sort((a, b) => a - b).join(",") : "";
+      if (it.qtype !== "mcq-multi" || got !== want) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `the official key row ${row} for question ${q.question_number} (${kr.file}) needs an mcq-multi item keyed exactly ${want}; found ${it.qtype} keyed ${got || "?"}` });
+    }
     else if (!(it.key && Array.isArray(it.key.correct) && it.key.correct.length === 1 && String(it.key.correct[0] + 1) === row)) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `key.correct ${JSON.stringify(it.key && it.key.correct)} (option ${it.key && it.key.correct ? it.key.correct.map(c => c + 1).join(",") : "?"}) does not match the official key row ${row} for question ${q.question_number} (${kr.file})` });
   }
 

@@ -196,7 +196,7 @@ scenarios.unit = async () => {
   // Every built payload's answer is its chunk's key, in the shipped order.
   {
     const rows = new Map();
-    for (const pk of ["upsc-pre", "mpsc-pre"]) {
+    for (const pk of ["upsc-pre", "mpsc-pre", "msse-4", "msse-7"]) {
       const mf = JSON.parse(fs.readFileSync(path.join(L.ROOT, "packs", pk, "manifest.json"), "utf8"));
       for (const c of mf.chunks) { const ch = JSON.parse(fs.readFileSync(path.join(L.ROOT, "content-dist", c.file), "utf8")); for (const r of ch.questions) rows.set(r.id, { c: r.c, o: (r.o || []).map(i => ch.strings[i]) }); }
     }

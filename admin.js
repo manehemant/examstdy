@@ -26,7 +26,15 @@
  *              source), practised in the first day, "Best"; sign-ups by
  *              source, campaign and ad (admin_acquisition_stats)
  *   Practice   students who practised, questions, sets, minutes, practice
- *              starts, the free limit; per day; which exams
+ *              starts, the free limit; per day; which exams, with the
+ *              scholarship exams side by side (Class 4 / Class 7, msse-4 and
+ *              msse-7: picked, sets and mocks finished, students; from the
+ *              same per-exam counts, so visits and sign-ups aren't split) and
+ *              an exam filter for that table
+ * Dates: the presets (7, 30, 90 days) start no earlier than DASH_START (the
+ * scholarship exams' launch day; one constant below) once that day has come,
+ * so the default view is the platform since launch; a custom range still
+ * reaches every older day.
  *   Feedback   "Report a problem": per day, by reason, by exam (counts from
  *              the report groups' packs; no comments here), the most reported
  *   More reports  sign-ups and accounts (per day and method, deletions,
@@ -299,12 +307,20 @@
   function saveView() {
     try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view: state.view, range: state.range, from: state.from, to: state.to, includeOwn: state.includeOwn, filter: state.filter })); } catch (_) {}
   }
+  // The dashboard's start (the scholarship exams' launch day, owner plan 2026-12-06): the presets
+  // begin no earlier than this once it has come. Change it here only. Custom dates reach older days.
+  const DASH_START = (() => {
+    // Tests pin it (SATPREP_TEST_HOOK.dashStart), so their dates don't move with the calendar.
+    const h = self.SATPREP_TEST_HOOK && self.SATPREP_TEST_HOOK.dashStart;
+    return typeof h === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h) ? h : "2026-12-07";
+  })();
   function currentRange() {
     const today = istToday();
     if (state.range === "custom" && state.from && state.to) return { from: state.from, to: state.to };
     if (state.range === "today") return { from: today, to: today };
     const n = state.range === "custom" ? 7 : Number(state.range);
-    return { from: addDays(today, -(n - 1)), to: today };
+    const from = addDays(today, -(n - 1));
+    return { from: DASH_START <= today && from < DASH_START ? DASH_START : from, to: today, since: DASH_START <= today && from < DASH_START };
   }
 
   function showView(v) {
@@ -367,6 +383,8 @@
     saveView();
     load();
   });
+  // The Practice tab's exam filter: that table only (the counts are already loaded).
+  $("lnExamPick").addEventListener("change", () => { if (state.data) renderAll(); });
   $("admIncOwn").addEventListener("change", (e) => { state.includeOwn = e.target.checked; saveView(); load(); });
   $("admRefresh").addEventListener("click", () => load());
   // One filter at a time: choosing a source clears the campaign and device.
@@ -431,7 +449,7 @@
     const allFrom = START > addDays(today, -790) ? START : addDays(today, -790);
     const seq = ++state.seq;
     $("admRefresh").disabled = true;
-    $("admRangeLabel").textContent = (r.from === r.to ? nice(r.from) : nice(r.from) + " – " + nice(r.to)) + " (India time), compared with the " + (len === 1 ? "day" : len + " days") + " before";
+    $("admRangeLabel").textContent = (r.from === r.to ? nice(r.from) : nice(r.from) + " – " + nice(r.to)) + " (India time)" + (r.since ? ", since launch" : "") + ", compared with the " + (len === 1 ? "day" : len + " days") + " before";
     banner("");
     const soft = (p) => p.catch(() => null);
     try {
@@ -709,7 +727,7 @@
       note.hidden = false;
       kpis($("trKpis"), [
         { id: "visits", label: "Visits", value: int(row.events), cur: num(row.events), prev: prow ? num(prow.events) : null, note: "Visits that arrived from this " + DIM_WORDS[fil.dim] },
-        { id: "signups", label: "Sign-ups during these visits", value: int(row.value), cur: num(row.value), prev: prow ? num(prow.value) : null, note: "Adults who made an account in that visit" },
+        { id: "signups", label: "Sign-ups during these visits", value: int(row.value), cur: num(row.value), prev: prow ? num(prow.value) : null, note: "Accounts made during that visit" },
         { id: "rate", label: "Visit → sign-up", value: pct(ratio(row.value, row.events)), cur: ratio(row.value, row.events), prev: prow ? ratio(prow.value, prow.events) : null, rate: true, note: "Share of these visits that made an account" },
       ]);
     } else {
@@ -1133,6 +1151,8 @@
     for (const x of Array.isArray(l.by_exam) ? l.by_exam : []) Object.assign(at(x.exam), { learners: num(x.learners), sets: num(x.sets), tests: num(x.sat_full_tests) });
     for (const x of top(tr, "exam")) Object.assign(at(x.key), { picked: num(x.events), vsets: num(x.value) });
     for (const x of top(tr, "mock")) at(x.key).vmocks = num(x.events);
+    renderMsse(ex);
+    const only = examFilter();
     table($("lnExams"), "lnExamsTable", [
       { key: "exam", label: "Exam", fmt: v => examName(v), sortValue: r => examName(r.exam) },
       { key: "picked", label: "Picked", num: true, fmt: v => int(v) },
@@ -1140,7 +1160,24 @@
       { key: "vmocks", label: "Mocks finished", num: true, fmt: v => int(v) },
       { key: "learners", label: "Students", num: true, fmt: v => int(v) },
       { key: "sets", label: "Scored sets (accounts)", num: true, fmt: v => int(v) }],
-      Object.values(ex), { sort: { key: "picked", dir: -1 }, rowAttrs: r => ({ "data-exam": r.exam }) });
+      Object.values(ex).filter(r => !only || only.includes(r.exam)), { sort: { key: "picked", dir: -1 }, rowAttrs: r => ({ "data-exam": r.exam }) });
+  }
+  // The scholarship exams side by side (site_events.exam through the per-exam counts above).
+  const MSSE = [["msse-4", "Class 4"], ["msse-7", "Class 7"]];
+  const EXAM_FILTERS = { "": null, msse: ["msse-4", "msse-7"], "msse-4": ["msse-4"], "msse-7": ["msse-7"] };
+  function examFilter() { const s = $("lnExamPick"); return s ? EXAM_FILTERS[s.value] || null : null; }
+  function renderMsse(ex) {
+    const box = $("lnMsse");
+    if (!box) return;
+    const z = { picked: 0, vsets: 0, vmocks: 0, learners: 0, sets: 0 };
+    const tiles = [];
+    for (const [id, name] of MSSE) {
+      const r = Object.assign({}, z, ex[id] || {});
+      tiles.push({ id: id + "-picked", label: name + ": picked", value: int(r.picked), note: "Counted visits that opened it" });
+      tiles.push({ id: id + "-sets", label: name + ": sets finished", value: int(r.vsets), note: int(r.vmocks) + " mock" + (r.vmocks === 1 ? "" : "s") + " or full papers finished" });
+      tiles.push({ id: id + "-students", label: name + ": students", value: int(r.learners), note: int(r.sets) + " scored set" + (r.sets === 1 ? "" : "s") + " (accounts)" });
+    }
+    kpis(box, tiles);
   }
 
   // ── Feedback: "Report a problem" (counts; the comments stay on the Content tab) ──
@@ -1211,10 +1248,10 @@
   function renderVisitDetails(d) {
     const tr = d.traffic || {}, t = T(tr), tp = d.prev.traffic && T(d.prev.traffic);
     kpis($("vdKpis"), [
-      { id: "adult-visits", label: "Signed-in adult visits", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null, note: "Visits where an adult signed in or gave their age" },
+      { id: "adult-visits", label: "Fully counted visits", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null, note: "Visits where someone signed in, or gave a birth year at sign-up" },
       { id: "returning", label: "Returning", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true, note: "Of those, from a browser seen before" },
       { id: "median", label: "Typical time on site", value: dur(t.engaged_median_seconds), note: "Median" + (num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? ", from the last 90 days only" : "") + "; average " + dur(t.engaged_avg_seconds) },
-      { id: "hours", label: "Hours on site", value: (num(t.engaged_seconds) / 3600).toFixed(1), note: "All signed-in adult visits together" },
+      { id: "hours", label: "Hours on site", value: (num(t.engaged_seconds) / 3600).toFixed(1), note: "All fully counted visits together" },
     ]);
     table($("trPages"), "trPagesTable", [
       { key: "key", label: "Page", fmt: v => label(v) },
@@ -1224,7 +1261,7 @@
       eng.reduce((s, x) => s + num(x.sessions), 0));
     const total = num(t.page_loads), adults = num(t.sessions);
     bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) })), total);
-    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No signed-in adult visits in these dates yet.");
+    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No fully counted visits in these dates yet.");
     let names = null;
     try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
     bars($("trCountry"), top(tr, "country").slice(0, 10).map(x => {
