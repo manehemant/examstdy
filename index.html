@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- data-site-lang / data-site-parents: the language and wording every exam on offer shares (core/i18n.js
+     siteHint), for the screens drawn before packs/registry.js loads; tests/scholarship-only-test.js
+     checks it against the registry, so it changes with the exams on offer. -->
+<html lang="en" data-site-lang="mr" data-site-parents>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,11 +13,11 @@
        scholarship-exam platform, Marathi first) -->
   <title>शिष्यवृत्ती परीक्षा सराव · Scholarship exam practice</title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=26"></script>
+  <script src="supabase/functions/_shared/brand.js?v=27"></script>
   <!-- The page's language, English or Marathi (core/i18n.js, its words in core/strings.js): before
        first paint, so the Marathi type applies from the start; the language switch in the top bars -->
-  <script src="core/strings.js?v=8"></script>
-  <script src="core/i18n.js?v=3"></script>
+  <script src="core/strings.js?v=9"></script>
+  <script src="core/i18n.js?v=4"></script>
   <meta name="description" content="Maharashtra scholarship exam practice in Marathi and English: past-paper questions, every answer explained, and timed practice papers." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -34,7 +37,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=74" />
+  <link rel="stylesheet" href="styles.css?v=75" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -290,8 +293,9 @@
           </div>
         </div>
         <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        <!-- No exam body's mark on the sign-in screen (brand.js tagline): the one-line notice only -->
-        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line data-tm-plain></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+        <!-- No exam body's mark on the sign-in screen (brand.js tagline), so no notice line: the link
+             alone (owner's lean rule, 2026-12-09; compliance N1: no law asks for a non-affiliation line) -->
+        <p class="tm-notice auth-tm" data-tm-short><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
       </div>
     </div>
   </section>
@@ -360,12 +364,16 @@
       <section id="schHome" class="sch" aria-labelledby="schTitle" hidden>
         <div class="home-wrap sch-wrap">
           <h1 id="schTitle" class="sch-title" tabindex="-1">Can your child solve real scholarship exam questions?</h1>
-          <p id="schSub" class="sch-sub">Choose your child's class and try questions from a past paper, free.</p>
+          <p id="schSub" class="sch-sub">Choose a class and try questions from Maharashtra's past papers, free.</p>
           <h2 id="schListTitle" class="sch-h2">Scholarship exams</h2>
           <ul id="schList" class="sch-list" aria-labelledby="schListTitle" data-no-i18n></ul>
         </div>
+        <!-- On a phone, Sign in is the button beside the links (tester L4, 2026-12-09: a full-size
+             target, not a small link; the top bar has room for Sign up only). Sign up stays the
+             main action. Counted like the top bar's (core/workspace.js HOME_PLACE). -->
         <footer class="sch-foot">
-          <p class="sch-foot-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a><span aria-hidden="true"> · </span><a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button><span class="home-guest sch-foot-signin"><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-guest-act="signin">Sign in</button></span></p>
+          <p class="sch-foot-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a><span aria-hidden="true"> · </span><a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button></p>
+          <button type="button" class="btn btn-secondary home-guest sch-foot-signin" data-guest-act="signin">Sign in</button>
         </footer>
       </section>
 
@@ -1632,10 +1640,10 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=9"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=20"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=21"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=10"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=38"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=39"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=32"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=20"></script>
@@ -1662,7 +1670,7 @@
   <script src="backend.js?v=53"></script>
   <script src="core/plans.js?v=12"></script>
   <script src="sync.js?v=7"></script>
-  <script src="account.js?v=49"></script>
+  <script src="account.js?v=50"></script>
   <script src="track.js?v=12"></script>
 </body>
 </html>

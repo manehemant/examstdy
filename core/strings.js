@@ -133,6 +133,13 @@
     // ── Check your email, forgot, reset ──
     "check.title": { en: "Check your email", mr: "तुमचा ईमेल पाहा" },
     "check.elsewhere": { en: "Confirmed in another browser? Tap here to continue", mr: "दुसऱ्या ब्राउझरमध्ये पक्के केले? पुढे जाण्यासाठी इथे टॅप करा" },
+    // The step's line (account.js checkEmail; tester L6, 2026-12-09: it stayed English on a Marathi
+    // page). {email} is the address as typed, kept in Latin letters.
+    "check.sent": { en: "We sent a link to {email}. Open it to confirm your email, then you're in.", mr: "आम्ही {email} वर लिंक पाठवली आहे. तुमचा ईमेल पक्का करण्यासाठी ती उघडा; मग तुमचे खाते सुरू होईल." },
+    "check.sentChildren": { en: "We sent a link to {email}. Open it to confirm your email; then you can add your children.", mr: "आम्ही {email} वर लिंक पाठवली आहे. तुमचा ईमेल पक्का करण्यासाठी ती उघडा; मग तुम्ही मुलांना जोडू शकाल." },
+    "check.signinLink": { en: "We sent a sign-in link to {email}. Open it on this device to sign in. If you're new, you'll set up your account next.", mr: "आम्ही {email} वर साइन इनची लिंक पाठवली आहे. साइन इन करण्यासाठी ती याच डिव्हाइसवर उघडा. तुम्ही नवीन असाल, तर पुढे तुमचे खाते तयार कराल." },
+    "check.unconfirmed": { en: "Confirm your email to finish signing up: open the link we sent to {email}.", mr: "नोंदणी पूर्ण करण्यासाठी तुमचा ईमेल पक्का करा: आम्ही {email} वर पाठवलेली लिंक उघडा." },
+    "check.again": { en: "Sent again. It can take a minute to arrive.", mr: "पुन्हा पाठवली. ती यायला एखादे मिनिट लागू शकते." },
     "forgot.title": { en: "Reset your password", mr: "नवा पासवर्ड ठेवा" },
     "forgot.sub": { en: "We'll email you a link to choose a new one.", mr: "नवा पासवर्ड निवडण्याची लिंक आम्ही ईमेलवर पाठवू." },
     "forgot.submit": { en: "Send reset link", mr: "लिंक पाठवा" },
@@ -226,7 +233,8 @@
     // renderScholarship): for parents, Marathi first. The cards' words are drawn in the page's
     // language by the code (dom: false); the exam names come from the packs (picker.title). ──
     "sch.title": { en: "Can your child solve real scholarship exam questions?", mr: "तुमचे मूल शिष्यवृत्ती परीक्षेचे खरे प्रश्न सोडवू शकेल का?" },
-    "sch.sub": { en: "Choose your child's class and try questions from a past paper, free.", mr: "मुलाची इयत्ता निवडा आणि मागील प्रश्नपत्रिकेतील प्रश्न मोफत सोडवून पाहा." },
+    // Maharashtra said on the page itself (tester L1, 2026-12-09), in two lines of a 360px phone in English.
+    "sch.sub": { en: "Choose a class and try questions from Maharashtra's past papers, free.", mr: "मुलाची इयत्ता निवडा आणि महाराष्ट्रातील मागील प्रश्नपत्रिकांतील प्रश्न मोफत सोडवून पाहा." },
     "sch.titleUser": { en: "Which scholarship exam is your child preparing for?", mr: "तुमचे मूल कोणत्या शिष्यवृत्ती परीक्षेची तयारी करत आहे?" },
     "sch.subUser": { en: "Each exam's progress stays saved in your account.", mr: "प्रत्येक परीक्षेची प्रगती तुमच्या खात्यात जतन राहते." },
     "sch.list": { en: "Scholarship exams", mr: "शिष्यवृत्ती परीक्षा" },

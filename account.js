@@ -52,7 +52,8 @@
  * the family accounts made before (parent sign-up, the picker). A browser
  * that remembers an account but is signed out gets the same signed-out exam
  * page on an exam's path or a question link, its progress set aside first
- * (startGuest returning), with "Sign in to see why".
+ * (startGuest returning), with "Sign in to see why"; at the root, the home
+ * page the same way (2026-12-09).
  * wherever they are. Signing in from guest mode reloads the page, so the account
  * starts cleanly; the guest's answers and chosen exam then move into a
  * student's or child's account (never a parent's: they wait on the device
@@ -1072,8 +1073,12 @@
     // A browser that remembers an account but is signed out (a former user's ad
     // click): on an exam's page or a question link, the signed-out exam page
     // too (core/landing.js), reading "Sign in to see why", never this device's
-    // progress: it is set aside first (forVisitor).
-    if (!appBooted && !parentBooted && firstVisitOn() && onExamPage() && forVisitor()) return startGuest({ returning: true });
+    // progress: it is set aside first (forVisitor). At the site's root, the
+    // home page the same way (tester M2, 2026-12-09: the root opens the
+    // scholarship home, Marathi first, with Sign in on it, not the sign-in
+    // screen). Progress that can't be set aside (no owner tag) keeps the
+    // sign-in screen below, as before.
+    if (!appBooted && !parentBooted && firstVisitOn() && forVisitor()) return startGuest({ returning: true });
     // A device whose only progress is SAT's from before accounts, at the site's root: the home
     // page, as for a new visitor (owner, 2026-12-08: the root opens the scholarship platform
     // even with old SAT history). Visitor mode shows none of it (a visitor never gets SAT's own

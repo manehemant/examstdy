@@ -177,6 +177,68 @@ function unit() {
   }
   thirdPackBuild();
   copyBan();
+  followUpUnit(R);
+}
+
+// The follow-up release (2026-12-09): tester M1, M2, L1, L3-L6 and compliance N1-N3 of 69a6c1b6.
+function followUpUnit(R) {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  // M1 / N1: the sign-in and sign-up screen has no notice line, only the Trademarks link.
+  const a0 = html.indexOf('<section id="authScreen"');
+  const auth = html.slice(a0, html.indexOf("</section>", a0)).replace(/<!--[\s\S]*?-->/g, "");
+  check(!/data-tm-line|data-tm-plain/.test(auth) && !DISCLAIMER.test(auth) && /href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(auth),
+    "M1: the sign-in/sign-up screen's markup has no non-affiliation line and keeps the Trademarks link");
+  // M2: the language index.html states for the screens drawn before the registry loads (core/i18n.js
+  // siteHint) is what site() works out from the registry: every exam on offer shares it.
+  const tag = /<html\b[^>]*>/.exec(html)[0];
+  const hint = (/\sdata-site-lang="(\w+)"/.exec(tag) || [])[1] || null;
+  const cat = R.catalog();
+  const langs = cat.map(e => e.lang || "en");
+  const want = langs.every(l => l === langs[0]) && langs[0] !== "en" ? langs[0] : null;
+  check(hint === want && hint === "mr" && /\sdata-site-parents\b/.test(tag) === cat.every(e => e.parents === true),
+    "M2: <html data-site-lang> / data-site-parents match the exams on offer (Marathi, parents' wording)", { tag, want });
+  // The same in core/i18n.js before any app script: a new tab with nothing saved is Marathi with the
+  // parents' wording; a saved English choice wins; a suite that brings the paused exams back gets none.
+  const runI18n = (store, hook) => {
+    // A page still loading (its DOM start never comes here): early() alone sets <html lang>, as in the <head>.
+    const doc = { readyState: "loading", addEventListener() {}, documentElement: { lang: "en", getAttribute: (n) => (n === "data-site-lang" ? hint : null), hasAttribute: (n) => n === "data-site-parents" } };
+    const ctx = { document: doc, localStorage: memStorage(store), sessionStorage: memStorage({}), SATPREP_TEST_HOOK: hook, I18N_STRINGS: globalThis.I18N_STRINGS };
+    new Function("self", fs.readFileSync(path.join(ROOT, "core", "i18n.js"), "utf8"))(ctx);
+    return { lang: doc.documentElement.lang, parents: ctx.I18N.forParents(), I: ctx.I18N };
+  };
+  delete require.cache[require.resolve("../core/strings.js")];
+  require("../core/strings.js");
+  const fresh = runI18n({}, undefined), en = runI18n({ "examstdy.lang": "en" }, undefined), unp = runI18n({}, { paused: false });
+  check(fresh.lang === "mr" && fresh.parents && en.lang === "en" && unp.lang === "en",
+    "M2: before the app's scripts, a new tab is Marathi with the parents' wording; a saved English choice and the paused-exams test mode stay English", [fresh, en, unp].map(x => [x.lang, x.parents]));
+  // L6: the check-email step's lines in Marathi, the address kept as typed.
+  const mr = fresh.I;
+  const lines = [
+    "We sent a link to parent.one@example.com. Open it to confirm your email, then you're in.",
+    "We sent a sign-in link to parent.one@example.com. Open it on this device to sign in. If you're new, you'll set up your account next.",
+    "Confirm your email to finish signing up: open the link we sent to parent.one@example.com.",
+    "Sent again. It can take a minute to arrive.",
+  ];
+  const outs = lines.map(s => mr.translate(s));
+  check(outs.every(o => typeof o === "string" && /[ऀ-ॿ]/.test(o) && !/[A-Za-z]{3,}/.test(o.replace("parent.one@example.com", "").replace(/साइन इन/g, ""))) && outs.slice(0, 3).every(o => o.includes("parent.one@example.com")),
+    "L6: the check-email step's sentences show in Marathi, with the email address unchanged", outs);
+  // L1: Maharashtra on the home page, in both languages.
+  const S = globalThis.I18N_STRINGS;
+  check(/Maharashtra/.test(S["sch.sub"].en) && /महाराष्ट्र/.test(S["sch.sub"].mr) && html.includes(`<p id="schSub" class="sch-sub">${S["sch.sub"].en}</p>`),
+    "L1: the home page's line names Maharashtra (महाराष्ट्र in Marathi)", S["sch.sub"]);
+  // L5: each landing's hook headline opens with the exam's official name, in both languages.
+  for (const id of OFFERED) {
+    const pj = JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8"));
+    const js = fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8");
+    const ok = ["mr", "en"].every(l => pj.landing.hook[l].startsWith(NAMES[id][l] + ": ") && pj.landingFrom.hook[l] === pj.landing.hook[l] && js.includes(JSON.stringify(pj.landing.hook[l])));
+    check(ok && bannedIn(pj.landing.hook.en + " " + pj.landing.hook.mr).length === 0, `L5: ${id}'s landing headline starts with the official name (both languages; pack.json and the published pack.js)`, pj.landing.hook);
+  }
+  // N2 / N3: the privacy notice says what the app does now.
+  const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\s+/g, " ");
+  check(/If the exam you chose is one whose practice is paused, the choice is kept but no longer opens that exam: the site opens on its home page instead\./.test(privacy),
+    "N2: the privacy notice says a paused exam's stored choice is kept but doesn't open it");
+  check(/presses Sign up or Sign in on the home page/.test(privacy) && /the home page's Sign up or Sign in\)/.test(privacy) && /counted at most once per page load, as that number and the details above only: nothing about who pressed it\./.test(privacy),
+    "N3: the privacy notice describes the home page's anonymous Sign up / Sign in counts");
 }
 
 // A copy of the pack build with a made-up third scholarship pack: build-packs gives it a
@@ -259,7 +321,7 @@ function copyBan() {
   const opening = (/<p>Last updated:[\s\S]*?<\/p>/.exec(privacy) || [""])[0].replace(/<[^>]+>/g, "");
   check(/is a practice app for the Maharashtra scholarship exams \(Class 4 and Class 7\)\./.test(opening) && /other exams it offered before 8 December 2026 is paused/.test(opening) && /practice data is still kept/.test(opening) && !/entrance|\bP?SAT\b|JEE|NEET/i.test(opening),
     "privacy: the opening line names the scholarship exams only, and says the other exams' practice data is still kept", opening);
-  check(B.privacyUpdated === "2026-12-08", "privacy: 'Last updated' moved to the day of the change", B.privacyUpdated);
+  check(B.privacyUpdated === "2026-12-09", "privacy: 'Last updated' moved to the day of the change", B.privacyUpdated);
 }
 
 // ── Browser ──
@@ -320,6 +382,11 @@ function homeFacts(page) {
       titlePx: px("schTitle"), subPx: px("schSub"), cards, iw: innerWidth, ih: innerHeight, sh: el.scrollHeight, sw: el.scrollWidth,
       legacy: { search: shown("#examSearch"), list: shown("#examList"), quick: shown("#homeQuick"), foot: shown(".home-foot"), how: shown("#how") },
       text: document.body.innerText, docTitle: document.title,
+      // L2: the catalogue heading on show; L3: each no-break part on one line; L4: the Sign in and Sign up on show.
+      h2: (() => { const e = document.getElementById("schListTitle"); const r = e.getBoundingClientRect(); return { text: e.textContent, px: parseFloat(getComputedStyle(e).fontSize), w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; })(),
+      nobr: [...document.querySelectorAll("#schList .sch-card")].map(b => [...b.querySelectorAll(".sch-nobr")].map(s => ({ t: s.textContent, rects: s.getClientRects().length }))),
+      signin: [...document.querySelectorAll('#examPicker [data-guest-act="signin"]')].filter(e => e.getClientRects().length && getComputedStyle(e).display !== "none").map(e => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), px: parseFloat(getComputedStyle(e).fontSize), bottom: Math.round(r.bottom), text: e.textContent }; }),
+      signup: [...document.querySelectorAll('#examPicker .guest-head [data-guest-act="signup"]')].filter(e => e.getClientRects().length && getComputedStyle(e).display !== "none").map(e => ({ primary: e.classList.contains("btn-primary"), h: Math.round(e.getBoundingClientRect().height) })),
       foot: (() => { const f = document.querySelector(".sch-foot"); const r = f.getBoundingClientRect(); return { text: f.innerText, bottom: Math.round(r.bottom),
         links: [...f.querySelectorAll("a")].filter(a => a.getClientRects().length).map(a => a.getAttribute("href")) }; })(),
     };
@@ -341,6 +408,17 @@ function checkHome(h, tag, lang, opts = {}) {
   check(!DISCLAIMER.test(h.text) && h.foot.links.includes("privacy.html") && h.foot.links.includes("/trademarks/"),
     `${tag}: no disclaimer line anywhere on the page; the footer keeps Privacy notice and Trademarks`, { disclaimer: (h.text.match(DISCLAIMER) || [])[0], links: h.foot.links });
   check(h.titlePx >= 28 && h.titlePx <= 40 && h.subPx >= 18.5 && h.subPx <= 20 && h.cards.every(c => c.namePx >= 18.5 && c.goPx >= 18), `${tag}: large type (headline ${h.titlePx}px, text ${h.subPx}px, cards ${h.cards.map(c => c.namePx + "/" + c.goPx).join(",")}px)`);
+  // L2 (2026-12-09): the catalogue heading shows at every size, at the headings' size.
+  check(h.h2.text === (lang === "mr" ? "शिष्यवृत्ती परीक्षा" : "Scholarship exams") && h.h2.w > 1 && h.h2.h > 20 && h.h2.px >= 28 && h.h2.px <= 40, `${tag}: the "${h.h2.text}" heading shows (${h.h2.px}px)`, h.h2);
+  // L3: "(इयत्ता ७)" / "(Class 7)" and the last word with its "→" each stay on one line.
+  check(h.nobr.length === h.cards.length && h.nobr.every(parts => parts.length >= 2 && parts.some(p => /^\(/.test(p.t)) && parts.some(p => /→$/.test(p.t)) && parts.every(p => p.rects === 1)),
+    `${tag}: no orphan: each card's "(class)" and "word →" stay on one line`, h.nobr);
+  if (opts.guest) {
+    // L4: Sign up is the top bar's main button; Sign in is on show at every size, a full-size target.
+    check(h.signup.length === 1 && h.signup[0].primary && h.signup[0].h >= 44, `${tag}: Sign up is the top bar's primary button`, h.signup);
+    check(h.signin.length === 1 && h.signin[0].h >= 44 && h.signin[0].px >= (opts.phone ? 18 : 16) && h.signin[0].bottom <= h.ih + 1,
+      `${tag}: one Sign in on show, at least 44px tall, ${opts.phone ? 18 : 16}px text or more, on the screen`, h.signin);
+  }
   if (opts.fit !== false) {
     check(h.sh <= h.ih + 1 && h.sw <= h.iw, `${tag}: one screen: no page scroll (${h.sh} <= ${h.ih}) and no sideways scroll (${h.sw} <= ${h.iw})`);
     check(h.cards.every(c => c.box[0] >= 0 && c.box[2] <= h.iw && c.box[3] <= h.ih) && h.foot.bottom <= h.ih + 1, `${tag}: every card and the footer inside the screen`, { cards: h.cards.map(c => c.box), foot: h.foot.bottom });
@@ -355,8 +433,10 @@ async function visitor(browser, vp, dir) {
   await page.waitForFunction(() => document.documentElement.lang === "mr", { timeout: 10000 }).catch(() => {});
   await L.sleep(200);
   const mr = await homeFacts(page);
-  checkHome(mr, tag + " (mr)", "mr");
-  check(mr.title === "तुमचे मूल शिष्यवृत्ती परीक्षेचे खरे प्रश्न सोडवू शकेल का?" && /मागील प्रश्नपत्रिकेतील/.test(mr.sub), `${tag} (mr): the parents' headline and line in Marathi`, [mr.title, mr.sub]);
+  checkHome(mr, tag + " (mr)", "mr", { guest: true, phone: !!vp.phone });
+  check(mr.title === "तुमचे मूल शिष्यवृत्ती परीक्षेचे खरे प्रश्न सोडवू शकेल का?" && /मागील प्रश्नपत्रिकांतील/.test(mr.sub), `${tag} (mr): the parents' headline and line in Marathi`, [mr.title, mr.sub]);
+  // L1 (2026-12-09): Maharashtra is on the page itself, not only in the meta description.
+  check(/महाराष्ट्र/.test(mr.sub) && /महाराष्ट्र/.test(mr.text), `${tag} (mr): "महाराष्ट्र" shows on the home page`, mr.sub);
   check(mr.cards.every(c => c.go === "२०२६ च्या पेपरमधील ५ प्रश्न सोडवा →"), `${tag} (mr): each card offers 5 questions from the 2026 paper`, mr.cards.map(c => c.go));
   check(/शिष्यवृत्ती/.test(mr.docTitle) && /^ExamStdy · /.test(mr.docTitle), `${tag}: the tab title`, mr.docTitle);
   await page.screenshot({ path: path.join(L.SHOTS, `scholarship-home-mr-${vp.w}x${vp.h}.png`) });
@@ -365,8 +445,9 @@ async function visitor(browser, vp, dir) {
   await page.waitForFunction(() => document.documentElement.lang === "en", { timeout: 10000 }).catch(() => {});
   await L.sleep(200);
   const en = await homeFacts(page);
-  checkHome(en, tag + " (en)", "en");
+  checkHome(en, tag + " (en)", "en", { guest: true, phone: !!vp.phone });
   check(en.title === "Can your child solve real scholarship exam questions?" && en.cards.every(c => c.go === "Try 5 questions from the 2026 paper →"), `${tag} (en): headline and cards in English`, [en.title, en.cards.map(c => c.go)]);
+  check(/Maharashtra/.test(en.sub), `${tag} (en): "Maharashtra" shows on the home page`, en.sub);
   await page.screenshot({ path: path.join(L.SHOTS, `scholarship-home-en-${vp.w}x${vp.h}.png`) });
   // Back to Marathi, then a card: its exam's five questions on its own address, counted.
   await page.evaluate(() => { const b = [...document.querySelectorAll('#examPicker [data-lang-set="mr"]')].find(x => x.getClientRects().length); b.click(); });
@@ -378,6 +459,8 @@ async function visitor(browser, vp, dir) {
   const at = await page.evaluate(() => ({ path: location.pathname, ev: (window.__ev || []).map(e => e.type + ":" + (e.exam || "") + (e.value !== undefined ? ":" + e.value : "")), hook: (document.getElementById("lpTitle") || {}).textContent }));
   check(lp && at.path === "/msse-4/", `${tag}: the Class 4 card opens its five past-paper questions at /msse-4/`, at);
   check(at.ev.includes("exam_picked:msse-4") && at.ev.includes("lp_shown:msse-4"), `${tag}: the card's click is counted (exam_picked msse-4, then the landing's lp_shown)`, at.ev);
+  // L5 (2026-12-09): the landing's headline opens with the exam's official name.
+  check(at.hook === NAMES["msse-4"].mr + ": यातील किती प्रश्न तुमचे मूल सोडवू शकेल?", `${tag}: the Class 4 landing's headline uses the official name`, at.hook);
   const lf = await examFoot(page);
   check(lf.line === "" && !DISCLAIMER.test(lf.text) && lf.links.includes("/privacy.html") && lf.links.includes("/trademarks/") && lf.feet.every(t => t === ""),
     `${tag}: the Class 4 landing has no disclaimer line (page or practice footers); Privacy notice and Trademarks stay`, lf);
@@ -505,7 +588,7 @@ async function guestWithSat(browser) {
   const vp = { w: 390, h: 664, phone: true };
   const tag = "visitor with old SAT progress on the device";
   const { ctx, page, log } = await newPage(browser, vp, () => {
-    window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true } };
+    window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } };
     try { localStorage.setItem("sat-prep-scores", JSON.stringify({ "2026-10-01": { reading: [0.5], writing: [], math: [] } })); localStorage.setItem("sat-prep-profile", JSON.stringify({ onboarded: true })); } catch (_) {}
   });
   await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 90000 });
@@ -515,10 +598,82 @@ async function guestWithSat(browser) {
     screens: [...document.querySelectorAll("main .screen")].filter(x => !x.hidden).map(x => x.id), text: document.body.innerText }));
   check(g.guest && JSON.stringify(g.screens) === '["examPicker"]' && bannedIn(g.text).length === 0, `${tag}: as a visitor, nothing of SAT on screen`, { guest: g.guest, screens: g.screens, banned: bannedIn(g.text) });
   check(g.scores === JSON.stringify({ "2026-10-01": { reading: [0.5], writing: [], math: [] } }) && g.profile === JSON.stringify({ onboarded: true }), `${tag}: the SAT progress stays on the device, untouched`, g);
-  // Sign in is one tap away (the footer's link on a phone).
-  await page.evaluate(() => { const b = [...document.querySelectorAll('#schHome [data-guest-act="signin"]')].find(x => x.getClientRects().length); b.click(); });
+  // Sign in is one tap away (the footer's button on a phone, tester L4), counted like the top bar's.
+  await page.evaluate(() => { window.__ev = []; const b = [...document.querySelectorAll('#schHome [data-guest-act="signin"]')].find(x => x.getClientRects().length); b.click(); });
   check(await page.waitForFunction(() => !document.getElementById("authScreen").hidden && !document.querySelector('#authScreen [data-panel="signin"]').hidden, { timeout: 10000 }).then(() => true).catch(() => false),
     `${tag}: the footer's Sign in opens the sign-in screen`);
+  const si = await signinFacts(page);
+  check(si.ev.includes("lp_signup_click:31"), `${tag}: the footer's Sign in is counted (lp_signup_click 31, a bare count)`, si.ev);
+  checkSignin(si, tag);
+  check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
+  await ctx.close();
+}
+
+// The sign-in screen on show: its language, words and footer (M1: no notice line, the Trademarks link).
+function signinFacts(page) {
+  return page.evaluate(() => {
+    const p = document.querySelector('#authScreen [data-panel="signin"]');
+    const shown = (e) => !!e && e.getClientRects().length > 0 && !e.closest("[hidden]");
+    return { lang: document.documentElement.lang, auth: !document.getElementById("authScreen").hidden, panel: shown(p),
+      title: p.querySelector(".auth-title").textContent, sub: p.querySelector("[data-note]").textContent, text: document.getElementById("authScreen").innerText,
+      newTo: p.querySelector(".auth-switch").textContent.replace(/\s+/g, " ").trim(),
+      tm: [...document.querySelectorAll("#authScreen .auth-tm a")].filter(shown).map(a => a.getAttribute("href")),
+      ev: (window.__ev || []).map(e => e.type + ":" + (e.value !== undefined ? e.value : "")) };
+  });
+}
+function checkSignin(si, tag) {
+  check(si.auth && si.panel && si.lang === "mr" && si.title === "साइन इन" && si.sub === "तुमच्या मुलाचा सराव पुढे सुरू ठेवण्यासाठी साइन इन करा.",
+    `${tag}: the sign-in screen is in Marathi, with the parents' wording`, { lang: si.lang, title: si.title, sub: si.sub });
+  // The line around the product name too (core/i18n.js doBrand; it stayed "New to ExamStdy?" before 2026-12-09).
+  check(si.newTo === "ExamStdy वर नवीन आहात? खाते उघडा", `${tag}: "New to ExamStdy? Create an account" in Marathi`, si.newTo);
+  check(!DISCLAIMER.test(si.text) && si.tm.includes("/trademarks/") && bannedIn(si.text).length === 0,
+    `${tag}: the sign-in screen has no non-affiliation line (M1), keeps the Trademarks link, and no banned wording`, { disclaimer: (si.text.match(DISCLAIMER) || [])[0], tm: si.tm, banned: bannedIn(si.text) });
+}
+
+// Tester M2 (2026-12-09): a signed-out browser at the root, in a new tab (nothing in this tab's
+// session yet), opens Marathi first. One that remembers an account whose progress can be set aside
+// gets the scholarship home, with that progress put away under the account (never shown to the
+// visitor) and Sign in on screen; one whose progress can't be set aside (no owner tag: from before
+// accounts, or storage that doesn't parse) keeps the sign-in screen, now in Marathi, untouched.
+async function signedOutRoot(browser, vp, what, seed, want) {
+  const tag = `signed out, ${what} ${vp.w}x${vp.h}`;
+  const enc = Object.fromEntries(Object.entries(seed).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
+  const { ctx, page, log } = await newPage(browser, vp, (s) => {
+    window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, track: { sink: (e) => { (window.__ev = window.__ev || []).push(e); } } };
+    try { if (!sessionStorage.getItem("so-seeded")) { sessionStorage.setItem("so-seeded", "1"); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } } catch (_) {}
+  }, enc);
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 90000 });
+  await page.waitForFunction(() => !document.getElementById("authScreen").hidden || (document.getElementById("schHome") && !document.getElementById("schHome").hidden), { timeout: 30000 }).catch(() => {});
+  await L.sleep(600);
+  const st = await page.evaluate((keys) => ({ stored: Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), owner: localStorage.getItem("satprep:owner"),
+    stash: Object.keys(localStorage).filter(k => k.startsWith("satprep:stash:")).map(k => [k, localStorage.getItem(k)]), guest: document.body.dataset.guest === "1" }), Object.keys(enc));
+  if (want === "home") {
+    check(await waitHome(page) && st.guest, `${tag}: the scholarship home at / (a visitor), not the sign-in screen`, { guest: st.guest, auth: await page.evaluate(() => !document.getElementById("authScreen").hidden) });
+    const h = await homeFacts(page);
+    checkHome(h, tag, "mr", { guest: true, phone: !!vp.phone });
+    check(h.title === "तुमचे मूल शिष्यवृत्ती परीक्षेचे खरे प्रश्न सोडवू शकेल का?", `${tag}: the visitor's headline, in Marathi`, h.title);
+    // Privacy: the former user's progress is set aside under their account, not readable here, and nothing is lost.
+    const id = JSON.parse(enc["satprep:account"]).id;
+    const stash = st.stash.find(([k]) => k === "satprep:stash:" + id);
+    let kept = null;
+    try { kept = JSON.parse(stash[1]).keys; } catch (_) { kept = null; }
+    const progress = Object.keys(enc).filter(k => k !== "satprep:account" && k !== "satprep:owner");
+    check(progress.every(k => st.stored[k] === null) && st.owner === "-" && st.stored["satprep:account"] === enc["satprep:account"],
+      `${tag}: the device's progress is put away (none of it readable on the page), the account still remembered`, st);
+    check(!!kept && progress.every(k => kept[k] === enc[k]), `${tag}: every progress key is kept, unchanged, under that account (for its next sign-in here)`, { kept, stash: st.stash.map(([k]) => k) });
+    // Sign in, from the home page: counted, Marathi, no notice line.
+    await page.evaluate(() => { window.__ev = []; const b = [...document.querySelectorAll('#examPicker [data-guest-act="signin"]')].find(x => x.getClientRects().length && getComputedStyle(x).display !== "none"); b.click(); });
+    await page.waitForFunction(() => !document.getElementById("authScreen").hidden && !document.querySelector('#authScreen [data-panel="signin"]').hidden, { timeout: 10000 }).catch(() => {});
+    const si = await signinFacts(page);
+    check(si.ev.includes("lp_signup_click:31"), `${tag}: Sign in on the home page is counted (lp_signup_click 31)`, si.ev);
+    checkSignin(si, tag);
+  } else {
+    const si = await signinFacts(page);
+    check(si.auth && si.panel && !st.guest, `${tag}: the sign-in screen (nobody's progress is shown to a visitor)`, { auth: si.auth, panel: si.panel, guest: st.guest });
+    checkSignin(si, tag);
+    check(Object.keys(enc).every(k => st.stored[k] === enc[k]) && st.stash.length === 0, `${tag}: everything stored stays as it was`, st);
+  }
+  if (vp.phone && want === "home") await page.screenshot({ path: path.join(L.SHOTS, `scholarship-signedout-root-${vp.w}x${vp.h}.png`) });
   check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
   await ctx.close();
 }
@@ -572,6 +727,15 @@ async function pausedPaths(browser) {
     }
     await run("resume msse-7", () => resume(browser, { w: 390, h: 664, phone: true }, "a stored msse-7", { "xp.pf.enrol": { activeExam: "msse-7", exams: ["msse-7", "sat"] } }, "msse-7"));
     await run("guest sat", () => guestWithSat(browser));
+    // Tester M2: signed-out browsers at the root, Marathi first.
+    const former = { "satprep:account": { id: "mock-m2-former", email: "former@example.com" }, "satprep:owner": "mock-m2-former" };
+    const satKeys = { "sat-prep-scores": { "2026-10-01": { reading: [0.5], writing: [0.4], math: [0.6] } }, "sat-prep-profile": { onboarded: true, grade: 9 } };
+    for (const vp of [{ w: 390, h: 664, phone: true }, { w: 360, h: 640, phone: true }, { w: 1366, h: 768 }]) {
+      await run("m2 former jee", () => signedOutRoot(browser, vp, "a remembered account, a stored JEE Main choice and SAT progress", Object.assign({ "xp.pf.enrol": { activeExam: "jee-main", exams: ["jee-main", "neet"] } }, satKeys, former), "home"));
+    }
+    await run("m2 former upsc", () => signedOutRoot(browser, { w: 390, h: 664, phone: true }, "a remembered account with a stored UPSC choice only", Object.assign({ "xp.pf.enrol": { activeExam: "upsc-pre", exams: ["upsc-pre"] } }, former), "home"));
+    await run("m2 corrupt", () => signedOutRoot(browser, { w: 390, h: 664, phone: true }, "corrupted storage (no account)", { "xp.pf.enrol": "{not json", "sat-prep-scores": "{oops", "examstdy.lang": "{bad" }, "signin"));
+    await run("m2 before accounts", () => signedOutRoot(browser, { w: 360, h: 640, phone: true }, "a remembered account with progress from before accounts (no owner tag)", Object.assign({ "satprep:account": former["satprep:account"], "xp.pf.enrol": { activeExam: "sat", exams: ["sat"] } }, satKeys), "signin"));
     await run("sync line", () => syncLine(browser, requests));
     await run("paused paths", () => pausedPaths(browser));
   } finally { await browser.close(); server.close(); }

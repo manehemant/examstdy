@@ -234,7 +234,7 @@
   const SCH = "scholarship";
   const SCH_TEXT = {
     title: "Can your child solve real scholarship exam questions?",
-    sub: "Choose your child's class and try questions from a past paper, free.",
+    sub: "Choose a class and try questions from Maharashtra's past papers, free.",
     titleUser: "Which scholarship exam is your child preparing for?",
     subUser: "Each exam's progress stays saved in your account.",
   };
@@ -244,6 +244,9 @@
     return schCatalog().length > 0 && all.every(e => e.category === SCH);
   }
   const say = (key, vals, en) => (root.I18N ? root.I18N.t(key, vals) : en);
+  // Escaped, with no orphan on a narrow phone (tester L3, 2026-12-09: "७)" and "→" alone on a line):
+  // a "(…)" and the last word with its "→" each stay on one line. The text itself is unchanged.
+  const nobr = (s) => esc(s).replace(/\([^()]*\)|\S+\s+→$/g, (m) => `<span class="sch-nobr">${m}</span>`);
   function renderScholarship() {
     const on = schMode();
     if (on) document.body.dataset.home = SCH; else delete document.body.dataset.home;
@@ -271,9 +274,9 @@
           : say("sch.see", null, "See the exam →");
       return `<li><button type="button" class="sch-card" data-exam="${esc(e.id)}" data-sch-card="${k + 1}">` +
         (grade ? `<span class="sch-grade" aria-hidden="true" lang="${esc(lang)}">${esc(grade)}</span>` : "") +
-        `<span class="sch-name" lang="${esc(lang)}">${esc(name)}</span>` +
-        (other ? `<span class="sch-name-alt" lang="${esc(other[0])}">${esc(other[1])}</span>` : "") +
-        `<span class="sch-go" lang="${esc(lang)}">${esc(go)}</span></button></li>`;
+        `<span class="sch-name" lang="${esc(lang)}">${nobr(name)}</span>` +
+        (other ? `<span class="sch-name-alt" lang="${esc(other[0])}">${nobr(other[1])}</span>` : "") +
+        `<span class="sch-go" lang="${esc(lang)}">${nobr(go)}</span></button></li>`;
     }).join("");
   }
   // The page's language changed (core/i18n.js): the cards again in it.

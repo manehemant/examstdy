@@ -18,7 +18,8 @@
  *   4. else English. Every exam without a default stays in English.
  * Before the app's scripts load (the sign-in screen of a fresh page load) the
  * open exam isn't known yet, so the default of the exam open last in this tab
- * (sessionStorage "examstdy.lang.pack") stands in until it is.
+ * (sessionStorage "examstdy.lang.pack") stands in until it is; in a new tab,
+ * the site's own default (index.html <html data-site-lang>, siteHint below).
  *
  * How the words reach the page:
  *   - code asks: I18N.t(key, values), I18N.num(n) (core/landing.js does);
@@ -69,7 +70,7 @@
   const ALLOW = ".feedback-explanation > b:first-child, .hint-box > b:first-child, .detail-tag";
   const ATTRS = ["placeholder", "title", "aria-label"];
   // {x} parts of an entry's English match a number ("3", "−1.25", "70%") unless named for words.
-  const WORDS = new Set(["exam", "set", "name", "notice", "body", "stage", "letter", "category", "label", "list", "t"]);
+  const WORDS = new Set(["exam", "set", "name", "notice", "body", "stage", "letter", "category", "label", "list", "t", "email"]);
 
   const strings = () => root.I18N_STRINGS || {};
   const doc = root.document;
@@ -118,6 +119,17 @@
     if (!cat.length) return { lang: null, parents: false };
     const langs = cat.map(e => packDefault(e.id) || "en");
     return { lang: langs.every(l => l === langs[0]) && langs[0] !== "en" ? langs[0] : null, parents: cat.every(e => parentsFor(e.id)) };
+  }
+  // What site() gives, for the screens drawn before the registry is loaded (a new tab's sign-in
+  // screen; tester M2, 2026-12-09: a signed-out former user's got English): index.html states it,
+  // <html data-site-lang="mr" data-site-parents>, and tests/scholarship-only-test.js checks that it
+  // matches site() for the registry. A suite that brings the paused exams back
+  // (SATPREP_TEST_HOOK.paused false) offers English exams too, so there is none then.
+  function siteHint() {
+    const el = doc && doc.documentElement;
+    if (!el || hook().paused === false) return null;
+    const v = el.getAttribute("data-site-lang");
+    return LANGS.includes(v) ? { lang: v, parents: el.hasAttribute("data-site-parents") } : null;
   }
   // The open exam: undefined before core/workspace.js has started, null on the home page and SAT.
   function openExam() {
@@ -303,7 +315,14 @@
         if (!active()) return;
         for (const m of list) {
           if (m.type === "childList") { for (const n of m.addedNodes) walk(n); if (m.target.querySelector && m.target.querySelector(":scope > [data-brand]")) doBrand(m.target); }
-          else if (m.type === "characterData") { if (!skipped(m.target.parentElement)) doText(m.target); }
+          else if (m.type === "characterData") {
+            const p = m.target.parentElement;
+            if (skipped(p)) continue;
+            // A text around the product name ("New to <brand>? ") is the run's, not an entry of its
+            // own: doBrand's own writes come back here, and doText alone would put the English back.
+            if (p && p.querySelector(":scope > [data-brand]") && doBrand(p)) continue;
+            doText(m.target);
+          }
           else if (m.type === "attributes" && !skipped(m.target)) doAttrs(m.target);
         }
       });
@@ -342,7 +361,7 @@
   function resolve() {
     const id = openExam();
     let d, p;
-    if (id === undefined) { const r = remembered(); d = r && LANGS.includes(r.lang) ? r.lang : null; p = !!(r && r.parents); }
+    if (id === undefined) { const r = remembered() || siteHint(); d = r && LANGS.includes(r.lang) ? r.lang : null; p = !!(r && r.parents); }
     else if (id === null) { const s = site(); d = s.lang; p = s.parents; remember(d || p ? { lang: d, parents: p } : null); }
     else { d = packDefault(id); p = parentsFor(id); remember({ lang: d, parents: p }); }
     return { lang: choice() || d || "en", parents: p };
@@ -403,10 +422,10 @@
     syncSwitches();
   }
 
-  // Before first paint: the saved choice (or this tab's last exam's default) sets <html lang>, so
-  // the Marathi type and font apply from the start (styles.css :root[lang="mr"]).
+  // Before first paint: the saved choice (or this tab's last exam's default, or the site's) sets
+  // <html lang>, so the Marathi type and font apply from the start (styles.css :root[lang="mr"]).
   (function early() {
-    const r = remembered();
+    const r = remembered() || siteHint();
     lang = choice() || (r && LANGS.includes(r.lang) ? r.lang : null) || "en";
     parents = !!(r && r.parents);
     if (doc && doc.documentElement) doc.documentElement.lang = lang;

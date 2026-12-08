@@ -2848,8 +2848,8 @@
       "paper": "Paper 1",
       "body": "MSCE",
       "hook": {
-        "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
-        "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
+        "en": "Primary Scholarship Examination (Class 4): how many of these 5 can your child get?",
+        "mr": "प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ४): यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
       "stage": {
         "en": "scholarship exam",
@@ -2868,8 +2868,8 @@
       "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
       "body": "MSCE",
       "hook": {
-        "en": "Scholarship Exam Class 4: how many of these 5 can your child get?",
-        "mr": "शिष्यवृत्ती परीक्षा इ. ४: यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
+        "en": "Primary Scholarship Examination (Class 4): how many of these 5 can your child get?",
+        "mr": "प्राथमिक शिष्यवृत्ती परीक्षा (इयत्ता ४): यातील किती प्रश्न तुमचे मूल सोडवू शकेल?"
       },
       "stage": {
         "en": "scholarship exam",

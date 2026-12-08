@@ -39,7 +39,7 @@
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
   // this date (and the pinned hash) are updated, so "Last updated" stays true.
-  const PRIVACY_UPDATED = "2026-12-08";
+  const PRIVACY_UPDATED = "2026-12-09";
   // The date trademarks/index.html (the full notice below) last changed.
   const TRADEMARKS_UPDATED = "2026-11-17";
 
@@ -89,8 +89,9 @@
     // The site-level tagline (index.html sign-in screen, [data-tagline]):
     // platform-wide and neutral (owner, 2026-11-19, ads launch): the exams
     // with live practice, no exam body's mark (no SAT, PSAT or GRE), so the
-    // sign-in screen's footer needs only the short line ([data-tm-plain]).
-    // The live exams are the first bullet under it (index.html .auth-points).
+    // sign-in screen's footer has no notice line, only the Trademarks link
+    // (owner's lean rule, 2026-12-09). The live exams are the first bullet
+    // under it (index.html .auth-points).
     tagline: "Daily exam practice, explained.",
     // What the app is for, with the marks (first use on a page or in an email).
     testsLine: "the PSAT/NMSQT®, PSAT™ 10 and SAT®",
@@ -136,9 +137,7 @@
       set("[data-brand-mark]", BRAND.mark);
       // A footer that core/workspace.js has given another exam's line
       // (data-tm-exam) keeps it, whenever this runs.
-      set("[data-tm-line]:not([data-tm-exam]):not([data-tm-plain])", BRAND.trademarkLine);
-      // A footer on a screen with no College Board mark (the sign-in screen): the short line only.
-      set("[data-tm-plain]", BRAND.trademarkShortLine);
+      set("[data-tm-line]:not([data-tm-exam])", BRAND.trademarkLine);
       set("[data-tm-notice]", BRAND.trademarkNotice);
       set("[data-tests-line]", BRAND.testsLine);
       set("[data-tagline]", BRAND.tagline);
