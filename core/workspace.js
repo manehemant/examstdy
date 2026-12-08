@@ -96,13 +96,18 @@
   // the SAT screens, the sign-in screen and the parent dashboard always keep
   // brand.js's line. data-tm-exam (the exam id) keeps brand.js apply(), which
   // can run after this on a cold visit, from putting the College Board line back.
+  // A scholarship exam (registry category "scholarship") gets no line at all, only the
+  // footer's Privacy notice and Trademarks links (owner, 2026-12-08 20:30: "remove the
+  // disclaimer"; lean compliance: no precautionary disclaimers, and none in its place).
   const EXAM_FOOT = "#examHome [data-tm-line], [data-pf-screen] [data-tm-line]";
   function syncFooter(id) {
     const B = root.SATPREP_BRAND;
     if (!B || !B.trademarkShortLine) return;
     const other = !!id && id !== "sat";
+    const e = other ? R().entry(id) : null;
     let text = B.trademarkLine;
-    if (other) {
+    if (e && e.category === SCH) text = "";
+    else if (other) {
       const p = P() && P().get(id);
       const notice = p && p.json.trademark ? T(p.json.trademark.notice) : "";
       // One "not affiliated" line (landing release, 2026-11-29: it read two or three

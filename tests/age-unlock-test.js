@@ -66,7 +66,8 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800 });
     const log = L.instrument(page);
-    await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("satprep:age-entry", JSON.stringify({ y: new Date().getFullYear() - 12, c: "US" })); } }, HOOK);
+    // English chosen (the site opens in Marathi since 2026-12-08): this suite checks the English wording.
+    await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; try { localStorage.setItem("examstdy.lang", "en"); } catch (_) {} if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("satprep:age-entry", JSON.stringify({ y: new Date().getFullYear() - 12, c: "US" })); } }, HOOK);
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(page, "examPicker");
     check(await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "an old device age entry (satprep:age-entry) is removed on load");
@@ -104,7 +105,9 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     check(pwStill === "invalid-credentials", "the second sign-up changed nothing (its password doesn't sign in)", pwStill);
     await page.evaluate((e) => SATPREP_ACCOUNT.backend.signInWithPassword({ email: e, password: "correct-horse-1" }), EMAIL);
     await page.click('[data-panel="forgot"] [data-go="signin"]').catch(() => {});
-    check(await page.evaluate(() => document.querySelector('[data-panel="signin"] [data-note]').textContent) === "Sign in to pick up where you left off.", "opening Sign in normally shows the usual line again");
+    // The usual line, in the parents' wording since 2026-12-08 (core/i18n.js site(): every exam on offer is a parents' exam).
+    const usual = await page.evaluate(() => document.querySelector('[data-panel="signin"] [data-note]').textContent);
+    check(["Sign in to pick up where you left off.", "Sign in to carry on with your child's practice."].includes(usual), "opening Sign in normally shows the usual line again", usual);
 
     // ── 3. Settings, Birth year ──
     // An account without a birth year (one-step sign-up) gets no birth-year field or prompt.
@@ -157,7 +160,7 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const pp = await ctx.newPage();
     await pp.setViewport({ width: 1280, height: 800 });
     const plog = L.instrument(pp);
-    await pp.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, HOOK);
+    await pp.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; try { localStorage.setItem("examstdy.lang", "en"); } catch (_) {} }, HOOK);
     await pp.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(pp, "examPicker");
     // A parent account made before (no screen reaches the parent sign-up since 2026-11-29): through the backend.

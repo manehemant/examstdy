@@ -570,8 +570,10 @@ async function browserChecks() {
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
       ready: document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden,
     }));
-    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^.+: the exam pattern and syllabus\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1 && w.repeated === "" && titleOk(w.title) && w.chart === "ehChartSlot",
-      `${id}: practice (approved content) or the pattern-and-syllabus heading, pattern table, syllabus, the pack's non-affiliation notice once (the footer), its chart; the title names no exam`, w);
+    // A scholarship exam's footer has no line at all (owner, 2026-12-08 20:30: the disclaimer removed).
+    const noticeOk = MSSE.includes(id) ? w.notice === "" : /not affiliated|not endorsed/.test(w.notice) && (w.notice.match(/not affiliated/g) || []).length <= 1;
+    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^.+: the exam pattern and syllabus\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && noticeOk && w.repeated === "" && titleOk(w.title) && w.chart === "ehChartSlot",
+      `${id}: practice (approved content) or the pattern-and-syllabus heading, pattern table, syllabus, the pack's non-affiliation notice once in the footer (a scholarship exam: none), its chart; the title names no exam`, w);
     // Heights of the collapsed workspace (coordinator target: about 1.5 screens
     // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's
     // notice; "page" adds the site-wide trademark footer under it.

@@ -75,6 +75,9 @@ const BANNED = [
   /not covered/i, /limited coverage/i, /\bso far\b/i, /\bMSSE\b/i, /\bofficial\b/i, /अधिकृत/, /18\+/, /adults? only/i, /\beasy\b/i,
 ];
 const bannedIn = (text) => BANNED.filter(re => re.test(text)).map(String);
+// The footer disclaimer the owner removed (2026-12-08 20:30), in either language: brand.js's short
+// line, the pack's MSCE notice and their Marathi (core/strings.js tm.short, tm.shortWith; pack.json).
+const DISCLAIMER = /not affiliated|independent practice site|endorsed by|Government of Maharashtra|स्वतंत्र सराव संकेतस्थळ|संलग्न नाही|मान्यता दिलेली नाही/i;
 const VIEWPORTS = [{ w: 390, h: 664, phone: true }, { w: 360, h: 640, phone: true }, { w: 1366, h: 768 }];
 
 function memStorage(init) {
@@ -247,6 +250,16 @@ function copyBan() {
   check(hits.length === 0, `copy: none of the ${homeKeys.length} home, sign-in and paused-page strings (both languages) has banned wording`, hits.slice(0, 5));
   check(["sch.title", "sch.sub", "sch.titleUser", "sch.subUser", "sch.list", "sch.try", "sch.start", "sch.see"].every(k => S[k] && S[k].en && S[k].mr), "copy: every scholarship-home string has its English and Marathi");
   for (const id of OFFERED) check(!/MSSE/i.test(JSON.stringify(globalThis.EXAM_CATALOG.find(e => e.id === id).title)), `copy: ${id}'s card names never say MSSE`);
+  // The scholarship home's footer: links only, no disclaimer line (owner, 2026-12-08 20:30).
+  const foot = (/<footer class="sch-foot">([\s\S]*?)<\/footer>/.exec(html) || [])[1] || "";
+  check(!!foot && !/data-tm-line|data-tm-short|tm-notice/.test(foot) && /href="privacy.html"[^>]*>Privacy notice</.test(foot) && /href="\/trademarks\/"[^>]*>Trademarks/.test(foot),
+    "disclaimer: the scholarship home's footer has no disclaimer line, and keeps the Privacy notice and Trademarks links", foot.slice(0, 200));
+  // The privacy notice's opening line: scholarship first, and still says the paused exams' data is kept.
+  const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  const opening = (/<p>Last updated:[\s\S]*?<\/p>/.exec(privacy) || [""])[0].replace(/<[^>]+>/g, "");
+  check(/is a practice app for the Maharashtra scholarship exams \(Class 4 and Class 7\)\./.test(opening) && /other exams it offered before 8 December 2026 is paused/.test(opening) && /practice data is still kept/.test(opening) && !/entrance|\bP?SAT\b|JEE|NEET/i.test(opening),
+    "privacy: the opening line names the scholarship exams only, and says the other exams' practice data is still kept", opening);
+  check(B.privacyUpdated === "2026-12-08", "privacy: 'Last updated' moved to the day of the change", B.privacyUpdated);
 }
 
 // ── Browser ──
@@ -279,6 +292,17 @@ async function waitHome(page) {
   }, { timeout: 30000 }).then(() => true).catch(() => false);
 }
 
+// An exam page's footer: its line (empty for a scholarship exam), the visible text, the links,
+// and the practice and mock screens' lines.
+function examFoot(page) {
+  return page.evaluate(() => {
+    const f = document.querySelector("#examHome .eh-foot");
+    return { line: f.querySelector("[data-tm-line]").textContent, text: document.body.innerText,
+      links: [...f.querySelectorAll("a")].filter(a => a.getClientRects().length).map(a => a.getAttribute("href")),
+      feet: [...document.querySelectorAll("[data-pf-screen] [data-tm-line]")].map(e => e.textContent) };
+  });
+}
+
 // What the home page shows, its type and its fit.
 function homeFacts(page) {
   return page.evaluate(() => {
@@ -296,7 +320,8 @@ function homeFacts(page) {
       titlePx: px("schTitle"), subPx: px("schSub"), cards, iw: innerWidth, ih: innerHeight, sh: el.scrollHeight, sw: el.scrollWidth,
       legacy: { search: shown("#examSearch"), list: shown("#examList"), quick: shown("#homeQuick"), foot: shown(".home-foot"), how: shown("#how") },
       text: document.body.innerText, docTitle: document.title,
-      foot: (() => { const f = document.querySelector(".sch-foot"); const r = f.getBoundingClientRect(); return { text: f.innerText, bottom: Math.round(r.bottom) }; })(),
+      foot: (() => { const f = document.querySelector(".sch-foot"); const r = f.getBoundingClientRect(); return { text: f.innerText, bottom: Math.round(r.bottom),
+        links: [...f.querySelectorAll("a")].filter(a => a.getClientRects().length).map(a => a.getAttribute("href")) }; })(),
     };
   });
 }
@@ -313,6 +338,8 @@ function checkHome(h, tag, lang, opts = {}) {
   // Each banned word with the line it is on, so a failure says where.
   check(words.length === 0, `${tag}: no paused exam's name, entrance wording, MSSE or "official" anywhere on the page`,
     words.map(re => String(re) + " in: " + (h.text.split("\n").find(line => re.test(line)) || "?").slice(0, 160)));
+  check(!DISCLAIMER.test(h.text) && h.foot.links.includes("privacy.html") && h.foot.links.includes("/trademarks/"),
+    `${tag}: no disclaimer line anywhere on the page; the footer keeps Privacy notice and Trademarks`, { disclaimer: (h.text.match(DISCLAIMER) || [])[0], links: h.foot.links });
   check(h.titlePx >= 28 && h.titlePx <= 40 && h.subPx >= 18.5 && h.subPx <= 20 && h.cards.every(c => c.namePx >= 18.5 && c.goPx >= 18), `${tag}: large type (headline ${h.titlePx}px, text ${h.subPx}px, cards ${h.cards.map(c => c.namePx + "/" + c.goPx).join(",")}px)`);
   if (opts.fit !== false) {
     check(h.sh <= h.ih + 1 && h.sw <= h.iw, `${tag}: one screen: no page scroll (${h.sh} <= ${h.ih}) and no sideways scroll (${h.sw} <= ${h.iw})`);
@@ -351,6 +378,9 @@ async function visitor(browser, vp, dir) {
   const at = await page.evaluate(() => ({ path: location.pathname, ev: (window.__ev || []).map(e => e.type + ":" + (e.exam || "") + (e.value !== undefined ? ":" + e.value : "")), hook: (document.getElementById("lpTitle") || {}).textContent }));
   check(lp && at.path === "/msse-4/", `${tag}: the Class 4 card opens its five past-paper questions at /msse-4/`, at);
   check(at.ev.includes("exam_picked:msse-4") && at.ev.includes("lp_shown:msse-4"), `${tag}: the card's click is counted (exam_picked msse-4, then the landing's lp_shown)`, at.ev);
+  const lf = await examFoot(page);
+  check(lf.line === "" && !DISCLAIMER.test(lf.text) && lf.links.includes("/privacy.html") && lf.links.includes("/trademarks/") && lf.feet.every(t => t === ""),
+    `${tag}: the Class 4 landing has no disclaimer line (page or practice footers); Privacy notice and Trademarks stay`, lf);
   await page.goBack();
   const back = await waitHome(page);
   check(back && await page.evaluate(() => location.pathname) === "/", `${tag}: Back returns to the scholarship home at /`);
@@ -413,6 +443,9 @@ async function resume(browser, vp, what, seed, want) {
     check(h.title === "तुमचे मूल कोणत्या शिष्यवृत्ती परीक्षेची तयारी करत आहे?" && h.cards.every(c => c.go === "सराव सुरू करा →"), `${tag}: the signed-in home's headline and "Start practice" cards`, [h.title, h.cards.map(c => c.go)]);
   } else {
     check(JSON.stringify(s.screens) === JSON.stringify(["examHome"]) && s.ws === want, `${tag}: ${want} opens`, s);
+    const f = await examFoot(page);
+    check(f.line === "" && !DISCLAIMER.test(f.text) && f.links.includes("/privacy.html") && f.links.includes("/trademarks/") && f.feet.every(t => t === ""),
+      `${tag}: the signed-in exam page has no disclaimer line; Privacy notice and Trademarks stay`, f);
   }
   const kept = Object.entries(seed).every(([k, v]) => {
     const want0 = typeof v === "string" ? v : JSON.stringify(v);
@@ -430,6 +463,40 @@ async function resume(browser, vp, what, seed, want) {
     check(bannedIn(st.mine).length === 0, `${tag}: My exams lists no paused exam`, st.mine);
     if (what === "a stored SAT choice") await page.screenshot({ path: path.join(L.SHOTS, `scholarship-home-signedin-${vp.w}x${vp.h}.png`) });
   }
+  check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
+  await ctx.close();
+}
+
+// Folded in from msse-polish-2 (tester L1 of 654bdb64): Settings' "Progress synced <date>" line
+// follows a language switch made inside Settings, both ways. And the route server's request log
+// uses forward slashes on every OS (its other fold-in).
+async function syncLine(browser, requests) {
+  const tag = "signed in, msse-7, Settings";
+  const { ctx, page, log } = await newPage(browser, { w: 1280, h: 900 }, () => {
+    window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+    try { localStorage.setItem("examstdy.lang", "mr"); localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "msse-7", exams: ["msse-7"] })); } catch (_) {}
+  });
+  await page.goto(BASE + "/msse-7/", { waitUntil: "networkidle0", timeout: 90000 });
+  if (!check(await visibleId(page, "examHome"), `${tag}: the exam page opens`, await shownScreens(page))) { await ctx.close(); return; }
+  const hit = requests.find(r => r.path === "/msse-7/");
+  check(!!hit && hit.file === "msse-7/index.html", "route server: the request log's file has forward slashes (msse-7/index.html)", hit);
+  // A sync has happened; then the clock moves 3 days on, so the line shows a date.
+  await page.evaluate(() => document.getElementById("settingsBtn").click());
+  await page.waitForFunction(() => document.getElementById("settingsDialog").open && /सिंक झाली|Progress synced/.test(document.getElementById("acctSync").textContent), { timeout: 20000 }).catch(() => {});
+  await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 3 * 86400000; document.getElementById("settingsClose").click(); });
+  await page.evaluate(() => document.getElementById("settingsBtn").click());
+  await L.sleep(400);
+  const read = () => page.evaluate(() => ({ sync: document.getElementById("acctSync").textContent, lang: document.documentElement.lang, open: document.getElementById("settingsDialog").open }));
+  const mr = await read();
+  check(/रोजी सिंक झाली\.$/.test(mr.sync) && !/[A-Za-z]/.test(mr.sync), `${tag}: Marathi, synced 3 days ago: the line has the Marathi date`, mr);
+  await page.click('#settingsLang input[name="uiLang"][value="en"]');
+  await L.sleep(400);
+  const en = await read();
+  check(en.open && en.lang === "en" && /^Progress synced /.test(en.sync) && !/[ऀ-ॿ]/.test(en.sync), `${tag}: English chosen inside Settings: "Progress synced …" at once`, en);
+  await page.click('#settingsLang input[name="uiLang"][value="mr"]');
+  await L.sleep(400);
+  const mr2 = await read();
+  check(mr2.open && /रोजी सिंक झाली\.$/.test(mr2.sync), `${tag}: Marathi again: the Marathi line again`, mr2);
   check(errorsOf(log).length === 0, `${tag}: no page errors`, errorsOf(log).slice(0, 3));
   await ctx.close();
 }
@@ -488,7 +555,7 @@ async function pausedPaths(browser) {
   if (process.argv.includes("unit")) process.exit(L.summary() ? 1 : 0);
   const RS = require("./route-server");
   const PUB = RS.build();
-  const { server } = await RS.start({ port: PORT, dir: PUB });
+  const { server, requests } = await RS.start({ port: PORT, dir: PUB });
   const { browser } = await L.launch({ exam: null, autologin: false });
   const run = async (name, fn) => { try { await fn(); } catch (e) { check(false, `${name} crashed`, String(e && e.stack || e).slice(0, 500)); } };
   try {
@@ -505,6 +572,7 @@ async function pausedPaths(browser) {
     }
     await run("resume msse-7", () => resume(browser, { w: 390, h: 664, phone: true }, "a stored msse-7", { "xp.pf.enrol": { activeExam: "msse-7", exams: ["msse-7", "sat"] } }, "msse-7"));
     await run("guest sat", () => guestWithSat(browser));
+    await run("sync line", () => syncLine(browser, requests));
     await run("paused paths", () => pausedPaths(browser));
   } finally { await browser.close(); server.close(); }
   process.exit(L.summary() ? 1 : 0);

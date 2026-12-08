@@ -147,7 +147,8 @@ function nodeChecks() {
   // Owner 2026-11-19 (ads launch): a neutral, platform-wide tagline: the live exams, no SAT, PSAT or GRE mark
   // (since 2026-12-08 the live exams are the scholarship exams).
   check(brand.tagline === "Daily exam practice, explained." && /<li>For Maharashtra's scholarship exams<\/li>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) &&
-    /is a practice app for the PSAT\/NMSQT®, PSAT™ 10 and SAT® tests, for the Maharashtra scholarship exams \(Class 4 and Class 7\) and for Indian entrance exams\./.test(privacy) && !/8\/9/.test(privacy),
+    // Since 2026-12-08 the scholarship exams only; the paused exams' data still kept (said, not hidden).
+    /is a practice app for the Maharashtra scholarship exams \(Class 4 and Class 7\)\. Practice for the other exams it offered before 8 December 2026 is paused; if you practised for one of them, that practice data is still kept/.test(privacy) && !/entrance/i.test(privacy) && !/8\/9/.test(privacy),
     "F8: the tagline (neutral, platform-wide) and the privacy notice's app line are current (its date: phase4c-unit PRIVACY_PIN)", { tagline: brand.tagline, updated: brand.privacyUpdated });
   const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(/- path: \/content-dist\/\*\n\s+name: X-Robots-Tag\n\s+value: noindex/.test(yamlText), "F10: render.yaml sends X-Robots-Tag: noindex for /content-dist/*");

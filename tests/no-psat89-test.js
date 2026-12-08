@@ -81,7 +81,8 @@ async function browser() {
       const { browser } = await L.launch({ autologin: false, exam: null });
       try {
         const page = await browser.newPage();
-        await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true } }; });
+        // SAT as offered (paused since 2026-12-08; tests/lib.js's paused: false, kept in this hook).
+        await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", features: { firstVisit: true }, paused: false }; });
         await page.goto(BASE, { waitUntil: "networkidle0" });
         await page.waitForSelector(".exam-option", { timeout: 30000 });
         const home = await page.evaluate(() => document.body.innerText);

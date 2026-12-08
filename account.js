@@ -2219,6 +2219,14 @@
     acct.syncNow.hidden = !canSync();
     acct.syncNow.disabled = s.state === "syncing";
   }
+  // A language switch made inside Settings (tester L1 of 654bdb64, folded in from msse-polish-2):
+  // the sync line, written whole in one language (the Marathi date), is written again in the new one.
+  if (window.I18N && typeof window.I18N.onChange === "function") {
+    window.I18N.onChange(() => {
+      if (!user || deviceGuest) return;
+      try { renderSyncStatus(engine ? engine.status() : null); } catch (err) { console.warn("Sync line after a language change: " + (err && err.message || err)); }
+    });
+  }
 
   function renderBanner() {
     const el = $("accountBanner");

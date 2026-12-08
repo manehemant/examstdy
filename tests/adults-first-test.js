@@ -395,7 +395,8 @@ async function browser() {
     const page = await browser.newPage();
     const log = L.instrument(page);
     page.on("dialog", d => d.accept());
-    if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    // NEET as offered (paused since 2026-12-08): tests/lib.js's paused: false, kept in this hook.
+    if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign({ paused: false }, h); }, hook);
     return { browser, page, log };
   }
   const panelOf = (page) => page.evaluate(() => {

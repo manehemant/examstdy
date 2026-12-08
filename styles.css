@@ -5314,7 +5314,10 @@ body[data-home="scholarship"] .home-top :is(.guest-head-link, .guest-head-btn, [
 .sch-foot { flex: 0 0 auto; width: 100%; max-width: 64rem; margin: 0 auto; padding: 5px 1.25rem calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); font-size: 12px; line-height: 1.4; color: var(--ink-muted); }
 .sch-foot p { margin: 0; }
 .sch-foot a, .sch-foot .link-btn { font-size: 12px; line-height: 1.4; min-height: 0; padding: 0; color: var(--accent-ink); }
-.sch-tm { max-width: none; text-align: left; font-size: 12px; line-height: 1.4; }
+/* A scholarship exam's footers have no disclaimer line (owner, 2026-12-08 20:30; core/workspace.js
+   syncFooter leaves it empty): the links alone, with no gap where the line was. */
+[data-tm-line]:empty { display: none !important; }
+.eh-foot [data-tm-line]:empty + .eh-foot-links { margin: 0 !important; }
 :root[lang="mr"] :is(.sch-title, .sch-h2) { line-height: 1.35; letter-spacing: 0; }
 :root[lang="mr"] :is(.sch-sub, .sch-name, .sch-name-alt, .sch-go) { line-height: 1.45; }
 /* Phones: the catalogue's heading is for screen readers only (the headline already says it), so

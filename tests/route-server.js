@@ -105,7 +105,8 @@ function start(opts = {}) {
     }
     const h = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
     for (const x of headers) if (matches(x.path, p)) h[x.name] = x.value;
-    requests.push({ path: p, status, file: path.relative(dir, file) });
+    // Forward slashes on every OS: suites compare it with "neet/index.html" (Windows would give "neet\\index.html").
+    requests.push({ path: p, status, file: path.relative(dir, file).split(path.sep).join("/") });
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(500); res.end(); return; }
       res.writeHead(status, h);
