@@ -401,12 +401,18 @@
 
   // After the switch, what the scripts drew in the old language is drawn again: the
   // landing keeps its place (core/landing.js relabel); an exam's page opens again (its
-  // pack's names). A change that comes with opening an exam needs none: its page draws
-  // after the language is set.
+  // pack's names); a practice set's or a paper's results draw again (core/runner.js,
+  // core/mock.js redrawResults: their review is content, which this file skips, with our
+  // tags in it in the old language; r13). A change that comes with opening an exam needs
+  // none: its page draws after the language is set.
   function redraw() {
+    if (!doc || !doc.body) return;
     try {
+      const screen = doc.body.dataset.screen;
+      if (screen === "pfResults" && root.RUNNER && root.RUNNER.redrawResults) { root.RUNNER.redrawResults(); return; }
+      if (screen === "mkResults" && root.MOCK && root.MOCK.redrawResults) { root.MOCK.redrawResults(); return; }
       if (root.LANDING && root.LANDING.relabel && doc.getElementById("lpFive")) { root.LANDING.relabel(); return; }
-      if (root.WORKSPACE && doc.body.dataset.screen === "examHome" && root.WORKSPACE.current()) root.WORKSPACE.openExam(root.WORKSPACE.current());
+      if (root.WORKSPACE && screen === "examHome" && root.WORKSPACE.current()) root.WORKSPACE.openExam(root.WORKSPACE.current());
     } catch (err) { console.warn("Redraw after a language change: " + (err && err.message || err)); }
   }
 

@@ -949,6 +949,14 @@
     const h = $("mkResTitle");
     if (h) h.focus({ preventScroll: true });
   }
+  // A language switch with a paper's results open, just finished or a saved one reopened
+  // (core/i18n.js redraw, r13): drawn again in the new language, open answers kept open, as
+  // core/runner.js redrawResults does for a practice set.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    root.RUNNER.keepOpen($("mkReview"), () => renderResults(pack, last.entry, last.byId));
+    return true;
+  }
   function reviewPast(id) {
     const e = history(pack.id).find(x => x.id === id);
     if (!e) return;
@@ -1227,7 +1235,7 @@
     papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf, weakTopics,
     state: () => run, last: () => last, intro: () => intro, ROUGH, STATES,
     states: () => (run ? run.live.ids.map((_, i) => stateOf(i)) : []),
-    keyOf, pack: () => pack, markingText,
+    keyOf, pack: () => pack, markingText, redrawResults,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MOCK;
 })(typeof self !== "undefined" ? self : globalThis);

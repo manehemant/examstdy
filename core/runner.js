@@ -995,6 +995,26 @@
     // Review list.
     $("pfReview").innerHTML = R.items.map((x, i) => reviewItem(C, x, i)).join("");
   }
+  // A language switch with the results open (core/i18n.js redraw, r13): drawn again as a fresh
+  // render in the new language would be. The review's tags and partial-marks lines are written in
+  // the page language (core/qtypes.js say) inside content the translator skips, so it can't switch
+  // them; chapter names come from the pack in the new language too. Open answers stay open.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    const C = ctx(pack);
+    last = Object.assign({}, last, { items: last.items.map(x => Object.assign({}, x, { ch: C.chapter[chapterOf(x.q)] })) });
+    keepOpen($("pfReview"), () => renderResults(C, last));
+    return true;
+  }
+  // draw() replaces list's review items: the ones open before are opened again (same order), and
+  // the page keeps its scroll position (core/mock.js uses it too).
+  function keepOpen(list, draw) {
+    const open = list ? [...list.querySelectorAll("details")].map(d => d.open) : [];
+    const y = root.scrollY;
+    draw();
+    if (list) list.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
+    if (typeof root.scrollTo === "function") root.scrollTo(root.scrollX, y);
+  }
 
   function reviewItem(C, x, i) {
     const q = x.q, a = x.st.answer, t = root.QTYPES.of(q);
@@ -1518,6 +1538,8 @@
     hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
     state: () => run,
     last: () => last,
+    // core/i18n.js after a language switch on the results screen; keepOpen for core/mock.js's.
+    redrawResults, keepOpen,
     // For tests: a question's marking scheme and the chart value at θ.
     schemeFor: (q) => schemeFor(ctx(pack), q),
     // The estimate caveat for a pack (core/workspace.js puts it on the chart title).

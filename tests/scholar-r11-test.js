@@ -119,7 +119,8 @@ const tags = (html) => [...html.matchAll(/<span class="detail-tag">([^<]*)<\/spa
 {
   const idx = read("index.html");
   const v = (re, s = idx) => Number((re.exec(s) || [])[1]);
-  check(v(/core\/strings\.js\?v=(\d+)/) === 19 && v(/core\/qtypes\.js\?v=(\d+)/) === 11 && v(/backend\.js\?v=(\d+)/) === 55, "versions: index.html loads core/strings.js v19, core/qtypes.js v11, backend.js v55");
+  // At least (r13 moved core/strings.js on to v20; a later release may move the others).
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 19 && v(/core\/qtypes\.js\?v=(\d+)/) >= 11 && v(/backend\.js\?v=(\d+)/) >= 55, "versions: index.html loads core/strings.js v19+, core/qtypes.js v11+, backend.js v55+");
   const pages = ["admin.html", "checkout.html", "confirm.html", "auth/confirm/index.html"];
   const off = pages.filter(f => v(/backend\.js\?v=(\d+)/, read(f)) !== 55);
   check(off.length === 0, "versions: every other page loads backend.js v55", off);
