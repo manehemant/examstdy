@@ -10,15 +10,18 @@
  *   node tests/payments-test.js browser   the browser only
  *
  * Node: plans.json is valid and its prices are marked placeholders (₹—); the
- * free tier's arithmetic; the purchase rule; the exams the server sells equal
- * the registry's practice-ready packs other than the SAT; only checkout.html's
+ * free tier's arithmetic; the purchase rule; the server sells only practice-
+ * ready paid packs, every paused one among them, and an open exam missing from
+ * the sale keeps Plans off in PRODUCTION (scholarship-only site, 2026-12-08); only checkout.html's
  * CSP allows Razorpay; no live key or secret in the repository; the server
  * code isn't published.
  * Browser (a Render-like build of this tree, tests/route-server.js, port
  * PAYMENTS_PORT, default 5583; never 5500):
  *   - plans: the Plans dialog (free tier, per-exam coverage, ₹— prices,
  *     honest copy, [legal review] terms) and Plan and billing in Settings,
- *     at 360 and 1280 px;
+ *     at 360 and 1280 px; most flows use the test switch that offers the
+ *     paused exams (tests/lib.js launch); without it the dialog offers only
+ *     the open scholarship exams;
  *   - gating at the caps: a set is shortened to the questions left today, and
  *     when none are left the upgrade card shows instead of a set (never in
  *     the middle of one); a second mock in a month gets the card; the SAT is
@@ -75,12 +78,23 @@ function nodeChecks() {
   check(PC.purchaseProblem({ role: "student", birthYear: Y - 16 }, null) === "under-18" && PC.purchaseProblem({ role: "student", birthYear: Y - 18 }, null) === "under-18" && PC.purchaseProblem({ role: "student", birthYear: Y - 19 }, null) === null &&
     PC.purchaseProblem({ role: "child", birthYear: Y - 12 }, null) === "child" && PC.purchaseProblem({ role: "parent", birthYear: Y - 40 }, { childOfPayer: true }) === null && PC.purchaseProblem({ role: "parent", birthYear: Y - 40 }, null) === "parent-buys-for-child",
     "purchase rule: under-18s (counted as the consent rules do) and child profiles can't buy; a parent buys for their child; an adult for themselves");
-  // The server's sellable list equals the registry.
+  // The server's sellable list against the registry. Scholarship-only site (2026-12-08): every exam but
+  // msse-4 and msse-7 is paused (registry paused: true; the test switch SATPREP_TEST_HOOK.paused === false
+  // offers them again), and PRODUCTION has Plans off. The paused paid packs keep their server sale, so the
+  // switch's flows can buy them; an open exam has to be on sale (and have its mock paper count) before Plans
+  // is turned on, or the Plans dialog would list an exam the server refuses.
   global.self = global; require(path.join(ROOT, "packs", "registry.js"));
-  const ready = self.EXAM_CATALOG.filter(e => e.practice === "ready" && !PC.isFreePack(PLANS, e.id)).map(e => e.id).sort();
+  const paidReady = self.EXAM_CATALOG.filter(e => e.practice === "ready" && !PC.isFreePack(PLANS, e.id));
+  const ready = paidReady.map(e => e.id).sort();
   const ts = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "razorpay.ts"), "utf8");
   const sellable = JSON.parse((/export const SELLABLE = (\[[^\]]*\]);/.exec(ts) || [])[1].replace(/'/g, '"')).sort();
-  check(JSON.stringify(ready) === JSON.stringify(sellable), "the exams the payments function sells = the registry's practice-ready packs other than the SAT", { ready, sellable });
+  check(sellable.length > 0 && sellable.every(id => ready.includes(id)), "the payments function sells only the registry's practice-ready packs other than the SAT (nothing unknown, free or without practice)", { ready, sellable });
+  const pausedPaid = paidReady.filter(e => e.paused === true).map(e => e.id).sort();
+  check(pausedPaid.every(id => sellable.includes(id)), "every paused practice-ready pack other than the SAT is still on sale on the server (the test switch's flows buy them)", { pausedPaid, sellable });
+  const prodCfg = (() => { const box = { self: { location: { hostname: "examstdy.com" } } }; require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "config.js"), "utf8"), box); return box.self.SATPREP_CONFIG; })();
+  const openUnsold = paidReady.filter(e => e.paused !== true && (!sellable.includes(e.id) || !(e.id in PLANS.mockPapers))).map(e => e.id);
+  if (openUnsold.length) info("open exams not on sale yet (not in razorpay.ts SELLABLE or plans.json mockPapers): " + openUnsold.join(", "));
+  check(openUnsold.length === 0 || prodCfg.FEATURES.plans === false, "Plans stays off in PRODUCTION while an open exam isn't on sale on the server or has no mock paper count in plans.json", { openUnsold, plans: prodCfg.FEATURES.plans });
   // CSP: only checkout.html allows Razorpay.
   const yaml = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   const H = require("./csp-server").renderHeaders();
@@ -120,10 +134,12 @@ function nodeChecks() {
   {
     global.addEventListener = global.addEventListener || (() => {});
     global.document = global.document || { addEventListener() {}, getElementById() { return null; } };
+    // papers() reads the student's variant through EXAM_PACKS (the scholarship packs' school medium); the page always has it.
+    require(path.join(ROOT, "core", "exam-packs.js"));
     const M = require(path.join(ROOT, "core", "mock.js"));
     const got = {};
     for (const id of Object.keys(PLANS.mockPapers)) got[id] = M.papers({ id, json: JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")) }).length;
-    check(JSON.stringify(got) === JSON.stringify(PLANS.mockPapers) && Object.keys(PLANS.mockPapers).sort().join() === ready.join(), "plans.json mockPapers equals core/mock.js papers() for every exam on sale", { got, want: PLANS.mockPapers });
+    check(JSON.stringify(got) === JSON.stringify(PLANS.mockPapers) && Object.keys(PLANS.mockPapers).sort().join() === sellable.join(), "plans.json mockPapers equals core/mock.js papers() for every exam the server sells", { got, want: PLANS.mockPapers, sellable });
   }
   // F6: the consent notices cover plans; version 2026-12-a (parent accounts) in both places.
   {
@@ -239,10 +255,13 @@ async function student(browser, BASE) {
       placeholder: !!document.getElementById("plPlaceholder"), honest: (document.getElementById("plLimits") || {}).textContent || "", oldHonest: !!document.getElementById("plHonest"), terms: (document.getElementById("plTerms") || {}).textContent || "", buy: !!document.getElementById("plBuy") };
   });
   const neetRow = pr.rows.find(r => r.id === "neet") || { text: "" };
+  // This browser has the test switch (paused exams offered, tests/lib.js launch): every listed exam but the SAT.
+  global.self = global; require(path.join(ROOT, "packs", "registry.js"));
+  const listed = self.EXAM_CATALOG.filter(e => !e.hidden && !PC.isFreePack(PLANS, e.id)).map(e => e.id).sort();
   // Owner 2026-11-21: no "Early practice" tag or coverage line; what a plan includes; GRE its pattern and syllabus (no "Coming soon", owner rule).
-  check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Practice questions; 1 mock test paper\./.test(neetRow.text) && /₹—/.test(neetRow.text) && /Exam pattern and syllabus\./.test((pr.rows.find(r => r.id === "gre") || {}).text || "") && !/coming soon/i.test(pr.text)
+  check(pr.open && pr.rows.map(r => r.id).sort().join() === listed.join() && !pr.rows.some(r => r.id === "sat") && /Practice questions; 1 mock test paper\./.test(neetRow.text) && /₹—/.test(neetRow.text) && /Exam pattern and syllabus\./.test((pr.rows.find(r => r.id === "gre") || {}).text || "") && !/coming soon/i.test(pr.text)
       && !/early practice|so far|limited coverage|chapters/i.test(pr.text) && !pr.oldHonest && /What's included/i.test(pr.text),
-    "Plans: every exam but the SAT, with what's included (\"Practice questions; 1 mock test paper.\"), ₹— prices; GRE: exam pattern and syllabus; no Coming soon, Early practice, coverage or \"so far\" wording", pr.rows.map(r => r.text.slice(0, 90)));
+    "Plans (test switch): every listed exam but the SAT, with what's included (\"Practice questions; 1 mock test paper.\"), ₹— prices; GRE: exam pattern and syllabus; no Coming soon, Early practice, coverage or \"so far\" wording", pr.rows.map(r => r.text.slice(0, 90)));
   check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /Cancelling:/.test(pr.terms) && !/legal review/.test(pr.text + pr.terms) && pr.buy,
     "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms with no visible review marker, and a buy form for an adult", { honest: pr.honest });
   await page.setViewport({ width: 360, height: 760 });
@@ -362,6 +381,27 @@ async function student(browser, BASE) {
   check(after && after.auto_renew === false && after.cancelled_at && Date.parse(after.ends_at) > Date.now(), "cancel: renewal stops; access lasts until the period ends", after);
   check(errs(log).length === 0, "student flow: no console errors", errs(log));
   await page.close();
+}
+
+// The scholarship-only site as it is (no test switch: every exam but msse-4 and msse-7 paused), with
+// Plans turned on as it would be once prices are set: the Plans dialog offers only the open exams.
+async function scholarOnly(BASE) {
+  const { browser } = await L.launch({ exam: null, paused: true, hook: { persist: true, features: { plans: true, paywall: true } }, viewport: { width: 1280, height: 900 } });
+  try {
+    const page = await browser.newPage();
+    const log = L.instrument(page);
+    await page.goto(BASE, { waitUntil: "load" });
+    await page.waitForFunction(() => window.PLANS && window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
+    await page.evaluate(() => PLANS.openPricing({}));
+    await page.waitForSelector("#plTable", { timeout: 15000 });
+    const got = await page.evaluate(() => ({ hook: (window.SATPREP_TEST_HOOK || {}).paused, rows: [...document.querySelectorAll("#plTable tbody tr")].map(r => r.dataset.plExam).sort(),
+      buy: [...document.querySelectorAll('#plBuy select[name="pack"] option')].map(o => o.value).sort() }));
+    global.self = global; require(path.join(ROOT, "packs", "registry.js"));
+    const open = self.EXAM_CATALOG.filter(e => !e.hidden && e.paused !== true && !PC.isFreePack(PLANS, e.id)).map(e => e.id).sort();
+    check(got.hook !== false && open.length > 0 && got.rows.join() === open.join() && got.buy.join() === open.filter(id => self.EXAM_CATALOG.find(e => e.id === id).practice === "ready").join(),
+      "scholarship-only site (no test switch), Plans on: the Plans dialog and its buy form offer only the open exams (" + open.join(", ") + "), no paused exam", { got, open });
+    check(errs(log).length === 0, "scholarship-only Plans dialog: no console errors", errs(log));
+  } finally { await browser.close(); }
 }
 
 // A parent, a child, a 16-year-old (API on a fresh mock in the page, then the UI).
@@ -516,6 +556,9 @@ async function demo() {
   const page = await browser.newPage();
   const log = L.instrument(page);
   page._dialogAction = "accept";
+  // NEET is paused on the scholarship-only site: the test switch offers it, so the demo's caps and mocks are
+  // tested on the pack they were written for (the scholarship-only Plans list is scholarOnly()).
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false }); });
   try {
     // The demo's signed-in guest account (as a browser already on it).
     await page.goto(URL0 + "privacy.html", { waitUntil: "load" });
@@ -551,7 +594,7 @@ async function demo() {
     check((await page.evaluate(() => PLANS.flags())).paywall === false, "demo: ?paywall=preview has no effect while FEATURES.plans is false (N6)");
     await page.goto(URL0 + "?paywall=off", { waitUntil: "load" });
     // With Plans on (as once prices are set; a test hook here), the preview shows the upgrade UI and Buy says payments are off.
-    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { features: { plans: true } }; });
+    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { plans: true } }); });
     await page.goto(URL0 + "?paywall=preview", { waitUntil: "load" });
     await openExam(page, "neet");
     await setUsage(page, { day: today(), q: 20, mocks: {} });
@@ -624,6 +667,7 @@ async function browserChecks() {
   try {
     const a = await L.launch({ exam: null, hook: { persist: true, features: { plans: true, paywall: true } }, viewport: { width: 1280, height: 900 } });
     try { await student(a.browser, BASE); await checkoutScript(a.browser, BASE); } finally { await a.browser.close(); }
+    await scholarOnly(BASE);
     const b = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
     // No autologin: the family accounts are made on the mock (kept in IndexedDB).
     const np = b.browser.newPage.bind(b.browser);
