@@ -112,6 +112,20 @@
   let pack = null;      // the pack on show
   let run = null;       // the set in progress: { spec, questions, states, index, started, ... }
   let last = null;      // the last finished set, for the results screen
+  // A home line that outlives the home's own redraws: renderHome draws again once noteLevels has
+  // run (tester I2), which wiped the refused ?q= line after ~20 ms when weak spots were due (tester
+  // B1, c2931566). { pack, text } until a set starts, another exam's home is drawn, or the user
+  // presses a button or link (not the language switch, which keeps it in the other language).
+  let heldNote = null;
+  function holdNote(packId, text) {
+    heldNote = text ? { pack: packId, text } : null;
+    const n = $("pfHomeNote");
+    if (n && heldNote && pack && pack.id === packId) { n.textContent = text; n.hidden = false; }
+  }
+  if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest && e.target.closest("button, a");
+    if (heldNote && t && !t.closest(".lang-switch")) heldNote = null;
+  }, true);
   const ctxCache = {};
 
   function hasContent(id) {
@@ -447,6 +461,7 @@
     // spec.cap: the most questions this session may show (the free tier's limit); none in preview mode.
     if (Number.isInteger(s.cap) && s.cap > 0 && !preview()) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
+    heldNote = null;
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
       ? C.store.locate(s.ids).then(where => {
@@ -1339,6 +1354,7 @@
     const box = $("ehPractice");
     if (!box) return;
     const C = ctx(p);
+    if (heldNote && heldNote.pack !== p.id) heldNote = null;
     // Old weak spots without levels: noted quietly, then drawn again (see noteLevels). Until the due
     // weak spots' questions are known, a review task not done waits (its count could still include
     // ones practice refuses, tester I2), and the home is drawn again once they are.
@@ -1362,7 +1378,9 @@
     const diffs = FLOOR().choices((p.json.practice || {}).difficulties || ["auto", "mixed", "medium", "hard"]);
     const level = root.levelEstimate(p);
     const scale = (p.json.dashboard || {}).chartScale || {};
-    const unit = scale.unit === "percent" ? "%" : scale.unit === "marks" ? " marks" : "";
+    // The unit in its own span, so its text node is just "marks", which core/i18n.js shows as "गुण"
+    // (plan.unitMarks); it stayed English on the Marathi home (tester B2, c2931566).
+    const unit = scale.unit === "percent" ? "%" : scale.unit === "marks" ? ` <span class="pf-unit">marks</span>` : "";
     const est = C.series.filter(s => level[s.key] !== null && level[s.key] !== undefined).map(s => esc(s.label) + " <b>" + level[s.key] + "</b>" + unit);
     const tasks = store.tasks.map(t => {
       const done = (store.done || []).includes(t.id);
@@ -1398,7 +1416,7 @@
       `<div class="pf-top"><p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
       `<div class="pf-top-actions">${serves ? `<button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` : ""}` +
       (next ? `<button type="button" class="btn btn-primary" data-pf-task="${esc(next.id)}">Start today's practice</button>` : "") + `</div></div>` +
-      `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
+      (heldNote ? `<p id="pfHomeNote" class="pf-home-note" role="status">${esc(heldNote.text)}</p>` : `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>`) +
       // The stats strip counts practice sets: without any to serve it would show zeros and
       // prompts to sets that don't exist (tester B1 residue).
       (serves ? statsHtml(C) : "") + (serves ?
@@ -1626,6 +1644,8 @@
 
   root.RUNNER = {
     hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
+    // core/qlink.js: the refused link's line, kept through home redraws (tester B1, c2931566).
+    holdNote, heldNote: () => heldNote,
     state: () => run,
     last: () => last,
     // core/i18n.js after a language switch on the results screen (and, r15, the quiz screen); keepOpen for core/mock.js's.

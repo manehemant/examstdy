@@ -158,7 +158,10 @@
   // page as usual, plus this one line, not a silent fallback (tester N1, 2cd3938b). English here;
   // core/i18n.js shows q.linkRefused in Marathi. After the page's own redraw (setTimeout).
   const REFUSED = "The question in that link isn't part of practice.";
-  function sayRefused() {
+  // pack: signed in, the runner holds the line through the home's later redraws (renderHome again
+  // after noteLevels when weak spots are due, tester B1 on c2931566).
+  function sayRefused(pack) {
+    if (pack && root.RUNNER && root.RUNNER.holdNote) root.RUNNER.holdNote(pack.id, REFUSED);
     setTimeout(() => { const n = $("pfHomeNote"); if (n) { n.textContent = REFUSED; n.hidden = false; } }, 0);
   }
 
@@ -270,7 +273,7 @@
     return fetchItem(x && x.q).then(j => {
       const ok = accept(pack, j, x && x.q);
       if (signedOut()) return false;
-      if (!ok) { sayRefused(); return false; }
+      if (!ok) { sayRefused(pack); return false; }
       const cfg = root.PYQ.config(pack), e = examOf(pack, ok);
       return Promise.resolve(root.RUNNER.start({ ids: [ok.id], length: 1, label: cfg.title,
         link: { reveal: !!x.reveal, choice: Number.isInteger(x.choice) && x.choice >= 0 && x.choice <= 3 ? x.choice : null, more: "Practise more " + (e ? e.short : "") + " past papers" } }))

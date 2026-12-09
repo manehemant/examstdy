@@ -19,6 +19,9 @@
  *  4. Tester N1 (2cd3938b): a ?q= link whose question can't show says so in one line
  *     (q.linkRefused: "The question in that link isn't part of practice." / "लिंकमधला प्रश्न
  *     सरावात नाही."): the landing's Q1 pill; the home note signed in, and signed out without a landing.
+ *  Round 4 (tester on c2931566): B1, signed in with due weak spots the refused line survives the
+ *     home's I2 redraw (core/runner.js holdNote) until a button is pressed; B2, the home estimate's
+ *     unit shows as "गुण" in Marathi (plan.unitMarks).
  *
  *   node tests/scholar-r18-test.js         Node, then the browser
  *   node tests/scholar-r18-test.js node    without the browser
@@ -112,6 +115,13 @@ function nodeChecks() {
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(v(/core\/strings\.js\?v=(\d+)/) >= 30 && Number(sw && sw[1]) >= 161, "round 3 versions: strings v30, SHELL_VERSION 161 (or later)", sw && sw[1]);
+  // Round 4 (tester B1, B2 on c2931566).
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 31 && v(/core\/runner\.js\?v=(\d+)/) >= 43 && v(/core\/qlink\.js\?v=(\d+)/) >= 9 && Number(sw && sw[1]) >= 162,
+    "round 4 versions: strings v31, runner v43, qlink v9, SHELL_VERSION 162 (or later)", sw && sw[1]);
+  check(S["plan.unitMarks"] && S["plan.unitMarks"].en === "marks" && S["plan.unitMarks"].mr === "गुण" && rn.includes('` <span class="pf-unit">marks</span>`'),
+    "B2: the home estimate's unit is its own span, \"marks\", shown as \"गुण\" (plan.unitMarks)", S["plan.unitMarks"]);
+  check(/sayRefused\(pack\)/.test(ql) && /RUNNER\.holdNote\(pack\.id, REFUSED\)/.test(ql) && /heldNote \? `<p id="pfHomeNote"/.test(rn),
+    "B1: signed in, the refused line is held by the runner and drawn by every renderHome");
   check(v(/core\/strings\.js\?v=(\d+)/) >= 29 && v(/core\/runner\.js\?v=(\d+)/) >= 42 && v(/core\/mock\.js\?v=(\d+)/) >= 27 && v(/core\/pyq\.js\?v=(\d+)/) >= 22 &&
     v(/core\/qlink\.js\?v=(\d+)/) >= 8 && v(/core\/landing\.js\?v=(\d+)/) >= 8 && v(/core\/workspace\.js\?v=(\d+)/) >= 42 && sw && Number(sw[1]) >= 160,
     "versions: strings v29, runner v42, mock v27, pyq v22, qlink v8, landing v8, workspace v42, SHELL_VERSION 160 (or later)", sw && sw[1]);
@@ -288,6 +298,49 @@ async function signedIn(browser, base, lang, errors) {
     });
     const fullWant = lang === "mr" ? "पूर्ण पेपरसाठी: २०० पैकी सुमारे १३५ गुण. " + ESTIMATE.mr : "For the full paper: about 135 of 200 marks. " + ESTIMATE.en;
     check(mk.R === ESTIMATE.en && mk.alone === ESTIMATE[lang] && mk.full === fullWant, `2 ${tag}: round 2: the mock line is "${ESTIMATE.en}" alone, shown as "${ESTIMATE[lang]}", and "${fullWant}" with the marks`, mk);
+    // Round 4, B2: the home estimate's unit as renderHome writes it, in the page's language.
+    const unit = await page.evaluate(async () => {
+      const p = document.createElement("p");
+      p.innerHTML = `<span>Practice estimate</span> <b>96</b> <span class="pf-unit">marks</span>`;
+      document.getElementById("ehPractice").appendChild(p);
+      await new Promise(r => setTimeout(r, 100));
+      const t = p.textContent; p.remove(); return t;
+    });
+    const unitWant = lang === "mr" ? "सरावाचा अंदाज ९६ गुण" : "Practice estimate 96 marks";
+    check(unit === unitWant, `B2 ${tag}: the home estimate reads "${unitWant}"`, unit);
+    await ctx.close();
+  }
+  // Round 4, B1: due weak spots (a review task held, then the home drawn again once they are known,
+  // I2) and a refused link: the line survives every redraw, until the user presses a button.
+  {
+    const { ctx, page } = await openHome(browser, base, lang, errors);
+    const s = await seed(page);
+    await page.evaluateOnNewDocument(() => {
+      window.__r18Note = [];
+      new MutationObserver(() => { const n = document.getElementById("pfHomeNote"); if (n) window.__r18Note.push(n.hidden ? null : n.textContent); }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+    });
+    await page.goto(base + PACK + "/?q=zzzzzzzzzz", { waitUntil: "networkidle0", timeout: 90000 });
+    await page.waitForFunction(() => document.querySelector('li [data-pf-task="review"]'), { timeout: 15000 }).catch(() => {});
+    await L.sleep(1500);
+    const note = () => page.evaluate(() => { const n = document.getElementById("pfHomeNote"); return n && !n.hidden ? n.textContent : null; });
+    const r = await page.evaluate(() => ({ review: document.querySelectorAll('li [data-pf-task="review"]').length, url: location.search, seen: window.__r18Note.slice() }));
+    const n1 = await note();
+    const shownAt = r.seen.indexOf(r.seen.find(x => x === "The question in that link isn't part of practice." || x === "लिंकमधला प्रश्न सरावात नाही."));
+    check(s.shared === 1 && r.review === 1 && !/q=/.test(r.url), `B1 ${tag}: due weak spots give a review task; ?q= leaves the address`, { s, r: { review: r.review, url: r.url } });
+    check(n1 === REFUSED[lang] && shownAt >= 0 && r.seen.slice(shownAt).every(x => x !== null), `B1 ${tag}: with the review task held then redrawn (I2), "${REFUSED[lang]}" shows and never goes hidden`, { n1, seen: [...new Set(r.seen)] });
+    await page.evaluate(() => RUNNER.renderHome(RUNNER.pack()));
+    await L.sleep(200);
+    check(await note() === REFUSED[lang], `B1 ${tag}: another home redraw keeps the line`);
+    await switchTo(page, OTHER[lang]);
+    await L.sleep(300);
+    await page.evaluate(() => RUNNER.renderHome(RUNNER.pack()));
+    await L.sleep(200);
+    check(await note() === REFUSED[OTHER[lang]], `B1 ${tag}: after a switch to ${OTHER[lang]} and a redraw it reads "${REFUSED[OTHER[lang]]}"`);
+    // A button pressed: the line is the user's to leave; the next redraw drops it.
+    await page.evaluate(() => { const b = [...document.querySelectorAll("[data-pf-choose]")].find(x => x.getClientRects().length); if (b) b.click(); });
+    await page.evaluate(() => RUNNER.renderHome(RUNNER.pack()));
+    await L.sleep(200);
+    check(await note() === null && (await page.evaluate(() => RUNNER.heldNote())) === null, `B1 ${tag}: after a button press the next redraw drops the line`);
     await ctx.close();
   }
 }

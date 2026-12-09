@@ -523,6 +523,8 @@
     // a forecast (भाकीत) of the real exam's marks; plan.rough, r.added and mk.res.estimate keep it word for word.
     "plan.estimate": { en: "Practice estimate", mr: "सरावाचा अंदाज" },
     "plan.rough": { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." },
+    // The home estimate's unit after each paper's number (core/runner.js renderHome, its own span), as r.about's "गुण".
+    "plan.unitMarks": { en: "marks", mr: "गुण" },
     // Mock tests on the exam's page (core/mock.js).
     "mk.cardTitle": { en: "Mock tests", mr: "सराव परीक्षा" },
     "mk.intro": { en: "The exam's pattern, timing and marking, with questions from our question bank. Answers count only when saved; the timer doesn't pause.", mr: "परीक्षेचे स्वरूप, वेळ आणि गुणदान, आमच्या प्रश्नसंग्रहातील प्रश्नांसह. जतन केलेली उत्तरेच मोजली जातात; वेळ थांबत नाही." },
