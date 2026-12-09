@@ -385,7 +385,9 @@ async function browserChecks() {
     check(/yearsText\(\[\.\.\.ys\]\) \+ " " \+ examShort\(cfg, exam\)/.test(src), "3: the hint's held-back list uses yearsText (in the page's language)");
     info("hint list e.g. en \"" + PYQ.yearsText([2023, 2026], "en") + " UPSC Prelims, 2026 PSE 4\"");
     const sw = /const SHELL_VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"));
-    check(/data-app-src="core\/pyq\.js\?v=19"/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && sw && Number(sw[1]) >= 148, "versions: index.html loads core/pyq.js?v=19; sw.js SHELL_VERSION 148 or later", sw && sw[1]);
+    // "19 or later" since r17 round 2 bumped pyq.js to v20 (landing.linkOnly).
+    const pv = /data-app-src="core\/pyq\.js\?v=(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
+    check(pv && Number(pv[1]) >= 19 && sw && Number(sw[1]) >= 148, "versions: index.html loads core/pyq.js v19 or later; sw.js SHELL_VERSION 148 or later", [pv && pv[1], sw && sw[1]]);
   }
 
   // ── Round 2: Node checks ──

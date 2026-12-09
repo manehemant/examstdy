@@ -4213,6 +4213,12 @@ body[data-workspace] #settingsHelp { display: none; }
 .qt-choices { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .qt-choices .option-text { min-width: 0; overflow-wrap: anywhere; }
 .qt-count { min-height: 1.25rem; margin-top: 0.35rem; font-size: 0.82rem; color: var(--ink-muted); }
+/* Phones: the count and its "select exactly two" warning go between the instruction and the
+   choices, where they are seen while picking; below four long choices they start off-screen (r17). */
+@media (max-width: 767px) {
+  .options > .qt-instruction { order: -2; }
+  .options > .qt-count { order: -1; margin-top: 0; }
+}
 .option-letter.qt-box { border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
 .option.selected .option-letter.qt-box, .option.correct .option-letter.qt-box, .option.wrong .option-letter.qt-box { box-shadow: none; }
 .qt-mark { font-size: 0.8rem; font-weight: 700; }

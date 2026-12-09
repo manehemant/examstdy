@@ -10,7 +10,12 @@
  * then toughness), five plus up to ten spares. landingFrom.include lists
  * questions that are always there, first (an ad's ?q= question; its year may
  * be reserved for full papers: core/pyq.js linkable lets a landing-listed
- * question through). Until the pack has at least one such approved question
+ * question through). landingFrom.linkOnly lists ad questions that open from
+ * their ?q= link but never show by default: written to landing.linkOnly, not
+ * the five or the spares. They may be one medium's (provenance.pyq.shift, e.g.
+ * msse-4 Q31, printed in the Marathi-medium paper only), since only the ad's
+ * own visitors see them; otherwise the same rules (approved, this exam, year
+ * and paper, a link payload). Until the pack has at least one such approved question
  * nothing is written, so the landing stays hidden (LANDING.has is false).
  *
  *   node tools/landing-five.js msse-4 msse-7     writes each pack.json, then run tools/build-packs.js
@@ -48,16 +53,19 @@ function landingFor(json, items) {
   const F = json.landingFrom;
   if (!F || typeof F !== "object") return null;
   const id = json.id;
-  const ok = items.filter(it => it && it.review && it.review.status === "approved" && it.packs && it.packs[id]).filter(it => {
+  const fromPaper = items.filter(it => it && it.review && it.review.status === "approved" && it.packs && it.packs[id]).filter(it => {
     const y = it.provenance && it.provenance.pyq;
-    // Shared questions only (no shift): a language section is one medium's, the landing is every visitor's.
-    return y && y.exam === F.exam && y.year === F.year && (!F.paper || y.paper === F.paper) && !y.shift && linkPayload(it, [id]);
+    return y && y.exam === F.exam && y.year === F.year && (!F.paper || y.paper === F.paper) && linkPayload(it, [id]);
   });
+  // Shared questions only (no shift): a language section is one medium's, the landing is every visitor's.
+  const ok = fromPaper.filter(it => !it.provenance.pyq.shift);
   if (!ok.length) return null;
+  // Link-only: never in the five or the spares, so the default landing is unchanged.
+  const linkOnly = (Array.isArray(F.linkOnly) ? F.linkOnly : []).filter(x => fromPaper.some(it => it.id === x));
   const rank = (it) => [-(LEVEL_RANK[it.packs[id].level] || 0), -((it.difficulty && it.difficulty.toughness) || 0), it.id];
   const cmp = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
-  const include = (Array.isArray(F.include) ? F.include : []).filter(x => ok.some(it => it.id === x));
-  const rest = ok.filter(it => !include.includes(it.id)).sort(cmp).map(it => it.id);
+  const include = (Array.isArray(F.include) ? F.include : []).filter(x => ok.some(it => it.id === x) && !linkOnly.includes(x));
+  const rest = ok.filter(it => !include.includes(it.id) && !linkOnly.includes(it.id)).sort(cmp).map(it => it.id);
   const all = include.concat(rest);
   const paper = ((json.pyq || {}).papers || []).find(p => p.id === F.paper) || ((json.pyq || {}).papers || [])[0];
   return {
@@ -69,6 +77,7 @@ function landingFor(json, items) {
     paper: paper ? paper.id : F.paper,
     five: all.slice(0, FIVE),
     ...(all.length > FIVE ? { spare: all.slice(FIVE, FIVE + SPARES) } : {}),
+    ...(linkOnly.length ? { linkOnly } : {}),
     cutoffs: [],
   };
 }
