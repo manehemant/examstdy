@@ -15,9 +15,15 @@
  * built with SATPREP_MINOR_ACCOUNTS=on (parent and child flows are tested;
  * adults first: FEATURES.minorAccounts is off in the committed config.js)
  * (never localhost: config.js's DEVELOPMENT profile is a real Supabase
- * project). The demo part maps demo.examstdy.test to 127.0.0.1 (the build's
- * PRODUCTION profile has DEMO_MODE: true). Every page is watched for requests
+ * project). The demo part builds its own demo copy on PORT + 1 and maps
+ * demo.examstdy.test to 127.0.0.1. Every page is watched for requests
  * to *.supabase.co / razorpay, CSP violations and console errors.
+ *
+ * Updated 2026-12-09 for the scholarship-only site: the exams these flows use
+ * (NEET, JEE Main, UPSC) are paused, so every page has the test switch
+ * (SATPREP_TEST_HOOK.paused === false); children are a name and a PIN behind a
+ * parent PIN (no birth year), and a child practises in child mode from the
+ * family picker (the child code sign-in is gone).
  */
 const fs = require("fs");
 const os = require("os");
@@ -82,6 +88,33 @@ const card = (page) => page.evaluate(() => { const c = document.getElementById("
   return { text: c.innerText, buy: !!c.querySelector('[data-pl="pricing"]'), focused: document.activeElement === c, visible: r.height > 0 && !c.closest("[hidden]"), inView: r.top < innerHeight && r.bottom > 0 }; });
 const startSet = async (page, n = "10") => { await page.select("#pfLength", n); await page.click("[data-pf-auto]"); };
 const waitQuizOrCard = (page) => page.waitForFunction(() => !document.getElementById("pfQuiz").hidden || document.getElementById("plUpgrade"), { timeout: 20000 });
+
+// The family picker (account.js enterFamily, showPicker): a parent with a PIN and children gets
+// "Who's practising?" unless the session is still unlocked (then the parent page).
+const PPIN = "3691";
+const panelNow = (page) => page.evaluate(() => {
+  const auth = document.getElementById("authScreen");
+  if (auth && !auth.hidden) { const p = [...auth.querySelectorAll("[data-panel]")].find(x => !x.hidden); return p ? p.dataset.panel : "auth"; }
+  return !document.getElementById("parentMain").hidden ? "parent" : "app";
+});
+async function pick(page, who, pin) {
+  await page.waitForSelector(`[data-panel="picker"]:not([hidden]) [data-pick="${who}"]`, { timeout: 20000 });
+  await page.click(`[data-panel="picker"] [data-pick="${who}"]`);
+  await page.$eval("[data-picker-pin] [name=pin]", (el, v) => { el.value = v; }, pin);
+  await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 8000 }).catch(() => {}), page.click("[data-picker-pin] button[type=submit]")]);
+}
+async function parentPage(page) {
+  await page.waitForFunction(() => document.querySelector('[data-panel="picker"]:not([hidden])') || document.querySelector(".ph-plan"), { timeout: 20000 });
+  if ((await panelNow(page)) === "picker") await pick(page, "parent", PPIN);
+  await page.waitForSelector(".ph-plan", { timeout: 20000 });
+}
+async function childMode(page, kidId, pin) {
+  await page.waitForFunction(() => document.querySelector('[data-panel="picker"]:not([hidden])') || !document.getElementById("parentMain").hidden, { timeout: 20000 });
+  if ((await panelNow(page)) === "parent") await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 8000 }).catch(() => {}), page.click("#parentPicker")]);
+  await pick(page, kidId, pin);
+  await page.waitForFunction(() => window.PLANS && window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && SATPREP_ACCOUNT.user().role === "child" && window.WORKSPACE && typeof window.showScreen === "function", { timeout: 30000 });
+  await page.waitForFunction(() => ["examPicker", "examHome", "landing", "onboarding"].some(x => !document.getElementById(x).hidden), { timeout: 30000 });
+}
 
 async function studentBrowser(extraHook) {
   return L.launch({ exam: null, hook: { persist: true, features: { plans: true, paywall: true }, ...(extraHook || {}) }, viewport: { width: 1280, height: 900 } });
@@ -301,7 +334,7 @@ async function wording() {
   // Under-18 and child: real accounts on the mock.
   const { browser } = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
   const np = browser.newPage.bind(browser);
-  browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
+  browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, paused: false, legacyMinorRules: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
   const page = await browser.newPage(); const log = watch(page); page._dialogAction = "accept";
   try {
     await page.goto(BASE + "privacy.html", { waitUntil: "load" });
@@ -317,9 +350,11 @@ async function wording() {
       await be.signUpParent({ email: "r-parent@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "IN" });
       await confirm("r-parent@example.com");
       await be.signInWithPassword({ email: "r-parent@example.com", password: "parent-pass-1" }).catch(() => null);
-      const kid = await be.addChild({ name: "Ravi", birthYear: Y - 13, exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+      // The family picker: a parent PIN, then a child is a name and a PIN (no birth year, no child sign-in code).
+      await be.setParentPin({ pin: "3691" });   // PPIN
+      const kid = await be.addChild({ name: "Ravi", exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" });
       await be.signOut();
-      return { code: kid.code };
+      return { kidId: kid.id };
     }, Y);
     const as = async (fn) => { await page.evaluate(fn); await page.goto(BASE, { waitUntil: "load" }); await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 }); };
     // Under-18 student.
@@ -339,10 +374,10 @@ async function wording() {
     info("under-18 billing: " + tb.text.replace(/\n+/g, " | "));
     check(!tb.seePlans && !/₹/.test(tb.text), "wording, under-18 billing: no 'See plans' and no prices", tb);
     await page.evaluate(() => document.getElementById("settingsDialog").close());
-    // Child.
-    await page.evaluate(async (code) => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.childSignIn({ code, pin: "4826" }); }, r.code);
+    // Child: child mode from the family picker, in the parent's session.
+    await page.evaluate(async () => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.signInWithPassword({ email: "r-parent@example.com", password: "parent-pass-1" }); });
     await page.goto(BASE, { waitUntil: "load" });
-    await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
+    await childMode(page, r.kidId, "4826");
     const role = await page.evaluate(() => SATPREP_ACCOUNT.user().role);
     await openExam(page, "neet");
     await setUsage(page, { day: today(), q: 20, mocks: {} });
@@ -484,13 +519,24 @@ async function layout() {
 
 // ── demo: unlocked, ?paywall=preview/off persistence, checkout says off ──
 async function demo() {
+  // A demo deployment of this tree on PORT + 1 (tests/lib.js configAsDemo: the mock, never the live
+  // project), as tests/payments-test.js demo() builds it: BASE's PRODUCTION profile is live now
+  // (DEMO_MODE false), so a demo host name on BASE would reach the real Supabase project.
+  const RS = require("./route-server");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-p7rdemo-"));
+  fs.cpSync(await RS.build(), dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "config.js"), L.configAsDemo(fs.readFileSync(path.join(dir, "config.js"), "utf8")));
+  const DPORT = Number(PORT) + 1;
+  const { server } = await RS.start({ port: DPORT, dir });
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),
     args: ["--no-first-run", "--host-resolver-rules=MAP demo.examstdy.test 127.0.0.1"], defaultViewport: { width: 1280, height: 900 } });
   await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
-  const U = `http://demo.examstdy.test:${PORT}/`;
+  const U = `http://demo.examstdy.test:${DPORT}/`;
   try {
     const page = await browser.newPage(); const log = watch(page); page._dialogAction = "accept";
+    // JEE Main and NEET are paused on the scholarship-only site: the test switch offers them.
+    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false }); });
     await page.goto(U + "privacy.html", { waitUntil: "load" });
     await page.evaluate(() => localStorage.setItem("satprep:account", JSON.stringify({ id: "x", email: "autologin@example.test" })));
     await page.goto(U, { waitUntil: "load" });
@@ -522,7 +568,7 @@ async function demo() {
     check(!(await card(page)) && await qLen(page) === 5, "preview with Plans off: no upgrade card, a full set");
     await page.goto(U + "?paywall=off", { waitUntil: "load" });
     // The rest of the preview with Plans on (as once prices are set): a test hook turns plans on in this tab.
-    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { features: { plans: true } }; });
+    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { plans: true } }); });
     // Preview persistence.
     await page.goto(U + "?paywall=preview", { waitUntil: "load" });
     await page.waitForFunction(() => window.PLANS, { timeout: 20000 });
@@ -567,14 +613,14 @@ async function demo() {
     await L.shot(page, "p7r-demo-checkout-360", true);
     check(external(log).length === 0, "demo: no request to supabase.co or Razorpay", external(log).slice(0, 3));
     check(errs(log).length === 0 && log.csp.length === 0, "demo: no console errors or CSP violations", errs(log).concat(log.csp).slice(0, 6));
-  } finally { await browser.close(); }
+  } finally { await browser.close(); server.close(); }
 }
 
 // ── parent: the parent page's plan lines ──
 async function parent() {
   const { browser } = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
   const np = browser.newPage.bind(browser);
-  browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
+  browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, paused: false, legacyMinorRules: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
   const page = await browser.newPage(); const log = watch(page); page._dialogAction = "accept";
   try {
     await page.goto(BASE + "privacy.html", { waitUntil: "load" });
@@ -587,14 +633,17 @@ async function parent() {
       await be.signUpParent({ email: "r2-parent@example.com", password: "parent-pass-1", birthYear: Y - 42, country: "IN" });
       await confirm("r2-parent@example.com");
       await be.signInWithPassword({ email: "r2-parent@example.com", password: "parent-pass-1" }).catch(() => null);
-      const a = await be.addChild({ name: "Meera Rao", birthYear: Y - 14, exams: ["neet"], pin: "1357", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
-      const b = await be.addChild({ name: "Kabir", birthYear: Y - 11, exams: ["jee-main"], pin: "2468", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
-      await be.addChild({ name: "Zoya", birthYear: Y - 10, exams: ["upsc-pre"], pin: "9753", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+      // The family picker: a parent PIN, then a child is a name and a PIN (no birth year).
+      await be.setParentPin({ pin: "3691" });   // PPIN
+      const kid = (name, exams, pin) => be.addChild({ name, exams, pin, noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" });
+      const a = await kid("Meera Rao", ["neet"], "1357");
+      const b = await kid("Kabir", ["jee-main"], "2468");
+      await kid("Zoya", ["upsc-pre"], "9753");
       const o1 = await be.createOrder({ plan: "exam-yearly", pack: "neet", child: a.userId }); await be.mockPayOrder(o1.order_id, true);
       const o2 = await be.createOrder({ plan: "exam-monthly", pack: "jee-main", child: b.userId }); await be.mockPayOrder(o2.subscription_id || o2.order_id, true);
     }, Y);
     await page.goto(BASE, { waitUntil: "load" });
-    await page.waitForSelector(".ph-plan", { timeout: 20000 });
+    await parentPage(page);
     await sleep(500);
     const lines = await page.$$eval(".ph-plan", els => els.map(e => ({ text: e.innerText.replace(/\s+/g, " "), btn: (e.querySelector("button") || {}).textContent, html: e.innerHTML })));
     lines.forEach(l => info("plan line: " + l.text));
@@ -638,7 +687,7 @@ async function parent() {
       check(false, "parent billing: a Cancel button for the monthly plan bought for a child (the API allows the payer to cancel)", api);
     }
     await page.reload({ waitUntil: "load" });
-    await page.waitForSelector(".ph-plan", { timeout: 20000 }); await sleep(500);
+    await parentPage(page); await sleep(500);
     const after = await page.$$eval(".ph-plan", els => els.map(e => e.innerText.replace(/\s+/g, " ")));
     info("after cancel: " + after.join(" || "));
     check(after.some(l => /JEE Main · until/.test(l)), "parent: after cancelling, the monthly line says 'until', not 'renews'", after);
