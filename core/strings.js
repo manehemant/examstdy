@@ -393,8 +393,8 @@
     "q.yourAnswerTag": { en: "(your answer)", mr: "(तुमचे उत्तर)", dom: false },
     // A two-answer item whose key accepts several pairs (key.acceptSets): {body} is core/pyq.js acceptedBy
     // ("MSCE"; Marathi the agent "परीक्षा परिषदेने"), {sets} the pairs ("351 and 347; 351 and 117"). Needs a Marathi proofread.
-    "q.acceptSets": { en: "{body} accepted any of these answers: {sets}.", mr: "{body} यांपैकी कोणतेही उत्तर मान्य केले: {sets}.", dom: false },
-    "q.acceptSetsAny": { en: "Any of these answers is accepted: {sets}.", mr: "यांपैकी कोणतेही उत्तर बरोबर मानले जाते: {sets}.", dom: false },
+    "q.acceptSets": { en: "{body} accepted any of these answers: {sets}.", mr: "{body} पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: {sets}.", dom: false },
+    "q.acceptSetsAny": { en: "Any of these answers is accepted: {sets}.", mr: "पुढीलपैकी उत्तरांची कोणतीही जोडी बरोबर मानली जाते: {sets}.", dom: false },
     // The Auto set button's screen-reader words (core/runner.js: "Auto set in Paper 1 at your level").
     "eh.autoIn": { en: "in {label} at your level", mr: "{label} मध्ये, तुमच्या पातळीनुसार" },
     // The typed-answer box (core/qtypes.js numericGeneral). Its examples ("12, 3.5 or 7/2") are

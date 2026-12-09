@@ -253,7 +253,7 @@ function realm(lang) {
   const q = { _bank: "msse-intel", _id: "msse-intel:fixture0001", qtype: "mcq-multi", question: "x", explanation: "", options: ["351", "315", "347", "117"], _math: "none",
     correct: [0, 2], acceptSets: [[0, 3], [2, 3]], _pyq: { exam: EXAM, year: 2022, paper: "Paper 2", n: 50, keySource: "official", optionMarks: null } };
   const lead = String(Q.of(q).feedback(q, [0, 3]).lead);
-  check(/परीक्षा परिषदेने यांपैकी कोणतेही उत्तर मान्य केले: 351 आणि 347; 351 आणि 117; 347 आणि 117\./.test(lead), "feedback (mr): \"परीक्षा परिषदेने यांपैकी कोणतेही उत्तर मान्य केले: ...\"", lead);
+  check(/परीक्षा परिषदेने पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: 351 आणि 347; 351 आणि 117; 347 आणि 117\./.test(lead), "feedback (mr): \"परीक्षा परिषदेने पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: ...\"", lead);
   const html = Q.of(q).reviewOptionsHtml(Object.assign({}, q, Q.recordExtra(q), { picked: [0, 3], isCorrect: true }), false);
   check(/परीक्षा परिषदेने/.test(html), "review (mr): the accepted-answers note in Marathi", html);
   const STR = ctx.I18N_STRINGS || {};

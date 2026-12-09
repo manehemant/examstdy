@@ -39,7 +39,7 @@ const PORT = Number(process.env.ACCEPT_SETS_PORT || 5713);
 const PACK = "msse-7";
 const EXAM = "MSCE PSS Class 8";
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
-const NOTE = { en: /MSCE accepted any of these answers: .+; .+\./, mr: /परीक्षा परिषदेने यांपैकी कोणतेही उत्तर मान्य केले: .+; .+\./ };
+const NOTE = { en: /MSCE accepted any of these answers: .+; .+\./, mr: /परीक्षा परिषदेने पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: .+; .+\./ };
 const OFFICIAL = /official|अधिकृत/i;
 
 // The fixture: the first practice-servable two-answer PSS item of msse-7 in the shipped content.
