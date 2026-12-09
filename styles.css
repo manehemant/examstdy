@@ -3907,7 +3907,7 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home-top .guest-head { margin-left: auto; gap: 0.75rem; }
 .home-top .guest-head-btn { padding: 0 1.25rem; }
 .home-nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; order: 3; flex: 1 1 100%; }
-.home-nav-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-soft); font-weight: 500; font-size: 0.95rem; text-decoration: none; border-radius: 6px; }
+.home-nav-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--ink-soft); font-weight: 500; font-size: 0.95rem; text-decoration: none; border-radius: 6px; }
 .home-nav-link:hover { color: var(--ink); text-decoration: underline; }
 .home-nav-link:focus-visible, .home-foot a:focus-visible, .home-quick-all:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
 
@@ -4122,8 +4122,12 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
   .eh-table, .eh-table tbody, .eh-table tr, .eh-table th, .eh-table td { display: block; }
   .eh-table tr { padding: 0.4rem 0; border-bottom: 1px solid var(--border-soft); }
   .eh-table th, .eh-table td { border: 0; padding: 0.05rem 0; }
-  .eh-table td:nth-of-type(1)::before { content: "Questions: "; color: var(--ink-muted); }
+  .eh-table td:nth-of-type(1)::before { content: var(--eh-q-label); color: var(--ink-muted); }
 }
+/* The stacked-table label follows the page language (i18n sets <html lang>); a variable, so the
+   tables that switch the label off (mk-table, pl-table) still win. */
+:root { --eh-q-label: "Questions: "; }
+:root[lang="mr"] { --eh-q-label: "\092A\094D\0930\0936\094D\0928: "; } /* "प्रश्न: " */
 
 /* Syllabus: one row per subject, chapters inside */
 .eh-subj { border-top: 1px solid var(--border-soft); }

@@ -162,6 +162,11 @@
     "err.passwordShort": { en: "Your password needs at least 8 characters.", mr: "पासवर्ड किमान ८ अक्षरांचा हवा." },
     "err.passwordMatch": { en: "The two passwords don't match.", mr: "दोन्ही पासवर्ड जुळत नाहीत." },
 
+    // ── The update banner (index.html #updateBanner; tester L3, 2026-12-09) ──
+    "update.ready": { en: "A new version of {brand} is ready.", mr: "{brand} ची नवी आवृत्ती तयार आहे." },
+    "update.reload": { en: "Reload", mr: "पुन्हा उघडा" },
+    "update.dismiss": { en: "Dismiss", mr: "बंद करा" },
+
     // ── The home page (exam picker) ──
     "home.nav.exams": { en: "Exams", mr: "परीक्षा" },
     "home.nav.how": { en: "How it works", mr: "हे कसे चालते" },
@@ -478,10 +483,12 @@
     "plan.set1Medium": { en: "1-question {label} set: {name}, medium", mr: "{label}: १ प्रश्नाचा संच, {name}, मध्यम" },
     "plan.set1Hard": { en: "1-question {label} set: {name}, hard", mr: "{label}: १ प्रश्नाचा संच, {name}, कठीण" },
     "plan.set1Mixed": { en: "1-question {label} set: {name}, mixed", mr: "{label}: १ प्रश्नाचा संच, {name}, मिश्र" },
-    "plan.new": { en: "You haven't practiced {name} much yet.", mr: "{name} चा सराव अजून फारसा झालेला नाही." },
-    "plan.newN": { en: "You haven't practiced {name} much yet ({n} answered).", mr: "{name} चा सराव अजून फारसा झालेला नाही ({n} सोडवले)." },
-    "plan.weak": { en: "Your weakest area lately: {pct} right on your last {n} {name} questions.", mr: "अलीकडचा सर्वात कच्चा भाग: {name} चे शेवटचे {n} प्रश्न, त्यांपैकी {pct} बरोबर." },
-    "plan.sharp": { en: "Keep it sharp: {pct} right on your last {n} {name} questions.", mr: "तयारी टिकवा: {name} चे शेवटचे {n} प्रश्न, त्यांपैकी {pct} बरोबर." },
+    // The chapter name goes after a colon, with no postposition: a detached "{name} चा" read as
+    // "आकृतीचे पृथक्करण चा", and the right ending depends on the name (tester Info, 2026-12-09).
+    "plan.new": { en: "You haven't practiced {name} much yet.", mr: "अजून फारसा सराव न झालेला घटक: {name}." },
+    "plan.newN": { en: "You haven't practiced {name} much yet ({n} answered).", mr: "अजून फारसा सराव न झालेला घटक: {name} ({n} सोडवले)." },
+    "plan.weak": { en: "Your weakest area lately: {pct} right on your last {n} {name} questions.", mr: "अलीकडचा सर्वात कच्चा भाग: {name}. शेवटच्या {n} प्रश्नांपैकी {pct} बरोबर." },
+    "plan.sharp": { en: "Keep it sharp: {pct} right on your last {n} {name} questions.", mr: "तयारी टिकवा: {name}. शेवटच्या {n} प्रश्नांपैकी {pct} बरोबर." },
     "plan.review1": { en: "Review 1 due weak spot", mr: "आजचा १ कच्चा प्रश्न पुन्हा सोडवा" },
     "plan.reviewN": { en: "Review {n} due weak spots", mr: "आजचे {n} कच्चे प्रश्न पुन्हा सोडवा" },
     "plan.spaced1": { en: "Spaced review: this question you missed is due again today, so it sticks.", mr: "ठरावीक अंतराने उजळणी: चुकलेला हा प्रश्न आज पुन्हा आला आहे, म्हणजे तो पक्का होईल." },

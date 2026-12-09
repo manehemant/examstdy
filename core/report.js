@@ -261,6 +261,7 @@
     dlg.dataset.done = "";
     dlg.dataset.busy = "";
     dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.checked = false; r.disabled = false; });
+    dlg.querySelectorAll(".report-reason").forEach(l => { l.hidden = false; });
     $("reportComment").value = "";
     // In a child's practice: the reason only (no free text from children).
     const kidNow = !!childUser();
@@ -302,9 +303,11 @@
         dlg.dataset.done = "1";
         dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.disabled = true; });
         $("reportComment").disabled = true;
-        // The comment box and privacy line have done their job: folded away, so the thanks and
-        // Close fit a 360x640 screen (tester, 2026-12-08: Close sat below the fold), and the
-        // dialog scrolls to Close in case it still doesn't (large text, a long message).
+        // The comment box, privacy line and the reasons not picked have done their job: folded
+        // away, so the title, the thanks and Close all fit a 360x640 screen, Large text included
+        // (tester 2026-12-08: Close sat below the fold; 2026-12-09 L1: scrolling to Close cut the
+        // title and its X off). The scroll stays as a last resort for a very long message.
+        dlg.querySelectorAll(".report-reason").forEach(l => { const r = l.querySelector("input"); l.hidden = !(r && r.checked); });
         dlg.querySelector(".report-comment").hidden = true;
         $("reportPrivacy").hidden = true;
         $("reportSend").hidden = true;
