@@ -53,7 +53,9 @@
  *   packs/<id>/manifest.json   format 1, data format 4: the pack's chunks (chapters with at least one
  *                              of its items) with sizes and hashes, banks with their ID index,
  *                              counts per topic x level x qtype, total, and asOf (the latest review
- *                              date of its items: the content date admin.html shows)
+ *                              date of its items: the content date admin.html shows); for packs
+ *                              with practice.pyq, "practice" (practiceBucket); for passages whose
+ *                              questions mix set difficulties, "units" (mixedUnits)
  *
  * When packs/<id>/pack.js has a "// BEGIN manifest.json" block, tools/build-packs.js
  * then copies the manifest into it. Output is deterministic (same input, same
@@ -307,6 +309,24 @@ function practiceBucket(it, level) {
   const flags = ((it.difficulty && it.difficulty.toughness) === 1 ? 1 : 0) | (y && y.key_disputed ? 2 : 0) | (y && it.provenance.validUntil ? 4 : 0);
   return [level, y ? y.exam : "", y ? y.year : 0, flags].join("|");
 }
+// A passage's questions whose levels fall in more than one set difficulty (core/runner.js
+// BUCKET: medium-hard counts as hard): the manifest's "units" lists them per chunk as
+// "setId=key,key;setId=key" (key: practiceBucket, in shipped order), so the runner can count
+// each passage at the level pickUnits serves it (Hard when any of its questions is) without
+// loading a chunk, after dropping what practice won't serve, as practiceCount does. Passages
+// at one difficulty aren't listed: their per-question counts already say it.
+const UNIT_BUCKET = { easy: "easy", medium: "medium", "medium-hard": "hard", hard: "hard" };
+function mixedUnits(sets) {
+  const out = {};
+  for (const [sid, s] of sets) {
+    if (new Set(s.levels.map(l => UNIT_BUCKET[l] || "medium")).size < 2) continue;
+    // The separators can't appear inside a key or ID (an exam name with a comma would be counted wrong).
+    const bad = [sid].concat(...s.parts.values()).find(k => /[,;=]/.test(k));
+    if (bad) throw new Error(`build-content: passage ${sid}: "${bad}" has a "," ";" or "=" the manifest's units can't carry`);
+    for (const [chunk, keys] of s.parts) (out[chunk] = out[chunk] || []).push(sid + "=" + keys.join(","));
+  }
+  return Object.keys(out).length ? sortKeys(Object.fromEntries(Object.entries(out).map(([c, l]) => [c, l.join(";")]))) : null;
+}
 
 function compile(root, opts) {
   // Three outputs: approved items (what ships, content-dist/ and packs/<id>/manifest.json);
@@ -327,6 +347,7 @@ function compile(root, opts) {
   const packAsOf = {};     // pack -> the latest review date of its items (YYYY-MM-DD)
   const packPyq = {};      // pack -> { papers: { key -> n }, chapters: { chapter -> n } }
   const packPractice = {}; // pack -> topic -> bucket (practiceBucket) -> n
+  const packSets = {};     // pack -> Map(set id -> { levels, parts: Map(chunk -> [practiceBucket]) }) (mixedUnits)
   const pyqCfgCache = new Map();
   const bankMeta = {};     // bank -> { idPrefix, ids }
   const links = new Map(); // id without its bank prefix -> { payload, clash } (question links)
@@ -439,6 +460,14 @@ function compile(root, opts) {
             const B = (T[t] = T[t] || {});
             B[k] = (B[k] || 0) + 1;
           }
+          if (it.set) {
+            const S = (packSets[p] = packSets[p] || new Map());
+            if (!S.has(it.set)) S.set(it.set, { levels: [], parts: new Map() });
+            const s = S.get(it.set);
+            s.levels.push(lv);
+            if (!s.parts.has(chapter)) s.parts.set(chapter, []);
+            s.parts.get(chapter).push(practiceBucket(it, lv));
+          }
           if (it.origin === "pyq" && it.provenance && it.provenance.pyq) {
             const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {}, howMany: {} });
             const k = pyqKey(it.provenance.pyq);
@@ -509,6 +538,8 @@ function compile(root, opts) {
       m.practice = sortKeys(Object.fromEntries(Object.entries(packPractice[p]).map(([t, b]) =>
         [t, Object.keys(b).sort().map(k => k + "|" + b[k]).join(";")])));
     }
+    const units = packSets[p] ? mixedUnits(packSets[p]) : null;
+    if (units) m.units = units;
     if (packPyq[p]) {
       m.pyq = {
         papers: Object.keys(packPyq[p].papers).sort().map(k => {

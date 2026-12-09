@@ -3795,7 +3795,10 @@
         }
       }
     },
-    "total": 36
+    "total": 36,
+    "units": {
+      "phy.kinematics": "phy:fyueemz5u6=medium||0|0,medium-hard||0|0"
+    }
   };
   // END manifest.json
 

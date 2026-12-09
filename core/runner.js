@@ -162,14 +162,17 @@
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
       if (!subject || (only && !only.includes(subject))) continue;
-      // by: the same count per set difficulty (pickUnits' BUCKET), so a plan task can say how
-      // many questions its set really serves (taskServes).
+      // perQ: the same count per question difficulty (BUCKET); parts: its passages that mix
+      // difficulties (mixedParts); by: per set difficulty, as pickUnits serves this chapter alone
+      // (unitBy), so a plan task can say how many questions its set really serves (taskServes).
       let n = 0, all = 0;
-      const by = {};
-      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) { n += k; bump(by, level, k); } }
-      if (served) for (const t of c.topics) n += practiceCount(p, served[t], by);
+      const perQ = {};
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (!served && FLOOR().servable(level)) { n += k; bump(perQ, level, k); } }
+      if (served) for (const t of c.topics) n += practiceCount(p, served[t], perQ);
       if (!all) continue;
-      chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n, by };
+      const parts = mixedParts(p, (M.units || {})[c.id], !!served);
+      chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n, perQ, parts };
+      chapter[c.id].by = unitBy({ chapter }, [c.id]);
     }
     // order: chapters practice can serve; all: every chapter with questions (the full past
     // papers load from these: a paper keeps its reserved year and easy questions, tester N1).
@@ -196,23 +199,62 @@
   }
 
   const bump = (by, level, k) => { const b = BUCKET[level] || "medium"; by[b] = (by[b] || 0) + (Number(k) || 0); };
-  // The questions one topic's practice buckets ("level|exam|year|flags|n;...",
-  // tools/build-content.js practiceBucket) may serve: the same tests as
-  // loadChapters (servable, then PYQ.inPractice) on a stand-in question per bucket.
-  // by (optional): also counted per set difficulty.
+  // A unit's set difficulty (a passage's questions stay together): Hard when any of its
+  // questions is, else its first question's. pickUnits serves by it and the counts below
+  // (unitBy) count by it, so a Medium set never holds a hard question and no title or
+  // Difficulty choice names a level its set won't serve.
+  const unitBucket = (levels) => levels.some(l => BUCKET[l] === "hard") ? "hard" : (BUCKET[levels[0]] || "medium");
+  // Whether practice serves a practice bucket's questions ("level|exam|year|flags", tools/build-content.js
+  // practiceBucket): the same tests as loadChapters (servable, then PYQ.inPractice) on a stand-in question.
+  function practiceServes(p, key) {
+    const [level, exam, year, flags] = key.split("|");
+    const f = Number(flags) || 0, y = Number(year) || 0;
+    const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
+    if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
+    if (!q._pyq && !FLOOR().servable(level)) return false;
+    return !(root.PYQ && !root.PYQ.inPractice(p, q));
+  }
+  // The questions one topic's practice buckets ("level|exam|year|flags|n;...") may serve.
+  // by (optional): also counted per question difficulty.
   function practiceCount(p, text, by) {
     let n = 0;
     for (const b of typeof text === "string" && text ? text.split(";") : []) {
-      const [level, exam, year, flags, k] = b.split("|");
-      const f = Number(flags) || 0, y = Number(year) || 0;
-      const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
-      if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
-      if (!q._pyq && !FLOOR().servable(level)) continue;
-      if (root.PYQ && !root.PYQ.inPractice(p, q)) continue;
+      const level = b.split("|")[0], k = b.split("|")[4];
+      if (!practiceServes(p, b)) continue;
       n += Number(k) || 0;
       if (by) bump(by, level, k);
     }
     return n;
+  }
+  // A chapter's passages that mix set difficulties (the manifest's "units", tools/build-content.js
+  // mixedUnits: "setId=key,key;..."), as [set id, levels] of the questions practice serves, the ones
+  // the chapter's counts hold: served (a pack with practice buckets) practiceServes, else the floor.
+  function mixedParts(p, text, served) {
+    const out = [];
+    for (const u of typeof text === "string" && text ? text.split(";") : []) {
+      const at = u.indexOf("=");
+      const levels = u.slice(at + 1).split(",").filter(k => served ? practiceServes(p, k) : FLOOR().servable(k.split("|")[0])).map(k => k.split("|")[0]);
+      if (at > 0 && levels.length) out.push([u.slice(0, at), levels]);
+    }
+    return out;
+  }
+  // Questions per set difficulty a set of these chapters serves (pickUnits takes whole units, by
+  // unitBucket): each chapter's question counts (perQ), with the questions of a mixed passage moved
+  // to the passage's level. A passage split over chapters is one unit when they're picked together,
+  // as in pickUnits' pool. A manifest without "units" (built before them): the question counts.
+  function unitBy(C, chapters) {
+    const by = {}, parts = new Map();
+    for (const c of chapters) {
+      const ch = C.chapter[c];
+      if (!ch) continue;
+      for (const [b, k] of Object.entries(ch.perQ || ch.by || {})) by[b] = (by[b] || 0) + k;
+      for (const [id, levels] of ch.parts || []) parts.set(id, (parts.get(id) || []).concat(levels));
+    }
+    for (const levels of parts.values()) {
+      for (const l of levels) bump(by, l, -1);
+      bump(by, unitBucket(levels), levels.length);
+    }
+    return by;
   }
 
   // Both languages together (pack.json languages.bilingual: the scholarship
@@ -325,7 +367,7 @@
       groups.get(k).push(q);
     }
     const units = shuffle([...groups.values()]).sort((a, b) => (a.some(q => seen.has(q._id)) ? 1 : 0) - (b.some(q => seen.has(q._id)) ? 1 : 0));
-    const bucketOf = (u) => BUCKET[levelOf(C, u[0])] || "medium";
+    const bucketOf = (u) => unitBucket(u.map(q => levelOf(C, q)));
     let want = null;
     if (difficulty === "auto") {
       const lv = root.skillLevels(pack)[series] || root.skillLevels(pack)[Object.keys(root.skillLevels(pack))[0]];
@@ -1112,7 +1154,7 @@
     if (!chapters.length) return len;
     const diff = taskDiff(C, t);
     const total = chapters.reduce((a, c) => a + C.chapter[c].count, 0);
-    const one = diff === "mixed" ? 0 : chapters.reduce((a, c) => a + ((C.chapter[c].by || {})[diff] || 0), 0);
+    const one = diff === "mixed" ? 0 : unitBy(C, chapters)[diff] || 0;
     return Math.min(len, one || total);
   }
   // The difficulty a plan set task's set really serves, which its line names (tester, 2026-12-08:
@@ -1125,7 +1167,7 @@
   // Choose chapter › Start set alike, so neither title claims a level it doesn't serve).
   function servedDiff(C, diff, chapters) {
     if ((diff !== "medium" && diff !== "hard") || !chapters.length) return diff;
-    const has = (d) => chapters.some(c => ((C.chapter[c].by || {})[d] || 0) > 0);
+    const by = unitBy(C, chapters), has = (d) => (by[d] || 0) > 0;
     const other = diff === "medium" ? "hard" : "medium";
     return !has(diff) && has(other) ? other : diff;
   }
@@ -1490,6 +1532,8 @@
     taskDiff: (t) => taskDiff(ctx(pack), t),
     taskLabel: (t) => taskLabel(ctx(pack), t),
     taskWhy: (t) => taskWhy(ctx(pack), t),
+    // For tests: questions per set difficulty that a set of these chapters serves (whole passages).
+    unitBy: (chapters) => unitBy(ctx(pack), chapters),
     // The questions practice may serve in one topic (manifest "practice" buckets), or null without them.
     servedIn: (p, topic) => { const M = root.LOADER.forPack(p.id).manifest; return M && M.practice ? practiceCount(p, M.practice[topic]) : null; },
     // A finished mock's answers (core/mock.js): the daily goal's counts across

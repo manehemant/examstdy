@@ -1,0 +1,146 @@
+# Scholarship passage sets 8 (developer, 2026-12-09)
+
+Branch `scholar-passage-8` (worktree `.claude/worktrees/passage8`), based on 35111c60 (release candidate scholar-fixes-7). This fixes "passage sets mix levels" (Task 5 of `reports/dev/2026-12-09-scholar-fixes-7.md`). Static and build only: no SQL, no edge functions. Nothing is committed.
+
+## The problem, measured
+- `pickUnits` kept a passage's questions together but bucketed the passage by its first question. A Medium set could therefore hold a hard question, and a Hard set could be a medium passage with a hard question at the end.
+- Of the shipped passages, msse-4 has 30 of 81 that mix medium and hard questions, and msse-7 has 37 of 99 (counted pack-wide, approved build). Every one is a past-paper passage. Many of their medium questions are toughness 1, which practice drops anyway, so whether a passage really mixes levels must be judged on the questions practice serves.
+- Some passages are split over two chapters. For example, msse-4's `msse-mr:iri8y6m4eq` has questions in `fl-comprehension` and `fl-vocabulary`. pickUnits groups by set ID across its whole pool, so when both chapters are picked together (a series' All chapters, a plan task with both), the passage is one unit.
+
+## What changed
+
+### Serving: a passage is Hard when any of its questions is (core/runner.js)
+- `unitBucket` (core/runner.js:206) returns `hard` when any level in the unit is hard (medium-hard counts as hard). Otherwise it returns the first question's bucket, as before.
+- `pickUnits`' `bucketOf` (core/runner.js:370) now uses it. A Medium set never holds a hard question. A Hard set can still hold a medium question from a hard passage, and no set holds an easy one (the floor is unchanged: `servable`, `PYQ.inPractice`, toughness-1 past questions excluded).
+- Auto sets are unchanged. They aren't titled with a level, and their mix still counts question levels.
+
+### Counts by the same rule (tools/build-content.js, core/runner.js)
+- **Manifest field `units`** (tools/build-content.js:312-329 `mixedUnits`, collected at :463-470, written at :541-542, documented in the header at :55-58).
+  - If a key or set ID ever contains `,`, `;` or `=`, the build stops with an error (:324-325) rather than writing counts the runner would misread. No exam name has one today.
+  - It lists, per chunk, only the passages whose questions fall in more than one set difficulty, judged across the whole pack. The format is `"setId=key,key;setId=key"`.
+  - Each key is the existing `practiceBucket` (`level|exam|year|flags`), in shipped order.
+  - Passages at a single difficulty aren't listed, because their per-question counts are already right.
+  - The runner applies practice's own filter to the keys. This is needed because reserved years depend on runtime config and on the newest paper in the manifest, exactly as for the existing `practice` buckets.
+- **Runner** (core/runner.js):
+  - `practiceServes` (:209) is the stand-in-question test, pulled out of `practiceCount` (:219) unchanged.
+  - `mixedParts` (:232) reads a chapter's `units` entry and keeps the questions the chapter's counts hold: `practiceServes` for packs with practice buckets, else the floor.
+  - `unitBy(C, chapters)` (:245) takes the per-question counts and moves each mixed passage's questions to the passage's `unitBucket` level. It merges a passage's parts across the chapters given, as pickUnits' pool does.
+  - In `ctx` (:165-175), each chapter now has `perQ` (the old per-question counts), `parts` and `by = unitBy(...)` (per set difficulty).
+  - `taskServes` (:1157) and `servedDiff` (:1170) read `unitBy` for their chapter list, so plan lines, plan counts, Start set titles and the Difficulty list all match what pickUnits serves.
+  - A test hook, `RUNNER.unitBy` (:1536), is added.
+- **Fallback.** A manifest built before this change has no `units`. `parts` is then empty and `by` equals the per-question counts, which is the old behaviour. That only happens with a stale pack.js, and pack.js and the runner ship together under the same SHELL bump.
+
+### Rebuild
+- I ran `node tools/build-content.js` (approved items only). **No content-dist file changed**: same chunk hashes, same ID indexes, same question links. That was checked with `git status` and asserted in the new test, which compares each manifest with git HEAD after removing `units`.
+- The manifest diff is exactly the added `units` field. pack.js carries the same block (tools/build-packs.js), and `packs/registry.js` carries the new pack.js hashes.
+
+  | File | Bytes before → after | `units` entries |
+  |---|---|---|
+  | packs/msse-4/pack.js | 242,155 → 245,908 (+3,753) | 9 chunks, 32 passage parts |
+  | packs/msse-7/pack.js | 238,751 → 243,535 (+4,784) | 13 chunks, 41 passage parts |
+  | packs/jee-adv/pack.js (paused) | +92 | 1 |
+  | packs/upsc-pre/pack.js (paused) | +3,897 | 39 |
+  | packs/mpsc-pre/pack.js (paused) | +12,153 | 78 |
+
+- **Paused packs.** The build writes `units` for every pack with mixed passages, so jee-adv, upsc-pre and mpsc-pre (all paused) get the field too. That keeps their titles honest under the new serving rule if they're ever reopened. If you'd rather this release touch only msse, `mixedUnits` can be limited to packs with `practice.pyq` (one condition at :541). I left it general because the runner's serving rule is general.
+
+### Versions
+- `index.html`: `core/runner.js?v=34` (was 33), `packs/registry.js?v=22` (was 21).
+- `sw.js`: SHELL_VERSION 138 (was 137).
+- Pack scripts are versioned by hash in the registry, which the build rewrote.
+
+## How many chapters change offers
+"Offers" means the Medium/Hard choices in Choose chapter and the level a plan task names. Counts are per set difficulty, `perQ → by`, with numbers from the browser run (route-server build, mock backend).
+
+| Pack / medium | Chapters | Counts move | Offers change |
+|---|---|---|---|
+| msse-4 Marathi medium | 30 | 3: fl-comprehension {h20,m6}→{h24,m2}; fl-vocabulary {m16,h17}→{m15,h18}; intel.like-terms {h19,m2}→{h21,m0} | **1**: `msse-intel.like-terms` Medium+Hard → Hard |
+| msse-4 English medium | 29 | 2: mr.tl-comprehension {h9,m5}→{h11,m3}; intel.like-terms (as above) | **1**: `msse-intel.like-terms` → Hard |
+| msse-7 Marathi medium | 30 | 3: fl-comprehension {h12,m10}→{h19,m3}; en.tl-reading {h2,m2}→{h3,m1}; intel.series {h24,m3}→{h26,m1} | 0 |
+| msse-7 English medium | 30 | 2: mr.tl-comprehension {h10,m5}→{h15,m0}; intel.series (as above) | **1**: `msse-mr.tl-comprehension` Medium+Hard → Hard |
+
+- The edge case exists in real data. In msse-4 `msse-intel.like-terms`, both media, the only 2 medium questions practice serves sit in a passage with hard ones. In msse-7 English medium `msse-mr.tl-comprehension`, all 5 sit in such passages.
+- Before this change those chapters offered "Medium" and the set served the hard passage. With only the one-line serving fix they'd have offered "Medium" and fallen back to Hard. Now Medium isn't offered, and a medium plan task there says "hard" with its true count.
+- No chapter gained an offer. Every series' All chapters still offers Medium and Hard.
+- Thin Medium sets: msse-4 Marathi medium `fl-comprehension` now serves 2 medium questions (it was 6 per question, but 4 of those sat in hard passages). msse-7 `en.tl-reading` and `intel.series` serve 1. The plan's line already says the true count ("2-question … set"), as introduced in msse-polish-1.
+
+## Tests
+
+New: `tests/scholar-passage8-test.js`, **144 checks**.
+- **Node (8):**
+  - Each msse manifest's `units` equals the mixed passages recomputed from the content-dist chunks (per chunk, keys in shipped order).
+  - pack.js carries the same.
+  - Apart from `units`, the manifest equals git HEAD's.
+  - The runner source uses `unitBucket` in pickUnits and `unitBy` in servedDiff and taskServes.
+- **Browser (port 5921; msse-4 and msse-7 in Marathi and English medium):**
+  - Every chapter's per-set counts add up to its question counts.
+  - On every chapter with a passage that mixes medium and hard after practice's filter (2-3 per pack and medium): the Difficulty list offers exactly the levels the counts have, never Easy.
+  - A Medium set and a Hard set are started through Choose chapter › Start set. Each title names the level asked. Medium has no hard question. Neither has an easy or toughness-1 question.
+  - The same chapter is also drawn whole (a 2000-question set). It serves **exactly** `by[level]` questions, so the counts behind the plan lines are true.
+  - On each real edge chapter, Medium isn't offered. A Medium set asked anyway (set from script) is Hard and titled Hard. A medium plan task says "hard" with its true count.
+  - Fixture: msse-7 `fl-vocabulary` is turned into an edge chapter by rewriting its manifest `units` as pack.js registers it. The same edge assertions hold, so the edge path stays tested if content changes.
+  - Every series' All chapters offers what it serves (passages merged across chapters).
+  - No console errors.
+
+Updated: `tests/scholar-fixes3-test.js`.
+- A comment said pickUnits picks "by its first question". It now gives the any-hard rule.
+- Fix 2's language check took the first chapter with `by.medium >= 2` for a 5-question task and expected "5-question". On msse-7 Marathi medium that is `fl-comprehension`, which now honestly serves 3 medium questions (7 of its 10 sit in hard passages), so the line said "3-question" and the check failed. It now takes a chapter with `by.medium >= 5`. The behaviour under test (the line's language) is unchanged.
+
+Results, on worktree files, every suite through `%TEMP%\f3-scratch\wrap.js` (BASE_URL cleared; each suite builds and serves the worktree itself):
+
+| Suite | Result |
+|---|---|
+| scholar-passage8 (new) | **144 / 0** |
+| phase4c-unit | 276 / 0 |
+| scholarship-only | 523 / 0 |
+| scholar-fixes7 | 53 / 0 |
+| scholar-tables5 | 55 / 0 |
+| scholar-pyq-mr6 | 28 / 0 |
+| practice-marathi | 151 / 0 |
+| i18n | 63 / 0 |
+| scholar-fixes3 | 102 / 0 (after its test fix above; 101 / 1 before it) |
+| scholar-lows4 | 40 / 0 |
+| msse-polish | 33 / 0 |
+| msse-polish2 | 56 / 1, **stale at base, not this change** (see below) |
+| msse-practice | 30 / 0 |
+| msse | 121 / 0 |
+| platform-practice | 182 / 0 |
+| no-easy | 37 / 0 |
+| variety | 16 / 0 |
+| content-toolchain | 267 / 0 |
+| build-packs-safety | 8 / 0 |
+| age-unlock | 19 / 0 |
+| pyq | 39 / 0 |
+| mock | 255 / 0 |
+| practice-nav | 63 / 0 |
+| pack-test | 53 / 33, **SAT-era, not this change** (see below) |
+| loader-test | 56 / 7, **SAT-era, not this change** (see below) |
+
+`node tools/build-content.js --check`: up to date. Content versions are unchanged (msse-4 df9c1d13fffb, msse-7 93b62bf15f74).
+
+Failures not caused by this release:
+- **msse-polish2 N4** (`tests/msse-polish2-test.js:121-124`) pins the old privacy.html sentence "(on a parent account you can also change it on the parent page)". scholar-fixes-7 removed that sentence on purpose (its report, Task 1). I haven't touched privacy.html, so this fails at base 35111c60 too. The pin needs updating to the fixes-7 wording. I left it alone because it's that release's legal wording. **It must be fixed before fixes-7 and this release ship.**
+- **pack-test** (TOPIC_NAMES etc. against `script.js@6c0320d`) and **loader-test** (render.yaml shell checksum, SAT script order, `expandSection@04e7ca4` on SAT data) check SAT code and data against old commits. This release changes none of script.js, render.yaml or SAT data; its only index.html change is two `?v=` numbers. I didn't run these two on the base tree to prove they fail there too.
+
+`node --check` passes on core/runner.js, tools/build-content.js, sw.js and the new test.
+
+## For the tester
+- **msse-4, either medium, Intelligence Test › Choose chapter › गटाशी जुळणारे पद / Like terms (fits the group)** (`msse-intel.like-terms`): Difficulty offers Mixed and Hard only. Start a Hard set: the title says Hard, with hard passages whole. The old "Medium" choice is gone.
+- **msse-7, English medium, Marathi (third language) › Comprehension** (`msse-mr.tl-comprehension`): the same, Hard only.
+- **msse-4 Marathi medium, Marathi › आकलन** (`fl-comprehension`): Medium is offered and serves 2 questions, neither hard. Hard serves passages that may include a medium question, which is expected (a passage stays whole), but never an easy one.
+- A **medium plan task** on either edge chapter (if the plan offers one) reads "…, hard" / "…, कठीण" with its true count.
+- **All chapters** in each series still offers Medium and Hard.
+- The SHELL 137 → 138 update prompt.
+- Content is unchanged: same questions, same past-paper counts and the same full papers.
+
+## Changed files (uncommitted)
+- `core/runner.js`
+- `tools/build-content.js`
+- `packs/msse-4/manifest.json`, `packs/msse-4/pack.js`, `packs/msse-7/manifest.json`, `packs/msse-7/pack.js` (rebuilt: `units` only)
+- `packs/jee-adv/…`, `packs/upsc-pre/…`, `packs/mpsc-pre/…` manifest.json and pack.js (paused; rebuilt: `units` only)
+- `packs/registry.js` (pack.js hashes)
+- `index.html` (runner v34, registry v22), `sw.js` (SHELL 138)
+- `tests/scholar-passage8-test.js` (new), `tests/scholar-fixes3-test.js` (comment)
+- `reports/dev/2026-12-09-scholar-passage-8.md` (this file, new)
+
+Scratch files are in `%TEMP%\passage8\`, outside the repo.

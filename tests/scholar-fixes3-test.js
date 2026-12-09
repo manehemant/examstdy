@@ -204,8 +204,8 @@ async function manualChecks(browser, base, errors) {
         check(r.spec === c.want && new RegExp(titleWord + "$").test(r.title) && (c.ask === c.want || !new RegExp(lang === "mr" ? (c.ask === "hard" ? "कठीण" : "मध्यम") : (c.ask === "hard" ? "Hard" : "Medium")).test(r.title)),
           `round 2: ${id} ${lang}: ${c.ch} asked ${c.ask}: the set and its title say ${titleWord}`, r);
         // A fallback chapter has nothing at the other level, so everything is the level named. On a
-        // chapter with both, a passage's questions stay together (pickUnits picks by its first
-        // question), so a passage can carry a question of the other level: never easy, though.
+        // chapter with both, a passage's questions stay together (pickUnits: a passage with any hard
+        // question is Hard), so a Hard set's passage can carry a medium question: never easy, though.
         if (c.ask !== c.want) check(r.levels.length > 0 && r.levels.every(l => okLevels.includes(l)) && r.tough1 === 0, `round 2: ${id} ${lang}: ${c.ch}: it serves ${c.want} only, none easy or toughness 1`, r);
         else check(r.levels.some(l => okLevels.includes(l)) && !r.levels.includes("easy") && r.tough1 === 0, `round 2: ${id} ${lang}: ${c.ch}: it serves ${c.want}, none easy or toughness 1`, r);
         await page.evaluate(() => { const b = document.getElementById("pfBack"); if (b) b.click(); });
@@ -231,7 +231,8 @@ async function languageChecks(browser, base, errors) {
     const key = STORAGE_KEYS.packKey(p.id, "plan");
     let s = JSON.parse(localStorage.getItem(key) || "null");
     if (!s || !Array.isArray(s.tasks)) { document.querySelector("[data-pf-task]").click(); for (let i = 0; i < 200 && !RUNNER.state(); i++) await new Promise(r => setTimeout(r, 50)); s = JSON.parse(localStorage.getItem(key)); }
-    const ch = C.order.find(c => (C.chapter[c].by.medium || 0) >= 2);
+    // A chapter whose Medium sets fill the 5-question task, so the line keeps its "5-question".
+    const ch = C.order.find(c => (C.chapter[c].by.medium || 0) >= 5);
     const c = C.chapter[ch], series = C.series.find(x => x.chapters.includes(ch));
     const t = { id: "set:" + series.key + ":" + ch + ":medium:5:fx3lang", kind: "set", section: series.key, topics: [ch], difficulty: "medium", length: 5,
       label: "5-question " + series.label + " set: " + c.name + ", medium", why: "You haven't practiced " + c.name + " much yet." };
