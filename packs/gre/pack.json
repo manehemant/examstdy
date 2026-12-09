@@ -61,6 +61,7 @@
       },
       "ets-verbal": {
         "url": "https://www.ets.org/gre/test-takers/general-test/prepare/content/verbal-reasoning.html",
+        "byConductingBody": true,
         "title": "GRE General Test Verbal Reasoning Overview (ETS)",
         "date": "page current on 2026-11-13"
       },
@@ -132,6 +133,7 @@
           "weight": 0.5,
           "estimated": false,
           "method": "gre-v-ets-half",
+          "weightSource": "ets-verbal",
           "topics": [
             {
               "id": "gre-v.rc.main-idea"

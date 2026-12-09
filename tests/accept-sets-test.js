@@ -209,7 +209,8 @@ function realm(lang) {
   // Feedback after picking 347 and 117 (an accepted pair that isn't the primary key).
   const fb = t.feedback(q, [2, 3]);
   const lead = String(fb.lead);
-  check(/Correct answers: <b>C and D<\/b>/.test(lead) && /MSCE accepted any of these answers: 351 and 347; 351 and 117; 347 and 117\./.test(lead) && !/official/i.test(lead),
+  // An MSCE past item: its choices are numbered as the booklet prints them (r15), so "3 and 4", not "C and D".
+  check(/Correct answers: <b>3 and 4<\/b>/.test(lead) && /MSCE accepted any of these answers: 351 and 347; 351 and 117; 347 and 117\./.test(lead) && !/official/i.test(lead),
     "feedback (en): the matched pair as the correct answer and \"MSCE accepted any of these answers: 351 and 347; 351 and 117; 347 and 117.\", no \"official\"", lead);
 
   const rec = Object.assign({}, q, extra, { picked: [2, 3], response: null, isCorrect: true });

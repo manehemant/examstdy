@@ -48,6 +48,8 @@
  *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
  *   RUNNER.renderHome(pack)   fills #ehPractice
  *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task, ids,
+ *                               name ({ series | chapter, tail }: the label rebuilt in
+ *                               the page's language on the results, specLabel),
  *                               pack (open that pack first), guest (record nothing:
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
  *                               cap (at most that many questions); with the free
@@ -206,11 +208,12 @@
   const unitBucket = (levels) => levels.some(l => BUCKET[l] === "hard") ? "hard" : (BUCKET[levels[0]] || "medium");
   // Whether practice serves a practice bucket's questions ("level|exam|year|flags", tools/build-content.js
   // practiceBucket): the same tests as loadChapters (servable, then PYQ.inPractice) on a stand-in question.
+  // Field 5, when there, is the medium the question was printed for (shift): counted for that medium only.
   function practiceServes(p, key) {
-    const [level, exam, year, flags] = key.split("|");
+    const [level, exam, year, flags, , shift] = key.split("|");
     const f = Number(flags) || 0, y = Number(year) || 0;
     const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
-    if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
+    if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null, shift: shift || null };
     if (!q._pyq && !FLOOR().servable(level)) return false;
     return !(root.PYQ && !root.PYQ.inPractice(p, q));
   }
@@ -323,9 +326,11 @@
   // ── Picking a set ──
   // Every pool of this runner (sets, plan tasks, reviews by id, guest sets) comes from here: only servable questions.
   function loadChapters(C, chapters) {
-    // Past questions reserved for the full papers, outdated or with a disputed key never come into practice (core/pyq.js).
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => practiceTakes(C, q)));
   }
+  // Past questions reserved for the full papers, outdated, with a disputed key, playing easy or
+  // printed for the other medium never come into practice (core/pyq.js). dueIds asks the same.
+  const practiceTakes = (C, q) => !!(q && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q)));
   // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
   // year, the full papers' reserved years included (core/pyq.js linkable: for some packs only the
   // landing's showcase questions); never an outdated one or one with a disputed key.
@@ -450,6 +455,7 @@
         return C.store.ensureChunks(chunks).then(list => {
           const byId = new Map();
           for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+          if (s.review) keepWeak(C, s.ids, byId);
           s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
           return (s.link ? loadLinked(C, chunks) : loadChapters(C, chunks)).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
         });
@@ -464,8 +470,10 @@
       });
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
       // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
+      // A review task whose set loads empty is done: it could never be (tester B6, 2cd3938b: a task that stuck).
+      if (!questions.length && s.review && s.task) markTaskDone(C, s.task);
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
-      if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
+      if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
       // A plan task's line shows the count its set really served (taskLabel).
       if (s.task && !s.ids) noteServed(C, s.task, questions.length);
@@ -494,7 +502,7 @@
     root.showScreen("pfQuiz");
     // Study time counts toward the one daily goal across all exams (not for guests).
     if (!run.spec.guest) { run.studyAt = document.hidden ? 0 : Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
-    $("pfQuizTitle").textContent = run.spec.label || "Practice set";
+    quizTitle();
     const usedUp = $("pfQuizNote");
     if (usedUp) {
       // No "more are on the way" (owner copy rules, 2026-11-21); core/strings.js q.usedUp* in Marathi.
@@ -508,6 +516,18 @@
     if (run.timer) clearInterval(run.timer);
     run.timer = setInterval(tick, 1000);
     renderQuestion();
+  }
+  // The quiz title from the pack in the page's language (specLabel, as the results title), so a
+  // language switch mid-set reads as a fresh set would (r15; before, "पेपर १ · Auto" after mr→en).
+  function quizTitle() { $("pfQuizTitle").textContent = specLabel(ctx(pack), run.spec) || "Practice set"; }
+  // core/i18n.js redraw with the quiz open: the title and the question's chapter line again; the
+  // question itself, its answer and the timer are left as they are.
+  function redrawQuiz() {
+    if (!run || !pack) return false;
+    quizTitle();
+    const q = current(), ch = q && ctx(pack).chapter[chapterOf(q)];
+    if (q) $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
+    return true;
   }
   function tick() {
     if (!run) return;
@@ -609,7 +629,7 @@
   function submit() {
     const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
     if (st.answer) return;
-    const resp = t.response(st, st.selected);
+    const resp = t.response(st, st.selected, q);
     if (!resp) return;
     if (st.hinted) resp.hinted = true;
     const C = ctx(pack);
@@ -940,6 +960,16 @@
     return Math.max(0, Math.min(1, f));
   }
 
+  // A set's title from the pack in the page's language where its spec says what it was made of
+  // (spec.name: series or chapter, and the English tail the translator matches, "Auto" or a level),
+  // so a language switch on its results reads as a fresh set would (r14 F2: "पेपर १ · Auto · results"
+  // after mr→en). Else the label the set started with.
+  function specLabel(C, spec) {
+    const n = spec && spec.name;
+    if (!n) return spec && spec.label;
+    const base = n.chapter ? (C.chapter[n.chapter] || {}).name : (C.series.find(s => s.key === n.series) || {}).label;
+    return base && n.tail ? base + " · " + n.tail : spec.label;
+  }
   function renderResults(C, R) {
     const answered = R.items.filter(x => x.st.answer);
     const right = answered.filter(x => x.st.answer.isCorrect).length;
@@ -948,7 +978,7 @@
     const max = R.items.reduce((a, x) => a + root.SCORING.maxMarks(schemeFor(C, x.q)), 0);
     const hinted = answered.filter(x => x.st.answer.hinted).length;
     const partial = answered.filter(x => x.st.answer.kind === "partial").length;
-    $("pfResultsTitle").textContent = (R.spec.label || "Practice set") + " · results";
+    $("pfResultsTitle").textContent = (specLabel(C, R.spec) || "Practice set") + " · results";
     const tiles = [];
     const tile = (label, value, id) => tiles.push(`<div class="eh-tile"${id ? ` id="${id}"` : ""}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`);
     if (C.unscored) tile("Raw score", right + " of " + total, "pfResMarks");
@@ -995,6 +1025,42 @@
     // Review list.
     $("pfReview").innerHTML = R.items.map((x, i) => reviewItem(C, x, i)).join("");
   }
+  // A language switch with the results open (core/i18n.js redraw, r13): drawn again as a fresh
+  // render in the new language would be. The review's tags and partial-marks lines are written in
+  // the page language (core/qtypes.js say) inside content the translator skips, so it can't switch
+  // them; chapter names come from the pack in the new language too. Open answers stay open.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    const C = ctx(pack);
+    last = Object.assign({}, last, { items: last.items.map(x => Object.assign({}, x, { ch: C.chapter[chapterOf(x.q)] })) });
+    keepOpen($("pfReview"), () => renderResults(C, last));
+    return true;
+  }
+  // draw() replaces list's review items: the ones open before are opened again (same order), and
+  // the item in view stays where it was on screen (core/mock.js uses it too). core/i18n.js
+  // translates the new items after draw (its observer, a microtask later), which changes the
+  // heights above, so the place is set again once that has run, and before the next paint (r13 B2).
+  function keepOpen(list, draw) {
+    const items = list ? [...list.querySelectorAll("details")] : [];
+    const open = items.map(d => d.open);
+    const y = root.scrollY, vh = root.innerHeight || 0;
+    // The anchor: the first item starting inside the viewport, else the first one showing at all.
+    let at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < vh; });
+    if (at < 0) at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.bottom > 0 && r.top < vh; });
+    const top = at >= 0 ? items[at].getBoundingClientRect().top : 0;
+    draw();
+    const now = list ? [...list.querySelectorAll("details")] : [];
+    now.forEach((d, i) => { if (open[i]) d.open = true; });
+    const place = () => {
+      if (typeof root.scrollTo !== "function") return;
+      const d = at >= 0 && now[at] && now[at].isConnected ? now[at] : null;
+      if (d) root.scrollBy(0, d.getBoundingClientRect().top - top);
+      else root.scrollTo(root.scrollX, y);
+    };
+    place();
+    Promise.resolve().then(place);
+    if (typeof root.requestAnimationFrame === "function") root.requestAnimationFrame(place);
+  }
 
   function reviewItem(C, x, i) {
     const q = x.q, a = x.st.answer, t = root.QTYPES.of(q);
@@ -1038,40 +1104,52 @@
   // since the floor, or noted on this device): below the floor here, or not
   // one of this pack's questions at all (a shared bank's question with no level here).
   const entryFloored = (C, id, e) => { const lv = levelsOf(id, e); return !!lv && (typeof lv[C.id] !== "string" || !FLOOR().servable(lv[C.id])); };
+  // Due weak spots' questions as loaded (noteLevels, a review set), by pack and ID, null for one
+  // that's gone: page memory only. A weak spot practice would refuse (the other medium's past
+  // question, toughness 1, a disputed key, retired) isn't due (tester B6, 2cd3938b: "Review 3"
+  // that served none and never checked off). The saved weak spots stay as they are, so switching
+  // back to that medium brings them back (PYQ.inPractice reads the medium each time).
+  const weakQs = {};
+  function keepWeak(C, ids, byId) {
+    const m = weakQs[C.id] = weakQs[C.id] || {};
+    for (const id of ids) m[id] = byId.get(id) || null;
+  }
+  const entryRefused = (C, id) => { const m = weakQs[C.id]; return !!m && id in m && !practiceTakes(C, m[id]); };
   function dueIds(C) {
     const out = [];
     const t = today();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e)) out.push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e) && !entryRefused(C, id)) out.push(id);
     }
     return out;
   }
-  // Weak spots saved before the difficulty floor have no levels (lv): their
-  // chapters load quietly, once per pack and page, and each gets its
-  // question's levels, so the due count and the plan's review leave out the
-  // ones below the floor from then on (tester, 2026-11-21: an easy-only
-  // review task that never checked off). Resolves to whether anything changed.
+  // The due weak spots' chapters load quietly, once per pack, medium and page: each question is
+  // kept (keepWeak) and one saved before the difficulty floor (no lv) gets its levels, so the due
+  // count and the plan's review leave out what practice won't serve from then on (tester,
+  // 2026-11-21: an easy-only review task that never checked off; B6 above). Resolves to whether
+  // the due count or any levels changed; a second call waits for the first.
   const levelsAsked = {};
   function noteLevels(C) {
-    if (levelsAsked[C.id]) return Promise.resolve(false);
-    levelsAsked[C.id] = true;
-    const want = {};
+    const key = C.id + "|" + (C.variant || "");
+    if (levelsAsked[key]) return levelsAsked[key].then(() => false);
+    const t = today(), want = new Map();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && !levelsOf(id, e) && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) want.set(id, e);
     }
-    const chunks = [...new Set([].concat(...Object.entries(want).map(([b, ids]) => ids.map(id => readObj(keyOf("mistakes", b))[id].t))))];
-    if (!chunks.length) return Promise.resolve(false);
-    return C.store.ensureChunks(chunks).then(list => {
+    if (!want.size) return (levelsAsked[key] = Promise.resolve(false));
+    const before = dueIds(C).length, ids = [...want.keys()];
+    return (levelsAsked[key] = C.store.locate(ids).then(where => C.store.ensureChunks([...new Set(where.filter(Boolean))])).then(list => {
       const byId = new Map();
       for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+      keepWeak(C, ids, byId);
       const lv = readObj(WEAK_LEVELS_KEY);
       let changed = false;
-      for (const ids of Object.values(want)) for (const id of ids) { const q = byId.get(id); if (q && q._levels && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
+      for (const [id, e] of want) { const q = byId.get(id); if (q && q._levels && !levelsOf(id, e) && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
       if (changed) writeJson(WEAK_LEVELS_KEY, lv);
-      return changed;
-    }).catch(() => { levelsAsked[C.id] = false; return false; });
+      return changed || dueIds(C).length !== before;
+    }).catch(() => { delete levelsAsked[key]; return false; }));
   }
 
   function planState(C) {
@@ -1132,11 +1210,15 @@
     if (!t) return;
     writeJson(keyOf("plan", C.id), store);   // kept from now on, so finishing the task checks it off
     if (t.kind === "review") {
-      const ids = dueIds(C).slice(0, t.count || 10);
-      // Nothing left to review (all below the floor, or done elsewhere): the task is done.
-      if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
-      start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
-      return;
+      // After the due weak spots' questions are known (noteLevels), so the set is the count its line says.
+      const p = pack;
+      return noteLevels(C).then(() => {
+        if (!pack || pack.id !== p.id) return;
+        const ids = dueIds(C).slice(0, t.count || 10);
+        // Nothing left to review (all below the floor, another medium's, or done elsewhere): the task is done.
+        if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
+        return start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
+      });
     }
     const diff = taskDiff(C, t);
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
@@ -1161,15 +1243,17 @@
   // a "medium" task on a chapter with only hard questions served hard): its own when its chapters
   // have questions at it, else the other of medium and hard (pickUnits does the same). Never easy.
   function taskDiff(C, t) {
-    return servedDiff(C, TASK_DIFF[t.difficulty] || "mixed", (t.topics || []).filter(c => C.chapter[c]));
+    return servedDiff(C, TASK_DIFF[t.difficulty] || "mixed", (t.topics || []).filter(c => C.chapter[c]), t.length || 10);
   }
   // The difficulty a set of these chapters really serves when asked for diff (plan tasks and
   // Choose chapter › Start set alike, so neither title claims a level it doesn't serve).
-  function servedDiff(C, diff, chapters) {
+  // len (plan tasks): the other level too when diff has fewer than the task's length and the
+  // other has more (tester B7, 2cd3938b: a 1-question "medium" task beside 34 hard ones).
+  function servedDiff(C, diff, chapters, len) {
     if ((diff !== "medium" && diff !== "hard") || !chapters.length) return diff;
-    const by = unitBy(C, chapters), has = (d) => (by[d] || 0) > 0;
+    const by = unitBy(C, chapters), n = (d) => by[d] || 0;
     const other = diff === "medium" ? "hard" : "medium";
-    return !has(diff) && has(other) ? other : diff;
+    return n(diff) < (len || 1) && n(other) > n(diff) ? other : diff;
   }
   // The task's line with the true count and difficulty, in the page's language (coach.js writes
   // "<length>-question <series> set: <chapter>, <difficulty>" with the names of the day's language;
@@ -1178,6 +1262,11 @@
   // The count: what its set served once started (served, noteServed), before that what it will
   // serve. Never a promise of more.
   function taskLabel(C, t) {
+    // A review: the weak spots its set will serve now (a plan kept from before they were known, B6).
+    if (t && t.kind === "review" && typeof t.label === "string") {
+      const n = Math.min(t.count || 10, dueIds(C).length);
+      return n > 0 && n !== t.count ? "Review " + n + " due weak spot" + (n === 1 ? "" : "s") : t.label;
+    }
     if (!t || t.kind !== "set" || typeof t.label !== "string") return t ? t.label : "";
     const n = Number.isInteger(t.served) && t.served > 0 ? t.served : taskServes(C, t);
     const diff = taskDiff(C, t);
@@ -1355,14 +1444,15 @@
     const C = ctx(pack);
     if (el.dataset.pfAuto) {
       const s = C.series.find(x => x.key === el.dataset.pfAuto);
-      start({ series: s.key, difficulty: "auto", length: lengthChoice(), label: s.label + " · Auto" });
+      start({ series: s.key, difficulty: "auto", length: lengthChoice(), label: s.label + " · Auto", name: { series: s.key, tail: "Auto" } });
     } else if (el.dataset.pfStart) {
       const key = el.dataset.pfStart, s = C.series.find(x => x.key === key);
       const ch = document.querySelector(`[data-pf-chapter="${key}"]`).value;
       // The level the set really serves (a medium set on a hard-only chapter serves hard), for its title too.
       const diff = servedDiff(C, document.querySelector(`[data-pf-diff="${key}"]`).value, ch ? [ch] : C.order.filter(c => C.chapter[c].series === key));
       start({ series: key, chapters: ch ? [ch] : [], difficulty: diff, length: lengthChoice(),
-        label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff) });
+        label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff),
+        name: ch ? { chapter: ch, tail: DIFF_NAMES[diff] || diff } : { series: key, tail: DIFF_NAMES[diff] || diff } });
     } else if (el.dataset.pfTask) startTask(el.dataset.pfTask);
     else if (el.id === "pfBack") leave();
     else if (el.id === "pfSubmit") submit();
@@ -1518,6 +1608,8 @@
     hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
     state: () => run,
     last: () => last,
+    // core/i18n.js after a language switch on the results screen (and, r15, the quiz screen); keepOpen for core/mock.js's.
+    redrawResults, keepOpen, redrawQuiz,
     // For tests: a question's marking scheme and the chart value at θ.
     schemeFor: (q) => schemeFor(ctx(pack), q),
     // The estimate caveat for a pack (core/workspace.js puts it on the chart title).

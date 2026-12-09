@@ -11,7 +11,7 @@
  *     { at: 1, n: 5 }) fills {at} and {n});
  *   - the page already says it in English (index.html, or text the older
  *     scripts set): while Marathi is on, any text or placeholder/title/
- *     aria-label on the public screens that reads exactly like an entry's
+ *     aria-label/data-label on the public screens that reads exactly like an entry's
  *     English is shown in Marathi instead. An English with {x} parts matches
  *     a number in their place ("Question {n} of {total}"), or any words for
  *     the names core/i18n.js WORDS lists ({exam}, {set}, {name}, {label}, ...).
@@ -330,6 +330,9 @@
     "q.backTitle": { en: "Back (Esc)", mr: "मागे (Esc)" },
     "q.backTo": { en: "Back to {exam} (Esc)", mr: "{exam} कडे परत (Esc)" },
     "q.seeResults": { en: "See results →", mr: "निकाल पाहा →" },
+    // The one-question set a signed-in ?q= link opens (core/qlink.js open, core/runner.js #pfNext);
+    // {exam} is the past-paper exam's short name, already in the page language (r13, tester F2 of r10).
+    "q.moreLink": { en: "Practise more {exam} past papers →", mr: "{exam} च्या मागील प्रश्नपत्रिकांचा आणखी सराव करा →" },
     "q.correct": { en: "Correct!", mr: "बरोबर!" },
     "q.partly": { en: "Partly right.", mr: "अंशतः बरोबर." },
     "q.notQuite": { en: "Not quite.", mr: "उत्तर चुकले." },
@@ -338,7 +341,7 @@
     "q.questionSet": { en: "question set", mr: "प्रश्नसंच" },
     "q.leaveDone": { en: "Leave without seeing your results? This set won't be recorded.", mr: "निकाल न पाहता बाहेर पडायचे? हा संच नोंदवला जाणार नाही." },
     "q.leave": { en: "Leave this set and go back? It won't be recorded.", mr: "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." },
-    "q.noQuestions": { en: "There are no questions for that choice yet.", mr: "या निवडीसाठी अजून प्रश्न नाहीत." },
+    "q.noQuestions": { en: "There are no questions for that choice.", mr: "या निवडीसाठी प्रश्न नाहीत." },
     "q.cantLoad": { en: "Those questions couldn't load. Check your connection and try again.", mr: "प्रश्न आले नाहीत. कनेक्शन तपासून पुन्हा प्रयत्न करा." },
     "q.report": { en: "Report a problem", mr: "चूक कळवा" },
     // The "Report a problem" dialog (core/report.js asks for each, dom: false; compliance N1,
@@ -395,6 +398,21 @@
     // ("MSCE"; Marathi the agent "परीक्षा परिषदेने"), {sets} the pairs ("351 and 347; 351 and 117"). Needs a Marathi proofread.
     "q.acceptSets": { en: "{body} accepted any of these answers: {sets}.", mr: "{body} पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: {sets}.", dom: false },
     "q.acceptSetsAny": { en: "Any of these answers is accepted: {sets}.", mr: "पुढीलपैकी उत्तरांची कोणतीही जोडी बरोबर मानली जाते: {sets}.", dom: false },
+    // Several-answer items (core/qtypes.js multiLike; tester r15 bug 3). selectTwo, selectedOf2 and
+    // selectedOver2: MSCE's old Class 8 two-answer items and select-two (r16: both count "of 2");
+    // selectAll and selectedN: true multi-select. The counts sit under the choices ({n} becomes
+    // Devanagari in mr, as q.rightOf's numbers do). Marathi as reworded in r15 round 4.
+    "q.selectAll": { en: "Select all the answers that apply.", mr: "सर्व योग्य उत्तरे निवडा.", dom: false },
+    "q.selectAllLabel": { en: "Answer choices: select all that apply", mr: "उत्तराचे पर्याय: सर्व योग्य उत्तरे निवडा", dom: false },
+    "q.selectTwo": { en: "Select two answers.", mr: "दोन उत्तरे निवडा.", dom: false },
+    "q.selectTwoLabel": { en: "Answer choices: select two", mr: "उत्तराचे पर्याय: दोन उत्तरे निवडा", dom: false },
+    "q.selectedN": { en: "{n} selected", mr: "निवडलेली उत्तरे: {n}", dom: false },
+    "q.selectedOf2": { en: "{n} of 2 selected", mr: "निवडलेली उत्तरे: २ पैकी {n}", dom: false },
+    "q.selectedOver2": { en: "{n} selected: select exactly two", mr: "{n} उत्तरे निवडली: फक्त दोनच निवडा", dom: false },
+    // A timed paper, under the choices: a saved pair stays (and counts) while the screen shows one or
+    // three picks (r17, tester r16 low 1). {list}: the saved options, "1 and 3" / "1 आणि 3" (ASCII, as
+    // MSCE prints them); “उत्तर पुसा” is mk.clear. Needs a Marathi proofread.
+    "q.keptPair": { en: "Your saved answer ({list}) is kept until you pick two. To remove it, use Clear response.", mr: "तुमचे जतन केलेले उत्तर ({list}) तुम्ही दोन उत्तरे निवडेपर्यंत तसेच राहील. ते काढायचे असल्यास “उत्तर पुसा” दाबा.", dom: false },
     // The Auto set button's screen-reader words (core/runner.js: "Auto set in Paper 1 at your level").
     "eh.autoIn": { en: "in {label} at your level", mr: "{label} मध्ये, तुमच्या पातळीनुसार" },
     // The typed-answer box (core/qtypes.js numericGeneral). Its examples ("12, 3.5 or 7/2") are
@@ -578,7 +596,7 @@
     "mk.st.answeredMarked": { en: "Answered and marked for review", mr: "सोडवलेले व खूण केलेले" },
     "mk.st.markedShort": { en: "Marked", mr: "खूण केलेले" },
     "mk.submitQ": { en: "Submit the paper?", mr: "उत्तरपत्रिका जमा करायची?" },
-    "mk.submitNote": { en: "Answered questions marked for review are marked as answers. After you submit, you can't change anything.", mr: "खूण केलेल्या सोडवलेल्या प्रश्नांची उत्तरे मोजली जातात. जमा केल्यानंतर काहीही बदलता येत नाही." },
+    "mk.submitNote": { en: "Answered questions marked for review are counted as answers. After you submit, you can't change anything.", mr: "खूण केलेल्या सोडवलेल्या प्रश्नांची उत्तरे मोजली जातात. जमा केल्यानंतर काहीही बदलता येत नाही." },
     "mk.backToTest": { en: "Back to the test", mr: "परीक्षेकडे परत" },
     "mk.yesSubmit": { en: "Yes, submit", mr: "हो, जमा करा" },
     "mk.res.attempted": { en: "Attempted", mr: "सोडवलेले" },
@@ -589,6 +607,13 @@
     "mk.res.bySection": { en: "By section", mr: "विभागानुसार" },
     "mk.res.byTopic": { en: "By topic", mr: "प्रकरणानुसार" },
     "mk.res.topic": { en: "Topic", mr: "प्रकरण" },
+    // A mock's results title (core/mock.js renderResults); a past paper's is r.title (r14 F3).
+    "mk.res.title": { en: "{set} · mock results", mr: "{set} · सराव परीक्षेचा निकाल" },
+    // A review heading for a section the pack no longer has and the saved entry doesn't name (r14 F4).
+    "mk.sectionN": { en: "Section {n}", mr: "विभाग {n}", dom: false },
+    // The Review button of a saved paper under Your mocks: its own word, since the English "Review"
+    // is nav.reviewShort's, the mistakes tab ("चुका"; tester F5 of r13). dom: false for that reason.
+    "mk.histReview": { en: "Review", mr: "उत्तरे पाहा", dom: false },
     "pyq.year": { en: "Year", mr: "वर्ष" },
     "pyq.take": { en: "Take timed paper", mr: "वेळ लावून प्रश्नपत्रिका सोडवा" },
     "pyq.last": { en: "Last: {a} / {b}", mr: "मागील वेळी: {b} पैकी {a}" },
@@ -600,8 +625,10 @@
     "pyq.whySep": { en: ", ", mr: "; ", dom: false },
     "pyq.dropped1": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केला", dom: false },
     "pyq.dropped": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केले", dom: false },
-    "pyq.leftOut1": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळला: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
-    "pyq.leftOut": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळले: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
+    // Ours: the flagged questions, each one whose official key we doubt (no correct option, a second
+    // defensible one, a misprint, a medium's wording); "no correct option or a misprint" fit only some (tester B2, ea50bca5).
+    "pyq.leftOut1": { en: "{m} left out by us: disputed key", mr: "{m} प्रश्न आम्ही वगळला: उत्तरसूचीवर शंका", dom: false },
+    "pyq.leftOut": { en: "{m} left out by us: disputed keys", mr: "{m} प्रश्न आम्ही वगळले: उत्तरसूचीवर शंका", dom: false },
     // Who dropped it, as Marathi's {body} above (the English keeps the examiner's name): MSCE (the scholarship exams) is the परीक्षा परिषद, as in
     // msse.pub.*; UPSC and MPSC are commissions. Any other examiner keeps its name.
     "pyq.byMsce": { en: "MSCE", mr: "परीक्षा परिषदेने", dom: false },
@@ -673,6 +700,8 @@
     "lp.scoreSimple": { en: "Score: {total} of {of}", mr: "गुण: {of} पैकी {total}", dom: false },
     "lp.pace": { en: "{year} cut-off pace: {pace}", mr: "{year} कट-ऑफचा वेग: {pace}", dom: false },
     "lp.fromAd": { en: "The question from the ad", mr: "जाहिरातीतला प्रश्न" },
+    // The same pill on a ?q= visit that isn't from a paid ad (organic post, shared link): it mustn't claim an ad (r17 round 2).
+    "lp.fromLink": { en: "The question from the link", mr: "लिंकमधला प्रश्न" },
     "lp.teaser": { en: "Each statement taken in turn, with the reasoning behind the key and the trap in every other option…", mr: "प्रत्येक विधान क्रमाने, बरोबर उत्तरामागचे कारण आणि इतर पर्यायांतील सापळे…" },
     "lp.lock": { en: "Why {answer} is right", mr: "{answer} बरोबर का", dom: false },
     "lp.right": { en: "Correct. {letter} it is.", mr: "बरोबर! उत्तर {letter}.", dom: false },

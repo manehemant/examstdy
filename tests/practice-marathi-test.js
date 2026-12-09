@@ -155,7 +155,8 @@ async function screenChecks(browser, base, errors) {
       await L.sleep(100);
       const struck = await screenWords(page);
       if (hasStrike) { await strike(); await L.sleep(100); }
-      if (pick === "multi") await page.click(`#pfOptions .option[data-idx="${one.key[0]}"]`);
+      // r16: a two-answer item submits only at exactly two picks; one right and one wrong keeps a partly-right answer.
+      if (pick === "multi") { await page.click(`#pfOptions .option[data-idx="${one.key[0]}"]`); await page.click(`#pfOptions .option[data-idx="${[0, 1, 2, 3].find(i => !one.key.includes(i))}"]`); }
       else { const top = Math.max(...one.om); await page.click(`#pfOptions .option[data-idx="${one.om.findIndex((m, i) => m >= top && i !== one.key)}"]`); }
       await page.click("#pfSubmit");
       await page.waitForSelector("#pfFeedback:not([hidden])", { timeout: 10000 });
@@ -170,8 +171,9 @@ async function screenChecks(browser, base, errors) {
         check(want.every(w => all.includes(w)), `${id} mr: the Marathi words are there (${want.join(", ")})`, want.filter(w => !all.includes(w)));
       } else {
         // (Two-answer items have no cross-out: their choices are toggles.)
-        const want = pick === "multi" ? ["Correct answers", "right answer", "Report a problem", "Press A or 1"] : ["Correct answers", "Report a problem", "Cross out choice", "Press 1"];
-        check(want.every(w => all.includes(w)) && !/Press (\d) or \1\b/.test(all) && !/[ऀ-ॿ]/.test(label), `${id} en: the screen keeps its English (${want.join(", ")}); numbered choices say "Press 1", not "Press 1 or 1"; the source line is English: ${label}`, want.filter(w => !all.includes(w)));
+        // r15: a two-answer past question is numbered as MSCE prints it too ("Press 1", was "Press A or 1").
+        const want = pick === "multi" ? ["Correct answers", "right answer", "Report a problem", "Press 1"] : ["Correct answers", "Report a problem", "Cross out choice", "Press 1"];
+        check(want.every(w => all.includes(w)) && !/Press (\d) or \1\b/.test(all) && !/Press [A-D] or/.test(all) && !/[ऀ-ॿ]/.test(label), `${id} en: the screen keeps its English (${want.join(", ")}); numbered choices say "Press 1", not "Press 1 or 1"; the source line is English: ${label}`, want.filter(w => !all.includes(w)));
       }
       await page.close();
     }

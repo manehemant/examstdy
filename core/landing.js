@@ -41,6 +41,12 @@
  * (landing.spare, the bank's toughest grade too) in its place; a ?q= ad
  * question always shows, first.
  *
+ * The ?q= question's pill says "The question from the ad" only when the visit
+ * came from a paid ad (utm_medium paid or paid_social, the values our ads'
+ * links carry); any other ?q= visit (an organic post, a shared link) reads
+ * "The question from the link", which is true for it (r17 round 2). Read
+ * from the address only; nothing is stored or sent.
+ *
  * A browser that remembers an account but is signed out (account.js
  * SATPREP_GUEST.returning) reads "Sign in to see why", with Sign up beside it.
  * The page shows nothing of this device's progress (account.js sets it aside
@@ -64,6 +70,7 @@
  *   LANDING.pool(five, spare, q)       every candidate: ?q= first, the five, then the spares
  *   LANDING.pick(ids, fits, lead)      the five to show: lead first, then those that fit, in order
  *   LANDING.place(code)                a sign-up button's placement code ("header", "score", or a question n)
+ *   LANDING.paidVisit(search)          true when the address's utm_medium is a paid ad's (paid, paid_social)
  *   LANDING.shortLabel(label, body)    "UPSC Prelims 2024, GS Paper I, Q18" -> "Prelims 2024 · GS I · Q18"
  *   LANDING.keepNumbers(s)             the card's line: a Marathi part's closing number kept with its word ("प्रश्न ३२")
  *   LANDING.schemeOf(pack)             { right, wrong } for the landing's paper
@@ -232,6 +239,16 @@
     const n = Number(code);
     return Number.isInteger(n) && n >= 1 && n <= MAX ? n : null;
   }
+  // utm_medium values our paid ads' links carry: "paid" (the UPSC/MPSC starter ads,
+  // marketing/examstdy/ads/log.md) and "paid_social" (scholarship campaign v2, ads.json utm.medium).
+  // Anything else, or none, isn't an ad visit, so the pill mustn't say it is.
+  const PAID_MEDIA = ["paid", "paid_social"];
+  function paidVisit(search) {
+    try {
+      const v = new URLSearchParams(search !== undefined ? search : root.location.search).get("utm_medium");
+      return !!v && PAID_MEDIA.includes(v.trim().toLowerCase());
+    } catch (_) { return false; }
+  }
 
   // ── The page ──
   const GUARD_MS = 400;
@@ -313,7 +330,7 @@
         `<span class="lp-opt-letter" aria-hidden="true">${esc(letter(k))}${done && k === ans ? " ✓" : ""}</span><span class="sr-only">${esc(L("lp.option", { letter: letter(k) }))} </span>` +
         `<span class="lp-opt-text">${Q.textHtml(q, o)}</span>${mark ? `<span class="sr-only"> (${esc(mark)})</span>` : ""}</button>`;
     }).join("");
-    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">${esc(L("lp.fromAd"))}</span>` : "");
+    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">${esc(L(st.paid ? "lp.fromAd" : "lp.fromLink"))}</span>` : "");
     let after = "";
     if (done) {
       const right = pick === ans;
@@ -516,7 +533,7 @@
       const e = cfg && cfg.exams.find(x => x.exam === first.pyq.exam);
       const numeric = e && e.optionLabels === "numeric";
       const leadOk = !!lead && byId.has(lead);
-      st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, scheme, schemes: [], cuts: cutoffsOf(pack),
+      st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, paid: paidVisit(), scheme, schemes: [], cuts: cutoffsOf(pack),
         seconds: secondsOf(pack), body: c.body || "", stage: T(c.stage) || "Prelims", nextStage: T(c.nextStage) || "the next stage",
         lock: T(c.lock) || "", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, [...byId.values()]) };
@@ -620,7 +637,7 @@
     draw();
   }
 
-  root.LANDING = { has, order, pool, pick, place, shortLabel, keepNumbers, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
-    state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd } : null) };
+  root.LANDING = { has, order, pool, pick, place, paidVisit, shortLabel, keepNumbers, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
+    state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd, paid: st.paid } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);

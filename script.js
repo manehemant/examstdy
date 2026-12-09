@@ -1219,7 +1219,7 @@ function shuffle(arr) {
 function isAnsweredState(st, q) {
   if (!st) return false;
   if (!testMode) return !!st.answer;
-  return qtypeOf(q).complete(st);
+  return qtypeOf(q).complete(st, q);
 }
 
 function answeredCount() {
@@ -1539,7 +1539,7 @@ function handleSubmit() {
   const q = currentQuestions[currentIndex];
   if (!st || st.answer) return;
   const qt = qtypeOf(q);
-  const resp = qt.response(st, selectedIdx);
+  const resp = qt.response(st, selectedIdx, q);
   if (!resp) return;
   const { picked, response } = resp;
   const isCorrect = qt.score(q, resp);

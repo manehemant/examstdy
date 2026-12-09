@@ -202,7 +202,7 @@
   const lang = () => (root.I18N && typeof root.I18N.lang === "function" ? root.I18N.lang() : "en");
   const MSCE = ["UPS", "PSS", "PSE", "PUP"], COMMISSIONS = ["UPSC", "MPSC"];
   const META_EN = { "pyq.meta": "{n} questions", "pyq.metaWhy": "{n} questions ({why})", "pyq.whySep": ", ", "pyq.dropped1": "{m} dropped by {body}", "pyq.dropped": "{m} dropped by {body}",
-    "pyq.leftOut1": "{m} left out by us: no correct option or a misprint", "pyq.leftOut": "{m} left out by us: no correct option or a misprint", "pyq.byName": "{body}" };
+    "pyq.leftOut1": "{m} left out by us: disputed key", "pyq.leftOut": "{m} left out by us: disputed keys", "pyq.byName": "{body}" };
   function metaText(l, n, dropped, ours, examiner) {
     const mr = l === "mr";
     const S = (k) => { const e = (root.I18N_STRINGS || {})[k]; return (e && typeof e[l] === "string" ? e[l] : null) || META_EN[k] || ""; };
@@ -254,7 +254,7 @@
         return `<td class="pyq-cell" data-label="${esc(nameOf(id))}">` + ss.map(s => {
           const tag = [byExam ? s.short : "", s.shiftName].filter(Boolean).join(" · ");
           // Left out of the paper: dropped by the examiner in its key (provenance.pyq.dropped), or by us
-          // (no correct option, a misprint: flagged items); any other shortfall is counted as ours too.
+          // (flagged items: an official key we dispute); any other shortfall is counted as ours too.
           const l = lastOf(s.key), missing = Math.max(0, s.count - s.n), dropped = Math.min(missing, s.dropped), ours = missing - dropped;
           return `<div class="pyq-sitting">` + (tag ? `<span class="pyq-shift">${esc(tag)}</span>` : "") +
             `<button type="button" class="btn btn-secondary pyq-go" data-pyq-start="${esc(s.key)}">Take timed paper<span class="sr-only">: ${esc(titleOf(s))}</span></button>` +
@@ -276,10 +276,7 @@
     // the 2026 old-format papers in practice; tester 2026-12-08). "2026 PSE 4", "2025–2026 UPSC Prelims".
     const kept = new Map();
     for (const s of list) if (reservedYear(p, s.exam, s.year)) (kept.get(s.exam) || kept.set(s.exam, new Set()).get(s.exam)).add(s.year);
-    const reserved = [...kept].map(([exam, ys]) => {
-      const y = [...ys].sort((a, b) => a - b);
-      return num(y[0]) + (y.length > 1 ? "–" + num(y[y.length - 1]) : "") + " " + examShort(cfg, exam);
-    });
+    const reserved = [...kept].map(([exam, ys]) => yearsText([...ys]) + " " + examShort(cfg, exam));
     const topic = cfg.topicPractice && chs.length && open.length
       ? `<h3 class="mk-sub">Practise by topic</h3><div class="pf-choose pyq-topic">` +
         `<label class="pf-field" for="pyqChapter"><span>Topic</span><select id="pyqChapter">` + chs.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)}</option>`).join("") + `</select></label>` +
@@ -295,6 +292,18 @@
       (cfg.intro ? `<p class="mk-intro-text">${esc(cfg.intro)}</p>` : "") +
       `<div class="eh-table-wrap"><table class="eh-table pyq-table" id="pyqTable"><caption class="sr-only">${esc(cfg.title)} by year</caption><thead><tr><th scope="col">Year</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>` +
       topic + cfg.notes.map(n => `<p class="mk-note">${esc(n)}</p>`).join("") + `</section>`;
+  }
+  // Years in the page's language (l: "en" or "mr", default the page's): consecutive years as a
+  // range ("2024–2026"), as before; with a gap, listed ("2023 and 2026", "2021, 2023 and 2026"),
+  // since a range would claim the years between (compliance r12 N2). Devanagari digits and
+  // core/strings.js "q.and" (आणि) in Marathi: the hint's {list} goes into the Marathi sentence as is.
+  function yearsText(years, l) {
+    const mr = (l || lang()) === "mr";
+    const d = (v) => (mr ? String(v).replace(/[0-9]/g, c => "०१२३४५६७८९"[c]) : String(v));
+    const y = years.slice().sort((a, b) => a - b), last = y[y.length - 1];
+    if (last - y[0] === y.length - 1) return d(y[0]) + (y.length > 1 ? "–" + d(last) : "");
+    const and = ((root.I18N_STRINGS || {})["q.and"] || {})[mr ? "mr" : "en"] || (mr ? "आणि" : "and");
+    return y.slice(0, -1).map(d).join(", ") + " " + and + " " + d(last);
   }
   const round2 = (x) => Math.round(x * 100) / 100;
   function minutesText(n) {
@@ -389,7 +398,8 @@
   }
   function isReserved(p, q) { return !!(q && q._pyq && reservedYear(p, q._pyq.exam, q._pyq.year)); }
   function isOutdated(q) { return !!(q && q._pyq && q._pyq.asOf); }
-  // May practice (daily plan, sets, mocks, topic sets) show q? Full papers ignore this.
+  // May practice (daily plan, sets, mocks, topic sets) show q? Full papers ignore this (inPractice:
+  // not reserved, outdated, disputed, below the floor, or another medium's).
   // A disputed official key (or no correct option): kept in full papers, scored by the official key, never in practice.
   function isDisputed(q) { return !!(q && q._pyq && q._pyq.keyDisputed); }
   // practice.pyq.floor: a past question rated easy stays out of practice too (the difficulty floor),
@@ -402,18 +412,34 @@
   // A question link (?q=, core/qlink.js; the landing's ad questions) to a question of a reserved
   // year: shown, unless the pack says practice.pyq.linkReserved "landing" (the scholarship exams,
   // whose newest paper is only a full mock): then only a question its landing list names
-  // (pack.json landing.five or landing.spare), the explicit showcase exception. They still count in full papers.
+  // (pack.json landing.five, landing.spare or landing.linkOnly), the explicit showcase exception.
+  // linkOnly: an ad's question that opens from its ?q= link but never shows by default (one
+  // medium's question, e.g. msse-4 Q31 Marathi medium, tools/landing-five.js). They still count in full papers.
+  // Under the floor (toughness 1, or rated easy) never: a link opens a one-question practice set, and
+  // practice keeps those out (tester B3, ea50bca5; the build writes no link file for them either). A
+  // payload's stand-in carries no toughness; the signed-in set (core/runner.js loadLinked) checks the item.
   function linkable(p, q) {
+    if (q && q._pyq && belowFloor(p, q)) return false;
     if (!q || !q._pyq || !isReserved(p, q)) return true;
     const pp = p && p.json && p.json.practice && p.json.practice.pyq;
     if (!pp || pp.linkReserved !== "landing") return true;
     const L = p.json.landing || {}, short = (id) => String(id).slice(String(id).indexOf(":") + 1);
     const want = short(q._id);
-    return [].concat(L.five || [], L.spare || []).some(id => short(id) === want);
+    return [].concat(L.five || [], L.spare || [], L.linkOnly || []).some(id => short(id) === want);
   }
   // Our own questions under the floor too: one that plays easy (toughness 1) stays out of practice.
   const ownBelowFloor = (p, q) => !!(p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true) && q._toughness === 1;
-  function inPractice(p, q) { return !q || (!q._pyq ? !ownBelowFloor(p, q) : !isReserved(p, q) && !isOutdated(q) && !isDisputed(q) && !belowFloor(p, q)); }
+  // pyq.media: a past question printed for one medium (provenance.pyq.shift) is practice only for that
+  // medium's students, as its full paper is (mediaPapers, planFor); the shared questions (no shift) for
+  // all. Else English-medium students got the Marathi-only PSS 2017 Paper 2 in Marathi (tester B1, ea50bca5).
+  // Read from pack.json here, not config(): inPractice runs on every question of a pool.
+  function otherMedium(p, q) {
+    const media = q._pyq.shift && p && p.json && p.json.pyq && p.json.pyq.media;
+    if (!media || typeof media !== "object") return false;
+    const v = P() && P().activeVariant ? P().activeVariant(p.id) : null;
+    return media[v] !== q._pyq.shift;
+  }
+  function inPractice(p, q) { return !q || (!q._pyq ? !ownBelowFloor(p, q) : !isReserved(p, q) && !isOutdated(q) && !isDisputed(q) && !belowFloor(p, q) && !otherMedium(p, q)); }
 
   // A topic set (pure; tests): from one chapter's questions, the practice-safe
   // ones; source "past" keeps only past questions; past questions only from
@@ -448,7 +474,7 @@
       for (const b of C.banks) { try { for (const id of JSON.parse(localStorage.getItem(root.STORAGE_KEYS.bankKey(b, "seen")) || "[]")) seen.add(id); } catch (_) {} }
       const len = (() => { const s = $("pfLength"); return s ? Number(s.value) || 10 : 10; })();
       const ids = topicIds(pack, pool, { source, from, to, seen, length: len });
-      if (!ids.length) { note("There are no questions for that choice yet."); return; }
+      if (!ids.length) { note("There are no questions for that choice."); return; }
       const range = from && to ? (String(from) === String(to) ? " " + from : " " + from + "–" + to) : "";
       root.RUNNER.start({ ids, length: ids.length,
         label: (C.chapter[chapter] ? C.chapter[chapter].name : "Topic") + (source === "past" ? " · " + cfg.title + range : " · with past papers" + range) });
@@ -480,6 +506,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, acceptedBy, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, yearsText, acceptedBy, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

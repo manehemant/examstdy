@@ -9,6 +9,9 @@
  *    Desmos calculator and the results, Settings, the full-test intro, the
  *    sign-in screen, confirm.html, privacy.html and checkout.html (P7) are opened; the browser
  *    must report no violation and log no CSP error.
+ *  - Directory pages (scholar-r14): the exam paths, /auth/confirm/ and
+ *    /trademarks/ get the same headers at /x/, /x/index.html and /x, with
+ *    render.yaml's paths matched as Render does (tests/csp-server.js).
  *  - "Continue with Google" (Google Identity Services): only the app's pages
  *    allow accounts.google.com/gsi/ (script, style, frame, connect); the
  *    others keep frame-src 'none'. (tests/adults-first-test.js gis loads the
@@ -26,7 +29,7 @@ const path = require("path");
 const crypto = require("crypto");
 const L = require("./lib");
 const { check, info, sleep } = L;
-const { start } = require("./csp-server");
+const { start, dirPages, dirHeaderProblems } = require("./csp-server");
 
 const ROOT = path.resolve(__dirname, "..");
 const PORT = Number(process.env.CSP_PORT || 5520);
@@ -40,6 +43,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"], "checkout.html": ["/checkout.html"] };
   check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html, /checkout.html)", headers.map(h => h.path + " " + h.name));
   check(cspOf("/") === cspOf("/index.html"), "/ and /index.html get the same policy");
+  // Directory pages (scholar-r14; deploy report scholar-r12 D3: live, /auth/confirm/ had no CSP,
+  // as Render doesn't match a rule written "/x/" to /x/). Every page served from a directory index
+  // gets the same headers at /x/, /x/index.html and /x, matched as Render does: every
+  // "/x/index.html" or "/x/" rule has its "/x/*" twin, the CSP included.
+  check(dirPages().length === 9 && dirHeaderProblems().length === 0, "directory pages (the 7 exam paths, /auth/confirm/, /trademarks/) and the root: the same headers, a CSP among them, at /x/, /x/index.html and /x (render.yaml: \"/x/*\" and \"/x/\")", { dirs: dirPages(), problems: dirHeaderProblems() });
   for (const [f, paths] of Object.entries(PAGES)) {
     const csp = cspOf(paths[0]);
     const scriptSrc = dir(csp, "script-src");
@@ -67,14 +75,17 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   // other page keeps frame-src 'none' (checkout.html: Razorpay's frames) and no Google.
   {
     const cspPaths = [...new Set(headers.filter(h => h.name === "Content-Security-Policy").map(h => h.path))];
-    const appPaths = cspPaths.filter(p => p === "/" || p === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(p));
+    // The app: the root and each exam path ("/<id>/*", and "/<id>/" for /<id> since scholar-r14), not
+    // the other directory pages (/trademarks/*).
+    const exams = new Set(dirPages().filter(d => !d.includes("/") && d !== "trademarks"));
+    const appPaths = cspPaths.filter(p => p === "/" || p === "/index.html" || (/^\/([a-z0-9-]+)\/\*?$/.test(p) && exams.has(p.split("/")[1])));
     const gisOk = (csp) => dir(csp, "script-src").split(" ").includes("https://accounts.google.com/gsi/client") &&
       dir(csp, "style-src").split(" ").includes("https://accounts.google.com/gsi/style") &&
       dir(csp, "connect-src").split(" ").includes("https://accounts.google.com/gsi/") &&
       dir(csp, "frame-src") === "https://accounts.google.com/gsi/" &&
       (csp.match(/accounts\.google\.com[^\s;]*/g) || []).every(u => /^accounts\.google\.com\/gsi\/(client|style)?$/.test(u));
     const badApp = appPaths.filter(p => !gisOk(cspOf(p)));
-    check(appPaths.length === 9 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 7 exam paths) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
+    check(appPaths.length === 16 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 7 exam paths with and without their slash) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
     const others = cspPaths.filter(p => !appPaths.includes(p));
     const badOther = others.filter(p => /accounts\.google\.com/.test(cspOf(p)) || (p !== "/checkout.html" && dir(cspOf(p), "frame-src") !== "'none'"));
     check(others.length >= 5 && badOther.length === 0, "GIS: the other pages (confirm, privacy, admin, trademarks, checkout) allow nothing from Google, and keep frame-src 'none' (checkout: Razorpay only)", { others, badOther });

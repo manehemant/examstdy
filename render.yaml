@@ -26,7 +26,11 @@
 # scholarship exams' /msse-4/ and /msse-7/ (2026-12-06) (the pack ids). Each is a real file, a copy of index.html the build puts at
 # public/<id>/index.html (the page has <base href="/">, so its assets load from
 # the root), and each gets the app's headers. Render serves /<id>/ from that
-# directory index and redirects /<id> to /<id>/ itself. No routes: Render's
+# directory index. Without the slash it differs by path (seen live 2026-12-09,
+# r14 tester L1): /msse-4 and /msse-7 answer 200 with the page itself, while
+# /jee-main, /jee-adv, /neet, /upsc-pre and /mpsc-pre get Render's own 301 to
+# /<id>/. So the headers name both forms for every exam path (see "Directory
+# pages" under headers); on a 301 the "/<id>/" rules are harmless. No routes: Render's
 # static-site redirect and rewrite rules didn't behave as written in
 # production (2026-11-16: /jee-main/ looped on its own redirect, the aliases
 # weren't applied), so nothing depends on them; deep paths under an exam
@@ -114,6 +118,18 @@ services:
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     headers:
+      # Directory pages (scholar-r14; deploy report scholar-r12 D3): Render matches a
+      # rule written "/x/" to /x (no slash) only, never to the directory URL /x/, so
+      # /auth/confirm/, the address the auth emails open, was served with none of its
+      # headers (its CSP included) while /auth/confirm/index.html had them. "/x/*"
+      # covers /x/, /x/index.html and /x/?query (the exam paths had it and were fine).
+      # So each page served from a directory index has every header twice: "/x/*" and,
+      # for the slashless /x, "/x/", with the same value. Render answers /x with the
+      # page (200) for /msse-4, /msse-7, /auth/confirm and /trademarks, and with its own
+      # 301 to /x/ for the other exam paths (live 2026-12-09; the rule is harmless there), and
+      # no "/x/index.html" rule ("/x/*" covers it; both would send the header twice).
+      # tests/csp-test.js and tests/scholar-r14-test.js check this
+      # (tests/csp-server.js dirHeaderProblems, which matches paths as Render does).
       # The service worker and page must always be revalidated so new deploys are picked up.
       - path: /sw.js
         name: Cache-Control
@@ -149,22 +165,23 @@ services:
         name: Referrer-Policy
         value: no-referrer
       # Supabase Auth's email links (auth/confirm/index.html, auth-confirm.js): never cached, no referrer, not indexed.
+      # "/auth/confirm/*" serves /auth/confirm/ (the links' address) and its index.html; "/auth/confirm/" serves /auth/confirm.
       - path: /auth/confirm/
         name: Cache-Control
         value: no-cache
-      - path: /auth/confirm/index.html
+      - path: /auth/confirm/*
         name: Cache-Control
         value: no-cache
       - path: /auth/confirm/
         name: Referrer-Policy
         value: no-referrer
-      - path: /auth/confirm/index.html
+      - path: /auth/confirm/*
         name: Referrer-Policy
         value: no-referrer
       - path: /auth/confirm/
         name: X-Robots-Tag
         value: noindex
-      - path: /auth/confirm/index.html
+      - path: /auth/confirm/*
         name: X-Robots-Tag
         value: noindex
       - path: /manifest.webmanifest
@@ -198,10 +215,19 @@ services:
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # Exam paths serve index.html (routes above): the same headers as the app.
+      # "/<id>/*" serves /<id>/, its index.html and ?q=; "/<id>/" serves /<id> (no slash).
+      # Render answers /msse-4 and /msse-7 with the page itself (before r14, with no CSP)
+      # and the other exam paths with a 301 to /<id>/ (Directory pages above).
       - path: /jee-main/*
         name: Cache-Control
         value: no-cache
       - path: /jee-main/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /jee-main/
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-main/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /jee-adv/*
@@ -210,10 +236,22 @@ services:
       - path: /jee-adv/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /jee-adv/
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-adv/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /neet/*
         name: Cache-Control
         value: no-cache
       - path: /neet/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /neet/
+        name: Cache-Control
+        value: no-cache
+      - path: /neet/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /upsc-pre/*
@@ -222,10 +260,22 @@ services:
       - path: /upsc-pre/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /upsc-pre/
+        name: Cache-Control
+        value: no-cache
+      - path: /upsc-pre/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /mpsc-pre/*
         name: Cache-Control
         value: no-cache
       - path: /mpsc-pre/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /mpsc-pre/
+        name: Cache-Control
+        value: no-cache
+      - path: /mpsc-pre/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /msse-4/*
@@ -234,10 +284,22 @@ services:
       - path: /msse-4/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /msse-4/
+        name: Cache-Control
+        value: no-cache
+      - path: /msse-4/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /msse-7/*
         name: Cache-Control
         value: no-cache
       - path: /msse-7/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /msse-7/
+        name: Cache-Control
+        value: no-cache
+      - path: /msse-7/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://www.desmos.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html
@@ -246,7 +308,7 @@ services:
       - path: /auth/confirm/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-      - path: /auth/confirm/index.html
+      - path: /auth/confirm/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The admin content-status page (P8): never indexed or cached, no
@@ -289,9 +351,10 @@ services:
         value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The trademarks page (owner, 2026-11-17: the full notice, linked from every
       # footer): privacy.html's CSP (its inline theme script is the same, byte for byte).
+      # "/trademarks/*" serves /trademarks/ (every footer's link) and its index.html; "/trademarks/" serves /trademarks.
       - path: /trademarks/
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-      - path: /trademarks/index.html
+      - path: /trademarks/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

@@ -291,7 +291,8 @@ function allowedBanks(root, id, cache, hold) {
 // What practice may serve, for a pack whose pack.json has practice.pyq (the
 // years pinned for full papers, or the floor: the scholarship exams): the manifest's
 // "practice" gives per topic its buckets as one string, "level|exam|year|flags|n"
-// joined by ";" (exam "" and year 0 for our own questions; flags 1 toughness 1,
+// (then "|shift" for one medium's question) joined by ";" (exam "" and year 0 for
+// our own questions; flags 1 toughness 1,
 // 2 key_disputed, 4 the answer may have changed; one line per topic keeps pack.js
 // small), so the workspace counts only the questions
 // core/pyq.js inPractice lets through (core/runner.js ctx) without loading a
@@ -306,10 +307,30 @@ function practicePyq(root, id, cache) {
   cache.set(id, on);
   return on;
 }
+// A past question the pack's practice.pyq.floor keeps out of practice (core/pyq.js belowFloor:
+// rated easy in that pack, or toughness 1): it gets no question link for that pack.
+function linkBelowFloor(root, id, it, cache) {
+  if (!cache.has(id)) {
+    const file = path.join(root, "packs", id, "pack.json");
+    const json = fs.existsSync(file) ? V.readJson(file) : null;
+    cache.set(id, !!(json && json.practice && json.practice.pyq && json.practice.pyq.floor === true));
+  }
+  if (!cache.get(id)) return false;
+  return (it.packs[id] && it.packs[id].level) === "easy" || (it.difficulty && it.difficulty.toughness) === 1;
+}
+// The bucket key: "level|exam|year|flags", then "||shift" for a past question printed for one
+// medium (provenance.pyq.shift), so the shift sits at field 5 both in a "practice" line
+// ("key|n", where n is field 4) and in a "units" key, and practice counts per medium
+// (core/runner.js practiceServes; tester B1, ea50bca5). A runner that reads only fields 0-4 still works.
 function practiceBucket(it, level) {
   const y = it.origin === "pyq" && it.provenance && it.provenance.pyq;
   const flags = ((it.difficulty && it.difficulty.toughness) === 1 ? 1 : 0) | (y && y.key_disputed ? 2 : 0) | (y && it.provenance.validUntil ? 4 : 0);
-  return [level, y ? y.exam : "", y ? y.year : 0, flags].join("|");
+  return [level, y ? y.exam : "", y ? y.year : 0, flags].join("|") + (y && y.shift ? "||" + y.shift : "");
+}
+// A "practice" line's entry for a bucket key and its count: n at field 4, the shift (if any) after it.
+function practiceEntry(k, n) {
+  const f = k.split("|");
+  return f.slice(0, 4).join("|") + "|" + n + (f[5] ? "|" + f[5] : "");
 }
 // A passage's questions whose levels fall in more than one set difficulty (core/runner.js
 // BUCKET: medium-hard counts as hard): the manifest's "units" lists them per chunk as
@@ -351,6 +372,7 @@ function compile(root, opts) {
   const packPractice = {}; // pack -> topic -> bucket (practiceBucket) -> n
   const packSets = {};     // pack -> Map(set id -> { levels, parts: Map(chunk -> [practiceBucket]) }) (mixedUnits)
   const pyqCfgCache = new Map();
+  const pyqFloorCache = new Map();
   const bankMeta = {};     // bank -> { idPrefix, ids }
   const links = new Map(); // id without its bank prefix -> { payload, clash } (question links)
   const reports = [];
@@ -438,7 +460,9 @@ function compile(root, opts) {
       idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
       // Question links (linkPayload): the shipped order of the options, as the chunk has them.
       for (const it of list) {
-        const lp = linkPayload(it, packsHere.filter(p => it.packs[p]));
+        // Not for a pack whose floor keeps it out of practice (core/pyq.js linkable refuses it there too):
+        // a link opens a one-question practice set, so a toughness-1 past question had a back door (tester B3).
+        const lp = linkPayload(it, packsHere.filter(p => it.packs[p] && !linkBelowFloor(root, p, it, pyqFloorCache)));
         if (!lp) continue;
         const sid = it.id.slice(idPrefix.length);
         if (links.has(sid)) { links.get(sid).clash = true; continue; }
@@ -481,7 +505,7 @@ function compile(root, opts) {
       }
     }
     // Past-paper questions that don't ship, per paper and pack: dropped by the examiner (retired,
-    // provenance.pyq.dropped) or left out by us (flagged: no correct option, a misprint...), so
+    // provenance.pyq.dropped) or left out by us (flagged: a disputed official key), so
     // the paper card can say which is which.
     for (const r of items) {
       const it = r.item, q = it.origin === "pyq" && it.provenance && it.provenance.pyq;
@@ -538,7 +562,7 @@ function compile(root, opts) {
     Object.assign(m, { banks, chunks, counts, total });
     if (packPractice[p]) {
       m.practice = sortKeys(Object.fromEntries(Object.entries(packPractice[p]).map(([t, b]) =>
-        [t, Object.keys(b).sort().map(k => k + "|" + b[k]).join(";")])));
+        [t, Object.keys(b).sort().map(k => practiceEntry(k, b[k])).join(";")])));
     }
     const units = packSets[p] ? mixedUnits(packSets[p]) : null;
     if (units) m.units = units;

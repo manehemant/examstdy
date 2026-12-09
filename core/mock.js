@@ -78,6 +78,8 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const T = (v) => (P() ? P().text(v) : v && typeof v === "object" ? v.en : v || "");
   const F = (v) => (P() ? P().factValue(v) : v);
+  // core/strings.js entries the page's translator can't match by their English (dom: false), asked for directly.
+  const say = (key, vals, en) => (root.I18N && typeof root.I18N.t === "function" ? root.I18N.t(key, vals) : en);
   const now = () => Date.now();
   const preview = () => { try { return !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
   const HISTORY_CAP = 20;
@@ -414,10 +416,13 @@
       return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${action}</li>`;
     }).join("");
     const done = store.done.slice(-5).reverse();
+    // A paper still in the pack is named from it in the page's language (as its results are, r13 B1),
+    // so a switch doesn't leave the label saved at submit time; else the saved label (r14 F2).
+    const histLabel = (e) => { const f = paperOf(p, e.paper); return f ? paperLabel(p, f) : e.label; };
     const hist = done.length
-      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
+      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(histLabel(e))}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
         `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.kind === "eligibility" ? (e.qual.ok ? ELIG.histOk : ELIG.histBelow) : e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
-        `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
+        `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">${esc(say("mk.histReview", null, "Review"))}</button></li>`).join("")}</ul>`
       : "";
     if (!list && !hist) return "";
     return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Mock tests</h2>` +
@@ -475,7 +480,7 @@
     const J = p.json, v = variantOfPack(p), q = qualifyingOf(p, paper);
     const rows = pl.sections.filter(s => !s.written).map((s, i) => `<tr><th scope="row">${esc(s.name)}</th>` +
       `<td data-label="Questions">${s.qs.length}</td>` +
-      `<td data-label="Types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
+      `<td data-label="Question types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
       `<td data-label="Marking">${esc(markingText(schemeOf(p, s)))}</td>` +
       (paper.sectionTimed ? `<td data-label="Time">${esc(minutesText(pl.sectionMinutes[i]))}</td>` : "") + `</tr>`).join("");
     const left = paper.sections.filter(s => s.written);
@@ -691,6 +696,8 @@
     $("mkQText").innerHTML = root.QTYPES.stemHtml(q);
     const box = $("mkOptions");
     box.className = "options pf-options mk-options";
+    // index.html's label is English and core/i18n.js skips this area; the types that set their own replace it.
+    box.setAttribute("aria-label", root.QTYPES.say(q, "common.answerChoices", "Answer choices"));
     t.render(box, q, run.st);
     syncAnswer();
     renderPalette();
@@ -708,8 +715,9 @@
     return { j };
   }
   function pending() {
-    const L = run.live, i = L.cur, t = root.QTYPES.of(run.questions[i]);
-    const ok = t.complete(run.st);
+    const L = run.live, i = L.cur, q = run.questions[i], t = root.QTYPES.of(q);
+    // A two-answer item with one or three picks isn't complete, so Save & next leaves it unsaved, as select-two (r16).
+    const ok = t.complete(run.st, q);
     const val = ok ? t.save(run.st) : null;
     const saved = L.ans[i] === undefined ? null : L.ans[i];
     return { ok, val, changed: ok && JSON.stringify(val) !== JSON.stringify(saved) };
@@ -717,9 +725,20 @@
   function syncAnswer() {
     const q = run.questions[run.live.cur];
     root.QTYPES.of(q).sync($("mkOptions"), q, run.st, { answered: false, selected: run.st.selected });
-    const p = pending();
-    $("mkUnsaved").hidden = !p.changed;
-    $("mkClear").disabled = !p.ok && (run.live.ans[run.live.cur] === null || run.live.ans[run.live.cur] === undefined);
+    const p = pending(), t = root.QTYPES.of(q);
+    const saved = run.live.ans[run.live.cur] === undefined ? null : run.live.ans[run.live.cur];
+    // A saved pair kept while one or three picks show (it is still what counts): said, so the
+    // student knows, and Clear response drops it (r17, tester r16 low 1). Never with p.changed (p.ok).
+    const kept = !p.ok && saved !== null && t.keptNote ? t.keptNote(q, saved, run.st) : "";
+    const un = $("mkUnsaved");
+    // In the page's language when shown: it sits in .mk-qarea, which core/i18n.js skips (tester r15 bug 2).
+    if (p.changed) un.textContent = say("mk.unsaved", null, "Not saved yet: use Save & next (or Mark for review & next) to keep this answer.");
+    else if (kept) un.textContent = kept;
+    un.hidden = !p.changed && !kept;
+    un.dataset.kind = p.changed ? "unsaved" : kept ? "kept" : "";
+    // Clear also drops picks on screen that aren't a full answer yet (multi-select: one or three of a pair).
+    const shown = t.keptNote && !p.ok ? t.save(run.st) : null;
+    $("mkClear").disabled = !p.ok && saved === null && !shown;
   }
 
   // QTYPES' answer-area handlers: while #mkTest shows they come here; otherwise
@@ -815,7 +834,7 @@
     showDialog("Submit the paper?",
       (p.changed ? `<p class="mk-warn">The answer on screen isn't saved, so it won't count. Go back and use Save &amp; next to keep it.</p>` : "") +
       `<div class="eh-table-wrap"><table class="eh-table mk-table"><thead><tr><th scope="col">Section</th><th scope="col">Answered</th><th scope="col">Not answered</th><th scope="col">Marked</th><th scope="col">Not visited</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<p class="mk-note">Answered questions marked for review are marked as answers. After you submit, you can't change anything.</p>`,
+      `<p class="mk-note">Answered questions marked for review are counted as answers. After you submit, you can't change anything.</p>`,
       [{ id: "mkDlgBack", text: "Back to the test", cls: "btn-secondary" }, { id: "mkDlgSubmit", text: "Yes, submit", cls: "btn-primary" }], "mkDlgBack");
   }
   // to: where Leave goes (the practice bar: "home" for the exam picker); the exam's workspace by default.
@@ -949,6 +968,14 @@
     const h = $("mkResTitle");
     if (h) h.focus({ preventScroll: true });
   }
+  // A language switch with a paper's results open, just finished or a saved one reopened
+  // (core/i18n.js redraw, r13): drawn again in the new language, open answers kept open, as
+  // core/runner.js redrawResults does for a practice set.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    root.RUNNER.keepOpen($("mkReview"), () => renderResults(pack, last.entry, last.byId));
+    return true;
+  }
   function reviewPast(id) {
     const e = history(pack.id).find(x => x.id === id);
     if (!e) return;
@@ -965,8 +992,14 @@
   }
 
   function renderResults(p, e, byId) {
-    const paper = paperOf(p, e.paper) || { name: e.label, sections: [] };
-    $("mkResTitle").textContent = e.label + (e.pyq ? " · results" : " · mock results");
+    const found = paperOf(p, e.paper);
+    const paper = found || { name: e.label, sections: [] };
+    // Names come from the pack in the page's language where the paper (and section, subject) is
+    // still in it, so a language switch or a saved paper reads as a fresh one would (r13 B1); the
+    // entry's saved names are the fallback. The saved entry itself is never changed.
+    const secName = (s) => ((found && found.sections.find(x => x.id === s.id)) || s).name;
+    const subName = (s) => (s.id !== "other" && ctx(p).subjectName[s.id]) || s.name;
+    $("mkResTitle").textContent = (found ? paperLabel(p, found) : e.label) + (e.pyq ? " · results" : " · mock results");
     const bits = [dayText(e.date)];
     if (e.mini) bits.push("Mini mock: " + e.n + " questions");
     if (e.auto) bits.push("Submitted automatically when time ran out");
@@ -1009,19 +1042,23 @@
     } else if (!e.mini && e.qual) { estEl.textContent = ROUGH; estEl.hidden = false; }
     else { estEl.textContent = ""; estEl.hidden = true; }
     const cell = (label, v) => `<td data-label="${esc(label)}">${esc(v)}</td>`;
-    const secRows = e.sections.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Unattempted", s.n - s.att)}${cell("Marks", marksText(s.marks) + " / " + s.max)}${cell("Time", clock(s.secs))}</tr>`).join("");
-    const subRows = e.subjects.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Accuracy", (s.att ? Math.round(100 * s.cor / s.att) : 0) + "%")}${cell("Marks", marksText(s.marks) + " / " + s.max)}</tr>`).join("");
+    const secRows = e.sections.map(s => `<tr><th scope="row">${esc(secName(s))}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Unattempted", s.n - s.att)}${cell("Marks", marksText(s.marks) + " / " + s.max)}${cell("Time", clock(s.secs))}</tr>`).join("");
+    const subRows = e.subjects.map(s => `<tr><th scope="row">${esc(subName(s))}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Accuracy", (s.att ? Math.round(100 * s.cor / s.att) : 0) + "%")}${cell("Marks", marksText(s.marks) + " / " + s.max)}</tr>`).join("");
     $("mkResBreak").innerHTML =
       `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSections"><caption>By section</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Unattempted</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${secRows}</tbody></table></div>` +
       (e.subjects.length > 1 || e.subjects.length !== e.sections.length
         ? `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSubjects"><caption>By subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Accuracy</th><th scope="col">Marks</th></tr></thead><tbody>${subRows}</tbody></table></div>` : "") +
       topicTable(p, e, byId) + (e.qual && e.qual.kind === "eligibility" ? weakHtml(p, e, byId) + publishedHtml(p) : "");
     // Review, by section.
+    // A section the pack no longer has: its name as saved (r14 F4). e.sections keeps only the sections
+    // with questions, in paper order, which are the items' section numbers in order; else "Section n".
+    const used = [...new Set(e.items.map(it => it[1]))].sort((a, b) => a - b);
+    const savedSec = (si) => (used.length === (e.sections || []).length ? e.sections[used.indexOf(si)] : null) || {};
     const groups = [];
     e.items.forEach((it, i) => {
       const si = it[1];
       let g = groups.find(x => x.si === si);
-      if (!g) { g = { si, name: (e.sections.find(s => s.id === (paper.sections[si] || {}).id) || paper.sections[si] || { name: "Section " + (si + 1) }).name, html: [] }; groups.push(g); }
+      if (!g) { g = { si, name: (paper.sections[si] || {}).name || savedSec(si).name || say("mk.sectionN", { n: si + 1 }, "Section " + (si + 1)), html: [] }; groups.push(g); }
       g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si]));
     });
     $("mkReview").innerHTML = groups.map(g => `<section class="mk-review-sec"><h3 class="mk-sub">${esc(g.name)}</h3><ol class="pf-review mk-review-list">${g.html.join("")}</ol></section>`).join("");
@@ -1121,7 +1158,7 @@
     if (!pack || !root.RUNNER) return;
     const C = ctx(pack), ch = C.chapter[chapter];
     if (!ch) return;
-    root.RUNNER.start({ pack: pack.id, series: ch.series, chapters: [chapter], difficulty: "auto", label: ch.name + " · Auto" });
+    root.RUNNER.start({ pack: pack.id, series: ch.series, chapters: [chapter], difficulty: "auto", label: ch.name + " · Auto", name: { chapter, tail: "Auto" } });
   }
   function available(p) { return !!(p && p.id !== "sat" && root.RUNNER && root.RUNNER.hasContent(p.id)); }
 
@@ -1208,6 +1245,17 @@
   root.addEventListener("pagehide", () => { if (run) { account(); persist(); commitStudy(); } });
   root.addEventListener("beforeunload", () => commitStudy());
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauseStudy(); else resumeStudy(); });
+  // A language switch mid-paper: the answer area is skipped by core/i18n.js, so its labels, the
+  // choice-type instruction and count, and "Not saved yet" are drawn again here, keeping the picks
+  // (renderQuestion would start the question afresh). A typed box is left as it is, mid-entry.
+  if (root.I18N && typeof root.I18N.onChange === "function") root.I18N.onChange(() => {
+    const scr = $("mkTest");
+    if (!run || !scr || scr.hidden) return;
+    const q = run.questions[run.live.cur], t = root.QTYPES.of(q), box = $("mkOptions");
+    $("mkStimulus").setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
+    if (!t.typed) { box.setAttribute("aria-label", root.QTYPES.say(q, "common.answerChoices", "Answer choices")); t.render(box, q, run.st); }
+    syncAnswer();
+  });
   // The paper hidden by any other route (Settings' exam switch, Back to the
   // picker): the mock is left as with Leave (saved, its countdown running) and
   // its study clock stops; Submit and Leave have stopped it already.
@@ -1227,7 +1275,7 @@
     papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf, weakTopics,
     state: () => run, last: () => last, intro: () => intro, ROUGH, STATES,
     states: () => (run ? run.live.ids.map((_, i) => stateOf(i)) : []),
-    keyOf, pack: () => pack, markingText,
+    keyOf, pack: () => pack, markingText, redrawResults,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MOCK;
 })(typeof self !== "undefined" ? self : globalThis);
