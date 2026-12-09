@@ -24,9 +24,10 @@ const TYPES = {
   ".webmanifest": "application/manifest+json", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
 };
 
+const yaml = () => fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
 // render.yaml's headers: [{ path, name, value }] (the simple YAML used there).
 function renderHeaders() {
-  const text = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  const text = yaml();
   const out = [];
   const re = /- path: (\S+)\s+name: (\S+)\s+value: ("(?:[^"\\]|\\.)*"|.+)/g;
   for (const m of text.matchAll(re)) {
@@ -40,7 +41,44 @@ function renderRoutes() {
   const text = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   return [...text.matchAll(/- type: (redirect|rewrite)\s+source: (\S+)\s+destination: (\S+)/g)].map(m => ({ type: m[1], source: m[2], destination: m[3] }));
 }
-const matches = (pattern, p) => pattern.endsWith("/*") ? p.startsWith(pattern.slice(0, -1)) : p === pattern;
+// Which request paths a render.yaml path (a header rule's, a route's source) applies to, as
+// Render was seen to match them on examstdy.com (scholar-r14, 2026-12-09; deploy report
+// scholar-r12 D3): "/x/*" covers every path under /x/, the directory URL /x/ itself too; a
+// rule written "/x/" covers /x (no slash) only, never /x/ (/auth/confirm/, which the email
+// links open, got none of its headers); "/" and any other path, only itself. Matching paths
+// literally, as this did before, hid that gap. route-server.js uses this too.
+const matches = (pattern, p) => pattern.endsWith("/*") ? p.startsWith(pattern.slice(0, -1))
+  : pattern !== "/" && pattern.endsWith("/") ? p === pattern.slice(0, -1) : p === pattern;
+
+// The pages served from a directory index (public/<dir>/index.html), from render.yaml's
+// buildCommand: the exam paths (its "for d in ..." loop) and each "cp <dir>/index.html
+// public/<dir>/". The aliases (redirects/) aren't: meta-refresh pages with no headers.
+function dirPages(text = yaml()) {
+  const loop = /for d in ([a-z0-9 -]+); do mkdir -p "public\/\$d"/.exec(text);
+  const copied = [...text.matchAll(/cp ([a-z0-9/-]+)\/index\.html public\/\1\//g)].map(m => m[1]);
+  return [...new Set((loop ? loop[1].trim().split(/\s+/) : []).concat(copied))];
+}
+// What's wrong with the headers of the directory pages and the root (scholar-r14): /x/
+// (what links and emails open), /x/index.html and /x (no slash: Render serves it without
+// redirecting) must get the same headers, a Content-Security-Policy among them, each header
+// from one rule (two would send it twice). With render.yaml's rules, or the ones given.
+function dirHeaderProblems(headers = renderHeaders()) {
+  const out = [];
+  const got = (url) => headers.filter(h => matches(h.path, url));
+  const sig = (list) => list.map(h => h.name + ": " + h.value).sort().join("\n");
+  for (const d of [""].concat(dirPages())) {
+    const urls = d ? ["/" + d + "/", "/" + d + "/index.html", "/" + d] : ["/", "/index.html"];
+    const lists = urls.map(got);
+    if (!lists[0].some(h => h.name === "Content-Security-Policy")) out.push(urls[0] + ": no Content-Security-Policy");
+    urls.forEach((u, i) => {
+      const names = lists[i].map(h => h.name);
+      if (i && sig(lists[i]) !== sig(lists[0])) out.push(u + " gets other headers than " + urls[0] + ": [" + names.join(", ") + "] / [" + lists[0].map(h => h.name).join(", ") + "]");
+      const twice = names.filter((n, j) => names.indexOf(n) !== j);
+      if (twice.length) out.push(u + ": " + [...new Set(twice)].join(", ") + " from two rules");
+    });
+  }
+  return out;
+}
 
 function start(port, opts = {}) {
   const reports = [];
@@ -86,7 +124,7 @@ function start(port, opts = {}) {
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, reports, headers })));
 }
 
-module.exports = { start, renderHeaders, renderRoutes };
+module.exports = { start, renderHeaders, renderRoutes, matches, dirPages, dirHeaderProblems };
 
 if (require.main === module) {
   const port = Number(process.argv[2] || 5520);

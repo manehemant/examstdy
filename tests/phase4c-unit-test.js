@@ -682,7 +682,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // N3: render.yaml's Content-Security-Policy allows each page's inline scripts by hash.
     const hdrs = require("./csp-server").renderHeaders();
     const bad = [];
-    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"], ["trademarks/index.html", "/trademarks/"], ["trademarks/index.html", "/trademarks/index.html"]]) {
+    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"], ["trademarks/index.html", "/trademarks/"], ["trademarks/index.html", "/trademarks/*"]]) {
       const csp = (hdrs.find(h => h.name === "Content-Security-Policy" && h.path === p) || {}).value || "";
       const html = fs.readFileSync(path.join(ROOT, f), "utf8");
       for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
@@ -699,10 +699,12 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(ccBad.length === 0, "R-A: render.yaml's connect-src matches config.js SUPABASE_URL (after setting it, run node tools/csp-connect.js)", ccBad);
     const narrowed = cc.rewrite(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), "https://abcdefgh.supabase.co");
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
-    // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
-    const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
-    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7), the trademarks page (/trademarks/ and /trademarks/index.html)
-    // and the Auth email links' page (/auth/confirm/ and /auth/confirm/index.html).
+    // One CSP per page, plus the app's for each exam path (E1.8: /<id>/*, and /<id>/ for the slashless
+    // /<id> since scholar-r14), which also allows wss.
+    const examIds = new Set(require("./csp-server").dirPages().filter(d => !d.includes("/") && d !== "trademarks"));
+    const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || (/^\/[a-z0-9-]+\/\*?$/.test(h.path) && examIds.has(h.path.split("/")[1])))).length;
+    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7), the trademarks page (/trademarks/ and /trademarks/*)
+    // and the Auth email links' page (/auth/confirm/ and /auth/confirm/*; scholar-r14: "/x/*" serves the directory URL).
     check(lines.length === appCsps + 8 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
