@@ -213,6 +213,18 @@
       ours ? fill(S(ours === 1 ? "pyq.leftOut1" : "pyq.leftOut"), { m: digits(ours) }) : ""].filter(Boolean).join(S("pyq.whySep"));
     return why ? fill(S("pyq.metaWhy"), { n: digits(n), why }) : fill(S("pyq.meta"), { n: digits(n) });
   }
+  // Who accepted a past question's other answer sets (core/qtypes.js "{body} accepted any of these answers"),
+  // in the page's language: MSCE's exams name MSCE (Marathi: the परीक्षा परिषद as agent, as in metaText),
+  // other examiners as metaText names them. null when the question's exam isn't in the open pack.
+  function acceptedBy(q) {
+    const e = examConfig(q);
+    if (!e) return null;
+    const l = lang();
+    const S = (k) => { const v = (root.I18N_STRINGS || {})[k]; return v && typeof v[l] === "string" ? v[l] : null; };
+    if (MSCE.includes(e.examiner)) return S("pyq.byMsce") || "MSCE";
+    if (l !== "mr") return e.examiner;
+    return COMMISSIONS.includes(e.examiner) ? S("pyq.byCommission") || e.examiner : (S("pyq.byName") || "{body}").replace("{body}", e.examiner);
+  }
 
   // ── The workspace card (inside #ehPractice, after the mock card) ──
   let pack = null;
@@ -468,6 +480,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, acceptedBy, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);
