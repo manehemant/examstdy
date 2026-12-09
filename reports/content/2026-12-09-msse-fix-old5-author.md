@@ -133,3 +133,43 @@ Files changed in the worktree:
 - `packs/msse-4/pack.json` (landing);
 - the derived files listed above;
 - this report.
+
+## Round 2 (2026-12-09, after `reports/content/2026-12-09-msse-fix-old5-review.md`)
+
+Nothing is committed; the operator commits. Edits were applied by a scratch script (`%TEMP%/old5fix/apply2.js`, not committed) that rewrites only the three target lines and refuses any line not in compact JSON form. `git diff --stat` before the rebuild: 1 line in `pse-pyq-2026.jsonl`, 2 lines in `pup-pyq-2026.jsonl`. Review logs, stem, options, key, `fixedOrder`, figure file and sources are unchanged on all three; `content/_pyq-keys/*` untouched. All three stay `approved` (same precedent as round 1; the reviewer agreed).
+
+| Item | Rev | Change |
+|---|---|---|
+| `msse-math:waqjy2wx7p` | 2 → 3 | `difficulty.toughness` 2 → **1**; `label` and `packs.msse-4.level` stay `medium` (the MSCE-easy pairing, medium + t1, which `practice.pyq.floor` keeps out of practice; the full paper shows it as printed). `notes` now read "hard/t4 -> medium/t1 (plays easy; MSCE-easy at the lowest served level, kept out of practice by practice.pyq.floor …)". New `revisions` rev 3 line. `tr.rev` 3 (draft). No other field. |
+| `msse-math:a086zmmszv` | 1 → 2 | `fig.alt` only: "A circle with six straight segments drawn from its centre to the circle, ending at about the 12, 1:30, 4:30, 5:30, 7:30 and 10:30 clock positions." Dated line in `notes`, `revisions` rev 2. `tr` stays `reviewed`, `rev` 2 (Marathi text unchanged). |
+| `msse-math:8hwmgjl69o` | 3 → 4 | `content.mr.explanation`: "(20 टक्के-अंक)" → "(20 शेकडा-अंक)", matching the stem's शेकडा; last sentence now ends "…कोणत्याही अर्थाने चुकीचे आहेत.". `revisions` rev 4. `tr` stays draft (rev 4). |
+
+Notes:
+- **a086zmmszv positions checked against the image** (`content/msse-math/img/pse-2026-p1-both-q59.png`, centre about (117, 122)). Endpoint bearings clockwise from 12: about 6°, 43°, 130°, 164°, 224° and 309°, so about 12, 1:30, 4:20, 5:30, 7:30 and 10:20. "About 4:30" and "about 10:30" are within the clock-face rounding. The 43°/224° and 130°/309° pairs are opposite; 6°/164° is not (about 21° off), so the alt lets a non-sighted student do the same work and does not classify any segment. It names six segments from the centre, which matches the figure and does not single out an option (6 appears in all four options).
+- **Marathi figure text.** The schema has a single `fig.alt` (`content-schema.js` line 908), and `build-content.js`, `core/qlink.js` and `core/landing.js` read only that, so there is no Marathi alt to change. The Marathi explanation states "आकृतीत २ व्यास आहेत", which is post-answer explanation, not figure text; unchanged. A Marathi alt would be a schema change, which is out of scope here.
+- **8hwmgjl69o optional `key_dispute` addition** (English stem fits MSCE's reading): not made, since the coordinator asked for the two wording fixes only. The note is accurate as written (the reviewer agrees).
+- The `revisions` arrays are append-only: earlier rev entries were not edited.
+
+### Commands run (round 2)
+
+| Command | Result |
+|---|---|
+| `node tools/validate-content.js msse-math --strict --base origin/msse-pyq-1721-release` | 1092 items (1069 approved, 4 flagged, 19 retired), **0 errors, 0 warnings** |
+| `node tools/build-content.js` | wrote `content-dist/msse-math/numbers.672c988c7649.en.json`, `operations.72de8fcd0f42.en.json`, `geometry.483c738e82fa.en.json`, `geometry.ec08b718e99b.mr.json`, `content-dist/q/a086zmmszv.json`, `content-dist/q/waqjy2wx7p.json`, `packs/msse-4/manifest.json`, `packs/msse-7/manifest.json`, `packs/msse-4/pack.js`, `packs/msse-7/pack.js`, `packs/registry.js`; removed the four superseded chunks |
+| `node tools/build-content.js --check` | up to date |
+| `node tools/landing-five.js --check msse-4 msse-7` | both up to date (5 + 10 spares); msse-4 five unchanged: `7f0q5zl0je, jqf27tslxs, k9nmw8a8se, 0cam59uov6, a086zmmszv` |
+| `node tools/build-packs.js --check` | all packs up to date |
+| `node tests/msse-test.js` | **121 passed, 0 failed** (includes "an old question that plays easy (toughness 1) under a medium label stays out of practice") |
+
+The old alt text now appears nowhere in `content/` or `content-dist/` (only in the review, its scorecards and the feedback line that quote it).
+
+### Feedback lines (`reports/content/feedback/msse-fix-old5-2026.jsonl`, appended, originals not rewritten)
+
+| Line | id | Status |
+|---|---|---|
+| 5 (for line 1) | waqjy2wx7p | fixed, rev 3 |
+| 6 (for line 2) | a086zmmszv | fixed, rev 2 |
+| 7 (for line 3) | 8hwmgjl69o | fixed, rev 4 |
+| 4 | a086zmmszv, to solver | not mine; left open |
+
+For the campaign branch: F-A2's status note should read "re-rated hard/t4 -> medium/t1" (reviewer §6).

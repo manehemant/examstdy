@@ -2960,7 +2960,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "316417fd10fe",
+    "version": "9bdd1e0567ab",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-09",
     "banks": {
@@ -3573,7 +3573,7 @@
         "id": "msse-math.numbers",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/numbers.46650648ef49.en.json",
+        "file": "msse-math/numbers.672c988c7649.en.json",
         "topics": [
           "msse-math.numbers.international-numerals",
           "msse-math.numbers.five-digit",
@@ -3590,7 +3590,7 @@
         ],
         "count": 123,
         "bytes": 79787,
-        "sha256": "46650648ef4923c2bf3a9a533af8ce7b31ef03eb4b317d56ff4f51b75ec90e2a",
+        "sha256": "672c988c76498c5ecf59e858adf8d040f17ecebb19a3f3a9bd14da03acfce9cc",
         "langs": {
           "mr": {
             "file": "msse-math/numbers.9749d6b4e827.mr.json",
@@ -3604,7 +3604,7 @@
         "id": "msse-math.operations",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/operations.11c3f8750d6e.en.json",
+        "file": "msse-math/operations.72de8fcd0f42.en.json",
         "topics": [
           "msse-math.operations.addition",
           "msse-math.operations.subtraction",
@@ -3622,7 +3622,7 @@
         ],
         "count": 190,
         "bytes": 116834,
-        "sha256": "11c3f8750d6e6c06c2f609db4583268809957d490d623525bc0078a333f86aa3",
+        "sha256": "72de8fcd0f42ef0324637837bfc5156a306581c1e484bdcc56a8cda4d417a37c",
         "langs": {
           "mr": {
             "file": "msse-math/operations.17413915f038.mr.json",
@@ -3708,7 +3708,7 @@
         "id": "msse-math.geometry",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/geometry.b49e4068ac77.en.json",
+        "file": "msse-math/geometry.483c738e82fa.en.json",
         "topics": [
           "msse-math.geometry.angles",
           "msse-math.geometry.symmetry",
@@ -3727,14 +3727,14 @@
           "msse-math.geometry.quadrilateral-properties"
         ],
         "count": 165,
-        "bytes": 123632,
-        "sha256": "b49e4068ac7740ef356faa37311e3dd57dc9da3ae7a76529434ff41fc26bd01b",
+        "bytes": 123618,
+        "sha256": "483c738e82fa47c5b6cb9a953dc1f19a3164380c146a5426c8b069b6fa30c148",
         "langs": {
           "mr": {
-            "file": "msse-math/geometry.f114ec89e581.mr.json",
+            "file": "msse-math/geometry.ec08b718e99b.mr.json",
             "count": 19,
             "bytes": 15528,
-            "sha256": "f114ec89e58135244df483e69266bdff4d8f29643525bd444cd59c21ba9873aa"
+            "sha256": "ec08b718e99b18f5d9a532da7c7d4c25a4ebda6864e9c8277bd616cf52f98a91"
           }
         }
       },
@@ -5705,7 +5705,7 @@
       "msse-math.measurement.time": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|4;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2017|1|2;medium|MSCE PUP Class 5|2018|1|2;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2020|1|1;medium|MSCE PUP Class 5|2021|0|2;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-math.numbers.even-odd": "hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1",
       "msse-math.numbers.five-digit": "medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2019|1|1",
-      "msse-math.numbers.greatest-smallest": "hard|MSCE PUP Class 5|2017|2|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2017|1|2;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2026|0|1",
+      "msse-math.numbers.greatest-smallest": "hard|MSCE PUP Class 5|2017|2|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2017|1|2;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-math.numbers.international-numerals": "medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2018|0|1;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2019|1|1;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
       "msse-math.numbers.one-to-hundred": "hard|MSCE PSE Class 4|2026|0|2;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2022|0|1",
       "msse-math.numbers.ordering": "medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2020|0|1;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|1|1",
