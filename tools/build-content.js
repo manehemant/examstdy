@@ -132,6 +132,8 @@ function questionRow(it, intern, setIndex) {
   const kind = S.choiceKind(it.qtype);
   if (kind === "single") row.c = key.correct[0];
   else if (kind === "multi") row.c = key.correct.slice();
+  // Other answer sets the exam also accepts (key.acceptSets, shipped order like c).
+  if (kind === "multi" && Array.isArray(key.acceptSets) && key.acceptSets.length) row.ac = key.acceptSets.map(s => s.slice());
   if (it.qtype === "numeric") {
     if (Array.isArray(key.answers)) row.a = key.answers.slice();
     if (typeof key.tolerance === "number") row.tol = key.tolerance;

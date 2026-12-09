@@ -701,7 +701,9 @@
   // ── Several answers: mcq-multi (one or more), select-two (exactly two) ──
   // Each choice toggles; Submit is ready with at least one (exactly two). The
   // result gives partial information (right, wrong, missed) for a marking
-  // scheme to use later (E2.3); here an answer is right only when it is exact.
+  // scheme to use later (E2.3); here an answer is right only when it is exact:
+  // the key, or one of the other sets the exam also accepts (q.acceptSets,
+  // content/SCHEMA.md key.acceptSets).
   function picksOf(st) { return Array.isArray(st.picks) ? st.picks : (st.picks = []); }
   function multiResult(key, chosen, hinted) {
     const k = Array.isArray(key) ? key : [];
@@ -709,6 +711,38 @@
     const right = c.filter(i => k.includes(i)).length;
     const wrong = c.length - right, missed = k.length - right;
     return { correct: c.length > 0 && wrong === 0 && missed === 0, partial: { right, wrong, missed, of: k.length }, chosen: c.slice(), hinted: !!hinted };
+  }
+  // Every answer set that is right: the key, then any other set the exam also accepts (key.acceptSets,
+  // e.g. MSCE's "1&3 | 1&4 | 3&4"). o: a question or its answer record (recordExtra copies acceptSets).
+  function answerSets(o) {
+    const key = o && Array.isArray(o.correct) ? o.correct : [];
+    const more = o && Array.isArray(o.acceptSets) ? o.acceptSets.filter(Array.isArray) : [];
+    return [key].concat(more);
+  }
+  // The set an answer is judged against: the one it equals, else the closest (most right, then fewest
+  // wrong, then fewest missed; the key on a tie), so partial counts and the marks on the choices say
+  // "correct" for the set the student was nearest to. { set, result }.
+  function multiJudge(o, chosen, hinted) {
+    let best = null;
+    for (const set of answerSets(o)) {
+      const r = multiResult(set, chosen, hinted);
+      if (r.correct) return { set, result: r };
+      const p = r.partial, b = best && best.result.partial;
+      if (!best || p.right > b.right || (p.right === b.right && (p.wrong < b.wrong || (p.wrong === b.wrong && p.missed < b.missed)))) best = { set, result: r };
+    }
+    return best;
+  }
+  // "MSCE accepted any of these answers: 351 and 347; 351 and 117; 347 and 117." for an item with
+  // acceptSets (the examiner from core/pyq.js acceptedBy; an item of ours names nobody); "" otherwise.
+  function acceptSetsText(o) {
+    const sets = answerSets(o);
+    if (sets.length < 2) return "";
+    // As choicesText (option texts when short, else letters), with "and" in the page's language.
+    const opts = o.options || [], short = opts.every(x => String(x).length <= 40);
+    const list = sets.map(s => listWords(s.filter(i => i >= 0 && i < opts.length).map(i => (short ? opts[i] : letter(i))), o)).join("; ");
+    const body = o && o._pyq && root.PYQ && root.PYQ.acceptedBy ? root.PYQ.acceptedBy(o) : null;
+    return body ? say(o, "q.acceptSets", "{body} accepted any of these answers: {sets}.", { body, sets: list })
+      : say(o, "q.acceptSetsAny", "Any of these answers is accepted: {sets}.", { sets: list });
   }
   // Answers in words: the choices themselves when they are all short (GRE
   // words), else their letters.
@@ -765,35 +799,43 @@
         if (st.hinted) resp.hinted = true;
         return resp;
       },
-      result(q, resp) { return multiResult(q.correct, resp.picked, resp.hinted); },
-      score(q, resp) { return multiResult(q.correct, resp.picked).correct; },
-      scoreSaved(q, a) { return multiResult(q.correct, a).correct; },
+      result(q, resp) { return multiJudge(q, resp.picked, resp.hinted).result; },
+      score(q, resp) { return multiJudge(q, resp.picked).result.correct; },
+      scoreSaved(q, a) { return multiJudge(q, a).result.correct; },
       save(st) { const p = picksOf(st); return p.length ? p.slice() : null; },
       restore(st, a) { st.picks = Array.isArray(a) ? a.filter(Number.isInteger) : []; },
       fromSaved(a) { return { picked: Array.isArray(a) && a.length ? a.slice() : null, response: null }; },
       key(q) { return q.correct.slice(); },
+      // With acceptSets, the choices are marked against the set the answer was judged by (the one it
+      // equals, else the closest), and a note lists every accepted set.
       markAnswered(el, q, answer) {
         const chosen = Array.isArray(answer.picked) ? answer.picked : [];
-        el.querySelectorAll(".qt-multi .option").forEach((b, i) => markToggle(b, q.correct.includes(i), chosen.includes(i), q));
+        const j = multiJudge(q, chosen);
+        el.querySelectorAll(".qt-multi .option").forEach((b, i) => markToggle(b, j.set.includes(i), chosen.includes(i), q));
         const count = el.querySelector(".qt-count");
-        if (count) count.textContent = partialText(multiResult(q.correct, chosen).partial, q);
+        if (count) count.textContent = partialText(j.result.partial, q);
       },
       feedback(q, picked) {
-        const p = multiResult(q.correct, picked).partial;
+        const j = multiJudge(q, picked);
+        const note = acceptSetsText(q);
         return {
-          lead: `<div class="feedback-answer">${esc(q.correct.length > 1 ? say(q, "q.correctAnswers", "Correct answers") : say(q, "q.correctAnswer", "Correct answer"))}: <b>${listWords(q.correct.map(letter), q)}</b>. <span class="qt-partial">${esc(partialText(p, q))}.</span></div>`,
+          lead: `<div class="feedback-answer">${esc(j.set.length > 1 ? say(q, "q.correctAnswers", "Correct answers") : say(q, "q.correctAnswer", "Correct answer"))}: <b>${listWords(j.set.map(letter), q)}</b>. <span class="qt-partial">${esc(partialText(j.result.partial, q))}.</span></div>` +
+            (note ? `<div class="feedback-answer qt-accept-sets">${esc(note)}</div>` : ""),
           notes: whyNotesHtml(q, q.options, q.why, picked, say(q, "q.notesChoices", "Notes on the choices")),
         };
       },
       yourAnswer(a) { return choicesText(a, a.picked); },
-      rightAnswer(a) { return choicesText(a, a.correct); },
+      rightAnswer(a) { const sets = answerSets(a); return sets.length > 1 ? sets.map(s => choicesText(a, s)).join(" / ") : choicesText(a, a.correct); },
       reviewOptionsHtml(a, omitted) {
-        const key = a.correct || [], chosen = Array.isArray(a.picked) ? a.picked : [];
-        return (omitted ? "" : `<div class="qt-review-summary">${esc(partialText(multiResult(key, chosen).partial, a))}</div>`) +
-          (a.options || []).map((opt, i) => detailOption(a, i, opt, key.includes(i), chosen.includes(i))).join("");
+        const chosen = Array.isArray(a.picked) ? a.picked : [];
+        const j = multiJudge(a, chosen), note = acceptSetsText(a);
+        return (omitted ? "" : `<div class="qt-review-summary">${esc(partialText(j.result.partial, a))}</div>`) +
+          (note ? `<div class="qt-review-summary qt-accept-sets">${esc(note)}</div>` : "") +
+          (a.options || []).map((opt, i) => detailOption(a, i, opt, j.set.includes(i), chosen.includes(i))).join("");
       },
       reviewFilledHtml() { return ""; },
-      guessFloor(q, rule, adjust) { return floorChance(spec.chance(q.options.length), rule, adjust); },
+      // A blind guess is right for any accepted set.
+      guessFloor(q, rule, adjust) { return floorChance(Math.min(1, spec.chance(q.options.length) * answerSets(q).length), rule, adjust); },
     });
   }
   multiLike("mcq-multi", {
@@ -1274,6 +1316,7 @@
     if (typeof q.tolerance === "number") x.tolerance = q.tolerance;
     if (Array.isArray(q.statementsTrue)) x.statementsTrue = q.statementsTrue;
     if (Array.isArray(q.match)) x.match = q.match;
+    if (Array.isArray(q.acceptSets)) x.acceptSets = q.acceptSets;
     return x;
   }
 
