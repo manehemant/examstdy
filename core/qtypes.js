@@ -582,10 +582,12 @@
   function detailOption(a, i, text, keyed, chosen) {
     let cls = "detail-option";
     const tags = [];
-    if (keyed) { cls += " correct"; tags.push("correct answer"); }
-    if (chosen) { if (!keyed) cls += " wrong"; tags.push("your answer"); }
+    // Asked for in the page's language (r.tagRight / r.tagYours): the page's translator only
+    // matches one tag at a time, so "· correct answer · your answer" came out half English (r11).
+    if (keyed) { cls += " correct"; tags.push(say(a, "r.tagRight", "· correct answer")); }
+    if (chosen) { if (!keyed) cls += " wrong"; tags.push(say(a, "r.tagYours", "· your answer")); }
     const note = (a.whyText && a.whyText[i]) || "";
-    return `<div class="${cls}"><span class="detail-letter">${letter(i)}</span><span>${textHtml(a, text)}${tags.length ? '<span class="detail-tag"> · ' + tags.join(" · ") + "</span>" : ""}` +
+    return `<div class="${cls}"><span class="detail-letter">${letter(i)}</span><span>${textHtml(a, text)}${tags.length ? '<span class="detail-tag"> ' + esc(tags.join(" ")) + "</span>" : ""}` +
       `${note ? '<span class="detail-why">' + textHtml(a, note) + "</span>" : ""}</span></div>`;
   }
 

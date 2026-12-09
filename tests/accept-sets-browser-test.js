@@ -130,10 +130,14 @@ async function practice(page, lang, fx) {
     const item = document.querySelector("#pfReview .pf-review-item");
     const weak = Object.keys(localStorage).filter(k => /mistakes/.test(k)).some(k => { try { return Object.prototype.hasOwnProperty.call(JSON.parse(localStorage.getItem(k)) || {}, qid); } catch (_) { return false; } });
     return { acc: document.querySelector("#pfResAcc dd").textContent.trim(), cls: item ? item.className : "", note: item ? (item.querySelector(".qt-accept-sets") || {}).textContent || "" : "",
-      tagged: item ? item.querySelectorAll(".detail-option.correct").length : 0, wrongTag: item ? item.querySelectorAll(".detail-option.wrong").length : 0, weak };
+      tagged: item ? item.querySelectorAll(".detail-option.correct").length : 0, wrongTag: item ? item.querySelectorAll(".detail-option.wrong").length : 0, weak,
+      tags: item ? [...item.querySelectorAll(".detail-option.correct .detail-tag")].map(t => t.textContent) : [] };
   }, fx.id);
   check(/^(100|१००)%$/.test(res.acc) && /pf-correct/.test(res.cls) && res.tagged === 2 && res.wrongTag === 0 && NOTE[lang].test(res.note),
     `${lang} practice results: accuracy ${res.acc}, the review lists it right, the chosen pair tagged correct, with the note`, res);
+  // scholar-r11: both tags of a chosen right choice in the page language (Marathi was "बरोबर उत्तर · your answer").
+  const both = lang === "mr" ? " · बरोबर उत्तर · तुमचे उत्तर" : " · correct answer · your answer";
+  check(res.tags.length === 2 && res.tags.every(t => t === both), `${lang} practice review: each chosen right choice is tagged "${both.trim()}"`, res.tags);
   check(!res.weak, `${lang} practice: it isn't put in the weak spots`, res);
 }
 

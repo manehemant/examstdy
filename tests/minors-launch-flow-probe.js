@@ -234,7 +234,9 @@ async function tile(page, who) {
     await page.$eval('[data-picker-pin] [name=pin]', (el, v) => { el.value = v; }, PPIN);
     await page.click('[data-picker-pin] button[type=submit]');
     await sleep(800);
-    check(/isn't right/.test(await errOf(page, "picker")), "the old parent PIN fails after the reset", await errOf(page, "picker"));
+    // Since r10 the picker follows the page language (core/strings.js pick.badPin), and the
+    // scholarship site opens in Marathi: "हा पिन बरोबर नाही." or, in English, "That PIN isn't right."
+    check(/isn't right|^हा पिन बरोबर नाही\.$/.test(await errOf(page, "picker")), "the old parent PIN fails after the reset", await errOf(page, "picker"));
     await page.$eval('[data-picker-pin] [name=pin]', (el) => { el.value = "1357"; });
     await nav(page, () => page.click('[data-picker-pin] button[type=submit]'));
     check(await waitPanel(page, "parent", 20000), "the new parent PIN opens the parent page");

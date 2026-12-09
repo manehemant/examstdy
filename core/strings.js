@@ -451,6 +451,7 @@
     "r.notesHint": { en: "Answers given after a hint keep their marks here but count as not yet mastered: they come back in your weak spots and don't raise your level.", mr: "संकेत घेऊन दिलेल्या उत्तरांचे गुण इथे मिळतात, पण ते अजून पक्के झाले नाहीत असे धरले जाते: ते कच्च्या भागांत पुन्हा येतात आणि पातळी वाढवत नाहीत." },
     "r.withHintTag": { en: "· with hint", mr: "· संकेतासह" },
     "r.explanation": { en: "Explanation.", mr: "स्पष्टीकरण." },
+    // Also asked for by core/qtypes.js detailOption, where one choice can carry both tags (r11).
     "r.tagYours": { en: "· your answer", mr: "· तुमचे उत्तर" },
     "r.tagRight": { en: "· correct answer", mr: "· बरोबर उत्तर" },
     // Practice set titles (core/runner.js: "<subject or chapter> · <difficulty>"). "<label> · Medium"
@@ -790,7 +791,7 @@
     "ph.err.busy": { en: "This child is still being added. Check your children in a moment.", mr: "या मुलाची नोंद अजून होत आहे. थोड्या वेळाने तुमच्या मुलांची यादी पाहा.", dom: false },
     "ph.err.badPin": { en: "That parent PIN isn't right.", mr: "हा पालक पिन बरोबर नाही.", dom: false },
     "ph.err.parentLocked": { en: "Your parent PIN is needed again. Opening “Who's practising?”…", mr: "तुमचा पालक पिन पुन्हा लागेल. “कोण सराव करत आहे?” उघडत आहे…", dom: false },
-    "ph.err.locked1": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minutes.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटासाठी बंद केला आहे.", dom: false },
+    "ph.err.locked1": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minute.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटासाठी बंद केला आहे.", dom: false },
     "ph.err.locked": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minutes.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटांसाठी बंद केला आहे.", dom: false },
     "ph.err.generic": { en: "Something went wrong. Please try again.", mr: "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.", dom: false },
     // family-core.js pinProblem / nameProblem (the same words come back from the server as "invalid").

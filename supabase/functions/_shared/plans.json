@@ -10,7 +10,7 @@
   },
   "freePacks": ["sat"],
   "_mockPapers": "Mock test papers per exam on sale, as core/mock.js papers() builds them from pack.json (tests/payments-test.js checks they agree). Plans say how many there are instead of \"unlimited\" (compliance P7 F10).",
-  "mockPapers": { "jee-main": 1, "jee-adv": 2, "neet": 1, "upsc-pre": 1, "mpsc-pre": 1 },
+  "mockPapers": { "jee-main": 1, "jee-adv": 2, "neet": 1, "upsc-pre": 2, "mpsc-pre": 2 },
   "terms": {
     "_about": "Shown on the Plans dialog and checkout.html. DRAFT wording for the owner's lawyer; users never see the marker below (compliance P7 N3).",
     "_status": "[legal review] cancelRefund is a draft until counsel approves it (ops/backlog.md, P7 go-live F9).",
