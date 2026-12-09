@@ -63,3 +63,28 @@ Following the convention in the 2022 file (line 200 open, line 202 the fixed cop
 - **Marathi explanation of sgt2yjdm38:** the author wrote it, not MSCE, and it needs a proofread (tr.status draft). The phrase "Z पासून उलट मोजल्यास" means "counting backwards from Z".
 - **k7wqddgubq level:** still labelled hard t4, although the item does not discriminate. This is moot while key_disputed keeps it out of practice, but if it ever enters practice, retire it or relabel the level. Review section 6 recommends keeping it.
 - **Duplicate open lines:** lines 211 to 213 in the 2023 feedback file repeat lines 208 to 210 (already fixed) with `status: open`. They are outside this task and I left them alone.
+
+## Round 2 (after the fact-check)
+
+- Input: `reports/content/2026-12-10-msse-acceptsets2-facts.md` (sgt2yjdm38 FIX, wording only; k7wqddgubq PASS) and `reports/content/factcheck/msse-acceptsets2-2026-12-10.jsonl`. The branch now includes origin/production (merge e19d3345). Edits were made with the Edit tool on line 24 of `content/msse-intel/pss-pyq-2023.jsonl` only. Nothing committed; `content/_pyq-keys/*` untouched; no promote or approve run.
+- **k7wqddgubq:** no change.
+
+### sgt2yjdm38 changes (still rev 3, draft)
+
+| Field | Change |
+| --- | --- |
+| `provenance.pyq.key_dispute` | Replaced with the fact-checker's fix 1 text, with one change: the opening is "Two **natural** rules fit DH : N." It now reads: "Two natural rules fit DH : N. D (4) + H (8) + 2 = 14 = N, so B (2) + F (6) + 2 = 10 = J. The three positions add to 26 (4 + 8 + 14), so 2 + 6 + 18 = 26 = R. I fits only a less natural rule (D + H + half of D: 4 + 8 + 2 = 14, so 2 + 6 + 1 = 9 = I). MSCE's final key accepts any two of I, R and J, so three options count for a choose-two question. Full papers give full marks for any of the three pairs MSCE accepted (I and R, I and J, R and J); the question is left out of practice." The "yet MSCE's final key accepts it" phrase is gone. The dispute reason is now "three options accepted for a choose-two question", not "no rule for I". |
+| `content.en.explanation` | The last sentence is now fix 2: "I fits only a less natural rule: D + H + half of D (4 + 8 + 2 = 14), so 2 + 6 + 1 = 9 = I." "Two rules fit:" became "Two natural rules fit:". |
+| `content.mr.explanation` | The last sentence is now fix 3: "I फक्त कमी स्वाभाविक नियमाने येतो: D + H + D च्या निम्मे (4 + 8 + 2 = 14), म्हणून 2 + 6 + 1 = 9 = I." "दोन नियम लागू होतात" became "दोन स्वाभाविक नियम लागू होतात". `tr` stays `{status: draft, rev: 3}` for a human proofread. |
+| `notes` | Both fix 4 changes, word for word: "…and I fits only a weighted rule (D + H + half of D)…" and "…I only by a weighted rule (D + H + D/2)." |
+| `provenance.sources` | Added a fourth entry (fix 6): MSCE final answer key, Paper 2, English medium, set A, Q44 "1 & 2 or 1 & 4 or 2 & 4", `…/Final_Answer_Key/Feb_2023/PSS_8th/English/8_ENGLISH_2.pdf`. The fact-checker confirmed row 44, set A, in this file. |
+
+- **Why "natural" was added (the one departure from the exact text):** the fact-checker's text opens "Two rules fit DH : N" and then gives a third rule, for I. That contradicts itself. "Two natural rules" fits the following "less natural rule" and keeps the meaning. The same word went into en and mr, so all three texts agree.
+- **Left as history (fix 5):** the rev 3 `revisions` note still says "no simple rule was found for I", and the round-1 review-log entry is unchanged. I added no review-log line and no new revision. The item never left draft between rounds, and `rev` stays 3 because there is no key change. The validator accepts this: there is no rev or revision error against origin/production. I did not rewrite the rev 3 note, since the fact-checker asked for history to be kept. If the reviewer wants it corrected, it is on a branch only and has never reached production.
+- Arithmetic, rechecked: D = 4, H = 8, N = 14, B = 2, F = 6, I = 9. D/2 = 2, so 4 + 8 + 2 = 14. B/2 = 1, so 2 + 6 + 1 = 9.
+
+### Checks
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: 1224 items (1171 approved, 1 draft, 32 flagged, 20 retired), **0 errors**, 2 warnings. The warnings are `pyq-accept` on `pss-pyq-2018.jsonl` (pruaz9g6bl, Q36 "2&4|1&3") and `pss-pyq-2021.jsonl` (zo6u4p27s8, Q38 "2&3|2&4|3&4"). Both came in with production's 2017 to 2021 import and are outside this task. They are candidates for the same acceptSets treatment, which is the coordinator's call.
+- `node tests/accept-sets-test.js`: 37 passed, 0 failed.
+- I grepped line 24 for "no simple rule", "सोपा नियम", "none for I" and "yet MSCE". The only hit is the rev 3 revision note (history, see above).
+- I could not run `git diff --stat`, because the shell allow-list denied it.
