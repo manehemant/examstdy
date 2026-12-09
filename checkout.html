@@ -41,7 +41,11 @@
         <a class="btn btn-secondary" id="coBack" href="./">Back to the app</a>
       </div>
       <p class="field-note">Payments are handled by Razorpay, our payment processor: we never see or store your card, UPI or bank details. <a href="privacy.html">Privacy notice</a></p>
-      <p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+      <!-- No College Board footnote (data-tm-line): this page shows no mark, since
+           checkout.js examName() strips ® and ™ (owner's lean rule; compliance r10
+           finding 1). A SAT plan sale must bring the footnote back here, and
+           checkout.js examName() must then stop stripping ®/™. -->
+      <p class="tm-notice" data-tm-short><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
     </div>
   </main>
   <script src="config.js?v=15"></script>
@@ -51,6 +55,6 @@
   <script src="core/storage-keys.js?v=9"></script>
   <script src="backend.js?v=55"></script>
   <script src="packs/registry.js?v=22"></script>
-  <script src="checkout.js?v=5"></script>
+  <script src="checkout.js?v=6"></script>
 </body>
 </html>

@@ -277,7 +277,7 @@ function nodeChecks() {
     !K.XP_PACK_PATTERN.includes("mocks") && !K.serverKeyOk("xp.sat.mocks") && !K.serverKeyOk("xp.neet.mocks") && K.strategyFor("xp.neet.mocks") === null,
     "storage: xp.<pack>.mocks is a known pack kind, device only (no merger, not in the server's pattern), holding question IDs", d);
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  check(/Mock test results for the exams other than the SAT® Suite/.test(priv) && /stay on your device and aren't sent to us; they're included when you download your data/.test(priv) && /The device keeps your last 20 finished mocks for each exam; older ones are removed\./.test(priv),
+  check(/Mock test results for the exams other than the paused practice for the US college-entrance tests/.test(priv) && /stay on your device and aren't sent to us; they're included when you download your data/.test(priv) && /The device keeps your last 20 finished mocks for each exam; older ones are removed\./.test(priv),
     "privacy: the notice lists mock test results, kept on the device (the last 20 per exam) and in the data export");
   const mockSrc = fs.readFileSync(path.join(ROOT, "core", "mock.js"), "utf8");
   check(/const HISTORY_CAP = 20;/.test(mockSrc), "retention: the device keeps the last 20 finished mocks per pack (HISTORY_CAP), as the privacy notice says");

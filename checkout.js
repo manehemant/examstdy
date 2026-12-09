@@ -18,6 +18,8 @@
  *    grants the plan. The webhook does the same; whichever is second changes
  *    nothing.
  * In a demo deployment nothing is charged: the page says payments are off.
+ * With FEATURES.plans false (PRODUCTION today) it says so at once and does
+ * nothing else.
  * On a local copy with the mock backend, a test checkout stands in for
  * Razorpay (backend.mockPayOrder).
  */
@@ -58,6 +60,9 @@
       document.head.appendChild(s);
     });
   }
+  // The ® and ™ go because no page footer here carries the College Board
+  // footnote. If a SAT plan is ever sold, keep them (first-use ® rule) and
+  // bring the footnote back to checkout.html (compliance r10 finding 1).
   function examName(id) { const e = (window.EXAM_CATALOG || []).find(x => x.id === id); return e ? String(e.name).replace(/[®™]/g, "") : id; }
 
   let be, user, plan, P, kid;
@@ -121,8 +126,20 @@
     rz.open();
   }
 
+  // FEATURES.plans as core/plans.js flags() reads it (the tests' hook first).
+  // Only an explicit false counts: null keeps the old defaults below.
+  function plansOff() {
+    const hook = (window.SATPREP_TEST_HOOK && window.SATPREP_TEST_HOOK.features) || {};
+    const f = cfg.FEATURES || {};
+    return typeof hook.plans === "boolean" ? !hook.plans : f.plans === false;
+  }
+
   (async function start() {
     if (!B || !PC) return stop("Checkout", "This page couldn't start.");
+    // Plans off (PRODUCTION until prices are set): the page is published but
+    // nothing links to it, so it stops before sign-in or any family check
+    // (compliance r11 N6). The demo keeps its own message.
+    if (plansOff() && !B.isDemo()) return stop("Payments aren't set up yet", "Plans can't be bought yet. Your practice is unchanged.");
     be = B.create();
     try { await be.init(); user = await be.currentUser(); } catch (e) { user = null; }
     if (!user) return stop("Sign in to continue", "Open the app and sign in. An adult chooses a plan from Plans in Settings, a parent from their parent page.");
@@ -132,7 +149,9 @@
     if (user.role === "parent" && typeof be.familySessionState === "function") {
       let st = null;
       try { st = await be.familySessionState(); } catch (e) { st = e && e.code === "feature-off" ? { unlocked: true } : null; }
-      if (!st || st.child) return stop("Plans are chosen by a parent", "Ask your parent or guardian. They choose plans on their parent page.");
+      // A child's practice: the neutral refusal, with no nudge to ask a parent
+      // (compliance P7 F5/F7, r11 N6; ASCI Code ch. III).
+      if (!st || st.child) return stop("This plan can't be bought here", PC.PROBLEM_TEXT.child);
       if (!st.unlocked) return stop("Enter your parent PIN first", "Open the app, choose “Parent or guardian” under “Who's practising?”, then choose a plan on your parent page.");
     }
     if (be.kind === "supabase" && !cfg.RAZORPAY_KEY_ID) return stop("Payments aren't set up yet", "Plans can't be bought yet. Your practice is unchanged.");
