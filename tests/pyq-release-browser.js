@@ -224,7 +224,9 @@ async function takePaper(page, packId, year, paperId, plan, shotName) {
     const gb = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 800 } });
     try {
       const gp = await gb.browser.newPage();
-      await gp.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock" }; });
+      // Merged into lib.js's hook (paused: false, exam), not replacing it: a fresh hook dropped
+      // paused: false, so /upsc/ showed the paused page and this check failed (tester B5, ea50bca5).
+      await gp.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { backend: "mock" }); });
       const glog = L.instrument(gp);
       await gp.goto(BASE + "upsc/", { waitUntil: "load" });
       await L.sleep(4000);

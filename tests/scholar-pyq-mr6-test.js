@@ -24,8 +24,10 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.SCHOLAR_PYQ_MR6_PORT || 5916);
 const NODE_ONLY = process.argv[2] === "node";
 const PHONE = { width: 360, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
-const OURS_EN = "left out by us: no correct option or a misprint";
-const OURS_MR = "एकही पर्याय बरोबर नाही किंवा छपाईतील चूक";
+// "left out by us: no correct option or a misprint" was untrue for most flagged items (tester B2, ea50bca5).
+const OURS_EN1 = "left out by us: disputed key";
+const OURS_EN = "left out by us: disputed keys";
+const OURS_MR = "उत्तरसूचीवर शंका";
 const BUG_LINE = "६९ प्रश्न (१ प्रश्न परीक्षा परिषदेने रद्द केला; ५ प्रश्न आम्ही वगळले: " + OURS_MR + ")";
 
 function nodeChecks() {
@@ -38,12 +40,12 @@ function nodeChecks() {
     ["en", 69, 0, 0, "PSS", "69 questions"],
     ["en", 69, 1, 0, "PSS", "69 questions (1 dropped by PSS)"],
     ["en", 94, 6, 0, "MPSC", "94 questions (6 dropped by MPSC)"],
-    ["en", 47, 0, 1, "PUP", `47 questions (1 ${OURS_EN})`],
+    ["en", 47, 0, 1, "PUP", `47 questions (1 ${OURS_EN1})`],
     ["en", 77, 0, 3, "MPSC", `77 questions (3 ${OURS_EN})`],
     ["en", 69, 1, 5, "PSS", `69 questions (1 dropped by PSS, 5 ${OURS_EN})`],
-    ["en", 78, 1, 1, "MPSC", `78 questions (1 dropped by MPSC, 1 ${OURS_EN})`],
+    ["en", 78, 1, 1, "MPSC", `78 questions (1 dropped by MPSC, 1 ${OURS_EN1})`],
     ["en", 76, 3, 2, "MPSC", `76 questions (3 dropped by MPSC, 2 ${OURS_EN})`],
-    ["en", 70, 3, 1, "PSE", `70 questions (3 dropped by PSE, 1 ${OURS_EN})`],
+    ["en", 70, 3, 1, "PSE", `70 questions (3 dropped by PSE, 1 ${OURS_EN1})`],
     ["mr", 69, 0, 0, "PSS", "६९ प्रश्न"],
     ["mr", 25, 1, 0, "PSE", "२५ प्रश्न (१ प्रश्न परीक्षा परिषदेने रद्द केला)"],
     ["mr", 25, 2, 0, "PUP", "२५ प्रश्न (२ प्रश्न परीक्षा परिषदेने रद्द केले)"],

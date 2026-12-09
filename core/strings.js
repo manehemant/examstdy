@@ -341,7 +341,7 @@
     "q.questionSet": { en: "question set", mr: "प्रश्नसंच" },
     "q.leaveDone": { en: "Leave without seeing your results? This set won't be recorded.", mr: "निकाल न पाहता बाहेर पडायचे? हा संच नोंदवला जाणार नाही." },
     "q.leave": { en: "Leave this set and go back? It won't be recorded.", mr: "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." },
-    "q.noQuestions": { en: "There are no questions for that choice yet.", mr: "या निवडीसाठी अजून प्रश्न नाहीत." },
+    "q.noQuestions": { en: "There are no questions for that choice.", mr: "या निवडीसाठी प्रश्न नाहीत." },
     "q.cantLoad": { en: "Those questions couldn't load. Check your connection and try again.", mr: "प्रश्न आले नाहीत. कनेक्शन तपासून पुन्हा प्रयत्न करा." },
     "q.report": { en: "Report a problem", mr: "चूक कळवा" },
     // The "Report a problem" dialog (core/report.js asks for each, dom: false; compliance N1,
@@ -625,8 +625,10 @@
     "pyq.whySep": { en: ", ", mr: "; ", dom: false },
     "pyq.dropped1": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केला", dom: false },
     "pyq.dropped": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केले", dom: false },
-    "pyq.leftOut1": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळला: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
-    "pyq.leftOut": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळले: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
+    // Ours: the flagged questions, each one whose official key we doubt (no correct option, a second
+    // defensible one, a misprint, a medium's wording); "no correct option or a misprint" fit only some (tester B2, ea50bca5).
+    "pyq.leftOut1": { en: "{m} left out by us: disputed key", mr: "{m} प्रश्न आम्ही वगळला: उत्तरसूचीवर शंका", dom: false },
+    "pyq.leftOut": { en: "{m} left out by us: disputed keys", mr: "{m} प्रश्न आम्ही वगळले: उत्तरसूचीवर शंका", dom: false },
     // Who dropped it, as Marathi's {body} above (the English keeps the examiner's name): MSCE (the scholarship exams) is the परीक्षा परिषद, as in
     // msse.pub.*; UPSC and MPSC are commissions. Any other examiner keeps its name.
     "pyq.byMsce": { en: "MSCE", mr: "परीक्षा परिषदेने", dom: false },

@@ -49,7 +49,9 @@ const NOTE = {
 };
 // Round 2: the landing.
 const AD_Q = "pr66sh6nad", SHOWCASE_Q = "7f0q5zl0je";
-const FIVE4 = ["7f0q5zl0je", "adp79gp1vv", "jqf27tslxs", "k9nmw8a8se", "0cam59uov6"];   // msse-4's five before round 2
+// msse-4's five before round 2, as the combined release has it: msse-fix-old5-2026 moved adp79gp1vv to
+// spare 1 (content review 2026-12-09) and landing-five.js filled the five with a086zmmszv; r17 moves neither.
+const FIVE4 = ["7f0q5zl0je", "jqf27tslxs", "k9nmw8a8se", "0cam59uov6", "a086zmmszv"];
 const PILL = { ad: { en: "The question from the ad", mr: "जाहिरातीतला प्रश्न" }, link: { en: "The question from the link", mr: "लिंकमधला प्रश्न" } };
 const DIG = (n, l) => (l === "mr" ? "०१२३४५६७८९"[n] : String(n));
 const of2 = (n, l) => (l === "mr" ? "निवडलेली उत्तरे: २ पैकी " + DIG(n, l) : n + " of 2 selected");

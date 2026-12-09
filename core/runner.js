@@ -208,11 +208,12 @@
   const unitBucket = (levels) => levels.some(l => BUCKET[l] === "hard") ? "hard" : (BUCKET[levels[0]] || "medium");
   // Whether practice serves a practice bucket's questions ("level|exam|year|flags", tools/build-content.js
   // practiceBucket): the same tests as loadChapters (servable, then PYQ.inPractice) on a stand-in question.
+  // Field 5, when there, is the medium the question was printed for (shift): counted for that medium only.
   function practiceServes(p, key) {
-    const [level, exam, year, flags] = key.split("|");
+    const [level, exam, year, flags, , shift] = key.split("|");
     const f = Number(flags) || 0, y = Number(year) || 0;
     const q = { _levels: { [p.id]: level }, _difficulty: level, _toughness: f & 1 ? 1 : 2 };
-    if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null };
+    if (exam) q._pyq = { exam, year: y, keyDisputed: !!(f & 2), asOf: f & 4 ? y : null, shift: shift || null };
     if (!q._pyq && !FLOOR().servable(level)) return false;
     return !(root.PYQ && !root.PYQ.inPractice(p, q));
   }
@@ -467,7 +468,7 @@
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
       // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
-      if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
+      if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
       // A plan task's line shows the count its set really served (taskLabel).
       if (s.task && !s.ids) noteServed(C, s.task, questions.length);

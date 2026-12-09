@@ -132,6 +132,76 @@ Run one at a time on this tree through `%TEMP%\f3-scratch\wrap.js`. phase4c-unit
 - New chunk names mean a returning device fetches the new chunks on its next set. Old cached chunks stay cached, as sw.js describes.
 - **No `content/` edits.** Nothing in `_pyq-keys` or the review logs changed.
 
+## Round 2 (combined release)
+
+Tree: `.claude/worktrees/pyq1721`, head = merge of scholar-r17 (40067e8a) plus this round's working-tree changes. Nothing committed. Fixes for the tester's FAIL on ea50bca5 (`reports/test/2026-12-09-msse-pyq-1721-ea50bca5.md`).
+
+### Changes
+
+| File(s) | What | Why |
+|---|---|---|
+| `core/pyq.js` | `inPractice` also drops a past question whose `_pyq.shift` is not the student's medium (`otherMedium`: `pack.json pyq.media[activeVariant]`). Shared questions (no shift) stay; packs without `pyq.media` (UPSC, MPSC) are unaffected. Full papers (`planFor`, `mediaPapers`) are unchanged. | **B1.** Every practice path goes through `inPractice`: `runner.js loadChapters` (topic, Auto, daily plan, reviews), `mock.js loadPool` (mocks), `PYQ.topicIds`, and `runner.js practiceServes` (the counts). |
+| `tools/build-content.js` | Manifest "practice" buckets carry the shift: a line is `level\|exam\|year\|flags\|n\|shift`, a "units" key `level\|exam\|year\|flags\|\|shift`. The shift is field 5 in both, n stays field 4, so an older runner.js still reads them. | **B1 counts.** Chapter counts, set sizes, plan tasks and level offers come from these buckets; without the shift they counted the other medium's questions. |
+| `core/runner.js` | `practiceServes` reads field 5 as the stand-in question's shift, so the counts go through the same `inPractice` medium test. The ctx cache key already includes the variant, so counts are per medium. | **B1 counts.** |
+| `core/pyq.js` `linkable`; `tools/build-content.js` `linkBelowFloor` | `linkable` refuses a past question under the floor (`belowFloor`: toughness 1 or rated easy). The build writes no `content-dist/q/` file for a pack whose `practice.pyq.floor` the item is below: **835 link files removed** (msse t1 and easy items; no payload of another pack changed). | **B3.** A signed-in `?q=` opens a one-question practice set (`runner.js loadLinked` asks `linkable`). The signed-out card has no file to fetch now. |
+| `core/strings.js`, `core/pyq.js` (META_EN, comments), `tools/build-content.js` (comment) | The "left out by us" reason now reads "disputed key(s)" (see the strings table). | **B2.** All 67 left-out msse items are `key_disputed`; the 8 MPSC/UPSC ones are flagged for a wrong or unanswerable official key. "Disputed key" is true of all of them. The count logic (`ours = missing - dropped`) is unchanged and its comment still holds. |
+| `tests/pyq-release-browser.js` | The guest page merges `{ backend: "mock" }` into the hook instead of replacing it. | **B5.** The replacement dropped `paused: false`. The guest check now runs on the real `/upsc-pre/` page (`"guest":true,"visible":true`), so it is no longer vacuous. |
+| `tests/pyq-medium-test.js` (new) | Node: for both packs and both media, the app's own `PYQ.topicIds` over every chapter (past only and mixed, 2017–2026) and the `inPractice` pool hold no other-medium item; each medium keeps its own and the shared items; full papers unchanged. Browser: every chapter's offered count equals what its pool serves, per medium; the tester's repro. | B1 test. |
+| `tests/qlink-floor-test.js` (new) | Checks that no link file exists for an item under the floor, that `linkable` refuses those items, and that every landing (five, spare, linkOnly) and campaign link keeps its file. | B3 test. |
+| `tests/scholar-pyq-mr6-test.js` | Expects the new reason strings (singular and plural in English). | B2. |
+| `tests/scholar-r17-test.js` | `FIVE4` is now the combined release's msse-4 five (`7f0q5zl0je, jqf27tslxs, k9nmw8a8se, 0cam59uov6, a086zmmszv`). | **Merge artifact, not a product change.** msse-fix-old5-2026 moved adp79gp1vv to spare 1 (its content review). r17's "five unchanged" check still had the five from before that, so it failed 3 checks on the combined head before this round. |
+| `packs/msse-{4,7}/manifest.json`, `pack.js`, `packs/registry.js` | Rebuilt: practice lines with shifts; the registry carries new `pack.js?v=` hashes. Chunks, ID indexes and versions are unchanged. | `node tools/build-content.js` |
+| `index.html`, `sw.js` | `strings.js?v=27`, `runner.js?v=40`, `pyq.js?v=21`, `SHELL_VERSION` 157. | house style |
+
+**Size:** msse-4 pack.js 284,681 → 304,234 bytes (+19.5 KB raw) and msse-7 275,393 → 293,386 bytes (+18.0 KB raw). The added text is repetitive shift suffixes, so it compresses well. Chunks are unchanged. Question count unchanged (msse-4 2,215, msse-7 1,983).
+
+**Served per medium** (node, `inPractice` pool across all chapters, ours and past): msse-4 mr 981 / en 963; msse-7 mr 1,047 / en 971. Past-only topic sets still hold each medium's own printed items (msse-4 294 mr / 276 en; msse-7 368 / 292) and the shared ones (687 / 679).
+
+### New strings (please proofread the Marathi)
+
+| Key | English | Marathi |
+|---|---|---|
+| `pyq.leftOut1` | {m} left out by us: disputed key | {m} प्रश्न आम्ही वगळला: उत्तरसूचीवर शंका |
+| `pyq.leftOut` | {m} left out by us: disputed keys | {m} प्रश्न आम्ही वगळले: उत्तरसूचीवर शंका |
+
+Example: "69 questions (1 dropped by PSS, 5 left out by us: disputed keys)" / "६९ प्रश्न (१ प्रश्न परीक्षा परिषदेने रद्द केला; ५ प्रश्न आम्ही वगळले: उत्तरसूचीवर शंका)".
+
+### Build checks
+- `node tools/build-content.js`: 835 q files removed; only the msse manifests, pack.js files and registry.js were written.
+- `node tools/build-content.js --check`: up to date.
+- `node tools/build-packs.js --check`: all up to date.
+- `node tools/landing-five.js --check`: exit 0.
+- `node --check` passes on core/pyq.js, core/runner.js, core/strings.js, tools/build-content.js and sw.js.
+
+### Suites (one at a time, `%TEMP%\f3-scratch\wrap.js`; `--serve 5611` for the ones that need a server)
+
+| Suite | Result |
+|---|---|
+| pyq-medium-test (new) | **32 / 0**, including the browser repro: msse-7 en, Intelligence comprehension, past papers 2017–2017 serves nothing ("There are no questions for that choice yet."; English medium has no 2017 Paper 2); 2017–2019 serves 7, none Marathi-medium; mr 2017–2017 still serves its own |
+| qlink-floor-test (new) | **12 / 0** |
+| scholar-r17 | **154 / 0** (151 / 3 before the FIVE4 fix, a merge artifact; see above) |
+| scholar-r16 | **93 / 0** |
+| msse-practice | **32 / 0** |
+| msse | **121 / 0** |
+| pyq-test | **39 / 0** |
+| pyq-release-browser | **30 / 0** (B5 fixed) |
+| practice-marathi | **151 / 0** |
+| mock-test | **255 / 0** |
+| i18n | **67 / 0** |
+| landing-v2 | **125 / 0** |
+| accept-sets-browser | **30 / 0** |
+| scholar-pyq-mr6 | **28 / 0** |
+| phase4c-unit | **276 / 0** |
+| content-toolchain (build-content changed) | **267 / 0** |
+
+### Not done, notes for the tester
+- **B4** (figure crops and phone readability): not in this round's brief.
+- **"There are no questions for that choice yet."** This existing string is what an English-medium student now sees for Intelligence 2017–2017. Its "yet" is pre-existing copy (`q.noQuestions`, also in runner.js), and I left it alone. Compliance may want to look at it.
+- **`/msse-4/?q=waqjy2wx7p` no longer opens.** It is now t1 (old5 round 2), so it lost its link file with the other t1 items. Its owner spot check (review2 §85) has to be done in its full paper instead.
+- **Saved progress:** no question ID changed. A device that cached a removed q file serves it only offline; a signed-in open is refused anyway (`loadLinked`).
+- **msse-practice:** its daily set served 3 (msse-4) and 1 (msse-7) questions in the Marathi-medium run. I didn't check this against the base. The per-chapter counts match the pools (pyq-medium-test), but the tester may want to compare the daily plan task's stated size with what it serves.
+- **Focus:** English-medium msse-7 and msse-4 topic, Auto, daily and mock sets (no Devanagari-stem past item); the "N questions" lines and Difficulty offers after switching medium; and the past-papers meta lines in both languages.
+
 ## For the tester
 - msse-4 and msse-7, both media, mr and en: the paper list shows 2017–2021 sittings with the right counts.
   - msse-4 has 66 sittings, msse-7 has 58.
