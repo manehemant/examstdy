@@ -109,3 +109,24 @@ I scanned every `fig.alt` in `content/msse-*/` with a node script. Only `msse-in
 - The edits were made by node scripts. The first applied the alts, rev and revisions, after checking each item's starting rev and the exact Q56 phrase. A second applied the length balancing by exact-phrase replacement. Both rewrote only the 4 matching lines and left every other line byte-identical (lines are compact JSON, and untouched lines are passed through unchanged).
 - Feedback: I appended 4 response lines (`status: fixed`, `fixedIn`, `note`) to `reports/content/feedback/msse-intel-fix-alt-2017.jsonl`. The original 4 lines are unchanged.
 - Untouched: `content/_pyq-keys/*`, images, review logs, dsyczf4p5s. No promote or approve was run. Git is not available to me in this session, so the operator should check `git diff --stat` (expected: the jsonl with 4 lines changed, the feedback file with 4 lines added, and this report).
+
+## Round 3
+
+- **Input:** `reports/content/2026-12-10-msse-fix-alt-review2.md` (FAIL on Q57 only), feedback lines 9 and 10 of `reports/content/feedback/msse-intel-fix-alt-2017.jsonl`.
+- **Scope:** msse-intel:drqhiawoco (2017 PSS Paper 2 Q57) only. No other item touched.
+
+### drqhiawoco (Q57), rev 3 to rev 4
+- **Image check:** I looked at `content/msse-intel/img/pss-2017-p2-mr-q57.png`. The reviewer is right. In the question figure and in all four answers, the card is a circle. Its arcs bulge outwards and flare inwards briefly into four small pointed tips. My "inward-curved sides" described a concave star, which is wrong.
+- **Change:** the opening sentence of `fig.alt` now reads: "A question figure: a square containing a round card with four small pointed tips (at the top, bottom, left and right); its sides bulge outwards between the tips." This is the reviewer's wording as given. It reads naturally as the sentence's object, so no other wording needed adjusting. The answer clauses still say "points" (for example "points at the top, bottom, left and right", and in (2) "its four points are at the corners"). That still refers clearly to the tips, and the brief was to change nothing else, so the clause lengths in the round 2 table stand.
+- **rev** 3 to 4, with a revisions entry (2026-12-10, xp-content-author).
+- **Field diff against HEAD** (node): only `fig`, `rev` and `revisions` differ on this line. Every other line in `pss-pyq-2017.jsonl` is byte-identical, and the edited line re-serialises in the same compact format.
+- **Solve from the alt alone:** unchanged. A vertical mirror keeps N at the top and T at the bottom, swaps S and R, and reverses each letter. Only (1) fits, which is key [0].
+
+### Feedback
+- Line 9 (drqhiawoco, alt-mismatch): I appended a response line with `status: fixed`, `fixedIn: rev 4 (alt round 3, uncommitted)` and a note. Earlier lines are unchanged.
+- Line 10 (zikcve4gms, length-cue batch note): this asks for no change to any item in this round, so it stays open until the template batch.
+- **Advice for future batches (the 106-item template-phrase set):** do not balance lengths by padding only the keyed clause until it is neither the shortest nor the longest. Over many items, that leaves the key in the top half every time and creates a "skip the two shortest" rule. Instead, give every answer clause the same feature list in the same order (pad the distractors too), let the key's length rank fall where it does, and report the key's rank per item and its spread across the batch.
+
+### Self-check (round 3)
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: **0 errors, 4 warnings** (the existing `pyq-accept` ones on pruaz9g6bl, zo6u4p27s8, 72pcyavnwk and sgt2yjdm38, outside scope). Counts: 1224 items, 1166 approved, 38 flagged, 20 retired.
+- No promote, approve or commit. Expected `git diff --stat`: `content/msse-intel/pss-pyq-2017.jsonl` (1 line changed), the feedback file (1 line added) and this report.
