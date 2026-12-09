@@ -285,12 +285,12 @@ async function labelUnits(page, lang) {
   {
     const M = u.multiOut, mr = lang === "mr";
     const TWO = mr ? ["दोन उत्तरे निवडा.", "उत्तराचे पर्याय: दोन उत्तरे निवडा"] : ["Select two answers.", "Answer choices: select two"];
-    const ALL = mr ? ["लागू होणारी सर्व उत्तरे निवडा.", "उत्तराचे पर्याय: लागू होणारी सर्व उत्तरे निवडा"] : ["Select all the answers that apply.", "Answer choices: select all that apply"];
+    const ALL = mr ? ["सर्व योग्य उत्तरे निवडा.", "उत्तराचे पर्याय: सर्व योग्य उत्तरे निवडा"] : ["Select all the answers that apply.", "Answer choices: select all that apply"];
     const is = (m, w) => m.ins === w[0] && m.aria === w[1] && m.group === w[1];
     check(is(M.two, TWO) && is(M.twoSets, TWO) && is(M.sel2, TWO), `R3 bug 3 (${lang}): an old Class 8 two-answer item (mcq-multi, key a pair; with accepted pairs too) and select-two say "${TWO[0]}" / "${TWO[1]}"`, M);
     check(is(M.three, ALL) && is(M.ours, ALL) && is(M.lettered, ALL), `R3 bug 3 (${lang}): a three-answer key, our own and a lettered exam's multi-select items keep "${ALL[0]}"`, M);
     check(M.sat.ins === "Select all the answers that apply." && M.sat.aria === "Answer choices: select all that apply", `R3 bug 3 (${lang}): SAT's items (no _bank) stay English, as SAT's screens do`, M.sat);
-    check(M.two.count === (mr ? "१ निवडले" : "1 selected") && M.sel2.count === (mr ? "२ पैकी १ निवडले" : "1 of 2 selected"), `R3 bug 3 (${lang}): the live count is in the page language ("${M.two.count}", "${M.sel2.count}")`, M);
+    check(M.two.count === (mr ? "निवडलेली उत्तरे: १" : "1 selected") && M.sel2.count === (mr ? "निवडलेली उत्तरे: २ पैकी १" : "1 of 2 selected"), `R3 bug 3 (${lang}): the live count is in the page language ("${M.two.count}", "${M.sel2.count}")`, M);
     if (mr) check(!/[A-Za-z]/.test(M.two.ins + M.two.aria + M.three.ins + M.three.aria + M.two.count + M.sel2.count), "R3 bug 3 (mr): no English in the instruction, label or count on a Marathi page", M);
   }
   const n = N;

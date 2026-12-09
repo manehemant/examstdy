@@ -401,13 +401,13 @@
     // Several-answer items (core/qtypes.js multiLike; tester r15 bug 3). selectTwo: MSCE's old Class 8
     // two-answer items and select-two; selectAll: true multi-select. selectedN etc.: the live count under
     // the choices ({n} becomes Devanagari in mr, as q.rightOf's numbers do). Need a Marathi proofread.
-    "q.selectAll": { en: "Select all the answers that apply.", mr: "लागू होणारी सर्व उत्तरे निवडा.", dom: false },
-    "q.selectAllLabel": { en: "Answer choices: select all that apply", mr: "उत्तराचे पर्याय: लागू होणारी सर्व उत्तरे निवडा", dom: false },
+    "q.selectAll": { en: "Select all the answers that apply.", mr: "सर्व योग्य उत्तरे निवडा.", dom: false },
+    "q.selectAllLabel": { en: "Answer choices: select all that apply", mr: "उत्तराचे पर्याय: सर्व योग्य उत्तरे निवडा", dom: false },
     "q.selectTwo": { en: "Select two answers.", mr: "दोन उत्तरे निवडा.", dom: false },
     "q.selectTwoLabel": { en: "Answer choices: select two", mr: "उत्तराचे पर्याय: दोन उत्तरे निवडा", dom: false },
-    "q.selectedN": { en: "{n} selected", mr: "{n} निवडले", dom: false },
-    "q.selectedOf2": { en: "{n} of 2 selected", mr: "२ पैकी {n} निवडले", dom: false },
-    "q.selectedOver2": { en: "{n} selected: select exactly two", mr: "{n} निवडले: फक्त दोन निवडा", dom: false },
+    "q.selectedN": { en: "{n} selected", mr: "निवडलेली उत्तरे: {n}", dom: false },
+    "q.selectedOf2": { en: "{n} of 2 selected", mr: "निवडलेली उत्तरे: २ पैकी {n}", dom: false },
+    "q.selectedOver2": { en: "{n} selected: select exactly two", mr: "{n} उत्तरे निवडली: फक्त दोनच निवडा", dom: false },
     // The Auto set button's screen-reader words (core/runner.js: "Auto set in Paper 1 at your level").
     "eh.autoIn": { en: "in {label} at your level", mr: "{label} मध्ये, तुमच्या पातळीनुसार" },
     // The typed-answer box (core/qtypes.js numericGeneral). Its examples ("12, 3.5 or 7/2") are
