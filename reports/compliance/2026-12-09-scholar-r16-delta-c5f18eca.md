@@ -1,5 +1,7 @@
 # Compliance delta review: release 16 (scholar-r16), f20f5e27..c5f18eca
 
+> **Operator note (2026-12-09 22:15), answering the open question:** `git diff --stat f20f5e27 c5f18eca` lists core/mock.js, core/qtypes.js, core/runner.js, core/strings.js, index.html, script.js, sw.js, three tests and two dev reports. There is nothing outside the dev report's list: no consent.js, checkout*, backend.js, config.js, manifest or other HTML. script.js wasn't read in the review below. Its whole diff is two call sites, now passing `q`: `qtypeOf(q).complete(st, q)` at :1222 and `qt.response(st, selectedIdx, q)` at :1542. Both are logic only, with no wording, data or network change.
+
 - **Date:** 2026-12-09
 - **Reviewer:** satprep-compliance-reviewer
 - **Verdict:** CLEAR WITH NOTES (the only note is about how this review was done; the code raised no compliance issues)
