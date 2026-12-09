@@ -29,9 +29,12 @@
  * papers (linkPayload: origin "pyq", not dropped, not key_disputed, no
  * validUntil, no graded marks, not in a set, a single-option key; mcq-single,
  * statement-count or match-list): stem, options, statements or lists, image,
- * source, and answer (the correct option's index). No chunk of the bank, so
+ * source, answer (the correct option's index), and its toughness and levels
+ * (r18: accept refuses a file under the pack's practice floor, and one without
+ * toughness, i.e. a stale file an older build wrote). No chunk of the bank, so
  * no explanation, hint or notes. An unknown, retired, disputed or otherwise
- * unlisted ID has no file: the exam page shows as usual.
+ * unlisted ID has no file: the exam page shows as usual, with one line saying
+ * the linked question isn't part of practice (REFUSED; tester N1, 2cd3938b).
  *
  * Signed in: the intent (or a signed-in visit of the link itself) opens the
  * exam's practice, then a one-question set (core/runner.js start({ link })):
@@ -115,8 +118,14 @@
     if (!root.RUNNER || !root.RUNNER.hasContent(pack.id)) return null;
     const cfg = root.PYQ && root.PYQ.config(pack);
     if (!cfg || !j.pyq || !cfg.exams.some(e => e.exam === j.pyq.exam)) return null;
-    // A reserved year's question where the pack shows only its landing's showcase ones (core/pyq.js linkable).
-    if (root.PYQ.linkable && !root.PYQ.linkable(pack, { _id: j.id, _pyq: { exam: j.pyq.exam, year: j.pyq.year } })) return null;
+    // No toughness: a stale file from before r18, which the host still serves after a build deleted
+    // it (/msse-4/?q=waqjy2wx7p showed a toughness-1 question signed out). It never shows; nor does
+    // a disputed key (the build writes no file for one, so only a stale file could carry it).
+    if (!Number.isInteger(j.toughness) || j.keyDisputed) return null;
+    // Under this pack's practice floor (toughness 1, or easy here), or a reserved year's question where
+    // the pack shows only its landing's showcase ones: core/pyq.js linkable, as the signed-in set asks it.
+    const levels = j.levels && typeof j.levels === "object" ? j.levels : null;
+    if (root.PYQ.linkable && !root.PYQ.linkable(pack, { _id: j.id, _toughness: j.toughness, _levels: levels, _pyq: { exam: j.pyq.exam, year: j.pyq.year } })) return null;
     return j;
   }
   // The payload's keySource as core/pyq.js names it (provenance.pyq.key_source).
@@ -143,6 +152,14 @@
   function optLabel(pack, j, i) {
     const e = examOf(pack, j);
     return e && e.optionLabels === "numeric" ? String(i + 1) : String.fromCharCode(65 + i);
+  }
+
+  // A ?q= link whose question can't show (under the floor since, retired, disputed, unknown): the exam
+  // page as usual, plus this one line, not a silent fallback (tester N1, 2cd3938b). English here;
+  // core/i18n.js shows q.linkRefused in Marathi. After the page's own redraw (setTimeout).
+  const REFUSED = "The question in that link isn't part of practice.";
+  function sayRefused() {
+    setTimeout(() => { const n = $("pfHomeNote"); if (n) { n.textContent = REFUSED; n.hidden = false; } }, 0);
   }
 
   // ── Signed out: the card ──
@@ -192,7 +209,7 @@
     return Promise.all([fetchItem(q), root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([j]) => {
       if (!still()) return false;
       const ok = accept(pack, j, q);
-      if (!ok) { root.RUNNER.renderGuest(pack); return false; }
+      if (!ok) { root.RUNNER.renderGuest(pack); sayRefused(); return false; }
       const e = examOf(pack, ok);
       // Whose key marks it, said only when it isn't the official one (core/pyq.js markedBy; compliance F3).
       const kq = asQuestion(ok);
@@ -252,7 +269,8 @@
     dropParam();
     return fetchItem(x && x.q).then(j => {
       const ok = accept(pack, j, x && x.q);
-      if (!ok || signedOut()) return false;
+      if (signedOut()) return false;
+      if (!ok) { sayRefused(); return false; }
       const cfg = root.PYQ.config(pack), e = examOf(pack, ok);
       return Promise.resolve(root.RUNNER.start({ ids: [ok.id], length: 1, label: cfg.title,
         link: { reveal: !!x.reveal, choice: Number.isInteger(x.choice) && x.choice >= 0 && x.choice <= 3 ? x.choice : null, more: "Practise more " + (e ? e.short : "") + " past papers" } }))
@@ -260,6 +278,6 @@
     });
   }
 
-  root.QLINK = { param, answerParam, wanted, fetchItem, accept, asQuestion, renderGuest, open, intent, choose, dropParam, firstOnPage, Q_RE, DIR };
+  root.QLINK = { param, answerParam, wanted, fetchItem, accept, asQuestion, renderGuest, open, intent, choose, dropParam, firstOnPage, Q_RE, DIR, REFUSED };
   if (typeof module !== "undefined" && module.exports) module.exports = root.QLINK;
 })(typeof self !== "undefined" ? self : globalThis);

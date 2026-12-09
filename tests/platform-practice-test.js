@@ -44,7 +44,8 @@ const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const HELD = ["gre"];
 // What every estimate must say (compliance F5).
-const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+// Compliance F5, as ruled 2026-12-10 (2cd3938b): only "not a predicted score" is required (r18).
+const ROUGH = "Practice estimate, not a predicted score.";
 const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"],
   "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"], gre: ["gre-q", "gre-v"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -131,9 +132,9 @@ function nodeChecks() {
   // the home tiles have no "k of K chapters" either (no Chapters ready column, no Coming soon row).
   check(!/Early practice|early practice|Practice ready|Practice so far covers|more are being added/.test(ws) && !/chapters<\/td>|Chapters ready|pf-series-count|Coming soon<\/span><\/td>/.test(rn),
     "F4: the picker and home tiles have no Practice ready / Early practice badge, coverage line or k of K chapters");
-  check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
-    !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
-    "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
+  check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /<span>Practice estimate<\/span> /.test(rn) && /" practice estimate";/.test(ws) &&
+    !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn) && !/\(rough\)|calibrated yet|as a trend/i.test(rn + ws),
+    "F5: the results, home estimate and chart title say practice estimate, not a predicted score (GRE adds that it isn't an ETS score); no \"rough\", \"calibrated yet\" or \"trend\"");
   // G3 (ads launch): history is "modern Indian history", as in the ad copy; only modern-India topics have items.
   // Owner 2026-11-21: the coverage note ("... aren't covered yet") is gone from the packs and the workspace.
   check(["upsc-pre", "mpsc-pre"].every(id => !((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote)) && !/pfCoverage|coverageNote/.test(rn),
@@ -391,7 +392,7 @@ async function browserChecks() {
       const sumText = (r.sum > 0 ? "+" : r.sum < 0 ? "−" : "") + Math.abs(Math.round(r.sum * 100) / 100);
       check((id === "gre" ? greUnscored : r.marks.startsWith(sumText)) && /%/.test(r.acc) && /\d+:\d\d/.test(r.time) && r.subj >= 1 && r.chap >= 1 && r.review === r.n && /progress chart/.test(r.est),
         `${id}: results show ${id === "gre" ? "the raw score (unscored)" : "the marks (" + r.marks + ")"}, accuracy ${r.acc}, time ${r.time}, by subject and chapter, a review of all ${r.n}, and the chart update`, r);
-      check(r.est.includes(ROUGH) && !/whole paper section/.test(r.est), `${id}: F5: the results' estimate line is labelled a rough practice estimate, not a predicted score`, r.est);
+      check(r.est.includes(ROUGH) && !/whole paper section/.test(r.est), `${id}: F5: the results' estimate line is labelled a practice estimate, not a predicted score`, r.est);
       // Review opens.
       await page.click("#pfReview > li:nth-child(2) summary");
       const rev = await page.$eval("#pfReview > li:nth-child(2) .detail-body", e => ({ text: e.textContent.length, opts: e.querySelectorAll(".detail-option").length + e.querySelectorAll(".qt-blank-group, .qt-review-blank").length }));
@@ -406,8 +407,8 @@ async function browserChecks() {
       const stored = JSON.parse(chart.stored || "{}");
       const homeEst = await page.evaluate(() => ({ level: (document.getElementById("pfPlanLevel") || {}).textContent || "", note: (document.getElementById("pfEstimateNote") || {}).textContent || "",
         described: (document.getElementById("pfPlanLevel") || { getAttribute: () => "" }).getAttribute("aria-describedby"), title: document.getElementById("chartTitle").textContent, titleTip: document.getElementById("chartTitle").title }));
-      check(/^Practice estimate \(rough\) /.test(homeEst.level) && homeEst.note === ROUGH && homeEst.described === "pfEstimateNote" && / practice estimate \(rough\)$/.test(homeEst.title) && homeEst.titleTip === ROUGH,
-        `${id}: F5: the home estimate and the chart title say "practice estimate (rough)" with the caveat`, homeEst);
+      check(/^Practice estimate \S/.test(homeEst.level) && homeEst.note === ROUGH && homeEst.described === "pfEstimateNote" && / practice estimate$/.test(homeEst.title) && homeEst.titleTip === ROUGH,
+        `${id}: F5: the home estimate and the chart title say "practice estimate" with the caveat`, homeEst);
       const day = Object.keys(stored)[0];
       check(chart.marks > 0 && day && stored[day].irt && Object.values(stored[day].irt).some(a => a.length >= 1), `${id}: the dashboard chart shows the set (xp.${id}.scores)`, { marks: chart.marks, stored: chart.stored && chart.stored.slice(0, 120) });
       await page.click(`[data-pf-auto="${first}"]`);

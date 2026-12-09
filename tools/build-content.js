@@ -204,6 +204,7 @@ function questionRow(it, intern, setIndex) {
 // shows blurred behind "Sign up free" (core/landing.js). Never the whole
 // explanation: a short one is cut to half its words. tr: { <lang>: { stem,
 // options, statements..., teaser } } for each reviewed translation.
+// toughness and levels ({ <pack>: level }): what the practice floor reads (r18).
 const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
 const TEASER_MAX = 140;
 function teaserOf(text) {
@@ -227,6 +228,14 @@ function linkPayload(it, packs) {
   if (!k || k.length !== 1 || !Number.isInteger(k[0]) || k[0] < 0 || k[0] > 3) return null;
   const out = { format: 1, kind: "question-link", id: it.id, bank: it.id.slice(0, it.id.indexOf(":")), rev: it.rev, packs: packs.slice(), qtype: it.qtype,
     stem: c.stem, options: c.options.slice(), answer: k[0] };
+  // Its toughness and its level in each of those packs, so core/qlink.js accept can ask core/pyq.js
+  // linkable (the practice floor) about the file itself. The host keeps serving files a later build
+  // deleted (544 toughness-1 ones after r17), so a file without toughness, written before r18, is
+  // treated as stale and never shown (r18).
+  const tg = it.difficulty && it.difficulty.toughness;
+  if (Number.isInteger(tg)) out.toughness = tg;
+  const pk = it.packs || {};
+  out.levels = Object.fromEntries(packs.filter(p => pk[p] && typeof pk[p].level === "string").map(p => [p, pk[p].level]));
   // Its syllabus topic (the landing's subject pill): where it sits, nothing about the answer.
   if (it.syllabus && typeof it.syllabus.topic === "string") out.topic = it.syllabus.topic;
   for (const f of LINK_PARTS) if (Array.isArray(c[f])) out[f] = c[f].slice();

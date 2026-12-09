@@ -33,7 +33,7 @@
  * keyboard (Save & next, Mark for review & next, a choice left unsaved,
  * Clear response) with the palette's five states, the submit confirmation
  * inside the page (focus moves into it and back), marks per the pack's scheme,
- * results (sections, subjects, qualifying for CSAT, rough estimate) and the
+ * results (sections, subjects, qualifying for CSAT, practice estimate) and the
  * review, history on the workspace and the chart's mock diamonds; JEE Main's
  * full mock and a JEE Main mini mock; a FULL mock of every paper of every
  * pack from the test-only fixture (tests/fixtures/mock-fixture.js, checked
@@ -490,7 +490,7 @@ async function browserChecks() {
         `${id}: marks per the scheme: only the saved answers count (${Object.values(exp).map(v => (v > 0 ? "+" : "") + v).join(", ")}); the unsaved and cleared ones are unattempted; total ${res.marks}`, { exp, items: items.slice(0, 7) });
       check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && !/Coverage/.test(res.meta) && res.e.cov && Number.isFinite(res.e.cov.n) && Number.isFinite(res.e.cov.K) &&
         (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " questions") && res.est === "" && res.e.est === null : res.est.includes(MOCK_ROUGH)),
-        `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, "${res.meta}"${intro.mini ? ": a mini mock, so only its own marks (no full-paper figure)" : " with the rough estimate"}; focus on the heading`, { meta: res.meta, est: res.est });
+        `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, "${res.meta}"${intro.mini ? ": a mini mock, so only its own marks (no full-paper figure)" : " with the practice estimate"}; focus on the heading`, { meta: res.meta, est: res.est });
       if (key === "csat") check(!!res.qual && /This paper is qualifying/.test(res.qual) && /33%/.test(res.qual) && /66 of 200/.test(res.qual) && /don't count toward the merit list/.test(res.qual) && /Below the qualifying mark|Qualifying mark reached/.test(res.qual),
         `${id}: CSAT shows whether it reached the qualifying mark, as qualifying: "${(res.qual || "").slice(0, 60)}…"`, res.qual);
       else check(res.qual === null, `${id}: no qualifying line for a paper that counts`);
@@ -691,7 +691,7 @@ async function browserChecks() {
         await page.keyboard.press("Enter");
         await submitViaDialog(page);
         const r = await page.evaluate(() => ({ e: MOCK.last().entry, meta: document.getElementById("mkResMeta").textContent, est: document.getElementById("mkResEstimate").textContent }));
-        check(!r.e.mini && !/Mini mock/.test(r.meta) && !/Coverage/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
+        check(!r.e.mini && !/Mini mock/.test(r.meta) && !/Coverage/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Practice estimate, not a predicted score\./.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
           `${id} ${key}: full-mock results: marks ${r.e.total.marks} of ${r.e.total.max}, ${r.e.qual ? "qualifying shown" : "the estimate is the paper's own marks"}`, { meta: r.meta, est: r.est.slice(0, 60) });
         await page.click("#mkResHome");
         await home(page, id);

@@ -45,7 +45,10 @@
  * came from a paid ad (utm_medium paid or paid_social, the values our ads'
  * links carry); any other ?q= visit (an organic post, a shared link) reads
  * "The question from the link", which is true for it (r17 round 2). Read
- * from the address only; nothing is stored or sent.
+ * from the address only; nothing is stored or sent. A ?q= question that can't
+ * show (core/qlink.js accept: under the practice floor, a stale file) leaves
+ * the five as they are, and Q1 carries one more pill, "The question in that
+ * link isn't part of practice." (q.linkRefused; r18, tester N1).
  *
  * A browser that remembers an account but is signed out (account.js
  * SATPREP_GUEST.returning) reads "Sign in to see why", with Sign up beside it.
@@ -330,7 +333,9 @@
         `<span class="lp-opt-letter" aria-hidden="true">${esc(letter(k))}${done && k === ans ? " ✓" : ""}</span><span class="sr-only">${esc(L("lp.option", { letter: letter(k) }))} </span>` +
         `<span class="lp-opt-text">${Q.textHtml(q, o)}</span>${mark ? `<span class="sr-only"> (${esc(mark)})</span>` : ""}</button>`;
     }).join("");
-    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">${esc(L(st.paid ? "lp.fromAd" : "lp.fromLink"))}</span>` : "");
+    // A ?q= link whose question can't show: Q1 is one of the five, and this says why the linked one isn't (tester N1).
+    const pills = `<span class="lp-pill">${esc(subjectOf(j))}</span>` + (st.fromAd && st.i === 0 ? `<span class="lp-pill is-hot">${esc(L(st.paid ? "lp.fromAd" : "lp.fromLink"))}</span>` : "") +
+      (st.refused && st.i === 0 ? `<span class="lp-pill lp-refused">${esc(L("q.linkRefused"))}</span>` : "");
     let after = "";
     if (done) {
       const right = pick === ans;
@@ -473,10 +478,10 @@
   // Drawn in place and put back before the browser paints.
   function fitsHere(j, pos) {
     const box = $("lpFive"), stage = $("lpStage"), hook = $("lpTitle");
-    const keep = { items: st.items, picks: st.picks, i: st.i, schemes: st.schemes, fromAd: st.fromAd };
+    const keep = { items: st.items, picks: st.picks, i: st.i, schemes: st.schemes, fromAd: st.fromAd, refused: st.refused };
     const all = levels(), last = all[all.length - 1];
     try {
-      st.items = [j]; st.i = 0; st.fromAd = false; st.schemes = [schemeOfItem(st.pack, j) || st.scheme];
+      st.items = [j]; st.i = 0; st.fromAd = false; st.refused = false; st.schemes = [schemeOfItem(st.pack, j) || st.scheme];
       if (hook) hook.classList.toggle("sr-only", pos !== 0);
       st.picks = [];
       stage.innerHTML = cardHtml();
@@ -533,7 +538,7 @@
       const e = cfg && cfg.exams.find(x => x.exam === first.pyq.exam);
       const numeric = e && e.optionLabels === "numeric";
       const leadOk = !!lead && byId.has(lead);
-      st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, paid: paidVisit(), scheme, schemes: [], cuts: cutoffsOf(pack),
+      st = { pack, items: [], picks: [], i: 0, fromAd: leadOk, refused: !!q && !leadOk, paid: paidVisit(), scheme, schemes: [], cuts: cutoffsOf(pack),
         seconds: secondsOf(pack), body: c.body || "", stage: T(c.stage) || "Prelims", nextStage: T(c.nextStage) || "the next stage",
         lock: T(c.lock) || "", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, [...byId.values()]) };
@@ -638,6 +643,6 @@
   }
 
   root.LANDING = { has, order, pool, pick, place, paidVisit, shortLabel, keepNumbers, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
-    state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd, paid: st.paid } : null) };
+    state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd, refused: st.refused, paid: st.paid } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);

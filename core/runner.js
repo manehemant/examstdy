@@ -472,6 +472,8 @@
       // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
       // A review task whose set loads empty is done: it could never be (tester B6, 2cd3938b: a task that stuck).
       if (!questions.length && s.review && s.task) markTaskDone(C, s.task);
+      // A question link loadLinked refuses (a file that got past QLINK.accept): said, not a bare fallback (tester N1).
+      if (!questions.length && s.link) { backHome(root.QLINK && root.QLINK.REFUSED || "There are no questions for that choice."); return; }
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
@@ -1081,10 +1083,9 @@
   // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
-  // What every estimate this runner shows must say (compliance F5, E2.5): the
-  // figure comes from uncalibrated question settings, so it
-  // is a trend, not a predicted score; for GRE also that it isn't ETS's.
-  const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+  // What every estimate this runner shows must say (compliance F5, E2.5; ruling 2026-12-10,
+  // 2cd3938b): it is a practice estimate, not a predicted score; for GRE also that it isn't ETS's.
+  const ROUGH = "Practice estimate, not a predicted score.";
   function estimateCaveat(C) { return ROUGH + (C && C.unscored ? " This isn't an ETS score." : ""); }
 
   // ── Plan, levels and the practice tiles (#ehPractice) ──
@@ -1130,15 +1131,20 @@
   // 2026-11-21: an easy-only review task that never checked off; B6 above). Resolves to whether
   // the due count or any levels changed; a second call waits for the first.
   const levelsAsked = {};
+  // Whether the due weak spots' questions are known (noteLevels has finished, or failed and left the
+  // count as it was): until then the home holds back a review task (renderHome, tester I2, e85d2c76).
+  const levelsKnown = {};
+  const weakKey = (C) => C.id + "|" + (C.variant || "");
+  const weakKnown = (C) => !!levelsKnown[weakKey(C)];
   function noteLevels(C) {
-    const key = C.id + "|" + (C.variant || "");
+    const key = weakKey(C);
     if (levelsAsked[key]) return levelsAsked[key].then(() => false);
     const t = today(), want = new Map();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
       for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) want.set(id, e);
     }
-    if (!want.size) return (levelsAsked[key] = Promise.resolve(false));
+    if (!want.size) { levelsKnown[key] = true; return (levelsAsked[key] = Promise.resolve(false)); }
     const before = dueIds(C).length, ids = [...want.keys()];
     return (levelsAsked[key] = C.store.locate(ids).then(where => C.store.ensureChunks([...new Set(where.filter(Boolean))])).then(list => {
       const byId = new Map();
@@ -1148,8 +1154,9 @@
       let changed = false;
       for (const [id, e] of want) { const q = byId.get(id); if (q && q._levels && !levelsOf(id, e) && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
       if (changed) writeJson(WEAK_LEVELS_KEY, lv);
+      levelsKnown[key] = true;
       return changed || dueIds(C).length !== before;
-    }).catch(() => { delete levelsAsked[key]; return false; }));
+    }).catch(() => { delete levelsAsked[key]; levelsKnown[key] = true; return false; }));
   }
 
   function planState(C) {
@@ -1261,10 +1268,11 @@
   // and chapter, so a line kept in Marathi reads English after a switch and the other way round.
   // The count: what its set served once started (served, noteServed), before that what it will
   // serve. Never a promise of more.
+  // A review task's count now: the weak spots its set will serve (a plan kept from before they were known, B6).
+  const reviewShows = (C, t) => Math.min(t.count || 10, dueIds(C).length);
   function taskLabel(C, t) {
-    // A review: the weak spots its set will serve now (a plan kept from before they were known, B6).
     if (t && t.kind === "review" && typeof t.label === "string") {
-      const n = Math.min(t.count || 10, dueIds(C).length);
+      const n = reviewShows(C, t);
       return n > 0 && n !== t.count ? "Review " + n + " due weak spot" + (n === 1 ? "" : "s") : t.label;
     }
     if (!t || t.kind !== "set" || typeof t.label !== "string") return t ? t.label : "";
@@ -1280,6 +1288,10 @@
   // The task's reason with its chapter and series names in the page's language (coach.js wrote
   // them in the day's language): every language's name in pack.json put back as today's.
   function taskWhy(C, t) {
+    // A review whose count has dropped to one says it of one question (plan.spaced1), as its line
+    // does (tester L1, e85d2c76: "Review 1 due weak spot" over "…these questions… they stick").
+    if (t && t.kind === "review" && typeof t.why === "string" && t.why && reviewShows(C, t) === 1 && t.count !== 1)
+      return "Spaced review: this question you missed is due again today, so it sticks.";
     if (!t || typeof t.why !== "string" || !t.why || t.kind !== "set") return t ? t.why || "" : "";
     const swap = [];
     const add = (v, now) => { if (v && typeof v === "object" && now) for (const s of Object.values(v)) if (typeof s === "string" && s && s !== now) swap.push([s, now]); };
@@ -1327,9 +1339,17 @@
     const box = $("ehPractice");
     if (!box) return;
     const C = ctx(p);
-    // Old weak spots without levels: noted quietly, then drawn again (see noteLevels).
-    noteLevels(C).then(changed => { if (changed && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
+    // Old weak spots without levels: noted quietly, then drawn again (see noteLevels). Until the due
+    // weak spots' questions are known, a review task not done waits (its count could still include
+    // ones practice refuses, tester I2), and the home is drawn again once they are.
+    let held = false;
+    noteLevels(C).then(changed => { if ((changed || held) && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
     const { store, state } = currentPlan(C);
+    if (!weakKnown(C)) {
+      const n = store.tasks.length;
+      store.tasks = store.tasks.filter(t => !t || t.kind !== "review" || (store.done || []).includes(t.id));
+      held = store.tasks.length !== n;
+    }
     // Nothing practice may serve yet (every approved question reserved for the full papers or
     // playing easy): no plan tasks, chapter choice or subject rows that would open an empty set
     // (tester B1, 2026-12-07). The full timed papers below still show. No "coming soon" copy.
@@ -1385,9 +1405,9 @@
       `<section class="eh-card pf-today" id="pfTodayCard" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
       `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
-        ? `<p class="plan-level" id="pfPlanLevel" aria-describedby="pfEstimateNote" title="${esc(estimateCaveat(C))}">Practice estimate (rough) ${est.join(" · ")}</p>` +
+        ? `<p class="plan-level" id="pfPlanLevel" aria-describedby="pfEstimateNote" title="${esc(estimateCaveat(C))}"><span>Practice estimate</span> ${est.join(" · ")}</p>` +
           `<p class="pf-caveat" id="pfEstimateNote">${esc(estimateCaveat(C))}</p>`
-        : `<p class="plan-level" id="pfPlanLevel">Finish a set and a rough practice estimate shows here.</p>`) +
+        : `<p class="plan-level" id="pfPlanLevel">Finish a set and a practice estimate shows here.</p>`) +
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +

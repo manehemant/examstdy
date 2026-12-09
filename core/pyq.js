@@ -417,7 +417,8 @@
   // medium's question, e.g. msse-4 Q31 Marathi medium, tools/landing-five.js). They still count in full papers.
   // Under the floor (toughness 1, or rated easy) never: a link opens a one-question practice set, and
   // practice keeps those out (tester B3, ea50bca5; the build writes no link file for them either). A
-  // payload's stand-in carries no toughness; the signed-in set (core/runner.js loadLinked) checks the item.
+  // payload's stand-in carries the file's toughness and levels (core/qlink.js accept, r18: a stale
+  // file the host still serves is refused signed out too); the signed-in set (core/runner.js loadLinked) checks the item.
   function linkable(p, q) {
     if (q && q._pyq && belowFloor(p, q)) return false;
     if (!q || !q._pyq || !isReserved(p, q)) return true;

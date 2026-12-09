@@ -362,7 +362,7 @@ async function landing(browser, base, lang, vp, errors) {
   if (vp.width > 600) check(JSON.stringify(e.ids) === JSON.stringify(FIVE4), `4 ${tag}: the same five as before`, e.ids);
   // The reservation holds for any other April 2026 question (QLINK.accept, PYQ.linkable).
   const acc = await page.evaluate((ok) => {
-    const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id: "msse-math:" + id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });
+    const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id: "msse-math:" + id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, toughness: 3, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });
     return { linked: !!QLINK.accept(P, mk(ok), ok), other: !!QLINK.accept(P, mk("zzzzzzzzzz"), "zzzzzzzzzz") };
   }, AD_Q);
   check(acc.linked && !acc.other, `4 ${tag}: QLINK.accept takes ${AD_Q}, refuses another reserved April 2026 question`, acc);

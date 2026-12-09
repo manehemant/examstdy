@@ -532,7 +532,7 @@ async function browserChecks(site) {
       check(lp.has && /Q27|प्रश्न[  ]२७/.test(lp.text) && !lp.medium, "visitor: /msse-4/?q=<the ads' question> shows the landing with that April 2026 question first; no medium step for a visitor", lp.text.slice(0, 200));
       // A ?q= link to any other April 2026 question is refused (QLINK.accept, PYQ.linkable): the reservation holds.
       const acc = await page.evaluate((show) => {
-        const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });
+        const P = EXAM_PACKS.get("msse-4"), mk = (id) => ({ format: 1, kind: "question-link", id, packs: ["msse-4"], stem: "s", options: ["a", "b", "c", "d"], answer: 0, toughness: 3, pyq: { exam: "MSCE PSE Class 4", year: 2026 } });
         const sh = show.split(":")[1];
         return { show: !!QLINK.accept(P, mk(show), sh), other: !!QLINK.accept(P, mk("msse-math:zzzzzzzzzz"), "zzzzzzzzzz") };
       }, FX.SHOWCASE);

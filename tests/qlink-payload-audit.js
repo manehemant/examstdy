@@ -55,7 +55,8 @@ for (const p of fs.readdirSync(path.join(ROOT, "packs"))) {
   }
 }
 
-const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq", "answer", "keySource", "topic", "teaser"]);
+// toughness and levels since r18 (2026-12-10): the practice floor's inputs, checked against the item below.
+const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq", "answer", "keySource", "topic", "teaser", "toughness", "levels"]);
 const QT = ["mcq-single", "statement-count", "match-list"];
 const files = fs.readdirSync(QDIR).filter(f => f.endsWith(".json"));
 const byQt = {}, byPack = {}, byExam = {};
@@ -93,6 +94,8 @@ for (const f of files) {
   if (!Number.isInteger(j.answer) || !it.key || !Array.isArray(it.key.correct) || it.key.correct.length !== 1) bad(f + ": answer missing or the key isn't one option");
   if (!["official", "provisional", "solved"].includes(j.keySource)) bad(f + ": keySource " + j.keySource);
   if (j.topic !== (it.syllabus && it.syllabus.topic)) bad(f + ": topic differs from the item's");
+  if (j.toughness !== (it.difficulty && it.difficulty.toughness)) bad(f + ": toughness missing or differs from the item's", j.toughness);
+  if (!j.levels || JSON.stringify(Object.keys(j.levels).sort()) !== JSON.stringify([...j.packs].sort()) || j.packs.some(p => j.levels[p] !== (it.packs[p] && it.packs[p].level))) bad(f + ": levels don't match the item's levels in its packs", j.levels);
   if (j.teaser !== undefined) {
     const ex = String(c.explanation || "").replace(/\s+/g, " ").trim();
     if (j.teaser.length > 140 || !ex.startsWith(j.teaser) || j.teaser.length > ex.length / 2) bad(f + ": teaser isn't a short start of the explanation", j.teaser.slice(0, 60));

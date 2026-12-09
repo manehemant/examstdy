@@ -820,8 +820,8 @@
     $("ehChartSlot").appendChild(chart);
     const name = plainName(pack.id);
     const series = (pack.json.dashboard && pack.json.dashboard.series) || [];
-    // A rough practice estimate, never a predicted score (compliance F5, E2.5).
-    $("chartTitle").textContent = "Daily progress · " + name + " practice estimate (rough)";
+    // A practice estimate, never a predicted score (compliance F5, E2.5; ruling 2026-12-10: no "rough").
+    $("chartTitle").textContent = "Daily progress · " + name + " practice estimate";
     if (root.RUNNER && root.RUNNER.caveatFor) $("chartTitle").title = root.RUNNER.caveatFor(pack);
     chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
     $("chartEmpty").textContent = "Your " + name + " scores show here as you practise.";

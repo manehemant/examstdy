@@ -291,7 +291,7 @@
     "eh.diff.hard": { en: "Hard", mr: "कठीण" },
     "eh.hint": { en: "Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.",
       mr: "आपोआप संच मध्यम प्रश्नांपासून सुरू होतात आणि त्या विषयात उत्तरे बरोबर येऊ लागली की कठीण प्रश्नांकडे जातात. नुकतेच पाहिलेले प्रश्न संचात येत नाहीत. गुण परीक्षेच्या गुणदान पद्धतीनुसार मोजले जातात." },
-    "eh.noEstimate": { en: "Finish a set and a rough practice estimate shows here.", mr: "एक संच पूर्ण केला की सरावाचा अंदाज इथे दिसेल." },
+    "eh.noEstimate": { en: "Finish a set and a practice estimate shows here.", mr: "एक संच पूर्ण केला की सरावाचा अंदाज इथे दिसेल." },
     "eh.today": { en: "Today", mr: "आज" },
     "eh.streak": { en: "Streak", mr: "सलग दिवस" },
     "eh.accuracy": { en: "Accuracy", mr: "अचूकता" },
@@ -342,6 +342,9 @@
     "q.leaveDone": { en: "Leave without seeing your results? This set won't be recorded.", mr: "निकाल न पाहता बाहेर पडायचे? हा संच नोंदवला जाणार नाही." },
     "q.leave": { en: "Leave this set and go back? It won't be recorded.", mr: "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." },
     "q.noQuestions": { en: "There are no questions for that choice.", mr: "या निवडीसाठी प्रश्न नाहीत." },
+    // A ?q= link whose question can't show (core/qlink.js REFUSED: under the practice floor, retired, a
+    // stale file): the landing's Q1 pill, and the home note signed in (r18, tester N1). Marathi as lp.fromLink.
+    "q.linkRefused": { en: "The question in that link isn't part of practice.", mr: "लिंकमधला प्रश्न सरावात नाही." },
     "q.cantLoad": { en: "Those questions couldn't load. Check your connection and try again.", mr: "प्रश्न आले नाहीत. कनेक्शन तपासून पुन्हा प्रयत्न करा." },
     "q.report": { en: "Report a problem", mr: "चूक कळवा" },
     // The "Report a problem" dialog (core/report.js asks for each, dom: false; compliance N1,
@@ -515,8 +518,9 @@
     "plan.reviewN": { en: "Review {n} due weak spots", mr: "आजचे {n} कच्चे प्रश्न पुन्हा सोडवा" },
     "plan.spaced1": { en: "Spaced review: this question you missed is due again today, so it sticks.", mr: "ठरावीक अंतराने उजळणी: चुकलेला हा प्रश्न आज पुन्हा आला आहे, म्हणजे तो पक्का होईल." },
     "plan.spacedN": { en: "Spaced review: these questions you missed are due again today, so they stick.", mr: "ठरावीक अंतराने उजळणी: चुकलेले हे प्रश्न आज पुन्हा आले आहेत, म्हणजे ते पक्के होतील." },
-    "plan.estimate": { en: "Practice estimate (rough)", mr: "सरावाचा अंदाज (ढोबळ)" },
-    "plan.rough": { en: "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.", mr: "सरावाचा ढोबळ अंदाज: प्रश्नांच्या अजून न पडताळलेल्या मापांवर आधारित. तो कल म्हणून पाहा, अपेक्षित गुण म्हणून नाही." },
+    // The estimate's label and caveat (compliance ruling 2026-12-10, 2cd3938b: only "not a predicted score" is required).
+    "plan.estimate": { en: "Practice estimate", mr: "सरावाचा अंदाज" },
+    "plan.rough": { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
     // Mock tests on the exam's page (core/mock.js).
     "mk.cardTitle": { en: "Mock tests", mr: "सराव परीक्षा" },
     "mk.intro": { en: "The exam's pattern, timing and marking, with questions from our question bank. Answers count only when saved; the timer doesn't pause.", mr: "परीक्षेचे स्वरूप, वेळ आणि गुणदान, आमच्या प्रश्नसंग्रहातील प्रश्नांसह. जतन केलेली उत्तरेच मोजली जातात; वेळ थांबत नाही." },
@@ -532,7 +536,7 @@
     "pt.numeric": { en: "numerical answer", mr: "संख्या उत्तर" },
     "pt.share": { en: "% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper.", mr: "% = अधिकृत अभ्यासक्रमातील घटकांपैकी त्या प्रकरणाचा वाटा (आमची मोजणी); पेपरमध्ये त्यावर किती प्रश्न येतील ते नव्हे." },
     "pt.largest": { en: "Largest share of the syllabus: {list}", mr: "अभ्यासक्रमात सर्वात मोठा वाटा: {list}" },
-    "chart.title": { en: "Daily progress · {exam} practice estimate (rough)", mr: "रोजची प्रगती · {exam} सरावाचा अंदाज (ढोबळ)" },
+    "chart.title": { en: "Daily progress · {exam} practice estimate", mr: "रोजची प्रगती · {exam} सरावाचा अंदाज" },
     "chart.emptyAsYouGo": { en: "Your {exam} scores show here as you practise.", mr: "सराव करत जाल तसे तुमचे {exam} चे गुण इथे दिसतील." },
     "chart.empty": { en: "Finish a set to start tracking your {exam} estimate here.", mr: "एक संच पूर्ण करा, मग {exam} चा अंदाज इथे दिसू लागेल." },
     // The exam pattern and syllabus cards (core/workspace.js).
@@ -767,8 +771,8 @@
     "nav.signedInAs": { en: "Signed in as", mr: "साइन इन:" },
     "chart.note": { en: "Best score per paper or subject per day", mr: "रोजचे प्रत्येक पेपर किंवा विषयातील सर्वोत्तम गुण" },
     "chart.mock": { en: "Mock test", mr: "सराव परीक्षा" },
-    "r.added": { en: "Added to your progress chart: {list}. Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.",
-      mr: "प्रगतीच्या तक्त्यात भर: {list}. सरावाचा ढोबळ अंदाज: प्रश्नांच्या अजून न पडताळलेल्या मापांवर आधारित. तो कल म्हणून पाहा, अपेक्षित गुण म्हणून नाही." },
+    "r.added": { en: "Added to your progress chart: {list}. Practice estimate, not a predicted score.",
+      mr: "प्रगतीच्या तक्त्यात भर: {list}. सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
     "r.about": { en: "{label} about {n} marks", mr: "{label} सुमारे {n} गुण" },
     "r.aboutPct": { en: "{label} about {n}", mr: "{label} सुमारे {n}" },
     // A set over both papers: {list} is two of the above. Matched whole, or the first paper's

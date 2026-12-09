@@ -40,7 +40,7 @@
  * qualifying; for a paper with an eligibility line (the scholarship exams:
  * 40% of each paper, scoring.qualifying[paper] kind "eligibility") whether
  * it reached it, with the topics to practise next and the conducting body's
- * own published results, labelled with their year; for a full-length mock only, a rough practice estimate for the
+ * own published results, labelled with their year; for a full-length mock only, a practice estimate for the
  * paper (a mini mock shows the marks it scored and nothing scaled up; owner
  * decision on compliance F2); the chapters it covered; a review of every
  * question with its explanation. Each finished full-length mock is a diamond
@@ -120,7 +120,8 @@
   const num = (n) => { try { return Number(n).toLocaleString("en-IN"); } catch (_) { return String(n); } };
   const WEAK_MAX = 3;          // topics listed under "What to practise next"
   const WEAK_BELOW = 0.6;      // a topic is weak below this share of its marks
-  const ROUGH = "Rough practice estimate: our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
+  // Compliance ruling 2026-12-10 (2cd3938b): only "not a predicted score" is required; no self-downplaying.
+  const ROUGH = "Practice estimate, not a predicted score. Our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
 
   let pack = null;      // the pack on show
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }
@@ -928,7 +929,7 @@
       qual = { minPercent: q.minPercent, need, got: total.marks, max: total.max, ok: total.marks >= need - 1e-9, fullNeed: q.minMarks, fullMax: fm };
       if (q.kind === "eligibility") qual.kind = "eligibility";
     }
-    // A full-length mock's own marks on the paper (with the rough caveat on
+    // A full-length mock's own marks on the paper (with the estimate caveat on
     // screen); a mini mock gets no figure scaled up to the full paper.
     const est = !live.mini && total.max > 0 ? { marks: Math.round(Math.max(0, total.marks) / total.max * fm), max: fm } : null;
     const cv = coverage(p, paper);
