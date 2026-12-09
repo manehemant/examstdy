@@ -88,3 +88,68 @@ Following the convention in the 2022 file (line 200 open, line 202 the fixed cop
 - `node tests/accept-sets-test.js`: 37 passed, 0 failed.
 - I grepped line 24 for "no simple rule", "सोपा नियम", "none for I" and "yet MSCE". The only hit is the rev 3 revision note (history, see above).
 - I could not run `git diff --stat`, because the shell allow-list denied it.
+
+## Round 3 (after the review; plus msse-intel:zo6u4p27s8)
+
+- Input: `reports/content/2026-12-10-msse-acceptsets2-review.md` (FAIL: sgt2yjdm38 notation, k7wqddgubq level) and feedback lines 218 to 223 in `reports/content/feedback/msse-pyq-old-2023.jsonl`; coordinator's request to add acceptSets to zo6u4p27s8. Nothing committed; `content/_pyq-keys/*` untouched (read only); no promote or approve run. Each content file changes on its one item line (`git diff --stat`: 1 line each).
+
+### sgt2yjdm38 (text only; rev 3, draft, key unchanged)
+
+| Field | Before | After |
+| --- | --- | --- |
+| `key_dispute` | "…The three positions add to 26 (4 + 8 + 14), so 2 + 6 + 18 = 26 = R. …" | "…The three positions add to 26 (4 + 8 + 14), so the missing letter is 26 − (2 + 6) = 18 = R. …" |
+| `content.en.explanation` | "…so 2 + 6 + 18 = 26 = R (R is the 9th letter from Z, just as N is the 13th from Z and 4 + 8 + 1 = 13)." | "…so the missing letter is 26 − (2 + 6) = 18 = R (counting from Z, N is the 13th letter and 4 + 8 + 1 = 13; R is the 9th and 2 + 6 + 1 = 9)." (adds the reviewer's optional R count) |
+| `content.mr.explanation` | "…पैकी कोणतेही दोन ग्राह्य." / "म्हणून 2 + 6 + 18 = 26 = R (Z पासून उलट मोजल्यास R हे 9 वे अक्षर आहे, जसे N हे 13 वे आहे आणि 4 + 8 + 1 = 13)" / "D च्या निम्मे" | "…पैकी कोणतेही दोन ग्राह्य धरले आहेत." / "म्हणून प्रश्नचिन्हाच्या जागी येणारे अक्षर 26 − (2 + 6) = 18 = R (Z पासून उलट मोजल्यास N हे 13 वे अक्षर आहे आणि 4 + 8 + 1 = 13; R हे 9 वे आहे आणि 2 + 6 + 1 = 9)" / "D चे निम्मे" |
+| `notes` | ends "…Two correct options; MSCE's final key accepts any of the pairs 1 & 2, 1 & 4, 2 & 4. Rules found…" | import-era sentence dropped (line 220) |
+
+- Minus sign: U+2212 "−", as in the other 100+ msse-intel explanations (only the 2024 and 2025 files use ASCII "-").
+- Marathi: I used "प्रश्नचिन्हाच्या जागी येणारे अक्षर" (the stem's own phrase, "प्रश्नचिन्हाच्या जागी येणारा पर्याय") instead of the reviewer's "हरवलेले अक्षर", which reads as "lost letter". The reviewer's "सहज" for "स्वाभाविक" was optional and left for the human proofreader. `tr` stays `{status: draft, rev: 3}`.
+- No rev bump: question and key are unchanged, and the validator reports no rev error against origin/production. No review-log line (the item stays draft).
+
+### k7wqddgubq (label only; rev 3, draft)
+
+- Before: `packs.msse-7.level` hard, `difficulty` hard / toughness 4. After: medium / medium / toughness 2, as the reviewer ruled (section 4).
+- How it is recorded: the validator needs no rev for a label change, and the reviewer asked for no rev bump and no log line while the item is draft. The bank's precedent (gs history, "relabelled medium/medium, toughness 2") records relabels in a note, so the relabel and its reason are added to the item's `notes`. Key, acceptSets and key_disputed unchanged.
+
+### zo6u4p27s8 (2021 PSS Paper 2 Q38, `69 : 123 : : 48 : ?`, options 112, 102, 80, 84)
+
+- **Key evidence:** `_pyq-keys/msce-pss-2021-p2-marathi-medium.json` and `-english-medium.json` both have `printed["38"] = "2&3|2&4|3&4"`, row `"2&3"` (and the shared `msce-pss-2021-p2.json` row `"2&3"`). That is 102 & 80, 102 & 84, 80 & 84.
+- **Rules (my own search, `%TEMP%\acceptsets-author3\rules.js`):** I fitted f(69) = 123 over integer combinations (coefficients −3 to 3, |constant| ≤ 60) of up to two of n, tens digit a, units digit b, a × b, a², b², a + b, b − a and the reversed number, then evaluated f(48).
+  - **80**: n + a × b, i.e. 69 + 6 × 9 = 123, so 48 + 4 × 8 = 80 (the simplest rule found, 9 fits in all).
+  - **102**: n + 54, i.e. a constant difference (123 − 69 = 54, so 48 + 54 = 102) (13 fits).
+  - **84**: 2n − (a + b), i.e. 2 × 69 − 15 = 123, so 2 × 48 − 12 = 84; this is the same as n + 9a (69 + 9 × 6 = 123, 48 + 9 × 4 = 84) (7 fits). The old text's reason for 84 ("reverses the digits of 48") was not a rule for the pair, since 69 reversed is 96, not 123; it is dropped.
+  - **112**: only contrived fits (5), such as reversed number − units digit + 36 (96 − 9 + 36 = 123; 84 − 8 + 36 = 112). The student text says only "112 fits none of these rules", which is true of the three rules given; it does not claim no rule exists.
+  - A web search for the puzzle found no published discussion.
+- **key_disputed: kept.** Three options fit, each by a clean rule, and the question asks for exactly two, so it has no single defensible pair (the reviewer's ruling for 72pcyavnwk and sgt2yjdm38). It stays in the 2021 full paper and out of practice.
+
+| Field | Before | After |
+| --- | --- | --- |
+| `rev` | 3 | 4, with a rev 4 `revisions` entry, `resetProgress: true` (key change) |
+| `key` | `correct [1,2]` | `correct [1,2]`, `acceptSets [[1,3],[2,3]]` (102 & 84, 80 & 84) |
+| `key_dispute` | "…keyed with the first pair MSCE lists (102 and 80); two-correct items here score one exact pair, so it is kept in the full past paper scored by that pair…; 84 only reverses the digits of 48." | "Three options fit 69 : 123, each by its own rule: 80 (add the product of the digits, 48 + 4 × 8), 102 (add the same 54, 48 + 54) and 84 (double the number and subtract the sum of its digits, 2 × 48 − (4 + 8)). The question asks for exactly two, so it has no single correct pair. Full papers give full marks for any of the three pairs MSCE's final key accepts (102 and 80, 102 and 84, 80 and 84); the question is left out of practice." |
+| `content.en.explanation` | "…Possible rules: … and reversing digits (48 → 84). No single rule gives exactly two of the options…" | Rules (a) 80, (b) 102, (c) 84 with full working (the n + 9a form in brackets); "112 fits none of these rules"; MSCE accepts any two of the three, listing the pairs (the 72pcyavnwk layout). |
+| `content.mr.explanation` | three rules incl. "अंकांची अदलाबदल 48 → 84" | the same (अ), (ब), (क) rules and pairs in Marathi; `tr` `{status: draft, rev: 4}` (rewritten) |
+| `provenance.sources` | Marathi key PDF only (ref names both media) | adds the English-medium key PDF (`…/Final_Answer_Key/Feb_2021/PSS_8th/English/8_ENGLISH_2.pdf`, the URL in the english-medium key file's `source`) as its own entry |
+| `review` | flagged (import, 12-07) | draft, with an appended `flagged → draft` (xp-content-author, 12-10) entry |
+| `notes` | "…keyed with the first listed pair (2 & 3) so that the official key-row check passes, carries key_disputed, and is flagged." | the acceptSets, the three rules, the reason for key_disputed and the 112 search result |
+
+- Unchanged: stem, options, hint ("Look for a rule that turns 69 into 123, then apply it to 48."; it shares no word with any option and settles no pair), level hard / toughness 4 (three rules, one of them, 2n − digit sum, not obvious), `fixedOrder`.
+- Arithmetic rechecked: 6 × 9 = 54, 69 + 54 = 123; 4 × 8 = 32, 48 + 32 = 80; 48 + 54 = 102; 138 − 15 = 123, 96 − 12 = 84; 69 + 54 = 123, 48 + 36 = 84.
+- Old solver line `msse-pyq-old-2021.jsonl:110` (already marked fixed by a key_dispute rewording) asked for "score with the three accepted pairs"; that is now done.
+
+### Feedback
+
+- 218 (sgt2 notation): **fixed**. 219 (k7wq level): **fixed**. 220 (sgt2 notes): **fixed**. Responses appended as lines 224 to 226.
+- 222 (PYQ.md `key_disputed` definition): left open. It is a docs change for the coordinator or owner; I did not edit `content/PYQ.md`. zo6u4p27s8 is a third MSCE item that relies on the proposed wording.
+- 221 (solver) and 223 (developer) are not addressed to the author.
+
+### Checks
+
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: 1224 items (1171 approved, 2 draft, 31 flagged, 20 retired), **0 errors**, 1 warning: `pyq-accept` on pruaz9g6bl (2018 Q36, "2&4|1&3"), outside this round. The zo6u4p27s8 warning is gone.
+- `node tools/validate-content.js msse-en --strict --base origin/production`: 1179 items, **0 errors, 0 warnings**.
+- `node tests/accept-sets-test.js`: 37 passed, 0 failed.
+
+### For the reviewer
+
+- zo6u4p27s8 needs the full pipeline (solver, fact-check of the key PDF row 38 in both media, review). It was never approved, so no flag step was needed.
+- pruaz9g6bl (2018 Q36) is the last MSCE item with a `pyq-accept` warning.
