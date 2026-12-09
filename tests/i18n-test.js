@@ -66,7 +66,14 @@ function tables() {
       if (typeof v.en === "string" && typeof v.mr === "string") {
         if (parts(v.en) !== parts(v.mr)) partsDiffer.push(tag + k);
         if (/[0-9]/.test(v.mr.replace(/\{\w+\}/g, ""))) latinDigits.push(tag + k + ": " + v.mr);
-        for (const re of BANNED) for (const l of ["en", "mr"]) if (re.test(v[l])) banned.push(tag + k + "." + l + ": " + v[l]);
+        // ph.identity is the parent page's identity note: compliance-approved English that says the
+        // parent must be an "identifiable adult" (pinned by scholar-fixes3), and its faithful Marathi.
+        // It is about the parent, not an adults-only claim, so for it alone the word "adult"
+        // (प्रौढ) is let through; every other banned word is still checked.
+        for (const re of BANNED) for (const l of ["en", "mr"]) {
+          const s = k === "ph.identity" ? v[l].replace(/\badult\b|प्रौढ/g, "") : v[l];
+          if (re.test(s)) banned.push(tag + k + "." + l + ": " + v[l]);
+        }
       }
     }
   }

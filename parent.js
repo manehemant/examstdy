@@ -73,6 +73,41 @@
   let pinSet = false;        // the parent PIN is set (parentPinSet())
   const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
+  // ── Words (core/strings.js "ph.*"; scholar-parent-mr-9) ──
+  // #parentMain is outside the page's translator (core/i18n.js SKIP), so this page asks for each
+  // entry and draws itself again on a language switch. Values that come from the parent (a name,
+  // the email) are escaped before they go in; the entries are our own text. In English every
+  // entry is this page's earlier English, byte for byte.
+  const I = () => (root.I18N && typeof root.I18N.t === "function" ? root.I18N : null);
+  const mr = () => !!(I() && I().lang() === "mr");
+  function T(key, vals) {
+    if (I()) return I().t(key, vals);
+    const e = (root.I18N_STRINGS || {})[key];
+    return String(e ? e.en : key).replace(/\{(\w+)\}/g, (m, k) => (vals && k in vals ? String(vals[k]) : m));
+  }
+  // The singular entry ("ph.pdays1") for 1, as core/pyq.js metaText picks it.
+  const T1 = (key, n, vals) => T(n === 1 ? key + "1" : key, Object.assign({ n }, vals));
+  const N = (n) => (I() ? I().num(n) : String(n));
+  const locale = () => (mr() ? "mr-IN" : undefined);
+  // family-core.js pinProblem / nameProblem, and the same words from the server ("invalid").
+  const PROBLEMS = { "Use 4 digits.": "ph.v.pin4", "Use a PIN that isn't one digit repeated.": "ph.v.pinRepeat", "Use a PIN that isn't a run of digits like 1234.": "ph.v.pinRun",
+    "Enter a name or nickname.": "ph.v.nameEmpty", "Use a name or nickname, not an email or web address.": "ph.v.nameEmail",
+    "Use a name or nickname, not a phone number.": "ph.v.namePhone", "Use letters, numbers and spaces.": "ph.v.nameChars" };
+  function problem(msg) {
+    if (!msg || !mr()) return msg;
+    if (PROBLEMS[msg]) return T(PROBLEMS[msg]);
+    const m = /^Use at most (\d+) characters\.$/.exec(msg);
+    return m ? T("ph.v.nameLong", { n: Number(m[1]) }) : msg;
+  }
+  // The header's buttons (index.html writes them in English) and the language switch: the parent
+  // page has no Settings, so the मराठी / English switch sits here (core/i18n.js handles its clicks).
+  function header() {
+    const pick = $("parentPicker"), out = $("parentSignOut"), acts = document.querySelector("#parentMain .parent-head-actions");
+    if (pick) pick.textContent = T("ph.picker");
+    if (out) out.textContent = T("common.signout");
+    if (acts && I() && I().switchHtml && !acts.querySelector(".lang-switch")) acts.insertAdjacentHTML("afterbegin", I().switchHtml());
+  }
+
   // ── Exams (the pack registry: offered packs only, never hidden ones; for
   // a child, only packs that expect under-18s (minorsExpected: true) and whose
   // content isn't held back (contentHold); a featured exam, the scholarship
@@ -96,7 +131,8 @@
     .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold && (!e.featured || e.practice === "ready"));
   function examName(id) {
     const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
-    const name = e ? e.name : id;
+    // In Marathi, the exam's Marathi title from the registry (the scholarship exams have one).
+    const name = e ? (mr() && e.title && typeof e.title.mr === "string" && e.title.mr) || e.name : id;
     return ctx.brand && ctx.brand.markTest ? ctx.brand.markTest(name) : name;
   }
 
@@ -137,7 +173,10 @@
     for (const v of Object.values(chapters)) if (v && Number(v.n) > 0) { n += Number(v.n); c += Math.min(Number(v.c) || 0, Number(v.n)); }
     return { days, last: days.length ? days[days.length - 1] : null, chapters, n, pct: n ? Math.round(100 * c / n) : null };
   }
-  const fmtDay = (d) => { try { return new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); } catch (_) { return d; } };
+  const fmtDay = (d) => { try { return new Date(d + "T12:00:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }); } catch (_) { return d; } };
+  // A bar's day letter: the English keeps the first two letters of fmtDay; Marathi takes the whole
+  // short weekday ("सोम"), since two characters could split a letter from its vowel sign.
+  const barDay = (d) => { if (!mr()) return fmtDay(d).slice(0, 2); try { return new Date(d + "T12:00:00").toLocaleDateString("mr-IN", { weekday: "short" }); } catch (_) { return ""; } };
   const prettyChapter = (id) => String(id).split(".").pop().replace(/[-_]+/g, " ").replace(/^\w/, c => c.toUpperCase());
 
   // ── Start ──
@@ -147,22 +186,25 @@
     // refresh (tester re-test 4).
     const same = ctx && ctx.user && c && c.user && ctx.user.id === c.user.id && $("parentHome").querySelector("#phTitle");
     ctx = c;
+    header();
     if (same) return refresh();
-    $("parentHome").innerHTML = `<p class="parent-loading">Loading your children…</p>`;
+    $("parentHome").innerHTML = `<p class="parent-loading">${T("ph.loading")}</p>`;
     await loadRegistry();
     await refresh();
   }
   // One render per settled load (tester re-test 4): a refresh that a newer one
   // overtook doesn't render, so the page is drawn once its data is in.
   let refreshSeq = 0;
+  let loaded = false;        // the children have loaded once (a language switch before that has nothing to redraw)
   async function refresh() {
     const seq = ++refreshSeq;
     try {
       [kids, pinSet] = await Promise.all([ctx.backend.listChildren(), ctx.backend.parentPinSet ? ctx.backend.parentPinSet() : false]);
     } catch (e) {
-      $("parentHome").innerHTML = `<section class="eh-card"><p class="field-error">${esc(errText(e))}</p><button type="button" class="btn btn-secondary" data-ph="retry">Try again</button></section>`;
+      $("parentHome").innerHTML = `<section class="eh-card"><p class="field-error">${esc(errText(e))}</p><button type="button" class="btn btn-secondary" data-ph="retry">${T("ph.retry")}</button></section>`;
       return;
     }
+    loaded = true;
     progress = {};
     await Promise.all(kids.map(k => ctx.backend.childProgress({ id: k.id }).then(r => {
       const m = {};
@@ -180,18 +222,18 @@
   }
   function errText(e) {
     const code = e && e.code;
-    if (code === "network") return "You're offline or the server can't be reached. Check your connection and try again.";
-    if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    if (code === "network") return T("ph.err.network");
+    if (code === "rate-limited") return T("ph.err.rate");
     // P7 (compliance N3): a paid plan couldn't be cancelled at Razorpay, so nothing was removed.
-    if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
+    if (code === "plan-cancel-failed") return T("ph.err.planCancel");
     // add-child with a request id another request is still handling.
-    if (code === "busy") return "This child is still being added. Check your children in a moment.";
-    if (code === "invalid-credentials") return "That parent PIN isn't right.";
+    if (code === "busy") return T("ph.err.busy");
+    if (code === "invalid-credentials") return T("ph.err.badPin");
     // The family lock: the parent unlock ran out (30 minutes without parent actions).
-    if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return "Your parent PIN is needed again. Opening “Who's practising?”…"; }
-    if (code === "locked") return "Too many wrong PINs, so the parent PIN is locked for " + (e.minutes || 15) + " minutes.";
-    if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
-    return "Something went wrong. Please try again.";
+    if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return T("ph.err.parentLocked"); }
+    if (code === "locked") return T1("ph.err.locked", e.minutes || 15);
+    if (code === "invalid" && e.message && e.message !== "invalid") return problem(e.message.replace(/\.?$/, "."));
+    return T("ph.err.generic");
   }
 
   // ── Rendering ──
@@ -223,17 +265,22 @@
   function renderPage(home) {
     if (viewing && kids.some(k => k.id === viewing)) { home.innerHTML = childViewHtml(kids.find(k => k.id === viewing)); focusFirst("#phViewTitle"); return; }
     viewing = null;
-    const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
+    const demo = ctx.backend.isMock ? `<p class="parent-demo">${T("ph.demo")} <button type="button" class="link-btn" data-ph="inbox">${T("ph.inbox")}</button></p>` : "";
     // With "Add a child" hidden (ADD_CHILD_OPEN), the intro says only what's true: how the
     // existing children practise, or plainly that there are none.
     const how = `practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.`;
+    // The zero-children line and the identity note keep their English here as written: earlier
+    // tests pin it in this file word for word (scholar-release8, scholar-fixes3; the note is
+    // compliance-approved). Their Marathi is ph.none and ph.identity, whose English is the same.
+    // The hidden add-child intro (ADD_CHILD_OPEN) has no Marathi yet.
     const sub = ADD_CHILD_OPEN ? `Add each child here with their name and a 4-digit PIN. They ${how}`
-      : kids.length ? `Your children ${how}`
-      : `There are no child profiles on this account.`;
+      : kids.length ? T("ph.subKids")
+      : mr() ? T("ph.none") : `There are no child profiles on this account.`;
     home.innerHTML =
-      `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
+      `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">${T("ph.title")}</h1>` +
       `<p class="picker-sub">${sub}</p>` +
-      (kids.length || ADD_CHILD_OPEN ? `<p class="field-note" data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>` : "") + `${demo}</div>` +
+      (!(kids.length || ADD_CHILD_OPEN) ? "" : mr() ? `<p class="field-note" data-identity-note>${T("ph.identity")}</p>`
+        : `<p class="field-note" data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>`) + `${demo}</div>` +
       (justAdded ? addedHtml(justAdded) : "") +
       `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
       (!ADD_CHILD_OPEN ? "" : addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
@@ -267,34 +314,34 @@
     const max = Math.max(1, ...w.map(x => x.q));
     const totalQ = w.reduce((a, x) => a + x.q, 0), totalM = w.reduce((a, x) => a + x.mins, 0);
     const s = streak(p);
-    const bars = w.map(x => `<li class="ph-bar" title="${esc(fmtDay(x.day))}: ${x.q} questions, ${x.mins} min"><span class="ph-bar-fill" style="height:${Math.round(100 * x.q / max)}%"></span><span class="ph-bar-day">${esc(fmtDay(x.day).slice(0, 2))}</span></li>`).join("");
+    const bars = w.map(x => `<li class="ph-bar" title="${esc(T1("ph.bar", x.mins, { day: fmtDay(x.day), q: x.q, m: x.mins }))}"><span class="ph-bar-fill" style="height:${Math.round(100 * x.q / max)}%"></span><span class="ph-bar-day">${esc(barDay(x.day))}</span></li>`).join("");
     const exams = k.exams.length ? k.exams.map(id => {
       const e = examSummary(p, id);
-      return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? "Last practised " + esc(fmtDay(e.last)) + " · " + e.days.length + " practice day" + (e.days.length === 1 ? "" : "s") + (e.n ? " · " + e.n + " questions, " + e.pct + "% right" : "") : "No practice yet"}</span></li>`;
-    }).join("") : `<li class="ph-exam ph-exam-none">No exams chosen yet.</li>`;
-    const locked = k.lockedUntil ? `<p class="ph-locked" role="status">Locked after too many wrong PINs, until ${esc(new Date(k.lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}. Setting a new PIN unlocks it.</p>` : "";
+      return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? T("ph.lastPractised", { day: esc(fmtDay(e.last)) }) + " · " + T1("ph.pdays", e.days.length) + (e.n ? " · " + T("ph.qRight", { n: e.n, pct: e.pct }) : "") : T("ph.noPractice")}</span></li>`;
+    }).join("") : `<li class="ph-exam ph-exam-none">${T("ph.noExams")}</li>`;
+    const locked = k.lockedUntil ? `<p class="ph-locked" role="status">${T("ph.locked", { t: esc(new Date(k.lockedUntil).toLocaleTimeString(mr() ? "mr-IN" : [], { hour: "2-digit", minute: "2-digit" })) })}</p>` : "";
     const mode = editing[k.id];
-    const note = notes[k.id] ? `<p class="field-saved" role="status">${esc(notes[k.id])}</p>` : "";
+    const note = notes[k.id] ? `<p class="field-saved" role="status">${esc(noteText(notes[k.id]))}</p>` : "";
     return `<li class="eh-card ph-kid" data-kid="${esc(k.id)}">` +
-      `<div class="ph-kid-head"><h2 class="eh-card-title ph-kid-name">${esc(k.name)}</h2>${k.code ? `<span class="ph-kid-meta">Code <b class="parent-code">${esc(k.code)}</b></span>` : ""}</div>` +
+      `<div class="ph-kid-head"><h2 class="eh-card-title ph-kid-name">${esc(k.name)}</h2>${k.code ? `<span class="ph-kid-meta">${T("ph.code")} <b class="parent-code">${esc(k.code)}</b></span>` : ""}</div>` +
       locked +
-      `<div class="ph-stats"><div class="ph-stat"><span class="ph-stat-n">${s}</span><span class="ph-stat-l">day streak</span></div>` +
-      `<div class="ph-stat"><span class="ph-stat-n">${totalQ}</span><span class="ph-stat-l">questions, 7 days</span></div>` +
-      `<div class="ph-stat"><span class="ph-stat-n">${totalM}</span><span class="ph-stat-l">minutes, 7 days</span></div></div>` +
-      `<ol class="ph-bars" aria-label="Questions per day, last 7 days">${bars}</ol>` +
-      `<h3 class="ph-sub">Exams</h3><ul class="ph-exams">${exams}</ul>` +
+      `<div class="ph-stats"><div class="ph-stat"><span class="ph-stat-n">${N(s)}</span><span class="ph-stat-l">${T("ph.streak")}</span></div>` +
+      `<div class="ph-stat"><span class="ph-stat-n">${N(totalQ)}</span><span class="ph-stat-l">${T("ph.qWeek")}</span></div>` +
+      `<div class="ph-stat"><span class="ph-stat-n">${N(totalM)}</span><span class="ph-stat-l">${T("ph.minWeek")}</span></div></div>` +
+      `<ol class="ph-bars" aria-label="${T("ph.barsLabel")}">${bars}</ol>` +
+      `<h3 class="ph-sub">${T("ph.exams")}</h3><ul class="ph-exams">${exams}</ul>` +
       planHtml(k) +
-      `<p class="field-note">Practice in every exam syncs from ${esc(k.name)}'s devices; full mock tests stay on the device they were taken on. Questions, minutes and the streak count every exam.</p>` +
-      `<div class="ph-report"><label class="field ph-inline"><span class="field-sub">Progress emails to you</span>` +
-      `<select data-ph-report="${esc(k.id)}" class="field-input">${[["off", "None"], ["daily", "Daily"], ["weekly", "Weekly (Mondays)"]].map(([v, l]) => `<option value="${v}"${k.report === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>` +
+      `<p class="field-note">${T("ph.syncNote", { name: esc(k.name) })}</p>` +
+      `<div class="ph-report"><label class="field ph-inline"><span class="field-sub">${T("ph.reportLabel")}</span>` +
+      `<select data-ph-report="${esc(k.id)}" class="field-input">${["off", "daily", "weekly"].map(v => `<option value="${v}"${k.report === v ? " selected" : ""}>${T("ph.rep." + v)}</option>`).join("")}</select></label></div>` +
       note +
       (mode ? editHtml(k, mode) : "") +
       `<div class="ph-actions">` +
-      `<button type="button" class="btn btn-primary" data-ph="view" data-id="${esc(k.id)}">View as ${esc(k.name)}</button>` +
-      `<button type="button" class="btn btn-secondary" data-ph="rename" data-id="${esc(k.id)}">Rename</button>` +
-      `<button type="button" class="btn btn-secondary" data-ph="pin" data-id="${esc(k.id)}">Reset PIN</button>` +
-      `<button type="button" class="btn btn-secondary" data-ph="exams" data-id="${esc(k.id)}">Exams</button>` +
-      `<button type="button" class="btn btn-danger" data-ph="remove" data-id="${esc(k.id)}">Remove</button></div></li>`;
+      `<button type="button" class="btn btn-primary" data-ph="view" data-id="${esc(k.id)}">${T("ph.viewAs", { name: esc(k.name) })}</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="rename" data-id="${esc(k.id)}">${T("ph.rename")}</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="pin" data-id="${esc(k.id)}">${T("ph.resetPin")}</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="exams" data-id="${esc(k.id)}">${T("ph.exams")}</button>` +
+      `<button type="button" class="btn btn-danger" data-ph="remove" data-id="${esc(k.id)}">${T("ph.remove")}</button></div></li>`;
   }
 
   // The child's plan (P7): Free, or what the parent bought, and a button to the Plans dialog.
@@ -303,48 +350,50 @@
     const PC = root.PLANS_CORE;
     const s = PC.summary(plans.rows.filter(r => r.user_id === k.userId));
     const p = s && PC.plan(plans.P, s.plan);
-    const when = s && s.endsAt ? new Date(s.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
-    const text = s ? `${esc(p ? p.name : s.plan)}${s.pack ? " · " + esc(examName(s.pack)) : ""}${when ? (s.autoRenew ? " · renews " : " · until ") + esc(when) : ""}` : "Free";
+    const when = s && s.endsAt ? new Date(s.endsAt).toLocaleDateString(mr() ? "mr-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const text = s ? `${esc(p ? p.name : s.plan)}${s.pack ? " · " + esc(examName(s.pack)) : ""}${when ? " · " + T(s.autoRenew ? "ph.renews" : "ph.until", { t: esc(when) }) : ""}` : T("ph.free");
     // Cancel (compliance P7 F1): each monthly plan this parent pays for this child.
     const mine = root.PLANS.cancellable(plans.pays, plans.rows.filter(r => r.user_id === k.userId), ctx.user);
-    const cancel = mine.map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel monthly plan</button>`).join("");
+    const cancel = mine.map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">${T("ph.cancelMonthly")}</button>`).join("");
     // A monthly plan this parent cancelled: a note in the Cancel button's place (focus lands there after a cancel).
     const subs = new Set((plans.pays || []).map(x => x.rzp_subscription_id).filter(Boolean));
     const stopped = root.PLANS_CORE.active(plans.rows.filter(r => r.user_id === k.userId)).filter(r => !r.auto_renew && r.cancelled_at && subs.has(r.source_ref))
-      .map(r => `<span class="ph-plan-note" data-sub="${esc(r.source_ref)}" tabindex="-1" role="status">Cancelled: won't renew</span>`).join("");
+      .map(r => `<span class="ph-plan-note" data-sub="${esc(r.source_ref)}" tabindex="-1" role="status">${T("ph.cancelled")}</span>`).join("");
     // "Plans" first, on its own row under the text, so it never moves when Cancel turns into the note (tester re-test 2).
-    return `<div class="ph-plan" data-ph-plan="${esc(k.id)}"><span class="ph-plan-text">Plan: <b>${text}</b></span>` +
-      `<span class="ph-plan-actions"><button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button>${cancel}${stopped}</span></div>`;
+    return `<div class="ph-plan" data-ph-plan="${esc(k.id)}"><span class="ph-plan-text">${T("ph.planLabel")} <b>${text}</b></span>` +
+      `<span class="ph-plan-actions"><button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? T("ph.plans") : T("ph.choosePlan")}</button>${cancel}${stopped}</span></div>`;
   }
 
   function examChecks(selected, name) {
-    return `<fieldset class="ph-exam-checks"><legend class="field-sub">Exams</legend>` + catalog().map(e =>
+    return `<fieldset class="ph-exam-checks"><legend class="field-sub">${T("ph.exams")}</legend>` + catalog().map(e =>
       `<label class="auth-check"><input type="checkbox" name="${name}" value="${esc(e.id)}"${selected.includes(e.id) ? " checked" : ""} /> <span>${esc(examName(e.id))}</span></label>`).join("") + `</fieldset>`;
   }
 
   function editHtml(k, mode) {
     const id = esc(k.id);
+    const nm = { name: esc(k.name) };
+    const cancel = `<button type="button" class="link-btn" data-ph="cancel" data-id="${id}">${T("common.cancel")}</button>`;
     if (mode === "rename") {
-      return `<form class="ph-edit" data-ph-form="rename" data-id="${id}" novalidate><label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" value="${esc(k.name)}" autocomplete="off" /></label>` +
-        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save name</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+      return `<form class="ph-edit" data-ph-form="rename" data-id="${id}" novalidate><label class="field"><span class="field-sub">${T("ph.nameLabel")}</span><input name="name" class="field-input" maxlength="30" value="${esc(k.name)}" autocomplete="off" /></label>` +
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">${T("ph.saveName")}</button>${cancel}</div></form>`;
     }
     if (mode === "pin") {
-      return `<form class="ph-edit" data-ph-form="pin" data-id="${id}" novalidate><p class="field-note">A new PIN replaces the old one at once and unlocks the profile.</p>` +
-        `<div class="auth-grid"><label class="field"><span class="field-sub">New PIN (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
-        `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
-        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set PIN</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+      return `<form class="ph-edit" data-ph-form="pin" data-id="${id}" novalidate><p class="field-note">${T("ph.pinNote")}</p>` +
+        `<div class="auth-grid"><label class="field"><span class="field-sub">${T("ph.newPin")}</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+        `<label class="field"><span class="field-sub">${T("common.typeAgain")}</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">${T("ph.setPin")}</button>${cancel}</div></form>`;
     }
     if (mode === "exams") {
       return `<form class="ph-edit" data-ph-form="exams" data-id="${id}" novalidate>${examChecks(k.exams, "exam")}` +
-        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save exams</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">${T("ph.saveExams")}</button>${cancel}</div></form>`;
     }
     // remove: the confirmation step on the page.
-    return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">Remove ${esc(k.name)}?</h3>` +
-      `<p>This deletes ${esc(k.name)}'s profile and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
+    return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">${T("ph.removeQ", nm)}</h3>` +
+      `<p>${T("ph.removeBody", nm)}</p>` +
       // The wording on paid plans ([legal review] of refunds is in ops/backlog.md, P7 go-live).
-      (plansOn() ? `<p>Any monthly plan for ${esc(k.name)} is cancelled now, so it won't renew, and a yearly plan ends with ${esc(k.name)}'s profile. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is removed and we tell you.</p>` : "") +
-      `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete ${esc(k.name)} and all their progress.</span></label>` +
-      `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Remove ${esc(k.name)}</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+      (plansOn() ? `<p>${T("ph.removePlans", nm)}</p>` : "") +
+      `<label class="auth-check"><input type="checkbox" name="sure" /> <span>${T("ph.removeSure", nm)}</span></label>` +
+      `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>${T("ph.removeBtn", nm)}</button>${cancel}</div></form>`;
   }
 
   function addFormHtml() {
@@ -375,48 +424,50 @@
   // the same as Settings since scholar-polish-2). A stored year is changed through privacy@
   // (the privacy notice); the child cards show no birth year either, only an old child's code.
   function accountHtml() {
-    return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">Your account</h2>` +
-      `<p class="field-note">${esc(ctx.user.email || "")}. Children's data is shown to you only; we never use it for marketing.</p>` +
+    const cancel = `<button type="button" class="link-btn" data-ph="delete-cancel">${T("common.cancel")}</button>`;
+    return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">${T("ph.account")}</h2>` +
+      `<p class="field-note">${T("ph.acctNote", { email: esc(ctx.user.email || "") })}</p>` +
       (plansOn() ? `<div class="acct-billing" id="acctBilling"></div>` : "") +
-      `<div class="ph-actions">${pinSet ? `<button type="button" class="btn btn-secondary" data-ph="ppin-open">Change parent PIN</button>` : ""}<button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
-      `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
+      `<div class="ph-actions">${pinSet ? `<button type="button" class="btn btn-secondary" data-ph="ppin-open">${T("ph.changePpin")}</button>` : ""}<button type="button" class="btn btn-secondary" data-ph="export">${T("ph.export")}</button>` +
+      `<button type="button" class="btn btn-danger" data-ph="delete-open">${T("ph.deleteAcct")}</button></div>` +
       (editing._account === "ppin"
-        ? `<form class="ph-edit" data-ph-form="ppin" novalidate><div class="auth-grid"><label class="field"><span class="field-sub">Current parent PIN</span><input name="current" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="current-password" /></label>` +
-          `<label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
-          `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
-          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set parent PIN</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button><button type="button" class="link-btn" data-ph="ppin-forgot">Forgot PIN?</button></div></form>`
+        ? `<form class="ph-edit" data-ph-form="ppin" novalidate><div class="auth-grid"><label class="field"><span class="field-sub">${T("ph.curPpin")}</span><input name="current" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="current-password" /></label>` +
+          `<label class="field"><span class="field-sub">${T("ph.newPpin")}</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+          `<label class="field"><span class="field-sub">${T("common.typeAgain")}</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
+          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">${T("ph.setPpin")}</button>${cancel}<button type="button" class="link-btn" data-ph="ppin-forgot">${T("ph.forgot")}</button></div></form>`
         : "") +
-      (notes._account ? `<p class="field-saved" role="status">${esc(notes._account)}</p>` : "") +
+      (notes._account ? `<p class="field-saved" role="status">${esc(noteText(notes._account))}</p>` : "") +
       (editing._account === "delete"
-        ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>This deletes your account and every child profile on it, with all their progress. It can't be undone.</p>` +
-          (plansOn() ? `<p>Any monthly plan you pay for is cancelled now, so it won't renew, and yearly plans end with the account. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is deleted and we tell you.</p>` : "") +
-          `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete my account and my children's profiles.</span></label>` +
-          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Delete everything</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`
+        ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>${T("ph.delBody")}</p>` +
+          (plansOn() ? `<p>${T("ph.delPlans")}</p>` : "") +
+          `<label class="auth-check"><input type="checkbox" name="sure" /> <span>${T("ph.delSure")}</span></label>` +
+          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>${T("ph.delBtn")}</button>${cancel}</div></form>`
         : "") +
-      `<p class="field-note"><a class="acct-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p></section>`;
+      `<p class="field-note"><a class="acct-link" href="privacy.html" target="_blank" rel="noopener">${T("common.privacy")}</a></p></section>`;
   }
 
   // The read-only view of a child's progress.
   function childViewHtml(k) {
     const p = progress[k.id] || {};
     const w = week(p);
-    const rows = w.map(x => `<tr><th scope="row">${esc(fmtDay(x.day))}</th><td>${x.q}</td><td>${x.q ? Math.round(100 * Math.min(x.c, x.q) / x.q) + "%" : "–"}</td><td>${x.mins}</td><td>${x.met ? "✓" : ""}</td></tr>`).join("");
+    const rows = w.map(x => `<tr><th scope="row">${esc(fmtDay(x.day))}</th><td>${N(x.q)}</td><td>${x.q ? N(Math.round(100 * Math.min(x.c, x.q) / x.q)) + "%" : "–"}</td><td>${N(x.mins)}</td><td>${x.met ? "✓" : ""}</td></tr>`).join("");
     const exams = k.exams.map(id => {
       const e = examSummary(p, id);
       const ch = Object.entries(e.chapters).filter(([, v]) => v && Number(v.n) > 0)
         .map(([cid, v]) => ({ name: prettyChapter(cid), n: Number(v.n), pct: Math.round(100 * Math.min(Number(v.c) || 0, Number(v.n)) / Number(v.n)) }))
         .sort((a, b) => a.pct - b.pct).slice(0, 8);
       return `<section class="eh-card"><h2 class="eh-card-title">${esc(examName(id))}</h2>` +
-        (e.last ? `<p>Practised on ${e.days.length} day${e.days.length === 1 ? "" : "s"}, most recently ${esc(fmtDay(e.last))}${e.n ? `: ${e.n} questions answered, ${e.pct}% right` : ""}.</p>` : `<p>No practice for this exam yet.</p>`) +
-        (ch.length ? `<div class="eh-table-wrap"><table class="eh-table"><caption>Chapters, weakest first</caption><thead><tr><th scope="col">Chapter</th><th scope="col">Answered</th><th scope="col">Right</th></tr></thead><tbody>` +
-          ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td>${c.n}</td><td>${c.pct}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
+        (e.last ? `<p>${T1("ph.vPract", e.days.length, { day: esc(fmtDay(e.last)) })}${e.n ? T("ph.vAnswered", { q: e.n, pct: e.pct }) : ""}.</p>` : `<p>${T("ph.vNone")}</p>`) +
+        (ch.length ? `<div class="eh-table-wrap"><table class="eh-table"><caption>${T("ph.chCaption")}</caption><thead><tr><th scope="col">${T("ph.th.ch")}</th><th scope="col">${T("ph.th.ans")}</th><th scope="col">${T("ph.th.right")}</th></tr></thead><tbody>` +
+          ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td>${N(c.n)}</td><td>${N(c.pct)}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
     }).join("");
-    return `<div class="parent-intro"><p><button type="button" class="link-btn" data-ph="view-back">← Back to your children</button></p>` +
-      `<h1 id="phViewTitle" class="picker-title" tabindex="-1">${esc(k.name)}'s progress</h1>` +
-      `<p class="picker-sub">Read only: what ${esc(k.name)} sees in their own practice, summed up. You can't answer or change anything here.</p></div>` +
-      `<section class="eh-card"><h2 class="eh-card-title">The last 7 days, every exam</h2><p>Streak: <b>${streak(p)}</b> day${streak(p) === 1 ? "" : "s"} of meeting the daily goal.</p>` +
-      `<div class="eh-table-wrap"><table class="eh-table" id="phWeek"><thead><tr><th scope="col">Day</th><th scope="col">Questions</th><th scope="col">Right</th><th scope="col">Minutes</th><th scope="col">Goal met</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
-      (exams || `<section class="eh-card"><p>No exams chosen yet.</p></section>`);
+    const nm = { name: esc(k.name) }, st = streak(p);
+    return `<div class="parent-intro"><p><button type="button" class="link-btn" data-ph="view-back">${T("ph.back")}</button></p>` +
+      `<h1 id="phViewTitle" class="picker-title" tabindex="-1">${T("ph.viewTitle", nm)}</h1>` +
+      `<p class="picker-sub">${T("ph.viewSub", nm)}</p></div>` +
+      `<section class="eh-card"><h2 class="eh-card-title">${T("ph.week")}</h2><p>${T(st === 1 ? "ph.streakLine1" : "ph.streakLine", { n: `<b>${N(st)}</b>` })}</p>` +
+      `<div class="eh-table-wrap"><table class="eh-table" id="phWeek"><thead><tr><th scope="col">${T("ph.th.day")}</th><th scope="col">${T("ph.th.q")}</th><th scope="col">${T("ph.th.right")}</th><th scope="col">${T("ph.th.min")}</th><th scope="col">${T("ph.th.goal")}</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
+      (exams || `<section class="eh-card"><p>${T("ph.noExams")}</p></section>`);
   }
 
   // ── Actions ──
@@ -429,10 +480,14 @@
   const pinsOf = (form, a = "pin", b = "pin2") => {
     const pin = form.elements[a].value.trim(), pin2 = form.elements[b].value.trim();
     const bad = F().pinProblem(pin);
-    if (bad) return { error: bad };
-    if (pin !== pin2) return { error: "The two PINs don't match." };
+    if (bad) return { error: problem(bad) };
+    if (pin !== pin2) return { error: T("ph.v.pinMatch") };
     return { pin };
   };
+  // A note under a card or the account: saved notes are drawn from their entry each time, so a
+  // language switch rewrites them (an error note stays as it was first written).
+  const noteText = (n) => (typeof n === "function" ? n() : n);
+  const note = (key) => () => T(key);
 
   document.addEventListener("click", async (e) => {
     const b = e.target.closest && e.target.closest("[data-ph]");
@@ -481,7 +536,7 @@
         await ctx.backend.updateChild({ id, report: t.value });
         const k = kids.find(x => x.id === id);
         if (k) k.report = t.value;
-        notes = { [id]: t.value === "off" ? "Progress emails are off." : "Saved: " + t.value + " progress emails." };
+        notes = { [id]: t.value === "off" ? note("ph.repOff") : (root.I18N_STRINGS || {})["ph.repSaved." + t.value] ? note("ph.repSaved." + t.value) : "Saved: " + t.value + " progress emails." };
       } catch (err) { notes = { [id]: errText(err) }; }
       render();
       return;
@@ -529,9 +584,9 @@
       if (kind === "rename") {
         const name = F().cleanName(f.elements.name.value);
         const bad = F().nameProblem(name);
-        if (bad) return formError(f, bad);
+        if (bad) return formError(f, problem(bad));
         await busy(f, () => ctx.backend.updateChild({ id, name }));
-        editing = {}; notes = { [id]: "Name saved." };
+        editing = {}; notes = { [id]: note("ph.nameSaved") };
         await refresh();
         return;
       }
@@ -539,19 +594,19 @@
         const pins = pinsOf(f);
         if (pins.error) return formError(f, pins.error);
         await busy(f, () => ctx.backend.resetChildPin({ id, pin: pins.pin }));
-        editing = {}; notes = { [id]: "New PIN set. Tell them the new PIN." };
+        editing = {}; notes = { [id]: note("ph.pinSaved") };
         await refresh();
         return;
       }
       if (kind === "exams") {
         const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
         await busy(f, () => ctx.backend.updateChild({ id, exams }));
-        editing = {}; notes = { [id]: "Exams saved." };
+        editing = {}; notes = { [id]: note("ph.examsSaved") };
         await refresh();
         return;
       }
       if (kind === "remove") {
-        if (!f.elements.sure.checked) return formError(f, "Tick the box first.");
+        if (!f.elements.sure.checked) return formError(f, T("ph.v.tick"));
         const k = kids.find(x => x.id === id);
         await busy(f, () => ctx.backend.removeChild({ id }));
         editing = {}; notes = {};
@@ -560,7 +615,8 @@
         const live = document.createElement("p");
         live.className = "field-saved";
         live.setAttribute("role", "status");
-        live.textContent = (k ? k.name : "The child") + " was removed, with all their progress.";
+        // textContent: the name goes in as typed (T's values aren't escaped here, nor need to be).
+        live.textContent = k ? T("ph.removed", { name: k.name }) : T("ph.removedAnon");
         $("parentHome").prepend(live);
         return;
       }
@@ -568,12 +624,12 @@
         const pins = pinsOf(f);
         if (pins.error) return formError(f, pins.error);
         await busy(f, () => ctx.backend.setParentPin({ pin: pins.pin, current: f.elements.current.value.trim() }));
-        editing = {}; notes = { _account: "Your parent PIN is changed." };
+        editing = {}; notes = { _account: note("ph.ppinSaved") };
         render();
         return;
       }
       if (kind === "delete") {
-        if (!f.elements.sure.checked) return formError(f, "Tick the box first.");
+        if (!f.elements.sure.checked) return formError(f, T("ph.v.tick"));
         await busy(f, () => ctx.backend.deleteMyAccount());
         try { localStorage.removeItem("satprep:account"); } catch (_) {}
         location.replace(location.pathname + "?deleted=1");
@@ -593,6 +649,19 @@
       if (n) n.focus({ preventScroll: true });
     });
   });
+  // A language switch (the header's मराठी / English): the header and the page are drawn again in
+  // the new language from what is already loaded (open forms keep what was typed, as on any redraw),
+  // as account.js does for the Settings sync line.
+  if (root.I18N && typeof root.I18N.onChange === "function") {
+    root.I18N.onChange(() => {
+      if (!ctx || !$("parentMain") || $("parentMain").hidden) return;
+      try {
+        header();
+        if (loaded) render();
+        else { const l = $("parentHome").querySelector(".parent-loading"); if (l) l.textContent = T("ph.loading"); }
+      } catch (err) { console.warn("Parent page after a language change: " + (err && err.message || err)); }
+    });
+  }
   root.PARENT_HOME = { start, refresh, state: () => ({ kids, progress, viewing }),
     // user id -> name, for "Cancel … for Asha" in Plan and billing (core/plans.js).
     childNames: () => Object.fromEntries(kids.map(k => [k.userId, k.name])) };
