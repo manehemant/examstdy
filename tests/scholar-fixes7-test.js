@@ -48,7 +48,9 @@ function nodeChecks() {
   const code = parent.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
   check(!/birthHtml|birth-open|data-ph-form="?birth|data-ph-birth|ph-birth|updateMyBirthYear|Your birth year is saved|Birth year/.test(code),
     "task 1: parent.js has no birth-year row, Edit, picker or save for the parent");
-  check(!/Born /.test(code) && !/k\.birthYear/.test(code) && /<span class="ph-kid-meta">Code <b class="parent-code">\$\{esc\(k\.code\)\}<\/b><\/span>/.test(code),
+  // Since scholar-parent-mr-9 the word comes from core/strings.js ph.code (en "Code"); the browser
+  // step below still sees "Code …" on the card.
+  check(!/Born /.test(code) && !/k\.birthYear/.test(code) && /<span class="ph-kid-meta">(?:Code|\$\{T\("ph\.code"\)\}) <b class="parent-code">\$\{esc\(k\.code\)\}<\/b><\/span>/.test(code),
     "task 1: a child card shows its Code and no \"Born <year>\"");
   check(/name="age1317"/.test(code) && /ageBand: "13-17"/.test(code),
     "task 1: the 13-to-17 box and ageBand \"13-17\" stay (consent notice 2026-12-a, consent records and add_family_child need them)");

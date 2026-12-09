@@ -58,6 +58,26 @@ function tables() {
   const parts = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(",");
   const missing = [], partsDiffer = [], latinDigits = [], banned = [];
   const BANNED = [/\beasy\b/i, /\badults?\b/i, /18\s*\+|18 or older|eighteen/i, /early practice|so far|being added|not covered|limited coverage|more are coming/i, /प्रौढ|सोप(े|्या|ा)/];
+  // ph.identity is the parent page's identity note: compliance-approved English that says the
+  // parent must be an "identifiable adult" (pinned by scholar-fixes3), and its faithful Marathi.
+  // It is about the parent, not an adults-only claim, so for it alone that one phrase is let
+  // through in each language; any other "adult"/"प्रौढ" in it (say "फक्त प्रौढांसाठी") still fails.
+  // ph.err.busy is parent.js's released English for a request still in progress ("This child is
+  // still being added."), not coverage downplaying (compliance, delta 9be9b511 note 4); only that
+  // exact phrase is let through.
+  const IDENTITY_OK = { en: "identifiable adult", mr: "ओळख पटवता येणारी प्रौढ व्यक्ती" };
+  const EXEMPT = { "ph.identity": IDENTITY_OK, "ph.err.busy": { en: "This child is still being added." } };
+  const bannedIn = (k, l, s) => {
+    const ok = EXEMPT[k] && EXEMPT[k][l];
+    const t = ok ? s.split(ok).join("") : s;
+    return BANNED.some(re => re.test(t));
+  };
+  for (const l of ["en", "mr"]) check(S["ph.identity"] && S["ph.identity"][l].includes(IDENTITY_OK[l]), `ph.identity (${l}) still says "${IDENTITY_OK[l]}", the one phrase the banned-word check lets through`);
+  const probe = S["ph.identity"].mr + " फक्त प्रौढांसाठी.";
+  check(bannedIn("ph.identity", "mr", probe) && bannedIn("ph.identity", "en", S["ph.identity"].en + " Adults only.") && !bannedIn("ph.identity", "mr", S["ph.identity"].mr),
+    "the ph.identity exemption is that phrase only: \"फक्त प्रौढांसाठी\" or \"Adults only\" added to the note would still fail");
+  check(S["ph.err.busy"].en.includes(EXEMPT["ph.err.busy"].en) && bannedIn("ph.err.busy", "en", S["ph.err.busy"].en + " More exams are being added.") && !bannedIn("ph.err.busy", "en", S["ph.err.busy"].en),
+    "the ph.err.busy exemption is its one phrase only: \"more exams are being added\" in that entry would still fail");
   for (const k of keys) {
     const e = S[k];
     const variants = [["", e]].concat(e.parent ? [["parent.", e.parent]] : []);
@@ -66,7 +86,7 @@ function tables() {
       if (typeof v.en === "string" && typeof v.mr === "string") {
         if (parts(v.en) !== parts(v.mr)) partsDiffer.push(tag + k);
         if (/[0-9]/.test(v.mr.replace(/\{\w+\}/g, ""))) latinDigits.push(tag + k + ": " + v.mr);
-        for (const re of BANNED) for (const l of ["en", "mr"]) if (re.test(v[l])) banned.push(tag + k + "." + l + ": " + v[l]);
+        for (const l of ["en", "mr"]) if (bannedIn(k, l, v[l])) banned.push(tag + k + "." + l + ": " + v[l]);
       }
     }
   }
