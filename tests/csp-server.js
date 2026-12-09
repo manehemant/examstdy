@@ -49,6 +49,35 @@ function renderRoutes() {
 // literally, as this did before, hid that gap. route-server.js uses this too.
 const matches = (pattern, p) => pattern.endsWith("/*") ? p.startsWith(pattern.slice(0, -1))
   : pattern !== "/" && pattern.endsWith("/") ? p === pattern.slice(0, -1) : p === pattern;
+// Adds every rule that matches p to h (a writeHead object), one value per matching rule:
+// a second match makes the value an array, which Node sends as a second header line, as
+// Render does (scholar-r15, r14 tester L2). Keeping only the last value, as before, made
+// "exactly one CSP" true by construction on the served tree. edit(rule) may rewrite a value.
+// A header h already had (the server's Content-Type from the file's extension) is replaced by
+// the first rule that sets it, as Render's header rules override its own type
+// (/manifest.webmanifest: one application/manifest+json; r15 tester bug 2); further rules
+// for it still add lines. Names match case-insensitively.
+function addHeaders(h, rules, p, edit) {
+  const fromRules = new Set();
+  for (const x of rules) {
+    if (!matches(x.path, p)) continue;
+    const v = edit ? edit(x) : x.value;
+    const lower = x.name.toLowerCase();
+    const had = Object.keys(h).find(k => k.toLowerCase() === lower);
+    const prev = had !== undefined && fromRules.has(lower) ? h[had] : undefined;
+    if (had !== undefined) delete h[had];
+    h[x.name] = prev === undefined ? v : [].concat(prev, v);
+    fromRules.add(lower);
+  }
+  return h;
+}
+// Directories Render answers without their trailing slash with the page itself (200), not a
+// 301 to /x/ (examstdy.com, 2026-12-09, r14 tester L1). The others (/jee-main, /neet, ...,
+// /insights) get Render's 301. For a server's { slashless: LIVE_SLASHLESS_200 } option.
+const LIVE_SLASHLESS_200 = ["/msse-4", "/msse-7", "/auth/confirm", "/trademarks"];
+// Whether a server with option slashless (true: every directory; an array: those paths)
+// serves the directory URL p, asked for without its slash, as 200.
+const servesSlashless = (slashless, p) => slashless === true || (Array.isArray(slashless) && slashless.includes(p.replace(/\/+$/, "")));
 
 // The pages served from a directory index (public/<dir>/index.html), from render.yaml's
 // buildCommand: the exam paths (its "for d in ..." loop) and each "cp <dir>/index.html
@@ -59,8 +88,8 @@ function dirPages(text = yaml()) {
   return [...new Set((loop ? loop[1].trim().split(/\s+/) : []).concat(copied))];
 }
 // What's wrong with the headers of the directory pages and the root (scholar-r14): /x/
-// (what links and emails open), /x/index.html and /x (no slash: Render serves it without
-// redirecting) must get the same headers, a Content-Security-Policy among them, each header
+// (what links and emails open), /x/index.html and /x (no slash: Render serves the page there
+// for LIVE_SLASHLESS_200 and 301s the rest, where the rules are harmless) must get the same headers, a Content-Security-Policy among them, each header
 // from one rule (two would send it twice). With render.yaml's rules, or the ones given.
 function dirHeaderProblems(headers = renderHeaders()) {
   const out = [];
@@ -80,9 +109,12 @@ function dirHeaderProblems(headers = renderHeaders()) {
   return out;
 }
 
+// opts: quiet; headers (rules to use instead of render.yaml's, for tests); slashless (see
+// servesSlashless: such a directory asked for without its slash serves its index.html,
+// as Render does for LIVE_SLASHLESS_200; otherwise it is 404 here, as before).
 function start(port, opts = {}) {
   const reports = [];
-  const headers = renderHeaders();
+  const headers = opts.headers || renderHeaders();
   const routes = renderRoutes();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
@@ -101,6 +133,7 @@ function start(port, opts = {}) {
     if (url.pathname === "/__csp-reports") { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(reports)); return; }
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith("/")) p += "index.html";
+    else if (opts.slashless && servesSlashless(opts.slashless, p) && fs.existsSync(path.join(ROOT, p, "index.html"))) p += "/index.html";
     // render.yaml's routes (E1.8 exam paths), applied as Render does: only
     // when no file is there.
     if (!fs.existsSync(path.join(ROOT, p))) {
@@ -113,10 +146,7 @@ function start(port, opts = {}) {
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("not found"); return; }
       const h = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
-      for (const x of headers) {
-        if (!matches(x.path, url.pathname) && !(x.path === "/" && url.pathname === "/")) continue;
-        h[x.name] = x.name === "Content-Security-Policy" ? x.value + "; report-uri /__csp-report" : x.value;
-      }
+      addHeaders(h, headers, url.pathname, (x) => (x.name === "Content-Security-Policy" ? x.value + "; report-uri /__csp-report" : x.value));
       res.writeHead(200, h);
       res.end(data);
     });
@@ -124,7 +154,7 @@ function start(port, opts = {}) {
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, reports, headers })));
 }
 
-module.exports = { start, renderHeaders, renderRoutes, matches, dirPages, dirHeaderProblems };
+module.exports = { start, renderHeaders, renderRoutes, matches, addHeaders, LIVE_SLASHLESS_200, servesSlashless, dirPages, dirHeaderProblems };
 
 if (require.main === module) {
   const port = Number(process.argv[2] || 5520);

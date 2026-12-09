@@ -12,6 +12,9 @@
  *   QTYPES.ofRecord(record)       the type of an answer record (script.js
  *                                 historyRecord(): spr -> numeric)
  *   QTYPES.letter(i)              "A", "B", ... for choice i
+ *   QTYPES.label(q, i)            choice i's label on q: a letter, or the exam's
+ *                                 number (ASCII 1-4 in every page language) where
+ *                                 the pack says optionLabels "numeric"; numbered(q)
  *   QTYPES.optionKeys(k)          shortcut keys of k choices: letters a.. and
  *                                 digits 1..9 -> choice index
  *   QTYPES.ui(helpers)            the page's display helpers (script.js sets
@@ -209,9 +212,26 @@
   }
 
   function letter(i) { return String.fromCharCode(65 + i); }
-  // A choice's label for one item: A, B, C... or 1, 2, 3... where the exam numbers its options
-  // (a past paper whose pack config says optionLabels "numeric", core/pyq.js).
-  function lab(o, i) { return o && o._pyq && root.PYQ && root.PYQ.optionStyle(o) === "numeric" ? String(i + 1) : letter(i); }
+  // Whether the exam numbers this item's options (a past paper whose pack config says
+  // optionLabels "numeric", core/pyq.js: MSCE's 1-4, MPSC's booklets). o: a question or its record.
+  function numbered(o) { return !!(o && o._pyq && root.PYQ && root.PYQ.optionStyle(o) === "numeric"); }
+  // A choice's label for one item: A, B, C... or 1, 2, 3... where the exam numbers its options.
+  // The numbers are ASCII on every page language: MSCE's Marathi booklets print the option markers
+  // as "(1) (2) (3) (4)" in a Latin font beside the Devanagari text (2022 PSS Paper 2, Marathi
+  // Set-A, p. 13, Q38; r15 round 2, which undid round 1's १-४). Every choice type uses it, the
+  // two-answer ones too (r15: old Class 8 "select two" items read A-D).
+  function lab(o, i) { return numbered(o) ? String(i + 1) : letter(i); }
+  // lab as a value for say(): a number kept ASCII where core/i18n.js fill would make its digits
+  // Devanagari ("पर्याय 3 खोडा", not "पर्याय ३ खोडा"); a letter as it is.
+  function labVal(o, i) {
+    const L = lab(o, i), I = root.I18N;
+    return numbered(o) && I && typeof I.asIs === "function" ? I.asIs(L) : L;
+  }
+  // A choice's key hint: "Press A or 1"; a numbered choice has one key, "Press 1" (its digit key).
+  function pressTitle(o, i) {
+    return numbered(o) || i >= 9 ? say(o, "q.press", "Press {letter}", { letter: labVal(o, i) })
+      : say(o, "q.pressOr", "Press {letter} or {n}", { letter: letter(i), n: i + 1 });
+  }
   // Letters for every choice (up to 26), digits for the first nine.
   function optionKeys(k) {
     const keys = {};
@@ -279,7 +299,7 @@
       btn.setAttribute("data-idx", i);
       btn.setAttribute("aria-pressed", "false");
       // Numbered choices (MSCE's 1-4) have one key each, not "Press 1 or 1".
-      const press = i < 9 && L !== String(i + 1) ? say(q, "q.pressOr", "Press {letter} or {n}", { letter: L, n: i + 1 }) : say(q, "q.press", "Press {letter}", { letter: L });
+      const press = pressTitle(q, i);
       btn.innerHTML = `<span class="option-letter" title="${esc(press)}">${L}</span><span class="option-text">${q.options === options ? bothHtml(q, "options", i) : textHtml(q, opt)}</span><span class="sr-only struck-note"> ${esc(say(q, "q.struck", "(crossed out)"))}</span>`;
       btn.addEventListener("click", () => UI.select(i));
       const strike = doc.createElement("button");
@@ -320,7 +340,7 @@
       el.querySelectorAll(".option-row").forEach((row, i) => {
         const btn = row.querySelector(".option");
         const strike = row.querySelector(".strike-btn");
-        const L = lab(q, i);
+        const L = lab(q, i), V = labVal(q, i);
         const struck = st.struck[i];
         const selected = !view.answered && i === view.selected;
         btn.classList.toggle("selected", selected);
@@ -328,8 +348,10 @@
         btn.classList.toggle("struck", struck && !btn.classList.contains("correct"));
         strike.hidden = view.answered;
         strike.setAttribute("aria-pressed", struck ? "true" : "false");
-        strike.setAttribute("aria-label", struck ? say(q, "q.uncrossChoice", "Undo cross out of choice {letter}", { letter: L }) : say(q, "q.crossChoice", "Cross out choice {letter}", { letter: L }));
-        strike.title = (struck ? say(q, "q.uncross", "Undo cross out") : say(q, "q.crossOne", "Cross out {letter}", { letter: L })) + " (Shift+" + L + ")";
+        strike.setAttribute("aria-label", struck ? say(q, "q.uncrossChoice", "Undo cross out of choice {letter}", { letter: V }) : say(q, "q.crossChoice", "Cross out choice {letter}", { letter: V }));
+        // Shift+letter crosses out; Shift+digit types a symbol (script.js keys), so a numbered
+        // choice's tooltip names no shortcut (r15 Marathi proofread: "(Shift+३)" was no key).
+        strike.title = (struck ? say(q, "q.uncross", "Undo cross out") : say(q, "q.crossOne", "Cross out {letter}", { letter: V })) + (numbered(q) ? "" : " (Shift+" + L + ")");
         strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${L}</span>`;
       });
       return view.selected !== null;
@@ -564,7 +586,7 @@
     btn.className = "option qt-toggle";
     btn.setAttribute("data-idx", i);
     btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = `<span class="option-letter${box ? " qt-box" : ""}" title="${esc(keyTitle(i, o))}">${letter(i)}</span><span class="option-text">${textHtml(o, text)}<span class="qt-mark"></span></span>`;
+    btn.innerHTML = `<span class="option-letter${box ? " qt-box" : ""}" title="${esc(pressTitle(o, i))}">${lab(o, i)}</span><span class="option-text">${textHtml(o, text)}<span class="qt-mark"></span></span>`;
     btn.addEventListener("click", () => UI.select(i));
     return btn;
   }
@@ -587,7 +609,7 @@
     if (keyed) { cls += " correct"; tags.push(say(a, "r.tagRight", "· correct answer")); }
     if (chosen) { if (!keyed) cls += " wrong"; tags.push(say(a, "r.tagYours", "· your answer")); }
     const note = (a.whyText && a.whyText[i]) || "";
-    return `<div class="${cls}"><span class="detail-letter">${letter(i)}</span><span>${textHtml(a, text)}${tags.length ? '<span class="detail-tag"> ' + esc(tags.join(" ")) + "</span>" : ""}` +
+    return `<div class="${cls}"><span class="detail-letter">${lab(a, i)}</span><span>${textHtml(a, text)}${tags.length ? '<span class="detail-tag"> ' + esc(tags.join(" ")) + "</span>" : ""}` +
       `${note ? '<span class="detail-why">' + textHtml(a, note) + "</span>" : ""}</span></div>`;
   }
 
@@ -739,20 +761,22 @@
   function acceptSetsText(o) {
     const sets = answerSets(o);
     if (sets.length < 2) return "";
-    // As choicesText (option texts when short, else letters), with "and" in the page's language.
+    // As choicesText (option texts when short, else their labels: letters, or the exam's numbers), with "and" in the page's language.
+    // The list has words or "; " in it, so core/i18n.js fill leaves its digits ASCII (lab).
     const opts = o.options || [], short = opts.every(x => String(x).length <= 40);
-    const list = sets.map(s => listWords(s.filter(i => i >= 0 && i < opts.length).map(i => (short ? opts[i] : letter(i))), o)).join("; ");
+    const list = sets.map(s => listWords(s.filter(i => i >= 0 && i < opts.length).map(i => (short ? opts[i] : lab(o, i))), o)).join("; ");
     const body = o && o._pyq && root.PYQ && root.PYQ.acceptedBy ? root.PYQ.acceptedBy(o) : null;
     return body ? say(o, "q.acceptSets", "{body} accepted any of these answers: {sets}.", { body, sets: list })
       : say(o, "q.acceptSetsAny", "Any of these answers is accepted: {sets}.", { sets: list });
   }
   // Answers in words: the choices themselves when they are all short (GRE
-  // words), else their letters.
+  // words), else their labels (letters, or the exam's numbers: lab).
   function choicesText(a, list) {
     const opts = a.options || [];
     const idx = (Array.isArray(list) ? list : []).filter(i => i >= 0 && i < opts.length);
     const short = opts.every(o => String(o).length <= 40);
-    return listWords(idx.map(i => short ? opts[i] : letter(i)));
+    // "and" in the page's language (it read "१ and ३" on a Marathi page, r15).
+    return listWords(idx.map(i => short ? opts[i] : lab(a, i)), a);
   }
   function partialText(p, o) {
     if (!p) return "";
@@ -769,8 +793,9 @@
       choices(q) { return q.options.length; },
       newStruck() { return []; },
       render(el, q) {
-        el.setAttribute("aria-label", spec.label);
-        el.innerHTML = `<p class="qt-instruction">${spec.instruction}</p><div class="qt-choices qt-multi" role="group" aria-label="${spec.label}"></div><p class="qt-count" aria-live="polite"></p>`;
+        const label = esc(spec.label(q));
+        el.setAttribute("aria-label", spec.label(q));
+        el.innerHTML = `<p class="qt-instruction">${esc(spec.instruction(q))}</p><div class="qt-choices qt-multi" role="group" aria-label="${label}"></div><p class="qt-count" aria-live="polite"></p>`;
         const box = el.querySelector(".qt-multi");
         q.options.forEach((opt, i) => box.appendChild(toggleButton(el.ownerDocument, q, i, opt, true)));
       },
@@ -789,7 +814,7 @@
             btn.setAttribute("aria-pressed", p.includes(i) ? "true" : "false");
           });
           const count = el.querySelector(".qt-count");
-          if (count) count.textContent = spec.countText(p.length);
+          if (count) count.textContent = spec.countText(p.length, q);
         }
         return ready(p.length);
       },
@@ -821,7 +846,7 @@
         const j = multiJudge(q, picked);
         const note = acceptSetsText(q);
         return {
-          lead: `<div class="feedback-answer">${esc(j.set.length > 1 ? say(q, "q.correctAnswers", "Correct answers") : say(q, "q.correctAnswer", "Correct answer"))}: <b>${listWords(j.set.map(letter), q)}</b>. <span class="qt-partial">${esc(partialText(j.result.partial, q))}.</span></div>` +
+          lead: `<div class="feedback-answer">${esc(j.set.length > 1 ? say(q, "q.correctAnswers", "Correct answers") : say(q, "q.correctAnswer", "Correct answer"))}: <b>${listWords(j.set.map(i => lab(q, i)), q)}</b>. <span class="qt-partial">${esc(partialText(j.result.partial, q))}.</span></div>` +
             (note ? `<div class="feedback-answer qt-accept-sets">${esc(note)}</div>` : ""),
           notes: whyNotesHtml(q, q.options, q.why, picked, say(q, "q.notesChoices", "Notes on the choices")),
         };
@@ -840,17 +865,29 @@
       guessFloor(q, rule, adjust) { return floorChance(Math.min(1, spec.chance(q.options.length) * answerSets(q).length), rule, adjust); },
     });
   }
+  // An mcq-multi item that is a "choose two" item: MSCE's old Class 8 two-answer items (booklet:
+  // "Select two correct alternatives"; msse-7's msse-pss-two-correct marking, the only mcq-multi
+  // items on a numbered-option exam), whose key and every accepted set are pairs. Read from the
+  // item's exam (numbered) and key, not its text. JEE's lettered multi-correct items stay "all that apply".
+  function choosesTwo(q) {
+    return numbered(q) && Array.isArray(q.correct) && answerSets(q).every(s => s.length === 2);
+  }
+  // The instruction and the group's label in the page's language (tester r15 bug 3: English on mr pages).
+  const twoSpec = {
+    label: (q) => say(q, "q.selectTwoLabel", "Answer choices: select two"),
+    instruction: (q) => say(q, "q.selectTwo", "Select two answers."),
+  };
   multiLike("mcq-multi", {
-    label: "Answer choices: select all that apply",
-    instruction: "Select all the answers that apply.",
-    countText: (n) => n ? n + " selected" : "",
+    label: (q) => choosesTwo(q) ? twoSpec.label(q) : say(q, "q.selectAllLabel", "Answer choices: select all that apply"),
+    instruction: (q) => choosesTwo(q) ? twoSpec.instruction(q) : say(q, "q.selectAll", "Select all the answers that apply."),
+    countText: (n, q) => n ? say(q, "q.selectedN", "{n} selected", { n }) : "",
     chance: (k) => 1 / (Math.pow(2, k) - 1),
   });
   multiLike("select-two", {
     exact: 2,
-    label: "Answer choices: select exactly two",
-    instruction: "Select exactly two answers.",
-    countText: (n) => n === 2 ? "2 of 2 selected" : n > 2 ? n + " selected: select exactly two" : n + " of 2 selected",
+    label: twoSpec.label,
+    instruction: twoSpec.instruction,
+    countText: (n, q) => n > 2 ? say(q, "q.selectedOver2", "{n} selected: select exactly two", { n }) : say(q, "q.selectedOf2", "{n} of 2 selected", { n }),
     chance: (k) => 2 / (k * (k - 1)),
   });
 
@@ -1322,7 +1359,7 @@
     return x;
   }
 
-  const QTYPES = { register, get, of, ofRecord, letter, optionKeys, ui, METHODS, platform, textHtml, stemHtml, bilingual, bothHtml, result, recordExtra, roman, QC_OPTIONS, accepted, say };
+  const QTYPES = { register, get, of, ofRecord, letter, label: lab, numbered, optionKeys, ui, METHODS, platform, textHtml, stemHtml, bilingual, bothHtml, result, recordExtra, roman, QC_OPTIONS, accepted, say };
   root.QTYPES = QTYPES;
   if (typeof module !== "undefined" && module.exports) module.exports = QTYPES;
 })(typeof self !== "undefined" ? self : globalThis);

@@ -5,7 +5,11 @@
  * only the published files exist) and serves that public/ folder the way
  * Render's static hosting does, with render.yaml's headers:
  *   - a file that exists is served as is;
- *   - a directory with an index.html: /dir/ serves it, /dir answers 301 to /dir/;
+ *   - a directory with an index.html: /dir/ serves it, /dir answers 301 to /dir/
+ *     (live, Render does that for /jee-main, /neet, ... but serves /msse-4, /msse-7,
+ *     /auth/confirm and /trademarks as 200: the slashless option below);
+ *   - every header rule that matches is sent, one line each, as Render does, so
+ *     two rules for one header show up as two lines (csp-server.js addHeaders);
  *   - anything else is 404. No redirect or rewrite rules are applied: in
  *     production (2026-11-16) Render's static-site routes didn't behave as
  *     written (/jee-main/ looped on its own redirect, the aliases weren't
@@ -21,9 +25,15 @@
  *               asset root-relative), but older suites may build URLs from a
  *               BASE_URL under an exam path.
  *     --dir     serve an existing build instead of building
+ *     --slashless-live  serve /msse-4, /msse-7, /auth/confirm and /trademarks (no
+ *               slash) as 200 with the page, as Render does (others stay 301)
  *
  *   const RS = require("./route-server"); const { server, dir, requests } =
- *     await RS.start({ port, compat, dir });   // requests: [{ path, status, file }]
+ *     await RS.start({ port, compat, dir, slashless, headers });   // requests: [{ path, status, file }]
+ *     slashless: true (every directory) or a list of paths (RS.LIVE_SLASHLESS_200) whose
+ *       slashless URL answers 200 with the directory's index.html; default none (301), which
+ *       tests/adults-first-test.js expects for /trademarks.
+ *     headers: rules to use instead of render.yaml's (for tests).
  */
 const fs = require("fs");
 const os = require("os");
@@ -31,7 +41,7 @@ const path = require("path");
 const http = require("http");
 const L = require("./lib");
 // matches: header paths matched as Render does (csp-server.js; a rule written "/x/" doesn't serve /x/).
-const { renderHeaders, matches } = require("./csp-server");
+const { renderHeaders, matches, addHeaders, LIVE_SLASHLESS_200, servesSlashless } = require("./csp-server");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -62,7 +72,7 @@ function build() {
 
 function start(opts = {}) {
   const dir = opts.dir || build();
-  const headers = renderHeaders();
+  const headers = opts.headers || renderHeaders();
   const routes = renderRoutes();
   const requests = [];
   // What a path names: { file } to serve, { slash: true } for a directory asked
@@ -73,7 +83,7 @@ function start(opts = {}) {
     try {
       if (fs.statSync(f).isDirectory()) {
         if (!fs.statSync(path.join(f, "index.html")).isFile()) return null;
-        return p.endsWith("/") ? { file: path.join(f, "index.html") } : { slash: true };
+        return p.endsWith("/") || servesSlashless(opts.slashless, p) ? { file: path.join(f, "index.html") } : { slash: true };
       }
       return fs.statSync(f).isFile() ? { file: f } : null;
     } catch (_) { return null; }
@@ -103,7 +113,7 @@ function start(opts = {}) {
       return;
     }
     const h = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
-    for (const x of headers) if (matches(x.path, p)) h[x.name] = x.value;
+    addHeaders(h, headers, p);
     // Forward slashes on every OS: suites compare it with "neet/index.html" (Windows would give "neet\\index.html").
     requests.push({ path: p, status, file: path.relative(dir, file).split(path.sep).join("/") });
     fs.readFile(file, (err, data) => {
@@ -115,13 +125,14 @@ function start(opts = {}) {
   return new Promise((resolve) => server.listen(opts.port || 5560, "127.0.0.1", () => resolve({ server, dir, requests, routes })));
 }
 
-module.exports = { start, build, renderRoutes, matches };
+module.exports = { start, build, renderRoutes, matches, LIVE_SLASHLESS_200 };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const port = Number(args.find(a => /^\d+$/.test(a)) || 5560);
   const di = args.indexOf("--dir");
-  start({ port, compat: args.includes("--compat"), dir: di >= 0 ? path.resolve(args[di + 1]) : undefined }).then(({ dir }) => {
+  const slashless = args.includes("--slashless-live") ? LIVE_SLASHLESS_200 : undefined;
+  start({ port, compat: args.includes("--compat"), slashless, dir: di >= 0 ? path.resolve(args[di + 1]) : undefined }).then(({ dir }) => {
     console.log(`serving ${dir} with render.yaml's headers and routes on http://127.0.0.1:${port}/` + (args.includes("--compat") ? " (compat: exam-prefixed files)" : ""));
   });
 }
