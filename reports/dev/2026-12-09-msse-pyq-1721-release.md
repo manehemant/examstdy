@@ -177,7 +177,7 @@ Example: "69 questions (1 dropped by PSS, 5 left out by us: disputed keys)" / "�
 
 | Suite | Result |
 |---|---|
-| pyq-medium-test (new) | **32 / 0**, including the browser repro: msse-7 en, Intelligence comprehension, past papers 2017–2017 serves nothing ("There are no questions for that choice yet."; English medium has no 2017 Paper 2); 2017–2019 serves 7, none Marathi-medium; mr 2017–2017 still serves its own |
+| pyq-medium-test (new) | **32 / 0**, including the browser repro: msse-7 en, Intelligence comprehension, past papers 2017–2017 serves nothing ("There are no questions for that choice."; English medium has no 2017 Paper 2); 2017–2019 serves 7, none Marathi-medium; mr 2017–2017 still serves its own |
 | qlink-floor-test (new) | **12 / 0** |
 | scholar-r17 | **154 / 0** (151 / 3 before the FIVE4 fix, a merge artifact; see above) |
 | scholar-r16 | **93 / 0** |
@@ -196,11 +196,50 @@ Example: "69 questions (1 dropped by PSS, 5 left out by us: disputed keys)" / "�
 
 ### Not done, notes for the tester
 - **B4** (figure crops and phone readability): not in this round's brief.
-- **"There are no questions for that choice yet."** This existing string is what an English-medium student now sees for Intelligence 2017–2017. Its "yet" is pre-existing copy (`q.noQuestions`, also in runner.js), and I left it alone. Compliance may want to look at it.
+- **Empty-choice message.** An English-medium student now sees it for Intelligence 2017–2017. *Corrected in round 3 (tester N3):* this note first said its "yet" was left alone, but round 2 (2cd3938b) dropped it in both languages: the message is "There are no questions for that choice." (`q.noQuestions` and runner.js), with no "अजून" in the Marathi.
 - **`/msse-4/?q=waqjy2wx7p` no longer opens.** It is now t1 (old5 round 2), so it lost its link file with the other t1 items. Its owner spot check (review2 §85) has to be done in its full paper instead.
 - **Saved progress:** no question ID changed. A device that cached a removed q file serves it only offline; a signed-in open is refused anyway (`loadLinked`).
 - **msse-practice:** its daily set served 3 (msse-4) and 1 (msse-7) questions in the Marathi-medium run. I didn't check this against the base. The per-chapter counts match the pools (pyq-medium-test), but the tester may want to compare the daily plan task's stated size with what it serves.
 - **Focus:** English-medium msse-7 and msse-4 topic, Auto, daily and mock sets (no Devanagari-stem past item); the "N questions" lines and Difficulty offers after switching medium; and the past-papers meta lines in both languages.
+
+## Round 3 (combined release)
+
+Tree: `.claude/worktrees/pyq1721` on 7e4e4f78 plus this round's working-tree changes. Nothing committed. Fixes for the tester's FAIL on 2cd3938b (`reports/test/2026-12-10-combined-r17-pyq-2cd3938b.md`).
+
+### Changes
+
+| File(s) | What | Why |
+|---|---|---|
+| `core/runner.js` `dueIds`, `noteLevels`, new `keepWeak` / `entryRefused` / `practiceTakes` | `noteLevels` now loads the chapters of every **due** weak spot (via `store.locate`, as a review set does), once per pack, medium and page, and keeps each question in page memory (`weakQs`, null when the ID is gone). `dueIds` leaves out an entry whose question `practiceTakes` refuses. That is the same filter `loadChapters` applies (level here, servable, `PYQ.inPractice`: other medium, toughness 1 / below the floor, disputed, reserved, outdated), plus retired IDs. It still sets levels on old entries without `lv`, as before. Nothing is written to the weak spots, and `inPractice` reads the medium on every call, so switching back brings them back. | **B6.** The count was taken before the questions were known. |
+| `core/runner.js` `startTask` | A review task waits for `noteLevels` before it takes `dueIds`, so the set is exactly what the count says. Empty → the task is marked done (as before). | B6 |
+| `core/runner.js` `start` | A review set (`spec.review` with a task) that loads empty marks its task done before the message. | **B6: a review task can't get stuck.** |
+| `core/runner.js` `taskLabel` | A review task's line uses `min(t.count, due now)`, so a plan stored before the weak spots resolved never says more than it serves. The Marathi comes from the existing `plan.reviewN` pattern. | B6 |
+| `core/runner.js` `servedDiff` / `taskDiff` | Plan tasks pass their length. The task switches to the other of medium/hard when its own level has fewer questions than the task length and the other level has more. Choose chapter is unchanged (it still switches only at zero). The task line names the level it serves (`taskLabel` → `taskDiff`), and so does the set (`startTask` passes the same `diff`). | **B7.** E.g. msse-7 en "10-question Paper 2 set: Comprehension, hard" instead of a 1-question medium set. |
+| `tests/pyq-weak-medium-test.js` (new) | msse-7, page en and mr, English medium, weak spots seeded in the app's format (the tester's b3.js seeding). Only other-medium due → no review task. 3 other + 2 English medium's → "Review 2" serving those 2. An empty-loading review set checks its task off. t1/disputed weak spots alone → no task. Switching to Marathi medium brings them back ("Review 4": 3 + the shared one; the English-medium one is refused there), and switching back gives 2 again. No saved weak spot is deleted. No console errors. | B6 test |
+| `index.html`, `sw.js` | `runner.js?v=41`, `SHELL_VERSION` 158. | house style |
+| this report | Corrected the stale round-2 "yet" note (N3). | N3 |
+
+No content, chunk, manifest or ID change, so no effect on saved progress. Stored weak spots stay exactly as they are.
+
+### Suites (one at a time, `wrap.js`)
+
+| Suite | Result |
+|---|---|
+| pyq-weak-medium-test (new) | **19 / 0** |
+| tester's `rel-test\b3.js` | **2 / 0** (only-other: no review task; mixed: "Review 2" serves 2, none Marathi-medium) |
+| pyq-medium | **32 / 0** |
+| scholar-r17 | **154 / 0** |
+| msse-practice | **32 / 0** |
+| mock-test | **255 / 0** |
+| practice-marathi | **151 / 0** |
+| i18n | **67 / 0** |
+| scholar-r16 | **93 / 0** |
+| phase4c-unit | **276 / 0** |
+
+### Notes for the tester
+- On the first paint of the exam home, before the due weak spots' chapters load, the count can still include refused entries. The home redraws as soon as they load, which takes well under a second from cache. Start (the task and "Start today's practice") always waits for them.
+- B7 changes some plan task titles from medium to hard (for chapters with fewer medium questions than the task length). Check that the stated size and level match what is served, in both languages and both media.
+- Not re-run this round: msse, pyq-release-browser, landing-v2, qlink-floor, content-toolchain. They weren't in this round's list and no build output changed, but msse and pyq-release-browser do exercise plan tasks, so run them if there's time.
 
 ## For the tester
 - msse-4 and msse-7, both media, mr and en: the paper list shows 2017–2021 sittings with the right counts.

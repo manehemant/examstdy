@@ -326,9 +326,11 @@
   // ── Picking a set ──
   // Every pool of this runner (sets, plan tasks, reviews by id, guest sets) comes from here: only servable questions.
   function loadChapters(C, chapters) {
-    // Past questions reserved for the full papers, outdated or with a disputed key never come into practice (core/pyq.js).
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => practiceTakes(C, q)));
   }
+  // Past questions reserved for the full papers, outdated, with a disputed key, playing easy or
+  // printed for the other medium never come into practice (core/pyq.js). dueIds asks the same.
+  const practiceTakes = (C, q) => !!(q && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q)));
   // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
   // year, the full papers' reserved years included (core/pyq.js linkable: for some packs only the
   // landing's showcase questions); never an outdated one or one with a disputed key.
@@ -453,6 +455,7 @@
         return C.store.ensureChunks(chunks).then(list => {
           const byId = new Map();
           for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+          if (s.review) keepWeak(C, s.ids, byId);
           s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
           return (s.link ? loadLinked(C, chunks) : loadChapters(C, chunks)).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
         });
@@ -467,6 +470,8 @@
       });
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
       // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
+      // A review task whose set loads empty is done: it could never be (tester B6, 2cd3938b: a task that stuck).
+      if (!questions.length && s.review && s.task) markTaskDone(C, s.task);
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
@@ -1099,40 +1104,52 @@
   // since the floor, or noted on this device): below the floor here, or not
   // one of this pack's questions at all (a shared bank's question with no level here).
   const entryFloored = (C, id, e) => { const lv = levelsOf(id, e); return !!lv && (typeof lv[C.id] !== "string" || !FLOOR().servable(lv[C.id])); };
+  // Due weak spots' questions as loaded (noteLevels, a review set), by pack and ID, null for one
+  // that's gone: page memory only. A weak spot practice would refuse (the other medium's past
+  // question, toughness 1, a disputed key, retired) isn't due (tester B6, 2cd3938b: "Review 3"
+  // that served none and never checked off). The saved weak spots stay as they are, so switching
+  // back to that medium brings them back (PYQ.inPractice reads the medium each time).
+  const weakQs = {};
+  function keepWeak(C, ids, byId) {
+    const m = weakQs[C.id] = weakQs[C.id] || {};
+    for (const id of ids) m[id] = byId.get(id) || null;
+  }
+  const entryRefused = (C, id) => { const m = weakQs[C.id]; return !!m && id in m && !practiceTakes(C, m[id]); };
   function dueIds(C) {
     const out = [];
     const t = today();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e)) out.push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e) && !entryRefused(C, id)) out.push(id);
     }
     return out;
   }
-  // Weak spots saved before the difficulty floor have no levels (lv): their
-  // chapters load quietly, once per pack and page, and each gets its
-  // question's levels, so the due count and the plan's review leave out the
-  // ones below the floor from then on (tester, 2026-11-21: an easy-only
-  // review task that never checked off). Resolves to whether anything changed.
+  // The due weak spots' chapters load quietly, once per pack, medium and page: each question is
+  // kept (keepWeak) and one saved before the difficulty floor (no lv) gets its levels, so the due
+  // count and the plan's review leave out what practice won't serve from then on (tester,
+  // 2026-11-21: an easy-only review task that never checked off; B6 above). Resolves to whether
+  // the due count or any levels changed; a second call waits for the first.
   const levelsAsked = {};
   function noteLevels(C) {
-    if (levelsAsked[C.id]) return Promise.resolve(false);
-    levelsAsked[C.id] = true;
-    const want = {};
+    const key = C.id + "|" + (C.variant || "");
+    if (levelsAsked[key]) return levelsAsked[key].then(() => false);
+    const t = today(), want = new Map();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && !levelsOf(id, e) && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) want.set(id, e);
     }
-    const chunks = [...new Set([].concat(...Object.entries(want).map(([b, ids]) => ids.map(id => readObj(keyOf("mistakes", b))[id].t))))];
-    if (!chunks.length) return Promise.resolve(false);
-    return C.store.ensureChunks(chunks).then(list => {
+    if (!want.size) return (levelsAsked[key] = Promise.resolve(false));
+    const before = dueIds(C).length, ids = [...want.keys()];
+    return (levelsAsked[key] = C.store.locate(ids).then(where => C.store.ensureChunks([...new Set(where.filter(Boolean))])).then(list => {
       const byId = new Map();
       for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+      keepWeak(C, ids, byId);
       const lv = readObj(WEAK_LEVELS_KEY);
       let changed = false;
-      for (const ids of Object.values(want)) for (const id of ids) { const q = byId.get(id); if (q && q._levels && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
+      for (const [id, e] of want) { const q = byId.get(id); if (q && q._levels && !levelsOf(id, e) && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
       if (changed) writeJson(WEAK_LEVELS_KEY, lv);
-      return changed;
-    }).catch(() => { levelsAsked[C.id] = false; return false; });
+      return changed || dueIds(C).length !== before;
+    }).catch(() => { delete levelsAsked[key]; return false; }));
   }
 
   function planState(C) {
@@ -1193,11 +1210,15 @@
     if (!t) return;
     writeJson(keyOf("plan", C.id), store);   // kept from now on, so finishing the task checks it off
     if (t.kind === "review") {
-      const ids = dueIds(C).slice(0, t.count || 10);
-      // Nothing left to review (all below the floor, or done elsewhere): the task is done.
-      if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
-      start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
-      return;
+      // After the due weak spots' questions are known (noteLevels), so the set is the count its line says.
+      const p = pack;
+      return noteLevels(C).then(() => {
+        if (!pack || pack.id !== p.id) return;
+        const ids = dueIds(C).slice(0, t.count || 10);
+        // Nothing left to review (all below the floor, another medium's, or done elsewhere): the task is done.
+        if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
+        return start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
+      });
     }
     const diff = taskDiff(C, t);
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
@@ -1222,15 +1243,17 @@
   // a "medium" task on a chapter with only hard questions served hard): its own when its chapters
   // have questions at it, else the other of medium and hard (pickUnits does the same). Never easy.
   function taskDiff(C, t) {
-    return servedDiff(C, TASK_DIFF[t.difficulty] || "mixed", (t.topics || []).filter(c => C.chapter[c]));
+    return servedDiff(C, TASK_DIFF[t.difficulty] || "mixed", (t.topics || []).filter(c => C.chapter[c]), t.length || 10);
   }
   // The difficulty a set of these chapters really serves when asked for diff (plan tasks and
   // Choose chapter › Start set alike, so neither title claims a level it doesn't serve).
-  function servedDiff(C, diff, chapters) {
+  // len (plan tasks): the other level too when diff has fewer than the task's length and the
+  // other has more (tester B7, 2cd3938b: a 1-question "medium" task beside 34 hard ones).
+  function servedDiff(C, diff, chapters, len) {
     if ((diff !== "medium" && diff !== "hard") || !chapters.length) return diff;
-    const by = unitBy(C, chapters), has = (d) => (by[d] || 0) > 0;
+    const by = unitBy(C, chapters), n = (d) => by[d] || 0;
     const other = diff === "medium" ? "hard" : "medium";
-    return !has(diff) && has(other) ? other : diff;
+    return n(diff) < (len || 1) && n(other) > n(diff) ? other : diff;
   }
   // The task's line with the true count and difficulty, in the page's language (coach.js writes
   // "<length>-question <series> set: <chapter>, <difficulty>" with the names of the day's language;
@@ -1239,6 +1262,11 @@
   // The count: what its set served once started (served, noteServed), before that what it will
   // serve. Never a promise of more.
   function taskLabel(C, t) {
+    // A review: the weak spots its set will serve now (a plan kept from before they were known, B6).
+    if (t && t.kind === "review" && typeof t.label === "string") {
+      const n = Math.min(t.count || 10, dueIds(C).length);
+      return n > 0 && n !== t.count ? "Review " + n + " due weak spot" + (n === 1 ? "" : "s") : t.label;
+    }
     if (!t || t.kind !== "set" || typeof t.label !== "string") return t ? t.label : "";
     const n = Number.isInteger(t.served) && t.served > 0 ? t.served : taskServes(C, t);
     const diff = taskDiff(C, t);
