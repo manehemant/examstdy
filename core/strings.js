@@ -330,6 +330,9 @@
     "q.backTitle": { en: "Back (Esc)", mr: "मागे (Esc)" },
     "q.backTo": { en: "Back to {exam} (Esc)", mr: "{exam} कडे परत (Esc)" },
     "q.seeResults": { en: "See results →", mr: "निकाल पाहा →" },
+    // The one-question set a signed-in ?q= link opens (core/qlink.js open, core/runner.js #pfNext);
+    // {exam} is the past-paper exam's short name, already in the page language (r13, tester F2 of r10).
+    "q.moreLink": { en: "Practise more {exam} past papers →", mr: "{exam} च्या मागील प्रश्नपत्रिकांचा आणखी सराव करा →" },
     "q.correct": { en: "Correct!", mr: "बरोबर!" },
     "q.partly": { en: "Partly right.", mr: "अंशतः बरोबर." },
     "q.notQuite": { en: "Not quite.", mr: "उत्तर चुकले." },

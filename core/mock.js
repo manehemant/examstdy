@@ -949,6 +949,14 @@
     const h = $("mkResTitle");
     if (h) h.focus({ preventScroll: true });
   }
+  // A language switch with a paper's results open, just finished or a saved one reopened
+  // (core/i18n.js redraw, r13): drawn again in the new language, open answers kept open, as
+  // core/runner.js redrawResults does for a practice set.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    root.RUNNER.keepOpen($("mkReview"), () => renderResults(pack, last.entry, last.byId));
+    return true;
+  }
   function reviewPast(id) {
     const e = history(pack.id).find(x => x.id === id);
     if (!e) return;
@@ -965,8 +973,14 @@
   }
 
   function renderResults(p, e, byId) {
-    const paper = paperOf(p, e.paper) || { name: e.label, sections: [] };
-    $("mkResTitle").textContent = e.label + (e.pyq ? " · results" : " · mock results");
+    const found = paperOf(p, e.paper);
+    const paper = found || { name: e.label, sections: [] };
+    // Names come from the pack in the page's language where the paper (and section, subject) is
+    // still in it, so a language switch or a saved paper reads as a fresh one would (r13 B1); the
+    // entry's saved names are the fallback. The saved entry itself is never changed.
+    const secName = (s) => ((found && found.sections.find(x => x.id === s.id)) || s).name;
+    const subName = (s) => (s.id !== "other" && ctx(p).subjectName[s.id]) || s.name;
+    $("mkResTitle").textContent = (found ? paperLabel(p, found) : e.label) + (e.pyq ? " · results" : " · mock results");
     const bits = [dayText(e.date)];
     if (e.mini) bits.push("Mini mock: " + e.n + " questions");
     if (e.auto) bits.push("Submitted automatically when time ran out");
@@ -1009,8 +1023,8 @@
     } else if (!e.mini && e.qual) { estEl.textContent = ROUGH; estEl.hidden = false; }
     else { estEl.textContent = ""; estEl.hidden = true; }
     const cell = (label, v) => `<td data-label="${esc(label)}">${esc(v)}</td>`;
-    const secRows = e.sections.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Unattempted", s.n - s.att)}${cell("Marks", marksText(s.marks) + " / " + s.max)}${cell("Time", clock(s.secs))}</tr>`).join("");
-    const subRows = e.subjects.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Accuracy", (s.att ? Math.round(100 * s.cor / s.att) : 0) + "%")}${cell("Marks", marksText(s.marks) + " / " + s.max)}</tr>`).join("");
+    const secRows = e.sections.map(s => `<tr><th scope="row">${esc(secName(s))}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Unattempted", s.n - s.att)}${cell("Marks", marksText(s.marks) + " / " + s.max)}${cell("Time", clock(s.secs))}</tr>`).join("");
+    const subRows = e.subjects.map(s => `<tr><th scope="row">${esc(subName(s))}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Accuracy", (s.att ? Math.round(100 * s.cor / s.att) : 0) + "%")}${cell("Marks", marksText(s.marks) + " / " + s.max)}</tr>`).join("");
     $("mkResBreak").innerHTML =
       `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSections"><caption>By section</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Unattempted</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${secRows}</tbody></table></div>` +
       (e.subjects.length > 1 || e.subjects.length !== e.sections.length
@@ -1021,7 +1035,7 @@
     e.items.forEach((it, i) => {
       const si = it[1];
       let g = groups.find(x => x.si === si);
-      if (!g) { g = { si, name: (e.sections.find(s => s.id === (paper.sections[si] || {}).id) || paper.sections[si] || { name: "Section " + (si + 1) }).name, html: [] }; groups.push(g); }
+      if (!g) { g = { si, name: (paper.sections[si] || { name: "Section " + (si + 1) }).name, html: [] }; groups.push(g); }
       g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si]));
     });
     $("mkReview").innerHTML = groups.map(g => `<section class="mk-review-sec"><h3 class="mk-sub">${esc(g.name)}</h3><ol class="pf-review mk-review-list">${g.html.join("")}</ol></section>`).join("");
@@ -1227,7 +1241,7 @@
     papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf, weakTopics,
     state: () => run, last: () => last, intro: () => intro, ROUGH, STATES,
     states: () => (run ? run.live.ids.map((_, i) => stateOf(i)) : []),
-    keyOf, pack: () => pack, markingText,
+    keyOf, pack: () => pack, markingText, redrawResults,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MOCK;
 })(typeof self !== "undefined" ? self : globalThis);

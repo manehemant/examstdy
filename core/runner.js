@@ -995,6 +995,42 @@
     // Review list.
     $("pfReview").innerHTML = R.items.map((x, i) => reviewItem(C, x, i)).join("");
   }
+  // A language switch with the results open (core/i18n.js redraw, r13): drawn again as a fresh
+  // render in the new language would be. The review's tags and partial-marks lines are written in
+  // the page language (core/qtypes.js say) inside content the translator skips, so it can't switch
+  // them; chapter names come from the pack in the new language too. Open answers stay open.
+  function redrawResults() {
+    if (!last || !pack) return false;
+    const C = ctx(pack);
+    last = Object.assign({}, last, { items: last.items.map(x => Object.assign({}, x, { ch: C.chapter[chapterOf(x.q)] })) });
+    keepOpen($("pfReview"), () => renderResults(C, last));
+    return true;
+  }
+  // draw() replaces list's review items: the ones open before are opened again (same order), and
+  // the item in view stays where it was on screen (core/mock.js uses it too). core/i18n.js
+  // translates the new items after draw (its observer, a microtask later), which changes the
+  // heights above, so the place is set again once that has run, and before the next paint (r13 B2).
+  function keepOpen(list, draw) {
+    const items = list ? [...list.querySelectorAll("details")] : [];
+    const open = items.map(d => d.open);
+    const y = root.scrollY, vh = root.innerHeight || 0;
+    // The anchor: the first item starting inside the viewport, else the first one showing at all.
+    let at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < vh; });
+    if (at < 0) at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.bottom > 0 && r.top < vh; });
+    const top = at >= 0 ? items[at].getBoundingClientRect().top : 0;
+    draw();
+    const now = list ? [...list.querySelectorAll("details")] : [];
+    now.forEach((d, i) => { if (open[i]) d.open = true; });
+    const place = () => {
+      if (typeof root.scrollTo !== "function") return;
+      const d = at >= 0 && now[at] && now[at].isConnected ? now[at] : null;
+      if (d) root.scrollBy(0, d.getBoundingClientRect().top - top);
+      else root.scrollTo(root.scrollX, y);
+    };
+    place();
+    Promise.resolve().then(place);
+    if (typeof root.requestAnimationFrame === "function") root.requestAnimationFrame(place);
+  }
 
   function reviewItem(C, x, i) {
     const q = x.q, a = x.st.answer, t = root.QTYPES.of(q);
@@ -1518,6 +1554,8 @@
     hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
     state: () => run,
     last: () => last,
+    // core/i18n.js after a language switch on the results screen; keepOpen for core/mock.js's.
+    redrawResults, keepOpen,
     // For tests: a question's marking scheme and the chart value at θ.
     schemeFor: (q) => schemeFor(ctx(pack), q),
     // The estimate caveat for a pack (core/workspace.js puts it on the chart title).
