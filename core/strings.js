@@ -398,9 +398,10 @@
     // ("MSCE"; Marathi the agent "परीक्षा परिषदेने"), {sets} the pairs ("351 and 347; 351 and 117"). Needs a Marathi proofread.
     "q.acceptSets": { en: "{body} accepted any of these answers: {sets}.", mr: "{body} पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: {sets}.", dom: false },
     "q.acceptSetsAny": { en: "Any of these answers is accepted: {sets}.", mr: "पुढीलपैकी उत्तरांची कोणतीही जोडी बरोबर मानली जाते: {sets}.", dom: false },
-    // Several-answer items (core/qtypes.js multiLike; tester r15 bug 3). selectTwo: MSCE's old Class 8
-    // two-answer items and select-two; selectAll: true multi-select. selectedN etc.: the live count under
-    // the choices ({n} becomes Devanagari in mr, as q.rightOf's numbers do). Need a Marathi proofread.
+    // Several-answer items (core/qtypes.js multiLike; tester r15 bug 3). selectTwo, selectedOf2 and
+    // selectedOver2: MSCE's old Class 8 two-answer items and select-two (r16: both count "of 2");
+    // selectAll and selectedN: true multi-select. The counts sit under the choices ({n} becomes
+    // Devanagari in mr, as q.rightOf's numbers do). Marathi as reworded in r15 round 4.
     "q.selectAll": { en: "Select all the answers that apply.", mr: "सर्व योग्य उत्तरे निवडा.", dom: false },
     "q.selectAllLabel": { en: "Answer choices: select all that apply", mr: "उत्तराचे पर्याय: सर्व योग्य उत्तरे निवडा", dom: false },
     "q.selectTwo": { en: "Select two answers.", mr: "दोन उत्तरे निवडा.", dom: false },

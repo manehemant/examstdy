@@ -155,7 +155,8 @@ async function screenChecks(browser, base, errors) {
       await L.sleep(100);
       const struck = await screenWords(page);
       if (hasStrike) { await strike(); await L.sleep(100); }
-      if (pick === "multi") await page.click(`#pfOptions .option[data-idx="${one.key[0]}"]`);
+      // r16: a two-answer item submits only at exactly two picks; one right and one wrong keeps a partly-right answer.
+      if (pick === "multi") { await page.click(`#pfOptions .option[data-idx="${one.key[0]}"]`); await page.click(`#pfOptions .option[data-idx="${[0, 1, 2, 3].find(i => !one.key.includes(i))}"]`); }
       else { const top = Math.max(...one.om); await page.click(`#pfOptions .option[data-idx="${one.om.findIndex((m, i) => m >= top && i !== one.key)}"]`); }
       await page.click("#pfSubmit");
       await page.waitForSelector("#pfFeedback:not([hidden])", { timeout: 10000 });
