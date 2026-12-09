@@ -52,20 +52,9 @@ async function mail(page, to, re) {
   }
   return null;
 }
+// "Add a child" is hidden (parent.js ADD_CHILD_OPEN): children from before, through the backend.
 async function addChild(page, { name, pin, ppin }) {
-  if (!(await page.$("#phAdd"))) await page.click('[data-ph="add-open"]');
-  await page.waitForSelector("#phAdd");
-  await page.evaluate((v) => {
-    const f = document.getElementById("phAdd");
-    f.elements.name.value = v.name;
-    if (f.elements.ppin) { f.elements.ppin.value = v.ppin; f.elements.ppin2.value = v.ppin; }
-    const ex = f.querySelector("input[name=exam]"); if (ex) ex.checked = true;
-    f.elements.pin.value = v.pin; f.elements.pin2.value = v.pin; f.elements.agree.checked = true;
-    if (f.elements.age1317) f.elements.age1317.checked = true; // (developer, fix round: the 13-to-17 attestation, B3)
-  }, { name, pin, ppin });
-  await page.click('#phAdd button[type=submit]');
-  await page.waitForSelector(".parent-added", { timeout: 10000 });
-  await page.click('[data-ph="added-ok"]');
+  await L.seedFamily(page, { ppin: ppin || PPIN, kids: [{ name, pin, exams: ["neet"] }] });
 }
 async function pick(page, who, pin) {
   await waitPanel(page, "picker", 20000);
@@ -112,21 +101,11 @@ const layout = (page) => page.evaluate(() => {
     const parentId = await page.evaluate(() => SATPREP_ACCOUNT.user().id);
     check(!!asha && !!ravi, "setup: Asha and Ravi added", kids.map(k => k.name));
     await L.shot(page, "mpk-parent-1280");
-    // Child PIN equal to the parent PIN: second child, and Reset PIN, through the parent page UI.
-    await page.click('[data-ph="add-open"]');
-    await page.waitForSelector("#phAdd");
-    await page.evaluate((pin) => {
-      const f = document.getElementById("phAdd");
-      f.elements.name.value = "Mira"; f.elements.pin.value = pin; f.elements.pin2.value = pin; f.elements.agree.checked = true;
-      if (f.elements.age1317) f.elements.age1317.checked = true; // (developer, fix round: the 13-to-17 attestation)
-      const ex = f.querySelector("input[name=exam]"); if (ex) ex.checked = true;
-    }, PPIN);
-    await page.click('#phAdd button[type=submit]');
-    await sleep(1200);
-    const miraErr = await page.evaluate(() => { const e = document.querySelector("#phAdd [data-error]"); return e && !e.hidden ? e.textContent : ""; });
+    // Child PIN equal to the parent PIN: a second child (through the backend: "Add a child" is hidden), and Reset PIN through the parent page UI.
+    const miraErr = await page.evaluate(async (pin) => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Mira", exams: ["neet"], pin, noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" }); return ""; } catch (e) { return e.message; } }, PPIN);
     const mira = (await page.evaluate(() => SATPREP_ACCOUNT.backend.listChildren())).find(k => k.name === "Mira");
-    check(!mira, "SAFE: parent page refuses a SECOND child's PIN equal to the parent PIN", { miraErr, added: !!mira });
-    if (await page.$('[data-ph="added-ok"]')) await page.click('[data-ph="added-ok"]');
+    check(!mira, "SAFE: the backend refuses a SECOND child's PIN equal to the parent PIN", { miraErr, added: !!mira });
+    await page.waitForSelector(`[data-ph="pin"][data-id="${ravi.id}"]`, { timeout: 10000 });
     await page.click(`[data-ph="pin"][data-id="${ravi.id}"]`);
     await page.$eval('[data-ph-form="pin"]', (f, v) => { f.elements.pin.value = v; f.elements.pin2.value = v; }, PPIN);
     await page.click('[data-ph-form="pin"] button[type=submit]');

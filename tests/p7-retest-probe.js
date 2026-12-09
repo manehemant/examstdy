@@ -490,30 +490,18 @@ async function consent() {
       await be.signInWithPassword({ email: "cs-parent@example.com", password: "parent-pass-1" }).catch(() => null);
     }, Y);
     await page.goto(BASE, { waitUntil: "load" });
-    await page.waitForSelector("#phAdd", { timeout: 20000 });
-    await page.waitForFunction(() => /Plans and limits/.test((document.querySelector("#phAdd [data-family-notice-body]") || {}).textContent || ""), { timeout: 15000 }).catch(() => null);
-    const n = await page.evaluate(() => ({ ver: CONSENT.CONSENT_NOTICE_VERSION, summary: document.querySelector("#phAdd details summary").textContent, body: (document.querySelector("#phAdd [data-family-notice-body]") || {}).innerText || "" }));
-    info("notice summary: " + n.summary);
-    const pl = (n.body.match(/Plans and limits[\s\S]{0,900}/) || [""])[0];   // the item grew with the N4 wording
-    info("Plans and limits item: " + pl.replace(/\n+/g, " | "));
-    check(n.ver === "2026-11-e" && /2026-11-e/.test(n.summary), "consent: the add-child form shows notice 2026-11-e", n.summary);
-    check(/Plans and limits/.test(n.body) && /Razorpay/.test(pl) && /never shown prices/.test(pl), "consent: the family notice has the 'Plans and limits' item", pl.slice(0, 200));
-    // Fill and add via UI.
-    await page.type('#phAdd input[name="name"]', "Nia");
-    const yr = String(Y - 12);
-    await page.select('#phAdd select[name="birthYear"]', yr);
-    const ex = await page.$('#phAdd input[name="exam"]'); if (ex) await ex.click();
-    await page.type('#phAdd input[name="pin"]', "8642"); await page.type('#phAdd input[name="pin2"]', "8642");
-    await page.click('#phAdd input[name="agree"]');
-    await page.click('#phAdd button[type="submit"]');
-    await page.waitForSelector(".parent-added", { timeout: 15000 });
+    // "Add a child" is hidden (parent.js ADD_CHILD_OPEN, 2026-12-09), and with it the form's family
+    // notice (its checks are retired); a child is added through the backend with the current notice.
+    await page.waitForSelector("#parentHome .parent-intro", { timeout: 20000 });
+    check(await page.evaluate(() => !document.getElementById("phAdd") && !document.querySelector('[data-ph="add-open"]')), "consent: the parent page offers no add-child form");
+    await L.seedFamily(page, { ppin: "3691", kids: [{ name: "Nia", pin: "8642", exams: ["neet"] }] });
     const added = await page.evaluate(async () => {
       const be = SATPREP_ACCOUNT.backend;
       const mails = (await be.outbox()).filter(m => /Nia/.test(m.subject + (m.text || m.body || "")));
-      return { code: (document.querySelector(".parent-added") || {}).innerText, kids: (await be.listChildren()).map(k => k.name), mail: mails.map(m => m.subject) };
+      return { kids: (await be.listChildren()).map(k => k.name), mail: mails.map(m => m.subject), notice: CONSENT.CONSENT_NOTICE_VERSION };
     });
     info("added: " + JSON.stringify(added));
-    check(added.kids.includes("Nia"), "consent: a new child is added with the 2026-11-e notice", added);
+    check(added.kids.includes("Nia"), "consent: a new child is added with the current notice (" + added.notice + ")", added);
     // The old notice version is refused.
     const old = await page.evaluate(async (Y) => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", birthYear: Y - 12, exams: ["neet"], pin: "1111", noticeVersion: "2026-11-b" }); return "accepted"; } catch (e) { return e.code + ": " + e.message; } }, Y);
     check(old !== "accepted", "consent: addChild with the old notice version 2026-11-b is refused", old);

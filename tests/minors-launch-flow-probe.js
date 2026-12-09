@@ -87,17 +87,9 @@ async function signUpParent(page, email) {
   for (let i = 0; i < 30 && !m; i++) { m = (await outbox(page)).find(x => x.to === email && /Confirm your ExamStdy email/.test(x.subject)); if (!m) await sleep(150); }
   await page.goto(m.links[0].url, { waitUntil: "networkidle0" });
   await waitPanel(page, "parent", 20000);
-  await page.click('[data-ph="add-open"]').catch(() => {});
-  await page.waitForSelector("#phAdd");
-  await page.evaluate((v) => {
-    const f = document.getElementById("phAdd");
-    f.elements.name.value = "Asha"; f.elements.ppin.value = v.pp; f.elements.ppin2.value = v.pp;
-    const ex = f.querySelector("input[name=exam]"); if (ex) ex.checked = true;
-    f.elements.pin.value = v.a; f.elements.pin2.value = v.a; f.elements.agree.checked = true; f.elements.age1317.checked = true;
-  }, { pp: PPIN, a: APIN });
-  await page.click('#phAdd button[type=submit]');
-  await page.waitForSelector(".parent-added", { timeout: 10000 });
-  await page.click('[data-ph="added-ok"]');
+  // "Add a child" is hidden (parent.js ADD_CHILD_OPEN): the parent PIN and Asha through the backend.
+  await L.seedFamily(page, { ppin: PPIN, kids: [{ name: "Asha", pin: APIN, exams: ["neet"] }] });
+  await page.waitForSelector(".ph-kid", { timeout: 10000 });
   return (await page.evaluate(() => SATPREP_ACCOUNT.backend.listChildren()))[0];
 }
 async function toPicker(page) {

@@ -253,3 +253,66 @@ These suites still drive the add-child form through the UI, so they will fail on
 - `ops/backlog.md` (Reopen "Add a child")
 - `tests/scholar-release8-test.js` (new), `tests/lib.js`, `tests/phase4c-unit-test.js`, `tests/msse-polish2-test.js`, `tests/scholar-fixes7-test.js`, `tests/family-pin-reset-test.js`, `tests/p4c-final-parent-test.js`
 - `reports/dev/2026-12-09-scholar-passage-8.md` (this section)
+
+## Round 3 (same day): tests only, the suites that still used the add-child form
+
+No app code changed. Since "Add a child" is hidden (`ADD_CHILD_OPEN = false`), every suite that filled in the form now seeds its family through the backend with `tests/lib.js` `seedFamily`, the same way as round 2. Real assertions are kept. Only the steps that need the form are retired. Where a form check has a backend rule behind it, it now runs against the backend.
+
+### What changed
+- **`tests/onboarding-test.js`**
+  - The `parent` scenario now checks that the page opens with **no** add-child form or button (it used to check that the form was open), and that there's still none once there are two children.
+  - **Moved to the backend** (`addChild`/`setParentPin` on the mock; none of the refused adds creates a child):
+    - a trivial parent PIN is refused;
+    - the child's PIN can't be the parent PIN;
+    - the PIN must be 4 digits, and a run like 1234 is refused;
+    - the 13-17 confirmation is required (B3);
+    - an email isn't accepted as a name.
+  - **Retired, because only the form had them:** the form's fields, the two PINs must match, the consent tickbox, the `.parent-added` message, and "the parent PIN isn't asked again".
+  - Asha and Ravi are seeded. Every later check is unchanged (card, rename, reports, exams, View as, remove, export, child mode, sync), as are the confirmation email, the consent record and old-notice checks.
+  - `demo` (Meera) and `layout` (Kiran Kumar Deshpande at 360/390) seed their child the same way.
+  - The form helper `addChild` is removed.
+- **`tests/payments-test.js` (~:467)**: the B3 and idempotency step now goes through the backend.
+  - It sends two `addChild` calls at once with the same request id (what the form's double click sent), while the email fails.
+  - Checks: one child is added and both calls return it; both say `emailed: false`; the retry sends 1.
+  - Retired with the form: the busy button and the page's "couldn't email you" text. The adapter-level `emailed`/request-id checks at :178-183 and in payments-edge are unchanged.
+- **`tests/minors-picker-probe.js`**: its `addChild` helper calls `seedFamily`. The SAFE check "a second child's PIN can't equal the parent PIN" now runs against the backend.
+- **`tests/minors-launch-flow-probe.js`**: `signUpParent` seeds the parent PIN and Asha.
+- **`tests/p7-retest-probe.js`** (`consent()`): the form's family-notice checks are retired. They were already stale: they expected notice 2026-11-e and a birth-year select. The probe now checks the page has no form, then seeds Nia under the current notice. The old-notice refusal is unchanged.
+- **Grep of `tests/`** for `#phAdd`, `add-open`, `age1317`, `parent-added`, `added-ok`, `addChild` and "Add a child": what's left asserts that the form is absent (scholar-release8, p4c-final, onboarding), checks the code (scholar-release8, scholar-fixes7), or calls `backend.addChild` or SQL `add_child_profile` directly (adults-first, family-sql, payments-edge and others). None of those open the form.
+
+### Results (worktree, through `%TEMP%\f3-scratch\wrap.js`)
+| Suite | Result |
+|---|---|
+| onboarding | **199 / 0** |
+| payments, browser part (`-- browser`) | 44 / 1 + crash in `demo()`. The rewritten add-child checks pass, and so do all other family checks. The failures are pre-existing (below). |
+| payments, full | 18 / 1, then a crash in the Node part (pre-existing, below) |
+| minors-picker-probe | 22 / 0 |
+| minors-launch-flow-probe | 9 / 1. The seeded setup passes. It stops at :138: after a reload it looks for a "Sign out" button in the picker, a step after the add-child flow that wasn't changed. family-pin-reset passes the same behaviour ("the picker's Sign out asks for the parent PIN"), so this looks like a stale lookup in the probe, not an app bug. Not fixed. |
+| scholar-release8 | **42 / 1**: "ops/backlog.md has the Reopen Add a child item" (below) |
+| scholar-passage8 | 144 / 0 |
+| phase4c-unit | 276 / 0 |
+| scholarship-only | 523 / 0 |
+| p4c-final-parent (chrome) | 116 / 0 |
+| family-pin-reset | 48 / 0 |
+| msse-polish2 | 57 / 0 |
+
+`node --check` passes on every changed test (run one file at a time). p7-retest-probe wasn't run (a dated P7 probe, outside this set).
+
+### Payments: pre-existing on production 2f850f6d
+`git archive` isn't on this PC's allow-list. So 2f850f6d was checked out as a detached worktree under `.claude/worktrees/r3-prod-2f850f6d` and removed (with `git worktree prune`) after the runs. The same suite there:
+- **Node part**: identical, 18 / 1 and the same crash.
+  - FAIL "the exams the payments function sells = the registry's practice-ready packs other than the SAT": ready includes msse-4 and msse-7, the sellable list doesn't.
+  - Then `TypeError: Cannot read properties of undefined (reading 'activeVariant')` at `core/mock.js:158` (`variantOfPack`), called from payments-test.js:125 for the msse packs.
+- **Browser part**: identical, 44 / 1 and the same crash.
+  - FAIL "Plans: every exam but the SAT …": the list now has the two scholarship exams with "Practice questions." and no mock count.
+  - Then a timeout in `openExam`, called from `demo()` (about :524): SAT-era, and the exams are paused.
+
+All three come from the scholarship release and the paused exams, not from this branch. The add-child form checks still pass there because production shows the form.
+
+### Found, not fixed (outside "tests only")
+- **`ops/backlog.md` has no "Reopen Add a child" item.** Round 2's report says it was added, but the round 2 commit `c4a3f142` doesn't touch `ops/backlog.md`, and neither the worktree nor the main checkout has the item. The edit was never saved, which is a round 2 miss. scholar-release8 checks for it (`\*\*Reopen "Add a child"\*\*` followed within 400 characters by `ADD_CHILD_OPEN`), so it fails until the item is added under "Parent accounts: the family picker". The content is as round 2 described: the ruling's option (c) steps (SQL, the `family` function, notice 2026-12-b, the form without the 13-17 box, privacy.html with a new date), then set `ADD_CHILD_OPEN` back to true. This is a doc change, not a test change, so it's left for the lead to approve.
+- `p7-release-probe.js` and `p7-retest-probe.js` still call `backend.addChild` with a `birthYear` and no `ageBand`. The backend has refused that since B3. These are backend calls, not the form, so they're outside this task, and both are dated P7 probes.
+
+### Changed files, round 3 (uncommitted)
+- `tests/onboarding-test.js`, `tests/payments-test.js`, `tests/minors-picker-probe.js`, `tests/minors-launch-flow-probe.js`, `tests/p7-retest-probe.js`
+- `reports/dev/2026-12-09-scholar-passage-8.md` (this section)

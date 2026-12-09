@@ -464,23 +464,20 @@ async function family(browser, BASE) {
   await page.waitForFunction(() => /Plan and billing/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
   check(/for your children/.test(await page.$eval("#acctBilling", e => e.innerText)) && /pay_mock/.test(await page.$eval("#acctBilling", e => e.innerText)), "parent page: Plan and billing lists the parent's payments");
   await L.shot(page, "p7-parent-1280", true);
-  // E2E B3 + idempotency: the parent adds a child while the confirmation email fails, and double-clicks Add.
-  await page.evaluate(() => SATPREP_ACCOUNT.backend.mockFailEmail(true));
-  const kidsBefore = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.listChildren()).length);
+  // E2E B3 + idempotency: a child added while the confirmation email fails, sent twice with one request id.
+  // "Add a child" is hidden (parent.js ADD_CHILD_OPEN), so this goes through the backend as the form's double
+  // click did; the form's busy button and its "couldn't email you" message went with the form.
   await page.evaluate(() => { const d = document.getElementById("plansDialog"); if (d && d.open) d.close(); });
-  await page.click('[data-ph="add-open"]');
-  await page.waitForSelector("#phAdd");
-  await page.type('#phAdd input[name="name"]', "Noor");
-  await page.click('#phAdd input[name="exam"][value="neet"]');
-  await page.type('#phAdd input[name="pin"]', "2580");
-  await page.type('#phAdd input[name="pin2"]', "2580");
-  await page.click('#phAdd input[name="age1317"]');
-  await page.click('#phAdd input[name="agree"]');
-  await page.evaluate(() => { const b = document.querySelector('#phAdd button[type="submit"]'); b.click(); b.click(); });
-  await page.waitForSelector(".parent-added", { timeout: 15000 });
-  const added = await page.evaluate(async () => ({ text: document.querySelector(".parent-added").innerText, n: (await SATPREP_ACCOUNT.backend.listChildren()).length, email: (document.querySelector(".parent-added [data-email]") || {}).dataset }));
-  check(added.n === kidsBefore + 1, "add-child: a double click adds one child (the button is busy and the request id is the same)", added);
-  check(/couldn't email you the confirmation yet; we'll keep trying/.test(added.text) && !/We've emailed you/.test(added.text), "add-child: when the email fails the page says so and never claims it was sent (B3)", added.text);
+  const added = await page.evaluate(async () => {
+    const be = SATPREP_ACCOUNT.backend;
+    be.mockFailEmail(true);
+    const before = (await be.listChildren()).length;
+    const one = { name: "Noor", exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17", requestId: "0b7e5a1c-2d3f-4a5b-9c6d-7e8f9a0b1c2d" };
+    const [a, b] = await Promise.all([be.addChild(one), be.addChild(one)]);
+    return { before, n: (await be.listChildren()).length, same: a.id === b.id, emailed: [a.emailed, b.emailed] };
+  });
+  check(added.n === added.before + 1 && added.same, "add-child: two adds with the same request id add one child, and both get it", added);
+  check(added.emailed[0] === false && added.emailed[1] === false, "add-child: when the email fails the result says emailed false, so nothing claims it was sent (B3)", added);
   const retried = await page.evaluate(async () => { const be = SATPREP_ACCOUNT.backend; be.mockFailEmail(false); return be.mockRetryChildConfirmations(); });
   check(retried.sent === 1, "add-child: the unsent confirmation is sent by the retry (daily-report in production)", retried);
   await page.evaluate(async () => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.signInWithPassword({ email: "p7-teen@example.com", password: "teen-pass-1" }); });

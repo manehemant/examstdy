@@ -17,8 +17,9 @@
  *             and exam move into the account's xp keys; My exams, add an exam,
  *             switch, progress kept per pack
  *   parent    a family account from before 2026-11-29 (made through the
- *             backend: no screen reaches the parent sign-up now) adds children (code
- *             shown, confirmation email), rename, reports, exams, PIN reset,
+ *             backend: no screen reaches the parent sign-up now) with children (seeded
+ *             through the backend: "Add a child" is hidden; the backend's add-child
+ *             rules, confirmation email), rename, reports, exams, PIN reset,
  *             read-only child view, remove with the on-page confirmation
  *   child     child code + PIN sign-in, lockout after repeated failures, PIN
  *             reset unlocks, guest answers carried into the child, the child's
@@ -173,23 +174,9 @@ async function parentSignUp(page, email, opts = {}) {
   if (!(await confirmEmail(page, email))) return false;
   return waitPanel(page, "parent", 20000);
 }
-// The family picker: a child is a name and a 4-digit PIN; the first add also sets the parent PIN (ppin).
+// The family picker: a child is a name and a 4-digit PIN, under the parent PIN. "Add a child" is
+// hidden (parent.js ADD_CHILD_OPEN), so children are seeded through the backend (L.seedFamily).
 const PARENT_PIN = "3691";
-async function addChild(page, { name, exams = [], pin, pin2, report = "weekly", agree = true, ppin = PARENT_PIN, ppin2, age = true }) {
-  if (!(await page.$("#phAdd"))) await page.click('[data-ph="add-open"]');
-  await page.waitForSelector("#phAdd");
-  await page.evaluate((v) => {
-    const f = document.getElementById("phAdd");
-    f.elements.name.value = v.name;
-    if (f.elements.ppin) { f.elements.ppin.value = v.ppin; f.elements.ppin2.value = v.ppin2 === undefined ? v.ppin : v.ppin2; }
-    for (const c of f.querySelectorAll("input[name=exam]")) c.checked = v.exams.includes(c.value);
-    f.elements.pin.value = v.pin; f.elements.pin2.value = v.pin2 === undefined ? v.pin : v.pin2;
-    f.elements.report.value = v.report; f.elements.agree.checked = v.agree;
-    if (f.elements.age1317) f.elements.age1317.checked = v.age;
-  }, { name, exams, pin, pin2, report, agree, ppin, ppin2, age });
-  await page.click('#phAdd button[type=submit]');
-  await sleep(400);
-}
 const kidsOf = (page) => page.evaluate(() => SATPREP_ACCOUNT.backend.listChildren());
 async function signOutParent(page) {
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#parentSignOut")]);
@@ -528,8 +515,10 @@ scenarios.parent = async () => {
   check(await makeParent(page, "parent@example.com") === true, "parent account: made (a family account from before)");
   check(await confirmEmail(page, "parent@example.com"), "parent: confirmation email");
   check(await waitPanel(page, "parent", 20000), "parent: signs in to the parent dashboard");
-  const ph = await page.evaluate(() => ({ app: typeof showScreen, appMain: document.getElementById("appMain").hidden, owner: localStorage.getItem("satprep:owner"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k)), form: !!document.getElementById("phAdd"), email: document.getElementById("parentEmail").textContent }));
-  check(ph.app === "undefined" && ph.appMain && ph.keys.length === 0 && ph.owner === null && ph.form && ph.email === "parent@example.com", "parent: no app scripts, no progress on the device, the add-a-child form open", ph);
+  // "Add a child" is hidden until May 2027 (parent.js ADD_CHILD_OPEN; scholar-release8-test.js tests the page):
+  // the page opens with no form and no button even with no children.
+  const ph = await page.evaluate(() => ({ app: typeof showScreen, appMain: document.getElementById("appMain").hidden, owner: localStorage.getItem("satprep:owner"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k)), form: !!document.getElementById("phAdd"), button: !!document.querySelector('[data-ph="add-open"]'), email: document.getElementById("parentEmail").textContent }));
+  check(ph.app === "undefined" && ph.appMain && ph.keys.length === 0 && ph.owner === null && !ph.form && !ph.button && ph.email === "parent@example.com", "parent: no app scripts, no progress on the device, no add-a-child form or button", ph);
   const role = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.currentUser()).role);
   check(role === "parent", "parent: the account's role is parent");
   // F3: a child is added only from a confirmed address.
@@ -541,35 +530,32 @@ scenarios.parent = async () => {
     return r;
   });
   check(/^invalid: Confirm your email/.test(f3), "add child (P2 F3): refused while the parent's email isn't confirmed", f3);
-  // Add-a-child checks. The first add asks for the parent PIN too; no birth year.
-  const form0 = await page.evaluate(() => { const f = document.getElementById("phAdd"); return { ppin: !!f.elements.ppin, by: !!f.elements.birthYear, text: f.textContent }; });
-  check(form0.ppin && !form0.by && /never your child's email, phone number or photo/.test(form0.text), "add child (family picker): name and PIN only (no birth year); the parent PIN with the first child", form0);
+  // The family is set up as one from before was: the parent PIN and the children through the backend
+  // (tests/lib.js seedFamily). The form-only checks (the two PINs match, the consent box, the form's
+  // fields and its "added" message) went with the form; the backend's own add-child rules stay here.
   const noPin = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Early", exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); return "added"; } catch (e) { return e.code + ": " + e.message; } });
   check(/parent PIN first/.test(noPin), "add child: refused until the parent PIN is set", noPin);
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", ppin: "1111" });
-  check(/Parent PIN/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a trivial parent PIN is refused");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: PARENT_PIN });
-  check(/isn't your parent PIN/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the child's PIN can't be the parent PIN");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "25801" });
-  check(/4 digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the PIN is exactly 4 digits");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "1234" });
-  check(/run of digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a PIN like 1234 is refused");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", pin2: "2581" });
-  check(/don't match/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the two PINs must match");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", age: false });
-  check(/aged 13 to 17/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child (B3): the parent confirms the child is 13 to 17");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", agree: false });
-  check(/consent box/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the consent box is required");
-  await addChild(page, { name: "asha@example.com", exams: [], pin: "2580" });
-  check(/not an email/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: no email as a name");
-  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580" });
-  await page.waitForSelector(".parent-added", { timeout: 10000 });
+  const trivial = await page.evaluate(async () => { const be = SATPREP_ACCOUNT.backend; let r; try { await be.setParentPin({ pin: "1111" }); r = "set"; } catch (e) { r = e.code; } return { r, set: await be.parentPinSet() }; });
+  check(trivial.r !== "set" && trivial.set === false, "parent PIN: a trivial parent PIN is refused (backend)", trivial);
+  await page.evaluate((p) => SATPREP_ACCOUNT.backend.setParentPin({ pin: p }), PARENT_PIN);
+  const rules = await page.evaluate(async (ppin) => {
+    const be = SATPREP_ACCOUNT.backend;
+    const tryAdd = async (o) => { try { await be.addChild(Object.assign({ name: "Asha", exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" }, o)); return "added"; } catch (e) { return e.message; } };
+    return { ppin: await tryAdd({ pin: ppin }), five: await tryAdd({ pin: "25801" }), run: await tryAdd({ pin: "1234" }), age: await tryAdd({ ageBand: null }), email: await tryAdd({ name: "asha@example.com" }), n: (await be.listChildren()).length };
+  }, PARENT_PIN);
+  check(/isn't your parent PIN/.test(rules.ppin), "add child: the child's PIN can't be the parent PIN (backend)", rules.ppin);
+  check(/4 digits/.test(rules.five), "add child: the PIN is exactly 4 digits (backend)", rules.five);
+  check(/run of digits/.test(rules.run), "add child: a PIN like 1234 is refused (backend)", rules.run);
+  check(/between 13 and 17/.test(rules.age), "add child (B3): refused unless the parent confirms the child is 13 to 17 (backend)", rules.age);
+  check(/not an email/.test(rules.email), "add child: no email as a name (backend)", rules.email);
+  check(rules.n === 0, "add child: none of the refused adds made a child", rules.n);
+  await L.seedFamily(page, { ppin: PARENT_PIN, kids: [{ name: "Asha", exams: ["neet", "jee-main"], pin: "2580" }] });
+  await page.waitForSelector("#phKids", { timeout: 10000 });
   const kids1 = await kidsOf(page);
   const asha = kids1[0];
-  const added = await page.$eval(".parent-added", e => e.textContent);
   const pinNow = await page.evaluate(() => SATPREP_ACCOUNT.backend.parentPinSet());
-  check(kids1.length === 1 && asha.name === "Asha" && !asha.code && !asha.birthYear && /Who's practising/.test(added) && asha.exams.slice().sort().join() === "jee-main,neet" && asha.report === "weekly" && pinNow === true,
-    "add child: Asha is added (no code, no birth year); the page says how she practises; the parent PIN is set", { asha, added: added.slice(0, 160), pinNow });
+  check(kids1.length === 1 && asha.name === "Asha" && !asha.code && !asha.birthYear && asha.exams.slice().sort().join() === "jee-main,neet" && asha.report === "weekly" && pinNow === true,
+    "add child: Asha is added (no code, no birth year); the parent PIN is set", { asha, pinNow });
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
   check(!!mail && /Who's practising/.test(mail.text) && !/child code/.test(mail.text) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email (email_plus), with how she practises, no code");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
@@ -577,15 +563,12 @@ scenarios.parent = async () => {
     "add child: no child email; a consent record (email_plus, notice 2026-12-a, country, 13 to 17 as the parent confirmed)", server);
   const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
   check(oldNotice === "invalid", "add child: consent to an old notice version is refused");
-  await page.click('[data-ph="added-ok"]');
-  await page.click('[data-ph="add-open"]');
-  await page.waitForSelector("#phAdd");
-  const form1 = await page.evaluate(() => !!document.getElementById("phAdd").elements.ppin);
-  await addChild(page, { name: "Ravi", exams: ["sat"], pin: "3579", report: "off" });
-  await page.waitForSelector(".parent-added");
+  await L.seedFamily(page, { ppin: PARENT_PIN, kids: [{ name: "Ravi", exams: ["sat"], pin: "3579", report: "off" }] });
+  await page.waitForFunction(() => document.querySelectorAll(".ph-kid").length === 2, { timeout: 10000 }).catch(() => {});
   const kids2 = await kidsOf(page);
   const ravi = kids2.find(k => k.name === "Ravi");
-  check(kids2.length === 2 && ravi && ravi.report === "off" && form1 === false, "add child: a second child (Ravi); the parent PIN isn't asked again", { kids: kids2.map(k => k.name), form1 });
+  check(kids2.length === 2 && ravi && ravi.report === "off", "add child: a second child (Ravi), with the report off", { kids: kids2.map(k => k.name) });
+  check(await page.evaluate(() => !document.getElementById("phAdd") && !document.querySelector('[data-ph="add-open"]')), "parent page: still no \"Add a child\" with two children");
   // Card content.
   const card = await page.$eval(`[data-kid="${asha.id}"]`, e => e.textContent);
   check(!/Code|Born/.test(card) && /NEET/.test(card) && /JEE Main/.test(card) && /day streak/.test(card) && /questions, 7 days/.test(card), "parent card: exams, streak and the last 7 days (no code, no birth year)");
@@ -863,7 +846,7 @@ scenarios.demo = async () => {
   await L.waitScreen(page, "examPicker");
   const d = await page.evaluate(() => ({ demo: SATPREP_BACKEND.isDemo(), fv: SATPREP_BACKEND.firstVisit(), guest: document.body.dataset.guest, banner: !!document.getElementById("demoBanner"), auto: SATPREP_ACCOUNT.backend.autologin }));
   check(d.demo && d.fv && d.guest === "1" && d.banner && !d.auto, "demo: a new visitor gets the exam search (first-visit flow on by default), not the old guest account", d);
-  // The whole flow on the mock: the exam page (sign up first: no free questions), parent sign-up, add a child, child signs in.
+  // The whole flow on the mock: the exam page (sign up first: no free questions), parent sign-up, a child (seeded), child signs in.
   await page.click('.exam-option[data-exam="upsc-pre"]');
   await page.waitForSelector('#lpTop [data-guest-act="signup"]');
   check(!(await page.$("[data-pf-guest-try]")), "demo: no free questions without an account");
@@ -875,8 +858,9 @@ scenarios.demo = async () => {
   check(await waitPanel(page, "parent", 20000), "demo: the parent dashboard");
   check(await L.visible(page, '[data-ph="inbox"]'), "demo: the parent page says it's a demo and opens the mock inbox");
   // UPSC isn't offered for a child (phase 0: minorsExpected false); NEET is.
-  await addChild(page, { name: "Meera", exams: ["neet"], pin: "2468" });
-  await page.waitForSelector(".parent-added");
+  // A child added before "Add a child" was hidden (parent.js ADD_CHILD_OPEN).
+  await L.seedFamily(page, { ppin: PARENT_PIN, kids: [{ name: "Meera", exams: ["neet"], pin: "2468" }] });
+  await page.waitForSelector("#parentPicker:not([hidden])", { timeout: 10000 }).catch(() => {});
   const meera = (await kidsOf(page))[0];
   await pick(page, meera.id, "2468");
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
@@ -916,13 +900,13 @@ scenarios.layout = async () => {
     await makeParent(page, `p${w}@example.com`);
     await confirmEmail(page, `p${w}@example.com`);
     await waitPanel(page, "parent", 20000);
-    await addChild(page, { name: "Kiran Kumar Deshpande", exams: ["neet", "jee-main"], pin: "2468" });
-    await page.waitForSelector(".parent-added");
+    // A child added before "Add a child" was hidden (parent.js ADD_CHILD_OPEN): a long name on the card.
+    await L.seedFamily(page, { ppin: PARENT_PIN, kids: [{ name: "Kiran Kumar Deshpande", exams: ["neet", "jee-main"], pin: "2468" }] });
+    await page.waitForSelector(".ph-kid", { timeout: 10000 });
     const r3 = await L.overflowReport(page);
     check(r3.scrollWidth <= r3.vw + 1 && r3.offenders.length === 0, `${w}px: the parent page fits`, r3.offenders.slice(0, 5));
     check(r3.smallTargets.length === 0, `${w}px: parent page tap targets at least 44px`, r3.smallTargets.slice(0, 6));
     await L.shot(page, `onboarding-parent-${w}`);
-    await page.click('[data-ph="added-ok"]');
     await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);
     await settle(page);
     await waitPanel(page, "picker", 20000);

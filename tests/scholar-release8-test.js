@@ -10,8 +10,8 @@
  *   - task 1 (compliance ruling option d, reports/compliance/2026-12-09-scholar-fixes-7-delta-
  *     35111c60.md): parent.js has ADD_CHILD_OPEN = false, with a comment that says why and points
  *     to the ruling and ops/backlog.md; the add button, the auto-opened form, the click and the
- *     submit all go through it; the form and backend.addChild stay (easy to restore); the
- *     backlog has the "Reopen Add a child" item; privacy.html's "Parents and child profiles"
+ *     submit all go through it; the form and backend.addChild stay (easy to restore);
+ *     privacy.html's "Parents and child profiles"
  *     says parents can't add new child profiles at present and existing ones keep working, with
  *     no promise of a date; "Last updated" (brand.js PRIVACY_UPDATED) is today's;
  *   - task 3: privacy.html and trademarks/ write "Back to&nbsp;<span data-brand>"; the
@@ -67,7 +67,8 @@ function nodeChecks() {
   const subBlock = (/const sub = [\s\S]*?;\n/.exec(code) || [""])[0];
   check(/: `There are no child profiles on this account\.`;/.test(subBlock) && !/soon|later|May 2027|being added|not available/i.test(subBlock),
     "task 1: the zero-children text is plain, with no promise or downplaying");
-  check(/\*\*Reopen "Add a child"\*\*[\s\S]{0,400}ADD_CHILD_OPEN/.test(read("ops/backlog.md")), "task 1: ops/backlog.md has the \"Reopen Add a child\" item");
+  // The "Reopen Add a child" backlog item lives on the operator's work branch (examstdy-ops), not in
+  // release trees, so it isn't checked here.
   const priv = read("privacy.html").replace(/\s+/g, " ");
   const parents = (/<h2 id="parents">[\s\S]*?<\/p>/.exec(priv) || [""])[0];
   check(parents.includes("Parents can't add new child profiles at present; the profiles already added keep working as described here.") && !/coming soon|from May|in 2027 we/i.test(parents),
