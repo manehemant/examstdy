@@ -338,6 +338,10 @@
     } else if (difficulty && difficulty !== "mixed") {
       const only = units.filter(u => bucketOf(u) === difficulty);
       if (only.length) return take(only, n, fits, took);
+      // None at that difficulty: the other of medium and hard before anything else, so a medium
+      // set falls back to hard, never to an easy past question (owner: medium up to hard, never easy).
+      const other = units.filter(u => bucketOf(u) === (difficulty === "medium" ? "hard" : "medium"));
+      if (other.length) return take(other, n, fits, took);
     }
     if (!want) return take(units, n, fits, took);
     const out = [], used = new Set();
@@ -1088,7 +1092,7 @@
       start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
       return;
     }
-    const diff = TASK_DIFF[t.difficulty] || "mixed";
+    const diff = taskDiff(C, t);
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
     start({ series: t.section === "mixed" ? null : t.section, chapters, difficulty: diff, length: t.length || 10, task: t.id,
       label: "Plan · " + (chapters.length ? chapters.map(c => C.chapter[c].name).join(", ") : "Mixed") + " · " + (DIFF_NAMES[diff] || diff) });
@@ -1102,18 +1106,52 @@
     const len = t.length || 10;
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
     if (!chapters.length) return len;
-    const diff = TASK_DIFF[t.difficulty] || "mixed";
+    const diff = taskDiff(C, t);
     const total = chapters.reduce((a, c) => a + C.chapter[c].count, 0);
     const one = diff === "mixed" ? 0 : chapters.reduce((a, c) => a + ((C.chapter[c].by || {})[diff] || 0), 0);
     return Math.min(len, one || total);
   }
-  // The task's line with the true count (coach.js writes "<length>-question <series> set: ..."; the
-  // page's translator puts it in Marathi with that count, plan.setMedium): what its set served once
-  // started (served, noteServed), before that what it will serve. Never a promise of more.
+  // The difficulty a plan set task's set really serves, which its line names (tester, 2026-12-08:
+  // a "medium" task on a chapter with only hard questions served hard): its own when its chapters
+  // have questions at it, else the other of medium and hard (pickUnits does the same). Never easy.
+  function taskDiff(C, t) {
+    const diff = TASK_DIFF[t.difficulty] || "mixed";
+    const chapters = (t.topics || []).filter(c => C.chapter[c]);
+    if (diff === "mixed" || !chapters.length) return diff;
+    const has = (d) => chapters.some(c => ((C.chapter[c].by || {})[d] || 0) > 0);
+    const other = diff === "medium" ? "hard" : "medium";
+    return !has(diff) && has(other) ? other : diff;
+  }
+  // The task's line with the true count and difficulty, in the page's language (coach.js writes
+  // "<length>-question <series> set: <chapter>, <difficulty>" with the names of the day's language;
+  // the page's translator puts it in Marathi, plan.setMedium). Rebuilt here from the task's series
+  // and chapter, so a line kept in Marathi reads English after a switch and the other way round.
+  // The count: what its set served once started (served, noteServed), before that what it will
+  // serve. Never a promise of more.
   function taskLabel(C, t) {
     if (!t || t.kind !== "set" || typeof t.label !== "string") return t ? t.label : "";
     const n = Number.isInteger(t.served) && t.served > 0 ? t.served : taskServes(C, t);
-    return n === t.length ? t.label : t.label.replace(/^\d+-question /, n + "-question ");
+    const diff = taskDiff(C, t);
+    const chapters = (t.topics || []).filter(c => C.chapter[c]);
+    const series = C.series.find(s => s.key === t.section);
+    if (series && chapters.length === 1) return n + "-question " + series.label + " set: " + C.chapter[chapters[0]].name + ", " + diff;
+    // Any other line (the taper's mixed warm-up has no names): its count and difficulty.
+    const line = n === t.length ? t.label : t.label.replace(/^\d+-question /, n + "-question ");
+    return diff === "mixed" ? line : line.replace(/, (easy|medium|hard)\b/, ", " + diff);
+  }
+  // The task's reason with its chapter and series names in the page's language (coach.js wrote
+  // them in the day's language): every language's name in pack.json put back as today's.
+  function taskWhy(C, t) {
+    if (!t || typeof t.why !== "string" || !t.why || t.kind !== "set") return t ? t.why || "" : "";
+    const swap = [];
+    const add = (v, now) => { if (v && typeof v === "object" && now) for (const s of Object.values(v)) if (typeof s === "string" && s && s !== now) swap.push([s, now]); };
+    for (const sub of Array.isArray(C.json.syllabus) ? C.json.syllabus : []) {
+      for (const ch of Array.isArray(sub && sub.chapters) ? sub.chapters : []) if (ch && (t.topics || []).includes(ch.id) && C.chapter[ch.id]) add(ch.name, C.chapter[ch.id].name);
+    }
+    const series = C.series.find(s => s.key === t.section);
+    for (const x of ((C.json.dashboard || {}).series || [])) if (series && x && x.key === t.section) add(x.label, series.label);
+    // Longest first, so a name inside a longer one isn't half swapped.
+    return swap.sort((a, b) => b[0].length - a[0].length).reduce((s, [from, to]) => s.split(from).join(to), t.why);
   }
   // A plan task's set has started with n questions: kept on today's plan, so its line says so.
   function noteServed(C, id, n) {
@@ -1170,7 +1208,7 @@
     const est = C.series.filter(s => level[s.key] !== null && level[s.key] !== undefined).map(s => esc(s.label) + " <b>" + level[s.key] + "</b>" + unit);
     const tasks = store.tasks.map(t => {
       const done = (store.done || []).includes(t.id);
-      return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(taskLabel(C, t))}</span>${t.why ? `<span class="pf-task-why">${esc(t.why)}</span>` : ""}</div>` +
+      return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(taskLabel(C, t))}</span>${t.why ? `<span class="pf-task-why">${esc(taskWhy(C, t))}</span>` : ""}</div>` +
         (done ? `<span class="pf-task-done">Done</span>` : `<button type="button" class="btn btn-primary pf-task-go" data-pf-task="${esc(t.id)}">Start</button>`) + `</li>`;
     }).join("");
     // Practice by subject: one row per score series (subject or paper) with
@@ -1429,9 +1467,11 @@
     pack: () => pack,
     // The pack as this runner knows it (core/mock.js builds its papers from it).
     ctxFor: (p) => ctx(p),
-    // For tests: how many questions a plan task's set serves, and its line with that count.
+    // For tests: how many questions a plan task's set serves, at which difficulty, and its line and reason.
     taskServes: (t) => taskServes(ctx(pack), t),
+    taskDiff: (t) => taskDiff(ctx(pack), t),
     taskLabel: (t) => taskLabel(ctx(pack), t),
+    taskWhy: (t) => taskWhy(ctx(pack), t),
     // The questions practice may serve in one topic (manifest "practice" buckets), or null without them.
     servedIn: (p, topic) => { const M = root.LOADER.forPack(p.id).manifest; return M && M.practice ? practiceCount(p, M.practice[topic]) : null; },
     // A finished mock's answers (core/mock.js): the daily goal's counts across
