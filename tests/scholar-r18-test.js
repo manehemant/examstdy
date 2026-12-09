@@ -9,7 +9,9 @@
  *     the file itself; a file without toughness (written before r18) counts as stale and never shows.
  *  2. The estimate wording (compliance ruling 2026-12-10, 2cd3938b): "Practice estimate, not a
  *     predicted score." / "सरावाचा अंदाज, अपेक्षित गुण नव्हे."; "Practice estimate" without
- *     "(rough)"; no "calibrated yet" or "trend"; GRE keeps "This isn't an ETS score.".
+ *     "(rough)"; no "calibrated yet" or "trend"; GRE keeps "This isn't an ETS score.". Round 2: the
+ *     mock line drops its easy-questions sentence and shows in Marathi too (plan.rough alone,
+ *     mk.res.estimate after the full-paper marks).
  *  3. Tester L1 (e85d2c76): a review task whose count drops to 1 gives the singular reason
  *     (plan.spaced1). I2: the home holds a review task back until the due weak spots' questions are
  *     known, so its count never includes ones practice refuses, not even on the first paint.
@@ -76,14 +78,19 @@ function nodeChecks() {
     "r.added": { en: "Added to your progress chart: {list}. " + ESTIMATE.en, mr: "प्रगतीच्या तक्त्यात भर: {list}. " + ESTIMATE.mr },
     "eh.noEstimate": { en: "Finish a set and a practice estimate shows here.", mr: "एक संच पूर्ण केला की सरावाचा अंदाज इथे दिसेल." },
     "q.linkRefused": REFUSED,
+    "mk.res.estimate": { en: "For the full paper: about {n} of {m} marks. " + ESTIMATE.en, mr: "पूर्ण पेपरसाठी: {m} पैकी सुमारे {n} गुण. " + ESTIMATE.mr },
   };
   const off = Object.keys(want).filter(k => !S[k] || S[k].en !== want[k].en || S[k].mr !== want[k].mr);
-  check(off.length === 0, "2/4: plan.rough, plan.estimate, chart.title, r.added, eh.noEstimate and q.linkRefused read as ruled, in English and Marathi", off.map(k => [k, S[k]]));
+  check(off.length === 0, "2/4: plan.rough, plan.estimate, chart.title, r.added, eh.noEstimate, q.linkRefused and mk.res.estimate read as ruled, in English and Marathi", off.map(k => [k, S[k]]));
   const src = ["core/runner.js", "core/mock.js", "core/workspace.js", "core/strings.js"].map(read).join("\n");
   check(!/\(rough\)|Rough practice|calibrated yet|as a trend|ढोबळ|न पडताळ|कल म्हणून/i.test(src), "2: no \"rough\", \"calibrated yet\" or \"trend\" wording left (en or mr) in runner, mock, workspace or strings");
   const rn = read("core/runner.js"), mk = read("core/mock.js"), ws = read("core/workspace.js");
   check(rn.includes('const ROUGH = "' + ESTIMATE.en + '";') && rn.includes("\" This isn't an ETS score.\""), "2: practice results: \"Practice estimate, not a predicted score.\"; GRE keeps \"This isn't an ETS score.\"");
-  check(mk.includes('const ROUGH = "' + ESTIMATE.en + " Our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.\";"), "2: mock results: the same line, then the no-easy sentence");
+  // Round 2 (owner's lean rule): the mock line is the same sentence only; the no-easy sentence is gone.
+  check(mk.includes('const ROUGH = "' + ESTIMATE.en + '";') && !/leave out easy questions|allows for each question's difficulty/.test(mk + read("core/strings.js")),
+    "2: mock results: \"Practice estimate, not a predicted score.\" and nothing after it (no easy-questions sentence)");
+  check(mk.includes('"For the full paper: about " + e.est.marks + " of " + e.est.max + " marks. " + ROUGH') && mk.includes("estEl.textContent = ROUGH;"),
+    "2: mock results write the line alone (plan.rough) or after the full-paper marks (mk.res.estimate)");
   check(rn.includes("<span>Practice estimate</span> ") && ws.includes('" practice estimate";'), "2: the home estimate and chart title say \"Practice estimate\" with no \"(rough)\"");
 
   // 3. The singular reason the runner gives is plan.spaced1's English (core/i18n.js shows its Marathi).
@@ -94,9 +101,9 @@ function nodeChecks() {
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
-  check(v(/core\/strings\.js\?v=(\d+)/) >= 28 && v(/core\/runner\.js\?v=(\d+)/) >= 42 && v(/core\/mock\.js\?v=(\d+)/) >= 26 && v(/core\/pyq\.js\?v=(\d+)/) >= 22 &&
-    v(/core\/qlink\.js\?v=(\d+)/) >= 8 && v(/core\/landing\.js\?v=(\d+)/) >= 8 && v(/core\/workspace\.js\?v=(\d+)/) >= 42 && sw && Number(sw[1]) >= 159,
-    "versions: strings v28, runner v42, mock v26, pyq v22, qlink v8, landing v8, workspace v42, SHELL_VERSION 159 (or later)", sw && sw[1]);
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 29 && v(/core\/runner\.js\?v=(\d+)/) >= 42 && v(/core\/mock\.js\?v=(\d+)/) >= 27 && v(/core\/pyq\.js\?v=(\d+)/) >= 22 &&
+    v(/core\/qlink\.js\?v=(\d+)/) >= 8 && v(/core\/landing\.js\?v=(\d+)/) >= 8 && v(/core\/workspace\.js\?v=(\d+)/) >= 42 && sw && Number(sw[1]) >= 160,
+    "versions: strings v29, runner v42, mock v27, pyq v22, qlink v8, landing v8, workspace v42, SHELL_VERSION 160 (or later)", sw && sw[1]);
 }
 
 // ── Browser helpers ──
@@ -263,6 +270,13 @@ async function signedIn(browser, base, lang, errors) {
     // 2: the estimate line in the page's language.
     const tr = await page.evaluate((en) => ({ rough: I18N.translate(en) || en, added: I18N.translate("Added to your progress chart: Paper 1 about 50 marks. " + en) || "" }), ESTIMATE.en);
     check(tr.rough === ESTIMATE[lang] && tr.added.endsWith(ESTIMATE[lang]), `2 ${tag}: the estimate caveat shows as "${ESTIMATE[lang]}"`, tr);
+    // Round 2: the mock results' line, both ways core/mock.js writes it, in the page's language.
+    const mk = await page.evaluate(() => {
+      const R = window.MOCK && MOCK.ROUGH, full = "For the full paper: about 135 of 200 marks. " + R;
+      return { R, alone: I18N.translate(R) || R, full: I18N.translate(full) || full };
+    });
+    const fullWant = lang === "mr" ? "पूर्ण पेपरसाठी: २०० पैकी सुमारे १३५ गुण. " + ESTIMATE.mr : "For the full paper: about 135 of 200 marks. " + ESTIMATE.en;
+    check(mk.R === ESTIMATE.en && mk.alone === ESTIMATE[lang] && mk.full === fullWant, `2 ${tag}: round 2: the mock line is "${ESTIMATE.en}" alone, shown as "${ESTIMATE[lang]}", and "${fullWant}" with the marks`, mk);
     await ctx.close();
   }
 }

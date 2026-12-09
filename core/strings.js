@@ -608,6 +608,10 @@
     "mk.res.timeUsed": { en: "Time used", mr: "लागलेला वेळ" },
     "mk.res.perQ": { en: "Time per answered question", mr: "सोडवलेल्या प्रश्नामागे वेळ" },
     "mk.res.marksNote": { en: "Marks follow the exam's marking scheme for each section. Only saved answers count.", mr: "गुण प्रत्येक विभागाच्या परीक्षेतील गुणदान पद्धतीनुसार मोजले जातात. फक्त जतन केलेली उत्तरे मोजली जातात." },
+    // A mock's estimate line (core/mock.js renderResults, "… marks. " + ROUGH): matched whole, ending
+    // in plan.rough's Marathi. Alone, ROUGH is plan.rough's English (r18 round 2).
+    "mk.res.estimate": { en: "For the full paper: about {n} of {m} marks. Practice estimate, not a predicted score.",
+      mr: "पूर्ण पेपरसाठी: {m} पैकी सुमारे {n} गुण. सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
     "mk.res.bySection": { en: "By section", mr: "विभागानुसार" },
     "mk.res.byTopic": { en: "By topic", mr: "प्रकरणानुसार" },
     "mk.res.topic": { en: "Topic", mr: "प्रकरण" },

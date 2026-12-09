@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "9bdd1e0567ab",
+  "version": "d2bc72ab4071",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-09",
   "banks": {
@@ -19,9 +19,9 @@
     "msse-intel": {
       "idPrefix": "msse-intel:",
       "ids": {
-        "file": "msse-intel/ids.16c986fda0a2.json",
-        "bytes": 15464,
-        "sha256": "16c986fda0a2528e3c09d99ce6c629583401f38b7d2dc8cc111c45a6418c7b71"
+        "file": "msse-intel/ids.d7131bb0a155.json",
+        "bytes": 15490,
+        "sha256": "d7131bb0a155234c1ee85dbf15e4264a0dae2d8467fc4fdf98b5bf73b0bfcfb1"
       }
     },
     "msse-math": {
@@ -150,7 +150,7 @@
       "id": "msse-en.fl-creative-writing",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-creative-writing.9e0b48898679.en.json",
+      "file": "msse-en/fl-creative-writing.6ebaa7f8b0ae.en.json",
       "topics": [
         "msse-en.fl-creative-writing.titles-captions",
         "msse-en.fl-creative-writing.paragraph-story",
@@ -167,8 +167,8 @@
         "msse-en.fl-creative-writing.write-up"
       ],
       "count": 51,
-      "bytes": 51157,
-      "sha256": "9e0b48898679dbe22f51d7b555a56f6e820d0e30dc7ff9d9e3265f005ae4845b"
+      "bytes": 51407,
+      "sha256": "6ebaa7f8b0aecd6e844b98fa75359a5be1f1e8bf603274adce47c278fb300107"
     },
     {
       "id": "msse-en.fl-reading",
@@ -393,16 +393,16 @@
       "id": "msse-intel.analogy",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/analogy.c6d3660f58cc.en.json",
+      "file": "msse-intel/analogy.33c34c7bc367.en.json",
       "topics": [
         "msse-intel.analogy.words",
         "msse-intel.analogy.figures",
         "msse-intel.analogy.numbers",
         "msse-intel.analogy.alphabet"
       ],
-      "count": 112,
-      "bytes": 114565,
-      "sha256": "c6d3660f58ccc6af3dafa008a30d3115049dc0221cca1df5f5aafce21222cdc8",
+      "count": 114,
+      "bytes": 118352,
+      "sha256": "33c34c7bc367af08ca10a7c2ac6ae108c163e7dfc936d7464a4ac629fd9d07ac",
       "langs": {
         "mr": {
           "file": "msse-intel/analogy.7fcae6c55e8c.mr.json",
@@ -463,15 +463,15 @@
       "id": "msse-intel.water-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/water-image.3b2d3fd6ae05.en.json",
+      "file": "msse-intel/water-image.786656d1d989.en.json",
       "topics": [
         "msse-intel.water-image.figures",
         "msse-intel.water-image.numbers",
         "msse-intel.water-image.letters"
       ],
       "count": 36,
-      "bytes": 34360,
-      "sha256": "3b2d3fd6ae0592746b921ce2aa23b08e56df935e9484828489a0101a8aa76e7e",
+      "bytes": 35134,
+      "sha256": "786656d1d989bddd63316cc678869e7c2d7c61d180c14856592cf26fc7a2c831",
       "langs": {
         "mr": {
           "file": "msse-intel/water-image.40c53a99fac4.mr.json",
@@ -485,15 +485,15 @@
       "id": "msse-intel.mirror-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/mirror-image.be72c4a0ab03.en.json",
+      "file": "msse-intel/mirror-image.9db37a008609.en.json",
       "topics": [
         "msse-intel.mirror-image.figures",
         "msse-intel.mirror-image.numbers",
         "msse-intel.mirror-image.letters"
       ],
       "count": 39,
-      "bytes": 36795,
-      "sha256": "be72c4a0ab03c46b45dd8b2e3f54b7a3d0c15ae20443986325acaa467790f79d",
+      "bytes": 38878,
+      "sha256": "9db37a008609bf1613484e45ed5c8bb2f2d1b72c5ce894fd2e44f7237fe9a842",
       "langs": {
         "mr": {
           "file": "msse-intel/mirror-image.b47698610c81.mr.json",
@@ -527,14 +527,14 @@
       "id": "msse-intel.logic",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/logic.5653f9cc1204.en.json",
+      "file": "msse-intel/logic.2ee4976555cc.en.json",
       "topics": [
         "msse-intel.logic.verbal",
         "msse-intel.logic.counting-figures"
       ],
       "count": 98,
       "bytes": 85978,
-      "sha256": "5653f9cc1204aed81b5ca94b5c97529d4270fefc86136c5ba7e3212a2705e12f",
+      "sha256": "2ee4976555ccbc01f05366bb9602b66d609ade2c5e2c908b6c691325b5cc8a8e",
       "langs": {
         "mr": {
           "file": "msse-intel/logic.55a20945283d.mr.json",
@@ -548,7 +548,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.3206b95b3cd7.en.json",
+      "file": "msse-intel/puzzles.ff1cd921cd82.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -559,8 +559,8 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 151975,
-      "sha256": "3206b95b3cd7041dd8b0e73ee0c3b0a20da43060cc0e43cd77748fb3e7f1ed8d",
+      "bytes": 152018,
+      "sha256": "ff1cd921cd82c9b90ddc2fe0d34a4704544a9bf2558dbc8e0a27a6e257758437",
       "langs": {
         "mr": {
           "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",

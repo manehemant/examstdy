@@ -120,8 +120,10 @@
   const num = (n) => { try { return Number(n).toLocaleString("en-IN"); } catch (_) { return String(n); } };
   const WEAK_MAX = 3;          // topics listed under "What to practise next"
   const WEAK_BELOW = 0.6;      // a topic is weak below this share of its marks
-  // Compliance ruling 2026-12-10 (2cd3938b): only "not a predicted score" is required; no self-downplaying.
-  const ROUGH = "Practice estimate, not a predicted score. Our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
+  // Compliance ruling 2026-12-10 (2cd3938b): only "not a predicted score" is required; the owner's lean
+  // rule drops any precautionary sentence after it (r18 round 2). Alone it is plan.rough's English, so
+  // core/i18n.js shows its Marathi; with the full-paper marks in front it is mk.res.estimate.
+  const ROUGH = "Practice estimate, not a predicted score.";
 
   let pack = null;      // the pack on show
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }

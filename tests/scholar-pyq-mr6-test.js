@@ -29,6 +29,9 @@ const OURS_EN1 = "left out by us: disputed key";
 const OURS_EN = "left out by us: disputed keys";
 const OURS_MR = "उत्तरसूचीवर शंका";
 const BUG_LINE = "६९ प्रश्न (१ प्रश्न परीक्षा परिषदेने रद्द केला; ५ प्रश्न आम्ही वगळले: " + OURS_MR + ")";
+// The shipped 2022 PSS Paper 2 (Marathi medium): 70 since r18 round 2, when msse-intel:72pcyavnwk
+// (Q50, acceptSets) was approved into the paper; it was BUG_LINE's 69 with 5 left out.
+const PAPER_LINE = "७० प्रश्न (१ प्रश्न परीक्षा परिषदेने रद्द केला; ४ प्रश्न आम्ही वगळले: " + OURS_MR + ")";
 
 function nodeChecks() {
   require(path.join(ROOT, "core", "strings.js"));
@@ -104,7 +107,7 @@ async function browserChecks() {
         all: [...document.querySelectorAll("#pyqTable .pyq-meta")].map(e => e.textContent), sw: document.documentElement.scrollWidth - innerWidth };
     });
     info("msse-7 mr 360 2022 PSS Paper 2: " + JSON.stringify(s.line));
-    check(s.lang === "mr" && s.line === BUG_LINE && s.visible, `msse-7 mr 360: 2022 PSS Paper 2 reads "${BUG_LINE}"`, s.line);
+    check(s.lang === "mr" && s.line === PAPER_LINE && s.visible, `msse-7 mr 360: 2022 PSS Paper 2 reads "${PAPER_LINE}"`, s.line);
     const latin = s.all.filter(t => /[A-Za-z0-9]/.test(t));
     check(s.all.length > 0 && latin.length === 0, `msse-7 mr 360: none of the ${s.all.length} meta lines has Latin letters or ASCII digits`, latin.slice(0, 3));
     check(s.sw <= 0, "msse-7 mr 360: no sideways scroll", s.sw);

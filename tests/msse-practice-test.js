@@ -66,9 +66,12 @@ function withoutOld(site) {
     fs.writeFileSync(f, fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
       const it = JSON.parse(l);
       if (it.review.status !== "retired") {
-        it.review.log.push({ from: it.review.status, to: "retired", by: "test", at: TODAY, note: "test only: the state before the owner's approval" });
+        // Never before the item's last log date: TODAY is UTC, and an approval dated today in India
+        // (before 05:30 IST) would otherwise read as going back in time (r18 round 2).
+        const last = (it.review.log[it.review.log.length - 1] || {}).at || TODAY, at = last > TODAY ? last : TODAY;
+        it.review.log.push({ from: it.review.status, to: "retired", by: "test", at, note: "test only: the state before the owner's approval" });
         it.review.status = "retired";
-        it.retired = { at: TODAY, reason: "test only: the state before the owner's approval" };
+        it.retired = { at, reason: "test only: the state before the owner's approval" };
         n++;
       }
       return JSON.stringify(it);
@@ -90,7 +93,8 @@ function approveOld(site) {
         all++;
         const chain = steps(it);
         let from = s;
-        for (const to of chain.slice(chain.indexOf(from) + 1)) { it.review.log.push({ from, to, by: "test", at: TODAY, note: "test only: the owner's approval of the old-format papers" }); from = to; }
+        const last = (it.review.log[it.review.log.length - 1] || {}).at || TODAY, at = last > TODAY ? last : TODAY; // as in withoutOld
+        for (const to of chain.slice(chain.indexOf(from) + 1)) { it.review.log.push({ from, to, by: "test", at, note: "test only: the owner's approval of the old-format papers" }); from = to; }
         it.review.status = "approved";
         n++;
       }
