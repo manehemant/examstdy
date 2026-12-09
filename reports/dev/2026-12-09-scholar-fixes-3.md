@@ -132,3 +132,59 @@ On a chapter that has **both** levels, a passage-based set such as FL Comprehens
 - `core/runner.js`
 - `tests/scholar-fixes3-test.js`
 - `reports/dev/2026-12-09-scholar-fixes-3.md`
+
+## Round 3 (on 348b66e0): copy removals, Marathi leave confirm, birth-year wrap
+
+### What changed
+1. **Precautionary lines removed** (owner lean rule)
+   - `core/workspace.js`: the pattern's source line now ends at the factual "checked {date}." The trailing "Confirm with the official notice before the exam." is gone.
+   - `weightNotes` no longer adds "“Official” shares are as the conducting body describes them." The "about N% (official)" share labels are unchanged.
+   - `core/strings.js`: `pt.checked` is now "· checked {t}." / "· तपासले: {t}.". The unused `pt.officialNote` entry is removed. No replacement line was added.
+2. **Parent identity note** (`parent.js`): the "Coming soon:" prefix is dropped. The rest of the sentence is word for word as before (Indian law; before May 2027; DigiLocker example; profiles paused, then deleted). It has no Marathi twin, because the parent page isn't translated. `privacy.html` is untouched.
+3. **Tester L2** (`core/runner.js` `leave`): the confirm now comes from `I18N.t("q.leave")` / `I18N.t("q.leaveDone")`. Both entries already existed in strings.js with Marathi, so no new string was needed. The English fallback is kept for a page without I18N.
+4. **Tester L1** (`core/strings.js` `acct.born`): the Marathi is "जन्मवर्ष{NBSP}{n}". The no-break space (U+00A0) is a literal character, with a comment above the entry. At 360 the line still wraps (2 lines), but now the year stays with "जन्मवर्ष".
+
+### Versions
+- `index.html`: core/strings.js v10 → v11, core/workspace.js v39 → v40, parent.js v15 → v16.
+- runner.js stays at v33 and SHELL at 132. Both were bumped in round 1, and the branch is still undeployed (production cb44f9f8 has v32 / 131).
+- account.js was not touched.
+
+### Tests
+- `tests/scholar-fixes3-test.js`: **102** checks (was 88).
+  - Node: none of the removed lines remain in either language; the Marathi "तपासले: <date>." ends there; `acct.born` uses a no-break space; the q.leave and q.leaveDone Marathi; runner asks I18N for them; the parent note keeps its facts with no "Coming soon".
+  - Browser (msse-7 at 360x640, en and mr): the pattern line ends at the checked date and the page has no removed line; leaving a started set asks "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." in mr and the English text in en, and Cancel keeps the set; in Settings, the word and the year share a line, with U+00A0 between them in mr.
+- Updated pins:
+  - `tests/msse-polish-test.js`: the en checked line now must end at the date, and the `acct.born` and account line expect the no-break space.
+  - `tests/msse-polish2-test.js`: the account line expects the no-break space, in Node and in the browser.
+
+| Suite | Result |
+|---|---|
+| scholar-fixes3-test | **102 / 0** |
+| scholarship-only-test | 523 / 0 |
+| msse-polish2-test | 57 / 0 |
+| msse-polish-test | 33 / 0 |
+| phase4c-unit-test | 276 / 0 |
+| practice-marathi-test | 151 / 0 |
+| i18n-test | 63 / 0 |
+| onboarding-test (parent page) | 198 / 2. Both fails are "search page tap targets at least 44px" at 360 and 390: `a.home-nav-link` "Exams" measures 43x44. That is the home nav, which this round does not touch (no CSS or nav markup changed). Not re-run on base in the time box. |
+| `node tools/validate-content.js --all` | 14 banks, each 0 errors and 0 warnings |
+
+`node --check` passes on every changed JS file. No suite pins the parent note's text. Every suite closed its own server, and I started no server by hand.
+
+### For the tester
+- msse-7 / msse-4 pattern card in en and mr: the line ends at "checked …" / "तपासले: …".
+- GRE syllabus note: no official-shares line, and Reading Comprehension still says "(official)".
+- The parent page note.
+- The leave confirm in mr, both with some questions answered and with all of them answered.
+- Settings at 360 in mr.
+
+### Uncommitted (round 3)
+- `core/runner.js`
+- `core/strings.js`
+- `core/workspace.js`
+- `parent.js`
+- `index.html`
+- `tests/scholar-fixes3-test.js`
+- `tests/msse-polish-test.js`
+- `tests/msse-polish2-test.js`
+- `reports/dev/2026-12-09-scholar-fixes-3.md`

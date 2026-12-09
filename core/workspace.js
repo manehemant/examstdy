@@ -957,7 +957,7 @@
       bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
     }
     if (checked) bits.push("checked " + esc(checkedText(checked)));
-    if (bits.length) html += `<p class="eh-source">${v.name ? esc(T(v.name)) + " · " : ""}${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
+    if (bits.length) html += `<p class="eh-source">${v.name ? esc(T(v.name)) + " · " : ""}${bits.join(" · ")}.</p>`;
     if (groups.length) {
       const wrap = (g) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc((g.paper || "Sections") + (g.minutes ? " · " + minutesText(g.minutes) : ""))}</caption>${tableHead}<tbody>${sectionRows(J, g.sections)}</tbody></table></div>`;
       html += `<details class="eh-more"><summary>See the full pattern</summary>${groups.map(wrap).join("")}</details>`;
@@ -1015,7 +1015,6 @@
     for (const k of kinds) if (k.startsWith("paper:")) out.push("CSAT % = the chapter's share of the questions in the " + k.slice(6) + " paper (our count); later papers differ.");
     if (kinds.has("borrowed")) out.push("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet.");
     if (kinds.has("even")) out.push("“Even split” is our assumption; the conducting body publishes no split.");
-    if (kinds.has("official")) out.push("“Official” shares are as the conducting body describes them.");
     return out.join(" ");
   }
 

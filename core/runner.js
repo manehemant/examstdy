@@ -661,7 +661,11 @@
     if (!run) return to === "home" ? toHome() : backHome();
     if (run.spec.link) { endLink(false, to); return; }
     const answered = run.states.filter(s => s.answer).length;
-    if (answered && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
+    // A confirm box isn't in the page, so the translator never sees it: ask I18N (tester L2 of a7e0ad68).
+    const done = answered >= run.questions.length;
+    const ask = root.I18N && typeof root.I18N.t === "function" ? root.I18N.t(done ? "q.leaveDone" : "q.leave")
+      : done ? "Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.";
+    if (answered && !window.confirm(ask)) return;
     stopRun();
     if (to === "home") toHome(); else backHome();
   }

@@ -26,6 +26,10 @@
  *     after a reload, and Marathi again after switching back (no Latin chapter name left);
  *   - fix 3: at 360x640, in Marathi and English, after sending a report the Close button is fully
  *     on screen and inside the dialog's visible box without scrolling.
+ *   - round 3 (Node and msse-7 at 360x640, en and mr): no "Confirm with the official notice" or
+ *     official-shares line (the pattern line ends at its checked date); the parent page's identity
+ *     note has no "Coming soon:"; leaving a started set asks in the page's language (tester L2);
+ *     Settings keeps "जन्मवर्ष" and the year on one line (no-break space, tester L1).
  */
 "use strict";
 const fs = require("fs");
@@ -66,6 +70,20 @@ function nodeChecks() {
   const report = read("core/report.js");
   check(/querySelector\("\.report-comment"\)\.hidden = true;/.test(report) && /\$\("reportPrivacy"\)\.hidden = true;/.test(report) && /reportCancel"\)\.scrollIntoView\(\{ block: "nearest" \}\)/.test(report),
     "fix 3: after sending, the comment and privacy line fold away and Close is scrolled into view");
+
+  // ── Round 3 ──
+  const strings = read("core/strings.js"), ws = read("core/workspace.js"), parent = read("parent.js");
+  check(!/Confirm with the official notice|अधिकृत सूचनेशी|conducting body describes them|सांगितल्याप्रमाणे आहे|pt\.officialNote/.test(strings + ws),
+    "round 3: no \"Confirm with the official notice\" or \"“Official” shares are as …\" line in English or Marathi (workspace.js, strings.js)");
+  I.set("mr");
+  const chk = I.translate("· checked ६ डिसेंबर, २०२६.");
+  check(/तपासले: ६ डिसेंबर, २०२६\.$/.test(chk) && !/checked|अधिकृत/.test(chk), "round 3: the Marathi pattern line keeps \"तपासले: <date>.\" and nothing after it", chk);
+  check(I.t("acct.born", { n: 1996 }) === "जन्मवर्ष १९९६", "round 3 (L1): \"जन्मवर्ष\" and the year are joined by a no-break space", I.t("acct.born", { n: 1996 }));
+  check(I.t("q.leave") === "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." && I.t("q.leaveDone") === "निकाल न पाहता बाहेर पडायचे? हा संच नोंदवला जाणार नाही.", "round 3 (L2): the leave confirms have Marathi (q.leave, q.leaveDone)");
+  I.set("en");
+  check(/I18N\.t\(done \? "q\.leaveDone" : "q\.leave"\)/.test(runner), "round 3 (L2): core/runner.js asks I18N for the leave confirm");
+  check(/data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult\. Before May 2027 we'll ask you to confirm your identity and age \(for example with DigiLocker\); without it your children's profiles are paused and later deleted\.</.test(parent) && !/coming soon/i.test(parent.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "")),
+    "round 3: the parent page's identity note has no \"Coming soon:\" and keeps its facts");
 }
 
 async function openPack(browser, base, id, lang, vp, errors) {
@@ -279,6 +297,58 @@ async function reportChecks(browser, base, errors) {
   }
 }
 
+// ── Round 3 ──
+const PHONE = { width: 360, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
+async function round3Checks(browser, base, errors) {
+  for (const lang of ["en", "mr"]) {
+    const page = await openPack(browser, base, "msse-7", lang, PHONE, errors);
+    // The pattern line ends at the checked date; no precautionary line, no official-shares note.
+    const ws = await page.evaluate(() => ({ src: [...document.querySelectorAll("#ehPatternBody .eh-source")].map(e => e.textContent), all: document.getElementById("examHome").textContent }));
+    info(`round 3 msse-7 ${lang} pattern source: ` + JSON.stringify(ws.src));
+    const dateEnd = lang === "en" ? /checked 2026-12-06\.$/ : /तपासले: ६ डिसेंबर, २०२६\.$/;
+    check(ws.src.length > 0 && ws.src.every(s => dateEnd.test(s.trim())) && !/official notice|अधिकृत सूचने|conducting body describes|सांगितल्याप्रमाणे/.test(ws.all),
+      `round 3: msse-7 ${lang}: the pattern line ends at the checked date, with no "confirm with the official notice" or official-shares line`, ws.src);
+
+    // L2: the leave confirm is in the page's language.
+    await page.click("[data-pf-auto]");
+    await page.waitForSelector("#pfOptions .option", { visible: true, timeout: 30000 });
+    await page.click("#pfOptions .option");
+    await page.click("#pfSubmit");
+    await settle(200);
+    const said = [];
+    const onDialog = (d) => { said.push(d.message()); d.dismiss().catch(() => {}); };
+    page.on("dialog", onDialog);
+    await page.evaluate(() => document.getElementById("pfBack").click());
+    await settle(400);
+    page.off("dialog", onDialog);
+    const want = lang === "mr" ? "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." : "Leave this set and go back? It won't be recorded.";
+    check(said.length === 1 && said[0] === want, `round 3 (L2): msse-7 ${lang}: leaving a started set asks "${want}"`, said);
+    const still = await page.evaluate(() => !document.getElementById("pfQuiz").hidden);
+    check(still, `round 3 (L2): msse-7 ${lang}: Cancel keeps the set open`, still);
+
+    // L1: Settings' account line at 360: "जन्मवर्ष" and the year on the same line.
+    await page.evaluate(() => { const b = document.getElementById("pfBack"); window.confirm = () => true; b.click(); });
+    await settle(300);
+    await page.evaluate(() => document.getElementById("settingsBtn").click());
+    await page.waitForFunction(() => document.getElementById("settingsDialog").open && document.getElementById("acctMeta").textContent, { timeout: 10000 }).catch(() => null);
+    await settle(400);
+    const m = await page.evaluate((lang) => {
+      const el = document.getElementById("acctMeta"), text = el.textContent;
+      const word = lang === "mr" ? "जन्मवर्ष" : "born";
+      const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(word));
+      if (!node) return { text, found: false };
+      const i = node.textContent.indexOf(word), yr = /[0-9०-९]{4}/.exec(node.textContent.slice(i));
+      const rect = (a, b) => { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); const rs = r.getClientRects(); return [Math.round(rs[0].top), Math.round(rs[rs.length - 1].top)]; };
+      const lineH = parseFloat(getComputedStyle(el).lineHeight) || 20;
+      return { text, found: true, word: rect(i, i + word.length), year: yr ? rect(i + yr.index, i + yr.index + 4) : null, lines: Math.round(el.getBoundingClientRect().height / lineH), sep: node.textContent.charAt(i + word.length) };
+    }, lang);
+    info(`round 3 Settings account line (${lang}, 360): ` + JSON.stringify(m));
+    if (lang === "mr") check(m.found && m.year && m.word[0] === m.year[0] && m.sep === " ", "round 3 (L1): msse-7 mr 360: \"जन्मवर्ष\" and the birth year stay on one line (no-break space)", m);
+    else check(m.found && m.year && m.word[0] === m.year[0], "round 3 (L1): msse-7 en 360: \"born\" and the year on one line", m);
+    await page.close();
+  }
+}
+
 async function browserChecks() {
   const RS = require("./route-server");
   const pub = RS.build();
@@ -291,6 +361,7 @@ async function browserChecks() {
     await manualChecks(browser, base, errors);
     await languageChecks(browser, base, errors);
     await reportChecks(browser, base, errors);
+    await round3Checks(browser, base, errors);
   } finally {
     await browser.close();
     await new Promise(r => server.close(r));

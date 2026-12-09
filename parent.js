@@ -218,7 +218,7 @@
     home.innerHTML =
       `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
       `<p class="picker-sub">Add each child here with their name and a 4-digit PIN. They practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.</p>` +
-      `<p class="field-note" data-identity-note>Coming soon: Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>${demo}</div>` +
+      `<p class="field-note" data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>${demo}</div>` +
       (justAdded ? addedHtml(justAdded) : "") +
       `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
       (addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +

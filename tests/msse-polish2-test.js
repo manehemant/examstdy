@@ -129,7 +129,7 @@ function nodeChecks() {
   // ── Fix 4: the add box ──
   I.set("mr");
   check(I.translate("Parent or tutor email") === "पालक किंवा शिक्षकांचा ईमेल" && I.translate("parent@example.com") === "ईमेल पत्ता", "fix 4: the add box's label and placeholder have Marathi");
-  check(I.translate("Signed in with email · युनायटेड स्टेट्स · born 1996") === "ईमेलने साइन इन · युनायटेड स्टेट्स · जन्मवर्ष १९९६", "fix 4: the account line with the Marathi country name reads all Marathi");
+  check(I.translate("Signed in with email · युनायटेड स्टेट्स · born 1996") === "ईमेलने साइन इन · युनायटेड स्टेट्स · जन्मवर्ष १९९६", "fix 4: the account line with the Marathi country name reads all Marathi");
 
   // ── Fix 5: one set.medium ──
   const src = read("core/strings.js");
@@ -175,7 +175,7 @@ async function settingsChecks(browser, base, requests, errors) {
   info("Settings mr: " + JSON.stringify({ sync: mr.sync, meta: mr.meta, ph: mr.ph, label: mr.label }));
   check(/^प्रगती .*डिसेंबर|^प्रगती .*जानेवारी|^प्रगती .* रोजी सिंक झाली\./.test(mr.sync) && !/[A-Za-z]/.test(mr.sync), "fix 1: Marathi Settings, synced 3 days ago: the line has the Marathi date", mr.sync);
   check(!mr.control && !/Birth year|United States|under 18|18 or older/i.test(mr.text), "fix 3/4: Marathi Settings: no birth-year control, no \"Birth year\", \"United States\" or age wording", mr.text.match(/Birth year|United States|under 18|18 or older/i));
-  check(mr.meta.includes("युनायटेड स्टेट्स") && /जन्मवर्ष [०-९]{4}/.test(mr.meta) && !/[A-Za-z]/.test(mr.meta.replace("Google", "")), "fix 4: the account line in Marathi: the country's Marathi name and \"जन्मवर्ष <year>\"", mr.meta);
+  check(mr.meta.includes("युनायटेड स्टेट्स") && /जन्मवर्ष [०-९]{4}/.test(mr.meta) && !/[A-Za-z]/.test(mr.meta.replace("Google", "")), "fix 4: the account line in Marathi: the country's Marathi name and \"जन्मवर्ष <year>\"", mr.meta);
   check(mr.ph === "ईमेल पत्ता" && mr.label === "पालक किंवा शिक्षकांचा ईमेल", "fix 4: the add box's placeholder and label in Marathi", { ph: mr.ph, label: mr.label });
 
   // English chosen inside Settings: the lines follow at once.

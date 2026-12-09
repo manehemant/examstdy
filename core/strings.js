@@ -589,9 +589,8 @@
     "pyq.hintReserved": { en: "New questions first, the length you chose under Practice by subject, marked like the exam. Every past question shows its year, paper and number. Questions from the {list} papers are kept for the full timed papers. Past questions whose answer may have changed since are shown only in their year's paper, marked “As of” that year.", mr: "नवे प्रश्न आधी, 'विषयानुसार सराव' मध्ये निवडलेल्या संख्येइतके, परीक्षेसारखे गुणदान. मागील प्रत्येक प्रश्नासोबत त्याचे वर्ष, पेपर आणि क्रमांक दिसतो. {list} च्या प्रश्नपत्रिकांमधील प्रश्न पूर्ण, वेळ लावून सोडवायच्या प्रश्नपत्रिकांसाठी राखून ठेवले आहेत. ज्या मागील प्रश्नांचे उत्तर नंतर बदलले असू शकते ते फक्त त्या वर्षाच्या प्रश्नपत्रिकेत, “त्या वर्षीनुसार” अशा खुणेसह दिसतात." },
     "pyq.hint": { en: "New questions first, the length you chose under Practice by subject, marked like the exam. Every past question shows its year, paper and number. Past questions whose answer may have changed since are shown only in their year's paper, marked “As of” that year.", mr: "नवे प्रश्न आधी, 'विषयानुसार सराव' मध्ये निवडलेल्या संख्येइतके, परीक्षेसारखे गुणदान. मागील प्रत्येक प्रश्नासोबत त्याचे वर्ष, पेपर आणि क्रमांक दिसतो. ज्या मागील प्रश्नांचे उत्तर नंतर बदलले असू शकते ते फक्त त्या वर्षाच्या प्रश्नपत्रिकेत, “त्या वर्षीनुसार” अशा खुणेसह दिसतात." },
     "pt.byBody": { en: "by {name}", mr: "आयोजक: {name}" },
-    "pt.checked": { en: "· checked {t}. Confirm with the official notice before the exam.", mr: "· तपासले: {t}. परीक्षेपूर्वी अधिकृत सूचनेशी पडताळून पाहा." },
+    "pt.checked": { en: "· checked {t}.", mr: "· तपासले: {t}." },
     "pt.omr": { en: "Pen and paper (OMR answer sheet)", mr: "पेन व कागद (ओएमआर उत्तरपत्रिका)" },
-    "pt.officialNote": { en: "“Official” shares are as the conducting body describes them.", mr: "“अधिकृत” वाटा परीक्षा घेणाऱ्या संस्थेने सांगितल्याप्रमाणे आहे." },
     "pt.chaptersList": { en: "Chapters: {list}", mr: "प्रकरणे: {list}" },
     "pt.aboutOfficial": { en: "about {n} (official)", mr: "सुमारे {n} (अधिकृत)" },
     // Settings' own legend (lang.group is the top bars' aria label, dom: false).
@@ -608,7 +607,8 @@
     "acct.syncedOn": { en: "Progress synced {t}.", mr: "प्रगती {t} रोजी सिंक झाली.", dom: false },
     // The account line's stored birth year (account.js renderAccount: "Signed in with email · India ·
     // born 1990"). It only shows a year already saved on the account; it asks for nothing.
-    "acct.born": { en: "born {n}", mr: "जन्मवर्ष {n}" },
+    // mr: a no-break space (U+00A0) before {n}: at 360px the year sat alone on the next line (tester L1 of a7e0ad68).
+    "acct.born": { en: "born {n}", mr: "जन्मवर्ष {n}" },
     "acct.syncs": { en: "Progress syncs to your account.", mr: "प्रगती तुमच्या खात्यात सिंक होते." },
     "acct.withEmail": { en: "Signed in with email", mr: "ईमेलने साइन इन" },
     "acct.withGoogle": { en: "Signed in with Google", mr: "Google ने साइन इन" },

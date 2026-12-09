@@ -89,12 +89,12 @@ function nodeChecks() {
   }
 
   // ── Fix 3: the "born" line ──
-  check(S["acct.born"] && S["acct.born"].en === "born {n}" && S["acct.born"].mr === "जन्मवर्ष {n}" && !/\?|enter|लिहा|वय|age/i.test(S["acct.born"].en + S["acct.born"].mr),
+  check(S["acct.born"] && S["acct.born"].en === "born {n}" && S["acct.born"].mr === "जन्मवर्ष {n}" && !/\?|enter|लिहा|वय|age/i.test(S["acct.born"].en + S["acct.born"].mr),
     "fix 3: acct.born shows a saved year (\"born {n}\" / \"जन्मवर्ष {n}\") and asks for nothing", S["acct.born"]);
   check(/p\.birthYear \? "born " \+ p\.birthYear : ""/.test(read("account.js")), "fix 3: account.js still writes the same English the entry matches (\"born \" + the saved year)");
   I.set("mr");
   const meta = I.translate("Signed in with email · India · born 1990");
-  check(meta === "ईमेलने साइन इन · India · जन्मवर्ष १९९०", "fix 3: in Marathi the account line reads \"… · जन्मवर्ष १९९०\"", meta);
+  check(meta === "ईमेलने साइन इन · India · जन्मवर्ष १९९०", "fix 3: in Marathi the account line reads \"… · जन्मवर्ष १९९०\"", meta);
 
   // ── Fix 4: Marathi month names ──
   const months = [...Array(12).keys()].map(m => new Intl.DateTimeFormat("mr-IN", { month: "long" }).format(new Date(2026, m, 5)));
@@ -198,7 +198,8 @@ async function dateChecks(browser, base, errors) {
     const src = await page.evaluate(() => [...document.querySelectorAll(".eh-source")].map(e => e.textContent).join(" | "));
     info(`pattern source (${lang}): ` + src.slice(0, 300));
     if (lang === "mr") check(/डिसेंबर, २०२६/.test(src) && !/2026-12-06|checked/.test(src), "fix 4: msse-7 mr: the pattern's checked date has Marathi month names (६ डिसेंबर, २०२६), no ISO date or \"checked\"", src.slice(0, 400));
-    else check(/checked 2026-12-06\. Confirm with the official notice/.test(src) && !/डिसेंबर/.test(src), "fix 4: msse-7 en: the checked date stays as it was (2026-12-06)", src.slice(0, 400));
+    // No "Confirm with the official notice" after the date (owner: no precautionary lines; fixes-3 round 3).
+    else check(/checked 2026-12-06\.$/.test(src.split(" | ")[0]) && !/डिसेंबर|official notice/.test(src), "fix 4: msse-7 en: the checked date stays as it was (2026-12-06)", src.slice(0, 400));
     await page.close();
   }
 }
