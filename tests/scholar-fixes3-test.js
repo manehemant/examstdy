@@ -18,6 +18,10 @@
  *     its set serves (medium when the chapter has medium questions, else hard), never easy; a
  *     medium task on a chapter with only hard questions says "hard" / "कठीण", its set serves only
  *     hard questions (no easy, no toughness-1), and the set's title says Hard;
+ *   - round 2: Choose chapter › Start set, at 360x640 in English and Marathi: the Difficulty list
+ *     leaves out a level the chapter has no questions at (hard-only: no Medium; medium-only: no
+ *     Hard), and a set asked for that level anyway serves the other and its title names it;
+ *     a chapter with both keeps both; All chapters brings every level back;
  *   - fix 2: a task line and reason kept in Marathi read English after a switch to English and
  *     after a reload, and Marathi again after switching back (no Latin chapter name left);
  *   - fix 3: at 360x640, in Marathi and English, after sending a report the Close button is fully
@@ -56,6 +60,8 @@ function nodeChecks() {
     "fix 1: pickUnits falls back from medium to hard (and hard to medium) before anything else");
   check(/const diff = taskDiff\(C, t\);\s*const chapters = \(t\.topics \|\| \[\]\)\.filter\(c => C\.chapter\[c\]\);\s*start\(/.test(runner) && (runner.match(/taskDiff\(C, t\)/g) || []).length >= 3,
     "fix 1: startTask, taskServes and taskLabel use the same difficulty (taskDiff)");
+  check(/const diff = servedDiff\(C, document\.querySelector\(`\[data-pf-diff=/.test(runner) && /return servedDiff\(C, TASK_DIFF\[t\.difficulty\]/.test(runner),
+    "round 2: Choose chapter › Start set and plan tasks resolve the level the same way (servedDiff)");
   check(/esc\(taskWhy\(C, t\)\)/.test(runner) && /esc\(taskLabel\(C, t\)\)/.test(runner), "fix 2: the plan's line and reason are drawn through taskLabel / taskWhy (the page's language)");
   const report = read("core/report.js");
   check(/querySelector\("\.report-comment"\)\.hidden = true;/.test(report) && /\$\("reportPrivacy"\)\.hidden = true;/.test(report) && /reportCancel"\)\.scrollIntoView\(\{ block: "nearest" \}\)/.test(report),
@@ -135,6 +141,66 @@ async function difficultyChecks(browser, base, errors) {
       await settle(400);
     }
     await page.close();
+  }
+}
+
+// ── Round 2: Choose chapter › Start set names the level it serves ──
+// The picker leaves out a level the chapter has no questions at; a set started at such a level
+// anyway (an old page, a script) still serves the other of medium and hard and its title says so.
+async function manualChecks(browser, base, errors) {
+  for (const id of ["msse-7", "msse-4"]) {
+    for (const lang of ["en", "mr"]) {
+      const page = await openPack(browser, base, id, lang, { width: 360, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, errors);
+      const cases = await page.evaluate(() => {
+        const C = RUNNER.ctxFor(RUNNER.pack()), out = [];
+        const one = (want) => C.order.find(c => C.chapter[c].series && (C.chapter[c].by[want] || 0) > 0 && !((C.chapter[c].by[want === "hard" ? "medium" : "hard"] || 0) > 0));
+        const h = one("hard"), m = one("medium"), both = C.order.find(c => C.chapter[c].series && C.chapter[c].by.medium > 0 && C.chapter[c].by.hard > 0);
+        if (h) out.push({ ch: h, series: C.chapter[h].series, ask: "medium", want: "hard" });
+        if (m) out.push({ ch: m, series: C.chapter[m].series, ask: "hard", want: "medium" });
+        if (both) out.push({ ch: both, series: C.chapter[both].series, ask: "medium", want: "medium" }, { ch: both, series: C.chapter[both].series, ask: "hard", want: "hard" });
+        return out;
+      });
+      check(cases.some(c => c.ask !== c.want), `round 2: ${id} ${lang}: has a chapter missing medium or hard to test`, cases);
+      for (const c of cases) {
+        const r = await page.evaluate(async (c) => {
+          const p = RUNNER.pack();
+          const chSel = document.querySelector(`[data-pf-chapter="${c.series}"]`), dfSel = document.querySelector(`[data-pf-diff="${c.series}"]`);
+          chSel.value = c.ch; chSel.dispatchEvent(new Event("change", { bubbles: true }));
+          const offered = [...dfSel.options].filter(o => !o.disabled && !o.hidden).map(o => o.value);
+          const picked = dfSel.value;
+          dfSel.value = c.ask;   // asked for anyway (a disabled option can still be set from script)
+          const prev = RUNNER.state();
+          document.querySelector(`[data-pf-start="${c.series}"]`).click();
+          for (let i = 0; i < 200 && !(RUNNER.state() && RUNNER.state() !== prev && RUNNER.state().spec.chapters[0] === c.ch); i++) await new Promise(r => setTimeout(r, 50));
+          const st = RUNNER.state();
+          const qs = st ? st.questions : [];
+          const r = { offered, picked, spec: st && st.spec.difficulty, title: document.getElementById("pfQuizTitle").textContent,
+            levels: [...new Set(qs.map(q => (q._levels && q._levels[p.id]) || q._difficulty))], tough1: qs.filter(q => q._toughness === 1).length };
+          return r;
+        }, c);
+        info(`${id} ${lang} manual ${c.ch} asked ${c.ask}: ` + JSON.stringify(r));
+        const titleWord = lang === "mr" ? (c.want === "hard" ? "कठीण" : "मध्यम") : (c.want === "hard" ? "Hard" : "Medium");
+        const okLevels = c.want === "hard" ? ["hard", "medium-hard"] : ["medium", "medium-hard"];
+        check(r.offered.includes(c.want) && (c.ask === c.want || !r.offered.includes(c.ask)) && !r.offered.includes("easy"),
+          `round 2: ${id} ${lang}: ${c.ch}: the Difficulty list offers ${c.want}${c.ask !== c.want ? ", not " + c.ask : ""}, never easy`, r);
+        check(r.spec === c.want && new RegExp(titleWord + "$").test(r.title) && (c.ask === c.want || !new RegExp(lang === "mr" ? (c.ask === "hard" ? "कठीण" : "मध्यम") : (c.ask === "hard" ? "Hard" : "Medium")).test(r.title)),
+          `round 2: ${id} ${lang}: ${c.ch} asked ${c.ask}: the set and its title say ${titleWord}`, r);
+        // A fallback chapter has nothing at the other level, so everything is the level named. On a
+        // chapter with both, a passage's questions stay together (pickUnits picks by its first
+        // question), so a passage can carry a question of the other level: never easy, though.
+        if (c.ask !== c.want) check(r.levels.length > 0 && r.levels.every(l => okLevels.includes(l)) && r.tough1 === 0, `round 2: ${id} ${lang}: ${c.ch}: it serves ${c.want} only, none easy or toughness 1`, r);
+        else check(r.levels.some(l => okLevels.includes(l)) && !r.levels.includes("easy") && r.tough1 === 0, `round 2: ${id} ${lang}: ${c.ch}: it serves ${c.want}, none easy or toughness 1`, r);
+        await page.evaluate(() => { const b = document.getElementById("pfBack"); if (b) b.click(); });
+        await settle(300);
+        await page.evaluate(() => { const d = [...document.querySelectorAll("dialog[open] .btn-primary, dialog[open] [data-confirm-yes]")][0]; if (d) d.click(); });
+        await page.waitForFunction(() => document.querySelector("[data-pf-start]") && document.getElementById("pfQuiz").hidden, { timeout: 10000 }).catch(() => null);
+        await settle(200);
+      }
+      // All chapters again: every level is back.
+      const back = await page.evaluate((s) => { const ch = document.querySelector(`[data-pf-chapter="${s}"]`); ch.value = ""; ch.dispatchEvent(new Event("change", { bubbles: true })); return [...document.querySelectorAll(`[data-pf-diff="${s}"] option`)].filter(o => !o.disabled).map(o => o.value); }, cases[0].series);
+      check(back.includes("medium") && back.includes("hard") && !back.includes("easy"), `round 2: ${id} ${lang}: with All chapters the list offers medium and hard again`, back);
+      await page.close();
+    }
   }
 }
 
@@ -222,6 +288,7 @@ async function browserChecks() {
   const { browser } = await L.launch({ exam: null, viewport: { width: 1280, height: 900 } });
   try {
     await difficultyChecks(browser, base, errors);
+    await manualChecks(browser, base, errors);
     await languageChecks(browser, base, errors);
     await reportChecks(browser, base, errors);
   } finally {

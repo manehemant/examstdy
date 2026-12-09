@@ -95,3 +95,40 @@ Nothing. All three bugs are done inside the time box.
 - `reports/dev/2026-12-09-scholar-fixes-3.md` (this file, new)
 
 No scratch files were written. The new suite writes no screenshots. I started no server by hand, and every test server was closed by its own script.
+
+## Round 2 (follow-up on 6c143ec4): Choose chapter › Start set names the level it serves
+
+### What changed
+File: `core/runner.js` only.
+- New `servedDiff(C, diff, chapters)` holds the level rule from round 1. `taskDiff` now calls it, so plan tasks behave exactly as before. The rule: the level asked for when the chapters have questions at it, otherwise the other of medium and hard, never easy. Mixed and Auto pass through unchanged.
+- **Start set** (Choose chapter): the difficulty passed to `start()` and the set's title now come from `servedDiff`, applied to the chosen chapter (or, for "All chapters", the series' practice chapters, the same list `start()` loads). So a medium set on a hard-only chapter is titled "Statistics · Hard" / "सांख्यिकी · कठीण", and a hard set on a medium-only chapter is titled "Reading · Medium" / "आकलन · मध्यम". Marathi comes from the existing `set.hard` string, and the medium title is translated part by part as before. No new strings.
+- **Picker:** when the Chapter list changes, any Difficulty option the chapter has no questions at is hidden and disabled. A hard-only chapter offers Mixed and Hard, and a medium-only chapter offers Mixed and Medium. If the current choice gets disabled, the list moves to the level that will be served. Picking "All chapters" brings every level back. Easy is never offered, because the floor's `choices()` already removes it. Disabling (not just hiding) matters because iOS Safari ignores `hidden` on options.
+- **History and results:** nothing about a set's level is stored. `record()` saves per-chapter counts, the chart and levels, and none of these include the difficulty or the title. The only places the student sees the level are the quiz title and the results title, both of which use `spec.label`. "Practice again" reuses the same spec, so it keeps the true title too.
+- **Versions:** no further bump. Production (5f7a6163) has runner.js v32 and SHELL 130. This branch already has v33 and SHELL 132 from round 1, and that still covers this change because the branch has not been deployed.
+
+### Tests
+`tests/scholar-fixes3-test.js` now has **88** checks (was 37): 1 new Node check and 50 new browser checks. These run at 360x640 on msse-7 and msse-4, in both en and mr:
+- hard-only chapter (msse-7 Statistics, msse-4 Patterns): the list offers only Mixed and Hard. A medium set forced through anyway gets spec hard and the title "· Hard" / "· कठीण", and serves only hard or medium-hard items, with none at toughness 1.
+- medium-only chapter (msse-4 TL Reading; msse-7 has none): the list offers only Mixed and Medium. A forced hard set gets spec medium, the title "· Medium" / "· मध्यम", and only medium items.
+- chapter with both levels (FL Comprehension): both levels are offered, and each one's title matches what was asked.
+- "All chapters" brings medium and hard back.
+
+| Suite | Result |
+|---|---|
+| scholar-fixes3-test | **88 / 0** |
+| scholarship-only-test | 523 / 0 |
+| msse-polish2-test | 57 / 0 |
+| phase4c-unit-test | 276 / 0 |
+| platform-practice-test | 182 / 0 |
+| practice-marathi-test | 151 / 0 |
+| `node tools/validate-content.js --all` | 14 banks, each 0 errors and 0 warnings |
+
+Every suite ran on its own default port (5897, 5715, 5757, 5574, 5698), never 5894. Each one closed its own server, and I started no server by hand.
+
+### Found, not changed (pre-existing; for the owner)
+On a chapter that has **both** levels, a passage-based set such as FL Comprehension keeps a passage's questions together. `pickUnits` buckets a passage by its first question, so a "Medium" set can include a hard question from the same passage, and a "Hard" set can include a medium one. For example, the msse-7 Comprehension medium set served medium, medium-hard and hard. The set never includes easy or toughness-1 items, and plan tasks behave the same way. Fixing this would mean bucketing passages by all their questions, which changes what sets serve, so I left it out of this small change. The test checks that such sets include the named level and never include easy.
+
+### Uncommitted (round 2)
+- `core/runner.js`
+- `tests/scholar-fixes3-test.js`
+- `reports/dev/2026-12-09-scholar-fixes-3.md`

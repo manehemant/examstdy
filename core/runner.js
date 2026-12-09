@@ -1115,9 +1115,12 @@
   // a "medium" task on a chapter with only hard questions served hard): its own when its chapters
   // have questions at it, else the other of medium and hard (pickUnits does the same). Never easy.
   function taskDiff(C, t) {
-    const diff = TASK_DIFF[t.difficulty] || "mixed";
-    const chapters = (t.topics || []).filter(c => C.chapter[c]);
-    if (diff === "mixed" || !chapters.length) return diff;
+    return servedDiff(C, TASK_DIFF[t.difficulty] || "mixed", (t.topics || []).filter(c => C.chapter[c]));
+  }
+  // The difficulty a set of these chapters really serves when asked for diff (plan tasks and
+  // Choose chapter › Start set alike, so neither title claims a level it doesn't serve).
+  function servedDiff(C, diff, chapters) {
+    if ((diff !== "medium" && diff !== "hard") || !chapters.length) return diff;
     const has = (d) => chapters.some(c => ((C.chapter[c].by || {})[d] || 0) > 0);
     const other = diff === "medium" ? "hard" : "medium";
     return !has(diff) && has(other) ? other : diff;
@@ -1310,7 +1313,8 @@
     } else if (el.dataset.pfStart) {
       const key = el.dataset.pfStart, s = C.series.find(x => x.key === key);
       const ch = document.querySelector(`[data-pf-chapter="${key}"]`).value;
-      const diff = document.querySelector(`[data-pf-diff="${key}"]`).value;
+      // The level the set really serves (a medium set on a hard-only chapter serves hard), for its title too.
+      const diff = servedDiff(C, document.querySelector(`[data-pf-diff="${key}"]`).value, ch ? [ch] : C.order.filter(c => C.chapter[c].series === key));
       start({ series: key, chapters: ch ? [ch] : [], difficulty: diff, length: lengthChoice(),
         label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff) });
     } else if (el.dataset.pfTask) startTask(el.dataset.pfTask);
@@ -1364,6 +1368,16 @@
       const pr = practiceStore();
       pr.length = Number(e.target.value) || 10;
       writeJson(keyOf("practice", pack.id), pr);
+    }
+    // Choose chapter: a level the chapter has no questions at isn't offered (a hard-only chapter
+    // offers Mixed and Hard), so the Difficulty list never names a level the set won't serve.
+    const key = e.target && e.target.dataset && e.target.dataset.pfChapter;
+    if (key !== undefined && pack) {
+      const C = ctx(pack), sel = document.querySelector(`[data-pf-diff="${key}"]`);
+      if (!sel) return;
+      const chosen = e.target.value ? [e.target.value] : C.order.filter(c => C.chapter[c].series === key);
+      for (const o of sel.options) { const off = servedDiff(C, o.value, chosen) !== o.value; o.hidden = off; o.disabled = off; }
+      if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) sel.value = servedDiff(C, sel.value, chosen);
     }
   });
 
