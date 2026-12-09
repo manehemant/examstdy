@@ -117,8 +117,27 @@ function serveStatic(dir, port) {
   p.on("exit", () => servers.delete(p));
   return p;
 }
+// Port 5500 (scholar-r14; a false finding in r10): the ops PC's shells set BASE_URL to
+// http://127.0.0.1:5500/ for every suite, and BASE below falls back to it when unset, but what
+// listens there is an old checkout, so a suite read that tree's pages as this one's. Pages from
+// launch() (page.goto) and waitServer() refuse a loopback :5500 address unless ALLOW_5500=1
+// says 5500 really serves this tree. Checked where an address is used, not when lib.js loads:
+// the self-serving suites load lib.js with BASE_URL still at :5500 and never use it.
+function guard5500(url) {
+  if (process.env.ALLOW_5500 === "1") return;
+  let u;
+  try { u = new URL(String(url)); } catch (_) { return; }
+  if (u.port !== "5500" || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname)) return;
+  const msg = "tests/lib.js: refusing " + u.href + ": port 5500 serves an old checkout on the ops PC (BASE_URL " +
+    (process.env.BASE_URL ? "is " + process.env.BASE_URL : "is unset, and lib.js defaults to 5500") + "). Serve this tree " +
+    "(tests/route-server.js, or a suite that serves itself) and point BASE_URL at it, or set ALLOW_5500=1 if 5500 really serves this tree.";
+  // Printed too: some suites swallow a failed goto, and would go on with a blank page.
+  console.error(msg);
+  throw new Error(msg);
+}
 // Resolves once url answers (any status), or after ms.
 async function waitServer(url, ms = 10000) {
+  guard5500(url);
   for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(r => setTimeout(r, 100))) {
     try { await fetch(url); return true; } catch (_) {}
   }
@@ -297,6 +316,7 @@ function noWebLocks() {
   if (typeof navigator !== "undefined" && navigator.locks) Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
 }
 
+// Opening :5500 needs ALLOW_5500=1 (guard5500 above); reading BASE never throws.
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 // The site root. Usually BASE itself; with BASE at an exam path (/sat/, platform
 // E1.8) the page still loads its assets and data from the root (<base href="/">).
@@ -369,6 +389,13 @@ async function launch(opts = {}) {
   await guardDownloads(browser);
   launched.add(browser);
   browser.on("disconnected", () => launched.delete(browser));
+  // page.goto refuses :5500 (guard5500) on every page this browser opens, other contexts' too.
+  const guardGoto = (page) => { const goto = page.goto.bind(page); page.goto = async (url, ...a) => { guard5500(url); return goto(url, ...a); }; return page; };
+  for (const m of ["createBrowserContext", "createIncognitoBrowserContext"]) {
+    if (typeof browser[m] !== "function") continue;
+    const make = browser[m].bind(browser);
+    browser[m] = async (...a) => { const ctx = await make(...a); const np = ctx.newPage.bind(ctx); ctx.newPage = async (...b) => guardGoto(await np(...b)); return ctx; };
+  }
   const hook = opts.autologin === false || AUTOLOGIN === "off" ? null
     : { backend: "mock", autologin: String(opts.autologin === undefined || opts.autologin === true ? AUTOLOGIN : opts.autologin),
         // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
@@ -376,7 +403,7 @@ async function launch(opts = {}) {
         ...(process.env.SATPREP_PERSIST === "1" ? { persist: true } : {}), ...(opts.hook || {}) };
   const newPage = browser.newPage.bind(browser);
   browser.newPage = async (...args) => {
-    const page = await newPage(...args);
+    const page = guardGoto(await newPage(...args));
     clickCountCompat(page.mouse);
     if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
     // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
@@ -568,6 +595,6 @@ async function clickVisible(page, sel) {
 }
 
 module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
-  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, cleanupTmp, sweepTmp, TMP_SWEEP_MS, guardDownloads, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
+  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, cleanupTmp, sweepTmp, TMP_SWEEP_MS, guardDownloads, guard5500, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
   minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, seedFamily, configWithMinorAccounts, configAsDemo };

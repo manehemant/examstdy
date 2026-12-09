@@ -48,6 +48,8 @@
  *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
  *   RUNNER.renderHome(pack)   fills #ehPractice
  *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task, ids,
+ *                               name ({ series | chapter, tail }: the label rebuilt in
+ *                               the page's language on the results, specLabel),
  *                               pack (open that pack first), guest (record nothing:
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
  *                               cap (at most that many questions); with the free
@@ -940,6 +942,16 @@
     return Math.max(0, Math.min(1, f));
   }
 
+  // A set's title from the pack in the page's language where its spec says what it was made of
+  // (spec.name: series or chapter, and the English tail the translator matches, "Auto" or a level),
+  // so a language switch on its results reads as a fresh set would (r14 F2: "पेपर १ · Auto · results"
+  // after mr→en). Else the label the set started with.
+  function specLabel(C, spec) {
+    const n = spec && spec.name;
+    if (!n) return spec && spec.label;
+    const base = n.chapter ? (C.chapter[n.chapter] || {}).name : (C.series.find(s => s.key === n.series) || {}).label;
+    return base && n.tail ? base + " · " + n.tail : spec.label;
+  }
   function renderResults(C, R) {
     const answered = R.items.filter(x => x.st.answer);
     const right = answered.filter(x => x.st.answer.isCorrect).length;
@@ -948,7 +960,7 @@
     const max = R.items.reduce((a, x) => a + root.SCORING.maxMarks(schemeFor(C, x.q)), 0);
     const hinted = answered.filter(x => x.st.answer.hinted).length;
     const partial = answered.filter(x => x.st.answer.kind === "partial").length;
-    $("pfResultsTitle").textContent = (R.spec.label || "Practice set") + " · results";
+    $("pfResultsTitle").textContent = (specLabel(C, R.spec) || "Practice set") + " · results";
     const tiles = [];
     const tile = (label, value, id) => tiles.push(`<div class="eh-tile"${id ? ` id="${id}"` : ""}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`);
     if (C.unscored) tile("Raw score", right + " of " + total, "pfResMarks");
@@ -1391,14 +1403,15 @@
     const C = ctx(pack);
     if (el.dataset.pfAuto) {
       const s = C.series.find(x => x.key === el.dataset.pfAuto);
-      start({ series: s.key, difficulty: "auto", length: lengthChoice(), label: s.label + " · Auto" });
+      start({ series: s.key, difficulty: "auto", length: lengthChoice(), label: s.label + " · Auto", name: { series: s.key, tail: "Auto" } });
     } else if (el.dataset.pfStart) {
       const key = el.dataset.pfStart, s = C.series.find(x => x.key === key);
       const ch = document.querySelector(`[data-pf-chapter="${key}"]`).value;
       // The level the set really serves (a medium set on a hard-only chapter serves hard), for its title too.
       const diff = servedDiff(C, document.querySelector(`[data-pf-diff="${key}"]`).value, ch ? [ch] : C.order.filter(c => C.chapter[c].series === key));
       start({ series: key, chapters: ch ? [ch] : [], difficulty: diff, length: lengthChoice(),
-        label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff) });
+        label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff),
+        name: ch ? { chapter: ch, tail: DIFF_NAMES[diff] || diff } : { series: key, tail: DIFF_NAMES[diff] || diff } });
     } else if (el.dataset.pfTask) startTask(el.dataset.pfTask);
     else if (el.id === "pfBack") leave();
     else if (el.id === "pfSubmit") submit();

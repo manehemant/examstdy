@@ -78,6 +78,8 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const T = (v) => (P() ? P().text(v) : v && typeof v === "object" ? v.en : v || "");
   const F = (v) => (P() ? P().factValue(v) : v);
+  // core/strings.js entries the page's translator can't match by their English (dom: false), asked for directly.
+  const say = (key, vals, en) => (root.I18N && typeof root.I18N.t === "function" ? root.I18N.t(key, vals) : en);
   const now = () => Date.now();
   const preview = () => { try { return !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
   const HISTORY_CAP = 20;
@@ -414,10 +416,13 @@
       return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${action}</li>`;
     }).join("");
     const done = store.done.slice(-5).reverse();
+    // A paper still in the pack is named from it in the page's language (as its results are, r13 B1),
+    // so a switch doesn't leave the label saved at submit time; else the saved label (r14 F2).
+    const histLabel = (e) => { const f = paperOf(p, e.paper); return f ? paperLabel(p, f) : e.label; };
     const hist = done.length
-      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
+      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(histLabel(e))}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
         `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.kind === "eligibility" ? (e.qual.ok ? ELIG.histOk : ELIG.histBelow) : e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
-        `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
+        `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">${esc(say("mk.histReview", null, "Review"))}</button></li>`).join("")}</ul>`
       : "";
     if (!list && !hist) return "";
     return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Mock tests</h2>` +
@@ -475,7 +480,7 @@
     const J = p.json, v = variantOfPack(p), q = qualifyingOf(p, paper);
     const rows = pl.sections.filter(s => !s.written).map((s, i) => `<tr><th scope="row">${esc(s.name)}</th>` +
       `<td data-label="Questions">${s.qs.length}</td>` +
-      `<td data-label="Types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
+      `<td data-label="Question types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
       `<td data-label="Marking">${esc(markingText(schemeOf(p, s)))}</td>` +
       (paper.sectionTimed ? `<td data-label="Time">${esc(minutesText(pl.sectionMinutes[i]))}</td>` : "") + `</tr>`).join("");
     const left = paper.sections.filter(s => s.written);
@@ -1031,11 +1036,15 @@
         ? `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSubjects"><caption>By subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Accuracy</th><th scope="col">Marks</th></tr></thead><tbody>${subRows}</tbody></table></div>` : "") +
       topicTable(p, e, byId) + (e.qual && e.qual.kind === "eligibility" ? weakHtml(p, e, byId) + publishedHtml(p) : "");
     // Review, by section.
+    // A section the pack no longer has: its name as saved (r14 F4). e.sections keeps only the sections
+    // with questions, in paper order, which are the items' section numbers in order; else "Section n".
+    const used = [...new Set(e.items.map(it => it[1]))].sort((a, b) => a - b);
+    const savedSec = (si) => (used.length === (e.sections || []).length ? e.sections[used.indexOf(si)] : null) || {};
     const groups = [];
     e.items.forEach((it, i) => {
       const si = it[1];
       let g = groups.find(x => x.si === si);
-      if (!g) { g = { si, name: (paper.sections[si] || { name: "Section " + (si + 1) }).name, html: [] }; groups.push(g); }
+      if (!g) { g = { si, name: (paper.sections[si] || {}).name || savedSec(si).name || say("mk.sectionN", { n: si + 1 }, "Section " + (si + 1)), html: [] }; groups.push(g); }
       g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si]));
     });
     $("mkReview").innerHTML = groups.map(g => `<section class="mk-review-sec"><h3 class="mk-sub">${esc(g.name)}</h3><ol class="pf-review mk-review-list">${g.html.join("")}</ol></section>`).join("");
@@ -1135,7 +1144,7 @@
     if (!pack || !root.RUNNER) return;
     const C = ctx(pack), ch = C.chapter[chapter];
     if (!ch) return;
-    root.RUNNER.start({ pack: pack.id, series: ch.series, chapters: [chapter], difficulty: "auto", label: ch.name + " · Auto" });
+    root.RUNNER.start({ pack: pack.id, series: ch.series, chapters: [chapter], difficulty: "auto", label: ch.name + " · Auto", name: { chapter, tail: "Auto" } });
   }
   function available(p) { return !!(p && p.id !== "sat" && root.RUNNER && root.RUNNER.hasContent(p.id)); }
 

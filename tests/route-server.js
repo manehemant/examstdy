@@ -30,7 +30,8 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const L = require("./lib");
-const { renderHeaders } = require("./csp-server");
+// matches: header paths matched as Render does (csp-server.js; a rule written "/x/" doesn't serve /x/).
+const { renderHeaders, matches } = require("./csp-server");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -46,8 +47,6 @@ function renderRoutes(yamlText) {
   for (const m of text.matchAll(re)) out.push({ type: m[1], source: m[2], destination: m[3] });
   return out;
 }
-const matches = (pattern, p) => (pattern.endsWith("/*") ? p.startsWith(pattern.slice(0, -1)) : p === pattern);
-
 // A Render-like build of the working tree; returns its public/ folder.
 function build() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-routes-"));
@@ -116,7 +115,7 @@ function start(opts = {}) {
   return new Promise((resolve) => server.listen(opts.port || 5560, "127.0.0.1", () => resolve({ server, dir, requests, routes })));
 }
 
-module.exports = { start, build, renderRoutes };
+module.exports = { start, build, renderRoutes, matches };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

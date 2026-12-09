@@ -11,7 +11,7 @@
  *     { at: 1, n: 5 }) fills {at} and {n});
  *   - the page already says it in English (index.html, or text the older
  *     scripts set): while Marathi is on, any text or placeholder/title/
- *     aria-label on the public screens that reads exactly like an entry's
+ *     aria-label/data-label on the public screens that reads exactly like an entry's
  *     English is shown in Marathi instead. An English with {x} parts matches
  *     a number in their place ("Question {n} of {total}"), or any words for
  *     the names core/i18n.js WORDS lists ({exam}, {set}, {name}, {label}, ...).
@@ -592,6 +592,13 @@
     "mk.res.bySection": { en: "By section", mr: "विभागानुसार" },
     "mk.res.byTopic": { en: "By topic", mr: "प्रकरणानुसार" },
     "mk.res.topic": { en: "Topic", mr: "प्रकरण" },
+    // A mock's results title (core/mock.js renderResults); a past paper's is r.title (r14 F3).
+    "mk.res.title": { en: "{set} · mock results", mr: "{set} · सराव परीक्षेचा निकाल" },
+    // A review heading for a section the pack no longer has and the saved entry doesn't name (r14 F4).
+    "mk.sectionN": { en: "Section {n}", mr: "विभाग {n}", dom: false },
+    // The Review button of a saved paper under Your mocks: its own word, since the English "Review"
+    // is nav.reviewShort's, the mistakes tab ("चुका"; tester F5 of r13). dom: false for that reason.
+    "mk.histReview": { en: "Review", mr: "उत्तरे पाहा", dom: false },
     "pyq.year": { en: "Year", mr: "वर्ष" },
     "pyq.take": { en: "Take timed paper", mr: "वेळ लावून प्रश्नपत्रिका सोडवा" },
     "pyq.last": { en: "Last: {a} / {b}", mr: "मागील वेळी: {b} पैकी {a}" },

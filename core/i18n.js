@@ -25,7 +25,7 @@
  * How the words reach the page:
  *   - code asks: I18N.t(key, values), I18N.num(n) (core/landing.js does);
  *   - while Marathi is on (or the parents' wording is), a MutationObserver
- *     shows each text, placeholder, title and aria-label on the page that
+ *     shows each text, placeholder, title, aria-label and data-label on the page that
  *     reads exactly like an entry's English in the current language, as it
  *     appears (core/strings.js explains the matching). So index.html and the
  *     older scripts need no change to be translated, and switching back
@@ -69,7 +69,9 @@
     "#landing,#quiz,#results,#onboarding,#testIntro,#testBreak,#moduleReview,#testReport,#loading,#parentMain";
   // Labels inside content that are ours: "Explanation." and "Hint." before the text, the review's tags.
   const ALLOW = ".feedback-explanation > b:first-child, .hint-box > b:first-child, .detail-tag";
-  const ATTRS = ["placeholder", "title", "aria-label"];
+  // data-label: a cell's column name, shown above it in the stacked phone tables (styles.css
+  // content: attr(data-label)); core/mock.js writes it in English (r14 F1).
+  const ATTRS = ["placeholder", "title", "aria-label", "data-label"];
   // {x} parts of an entry's English match a number ("3", "−1.25", "70%") unless named for words.
   const WORDS = new Set(["exam", "set", "name", "notice", "body", "stage", "letter", "category", "label", "list", "t", "email"]);
 

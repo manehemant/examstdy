@@ -276,10 +276,7 @@
     // the 2026 old-format papers in practice; tester 2026-12-08). "2026 PSE 4", "2025–2026 UPSC Prelims".
     const kept = new Map();
     for (const s of list) if (reservedYear(p, s.exam, s.year)) (kept.get(s.exam) || kept.set(s.exam, new Set()).get(s.exam)).add(s.year);
-    const reserved = [...kept].map(([exam, ys]) => {
-      const y = [...ys].sort((a, b) => a - b);
-      return num(y[0]) + (y.length > 1 ? "–" + num(y[y.length - 1]) : "") + " " + examShort(cfg, exam);
-    });
+    const reserved = [...kept].map(([exam, ys]) => yearsText([...ys]) + " " + examShort(cfg, exam));
     const topic = cfg.topicPractice && chs.length && open.length
       ? `<h3 class="mk-sub">Practise by topic</h3><div class="pf-choose pyq-topic">` +
         `<label class="pf-field" for="pyqChapter"><span>Topic</span><select id="pyqChapter">` + chs.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)}</option>`).join("") + `</select></label>` +
@@ -295,6 +292,18 @@
       (cfg.intro ? `<p class="mk-intro-text">${esc(cfg.intro)}</p>` : "") +
       `<div class="eh-table-wrap"><table class="eh-table pyq-table" id="pyqTable"><caption class="sr-only">${esc(cfg.title)} by year</caption><thead><tr><th scope="col">Year</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>` +
       topic + cfg.notes.map(n => `<p class="mk-note">${esc(n)}</p>`).join("") + `</section>`;
+  }
+  // Years in the page's language (l: "en" or "mr", default the page's): consecutive years as a
+  // range ("2024–2026"), as before; with a gap, listed ("2023 and 2026", "2021, 2023 and 2026"),
+  // since a range would claim the years between (compliance r12 N2). Devanagari digits and
+  // core/strings.js "q.and" (आणि) in Marathi: the hint's {list} goes into the Marathi sentence as is.
+  function yearsText(years, l) {
+    const mr = (l || lang()) === "mr";
+    const d = (v) => (mr ? String(v).replace(/[0-9]/g, c => "०१२३४५६७८९"[c]) : String(v));
+    const y = years.slice().sort((a, b) => a - b), last = y[y.length - 1];
+    if (last - y[0] === y.length - 1) return d(y[0]) + (y.length > 1 ? "–" + d(last) : "");
+    const and = ((root.I18N_STRINGS || {})["q.and"] || {})[mr ? "mr" : "en"] || (mr ? "आणि" : "and");
+    return y.slice(0, -1).map(d).join(", ") + " " + and + " " + d(last);
   }
   const round2 = (x) => Math.round(x * 100) / 100;
   function minutesText(n) {
@@ -480,6 +489,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, acceptedBy, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, yearsText, acceptedBy, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);
