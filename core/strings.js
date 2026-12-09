@@ -519,8 +519,10 @@
     "plan.spaced1": { en: "Spaced review: this question you missed is due again today, so it sticks.", mr: "ठरावीक अंतराने उजळणी: चुकलेला हा प्रश्न आज पुन्हा आला आहे, म्हणजे तो पक्का होईल." },
     "plan.spacedN": { en: "Spaced review: these questions you missed are due again today, so they stick.", mr: "ठरावीक अंतराने उजळणी: चुकलेले हे प्रश्न आज पुन्हा आले आहेत, म्हणजे ते पक्के होतील." },
     // The estimate's label and caveat (compliance ruling 2026-12-10, 2cd3938b: only "not a predicted score" is required).
+    // Marathi proofread 2026-12-10: "अपेक्षित गुण" reads as "marks expected of you", so the caveat names
+    // a forecast (भाकीत) of the real exam's marks; plan.rough, r.added and mk.res.estimate keep it word for word.
     "plan.estimate": { en: "Practice estimate", mr: "सरावाचा अंदाज" },
-    "plan.rough": { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
+    "plan.rough": { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." },
     // Mock tests on the exam's page (core/mock.js).
     "mk.cardTitle": { en: "Mock tests", mr: "सराव परीक्षा" },
     "mk.intro": { en: "The exam's pattern, timing and marking, with questions from our question bank. Answers count only when saved; the timer doesn't pause.", mr: "परीक्षेचे स्वरूप, वेळ आणि गुणदान, आमच्या प्रश्नसंग्रहातील प्रश्नांसह. जतन केलेली उत्तरेच मोजली जातात; वेळ थांबत नाही." },
@@ -611,7 +613,7 @@
     // A mock's estimate line (core/mock.js renderResults, "… marks. " + ROUGH): matched whole, ending
     // in plan.rough's Marathi. Alone, ROUGH is plan.rough's English (r18 round 2).
     "mk.res.estimate": { en: "For the full paper: about {n} of {m} marks. Practice estimate, not a predicted score.",
-      mr: "पूर्ण पेपरसाठी: {m} पैकी सुमारे {n} गुण. सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
+      mr: "पूर्ण पेपरसाठी: {m} पैकी सुमारे {n} गुण. सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." },
     "mk.res.bySection": { en: "By section", mr: "विभागानुसार" },
     "mk.res.byTopic": { en: "By topic", mr: "प्रकरणानुसार" },
     "mk.res.topic": { en: "Topic", mr: "प्रकरण" },
@@ -776,7 +778,7 @@
     "chart.note": { en: "Best score per paper or subject per day", mr: "रोजचे प्रत्येक पेपर किंवा विषयातील सर्वोत्तम गुण" },
     "chart.mock": { en: "Mock test", mr: "सराव परीक्षा" },
     "r.added": { en: "Added to your progress chart: {list}. Practice estimate, not a predicted score.",
-      mr: "प्रगतीच्या तक्त्यात भर: {list}. सरावाचा अंदाज, अपेक्षित गुण नव्हे." },
+      mr: "प्रगतीच्या तक्त्यात भर: {list}. सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." },
     "r.about": { en: "{label} about {n} marks", mr: "{label} सुमारे {n} गुण" },
     "r.aboutPct": { en: "{label} about {n}", mr: "{label} सुमारे {n}" },
     // A set over both papers: {list} is two of the above. Matched whole, or the first paper's

@@ -8,10 +8,11 @@
  *     linkPayload), and core/qlink.js accept asks core/pyq.js linkable (the practice floor) about
  *     the file itself; a file without toughness (written before r18) counts as stale and never shows.
  *  2. The estimate wording (compliance ruling 2026-12-10, 2cd3938b): "Practice estimate, not a
- *     predicted score." / "सरावाचा अंदाज, अपेक्षित गुण नव्हे."; "Practice estimate" without
- *     "(rough)"; no "calibrated yet" or "trend"; GRE keeps "This isn't an ETS score.". Round 2: the
- *     mock line drops its easy-questions sentence and shows in Marathi too (plan.rough alone,
- *     mk.res.estimate after the full-paper marks).
+ *     predicted score." / "सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." (round 3,
+ *     Marathi proofread); "Practice estimate" without "(rough)"; no "calibrated yet" or "trend"; GRE
+ *     keeps "This isn't an ETS score.". Round 2: the mock line drops its easy-questions sentence and
+ *     shows in Marathi too (plan.rough alone, mk.res.estimate after the full-paper marks). Round 3:
+ *     the score explainers in index.html drop it too, and keep "this isn't an official score".
  *  3. Tester L1 (e85d2c76): a review task whose count drops to 1 gives the singular reason
  *     (plan.spaced1). I2: the home holds a review task back until the due weak spots' questions are
  *     known, so its count never includes ones practice refuses, not even on the first paint.
@@ -38,7 +39,7 @@ const STALE_Q = "waqjy2wx7p";       // msse-math, Feb 2026 PUP Class 5, toughnes
 const SHOWCASE_Q = "7f0q5zl0je";    // msse-4's landing Q1
 const AD_Q = "pr66sh6nad";          // msse-4 landing.linkOnly
 const REFUSED = { en: "The question in that link isn't part of practice.", mr: "लिंकमधला प्रश्न सरावात नाही." };
-const ESTIMATE = { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, अपेक्षित गुण नव्हे." };
+const ESTIMATE = { en: "Practice estimate, not a predicted score.", mr: "सरावाचा अंदाज, प्रत्यक्ष परीक्षेतील गुणांचे भाकीत नव्हे." };
 const SPACED1 = { en: "Spaced review: this question you missed is due again today, so it sticks.", mr: "ठरावीक अंतराने उजळणी: चुकलेला हा प्रश्न आज पुन्हा आला आहे, म्हणजे तो पक्का होईल." };
 const SPACEDN = "Spaced review: these questions you missed are due again today, so they stick.";
 const OTHER = { mr: "en", en: "mr" };
@@ -97,10 +98,20 @@ function nodeChecks() {
   check(S["plan.spaced1"].en === SPACED1.en && S["plan.spaced1"].mr === SPACED1.mr && rn.includes('return "' + SPACED1.en + '";'), "3: taskWhy's singular reason is plan.spaced1's English");
   check(S["plan.spacedN"].en === SPACEDN, "3: plan.spacedN is the plural coach.js writes");
 
-  // Versions.
+  // Round 3 (owner's lean rule): the two score explainers drop the easy-questions sentence; compliance
+  // needs their "isn't an official score" sentence kept.
   const idx = read("index.html");
+  const explainers = idx.match(/<details[^>]*class="score-how"[^>]*>[\s\S]*?<\/details>/g) || [];
+  check(explainers.length === 2 && !/leave out easy questions|allows for each question's difficulty|may feel harder/.test(idx) &&
+    explainers.every(d => d.includes("so this isn't an official score.")),
+    "2: round 3: both score explainers (index.html) drop the easy-questions sentence and keep \"this isn't an official score\"", explainers.length);
+  // Round 3: the old caveat wording is gone everywhere it was shown.
+  check(!/अपेक्षित गुण नव्हे/.test(read("core/strings.js")), "2: round 3: no \"अपेक्षित गुण नव्हे\" left in core/strings.js");
+
+  // Versions.
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 30 && Number(sw && sw[1]) >= 161, "round 3 versions: strings v30, SHELL_VERSION 161 (or later)", sw && sw[1]);
   check(v(/core\/strings\.js\?v=(\d+)/) >= 29 && v(/core\/runner\.js\?v=(\d+)/) >= 42 && v(/core\/mock\.js\?v=(\d+)/) >= 27 && v(/core\/pyq\.js\?v=(\d+)/) >= 22 &&
     v(/core\/qlink\.js\?v=(\d+)/) >= 8 && v(/core\/landing\.js\?v=(\d+)/) >= 8 && v(/core\/workspace\.js\?v=(\d+)/) >= 42 && sw && Number(sw[1]) >= 160,
     "versions: strings v29, runner v42, mock v27, pyq v22, qlink v8, landing v8, workspace v42, SHELL_VERSION 160 (or later)", sw && sw[1]);

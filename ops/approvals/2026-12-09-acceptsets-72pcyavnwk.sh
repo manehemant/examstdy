@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# SUPERSEDED, NOT RUN: on 2026-12-10 examstdy-operator ran these steps under the owner's standing approval of 2026-12-09 (commit on msse-acceptsets-content). Do not run.
+#
+# Kept only as a record of the steps; it stops at the next line, before anything else runs.
+echo "SUPERSEDED, NOT RUN: on 2026-12-10 examstdy-operator ran these steps under the owner's standing approval of 2026-12-09 (commit on msse-acceptsets-content). Do not run." >&2
+exit 1
+
+# Original header (draft, never run by the owner):
 # Owner approval: msse-intel:72pcyavnwk (2022 PSS Paper 2 Q50, acceptSets for MSCE's final
 # key 1&3|1&4|3&4; key_disputed kept, so it stays out of practice), and flag the two live
 # items that need the same fix. One command, run by the owner:
