@@ -234,7 +234,8 @@ function nodeChecks() {
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(m => m[0]).filter(m => /\b(SAT|PSAT|NMSQT|GRE|JEE|NEET|UPSC|MPSC)\b|®|™/.test(m));
   check(metas.length === 0, "index.html: no exam name or mark in any meta tag (compliance C2)", metas);
   const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  check(/The exam you chose to practise for \(for example the SAT® Suite or JEE Main\)/.test(privacy), "privacy.html: the notice's table lists the chosen exam (F7: the SAT® Suite, as an adjective with its mark)");
+  // scholar-r12 (compliance r10 finding 1): the example names no College Board mark any more.
+  check(/The exam you chose to practise for \(for example the Class 7 scholarship exam or JEE Main\)/.test(privacy) && !/SAT|®|™/.test(privacy), "privacy.html: the notice's table lists the chosen exam (a scholarship example; no College Board mark on the page)");
 }
 
 // ── Browser ──

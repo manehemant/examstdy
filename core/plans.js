@@ -351,7 +351,9 @@
     if (box.hidden) return;
     box.innerHTML = `<h4 class="field-sub">Plan and billing</h4><p class="field-note" role="status">Loading…</p>`;
     let c;
-    try { await loadRegistry(); c = await ready(true); payments = await backend().loadPayments().catch(() => []); } catch (e) {
+    // A child's practice runs on the parent's session, so loadPayments() would
+    // be the parent's: never fetched for a child or an under-18 (scholar-tests-11 bug 5).
+    try { await loadRegistry(); c = await ready(true); payments = minor() ? [] : await backend().loadPayments().catch(() => []); } catch (e) {
       box.innerHTML = `<h4 class="field-sub">Plan and billing</h4><p class="field-note">Couldn't load your plan. Check your connection.</p>`;
       return;
     }
@@ -373,6 +375,10 @@
     const current = parent ? `<p id="plCurrent">Plans you buy are for your children: each child's card on your parent page shows theirs.</p>`
       : s ? `<p id="plCurrent">Current plan: <b>${esc(planLabel(P, s))}</b>. ${s.autoRenew ? "Renews on " + esc(dayText(s.endsAt)) + "." : s.endsAt ? (s.cancelled ? "Cancelled: access until " : "Access until ") + esc(dayText(s.endsAt)) + "." : "No end date."}</p>`
         : `<p id="plCurrent">Current plan: <b>Free</b> (${f.dailyQuestions} questions a day across your exams, ${f.mocksPerMonthPerExam} mock a month per exam; PSAT™ and SAT® practice is free, with no limit).${F.demo ? " In this demo every exam stays unlocked." : ""}</p>`;
+    // A child profile or an under-18 (compliance P7 F5, F7; r11 N5): their own
+    // plan line only. No payments list, amounts, payment references or cancel
+    // buttons, whatever the Plans flag says.
+    if (minor()) return `<h4 class="field-sub">Plan and billing</h4>${current}`;
     const kids = (root.PARENT_HOME && root.PARENT_HOME.childNames) ? root.PARENT_HOME.childNames() : {};
     const cancel = cancellable(pays, allRows || rows, u).map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel ${esc(planLabel(P, r))}${kids[r.user_id] ? " for " + esc(kids[r.user_id]) : ""}</button>`).join("");
     const paid = pays.filter(x => x.status === "paid" || x.status === "refunded");

@@ -262,10 +262,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
         theme: document.documentElement.getAttribute("data-theme"), back: (document.querySelector("a.back") || {}).getAttribute ? document.querySelector("a.back").getAttribute("href") : "" }));
       check(/Trademarks and disclaimers/.test(tmp.title) && tmp.notice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product.") &&
         /National Medical Commission/.test(tmp.notice) && /^\d{4}-\d{2}-\d{2}$/.test(tmp.updated) && !!tmp.theme && tmp.back === "/", "/trademarks/ works under its CSP: the full notice, Last updated, the theme script, a link back", tmp);
-      // P7: checkout.html under its own CSP (signed out here: it asks to sign in; Razorpay isn't loaded locally).
+      // P7: checkout.html under its own CSP (Razorpay isn't loaded locally). Since scholar-r12 it stops at
+      // once while FEATURES.plans is false (PRODUCTION's, here), and its footer is the Trademarks link alone.
       await cp.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "networkidle0" });
       await cp.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !/Loading/.test(document.getElementById("coText").textContent), { timeout: 10000 }).catch(() => {});
-      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-short]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
+      check(await cp.evaluate(() => /Payments aren't set up yet|Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-short]").textContent && /\S/.test(document.querySelector("[data-brand]").textContent)), "checkout.html works under its CSP (brand, footer link, its script runs)");
       check(clog.errors.length === 0, "confirm.html, privacy.html and checkout.html: no page errors", clog.errors);
       await b3.browser.close();
     }
