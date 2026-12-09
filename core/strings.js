@@ -921,7 +921,7 @@
     "pick.enterPin": { en: "Enter the 4-digit PIN.", mr: "४ अंकी पिन टाका." },
     "pick.enterParentPin": { en: "Enter the 4-digit parent PIN.", mr: "४ अंकी पालक पिन टाका." },
     "pick.badPin": { en: "That PIN isn't right.", mr: "हा पिन बरोबर नाही." },
-    "pick.otherChild": { en: "Another child's practice is open on this device: the parent PIN ends it first.", mr: "या डिव्हाइसवर दुसऱ्या मुलाचा सराव उघडा आहे: आधी पालक पिन टाकून तो बंद करावा लागेल." },
+    "pick.otherChild": { en: "Another child's practice is open on this device: the parent PIN ends it first.", mr: "या डिव्हाइसवर दुसऱ्या मुलाचा सराव सुरू आहे: आधी पालक पिन टाकून तो बंद करावा लागेल." },
     "pick.lockedParent1": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minute.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटासाठी बंद केला आहे." },
     "pick.lockedParent": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minutes.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटांसाठी बंद केला आहे." },
     "pick.lockedProfile1": { en: "Too many wrong PINs, so this profile is locked for {n} minute. Your parent or guardian can set a new PIN, which unlocks it.",

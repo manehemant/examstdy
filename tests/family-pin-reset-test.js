@@ -159,7 +159,9 @@ async function run(w, h) {
     await waitPanel(page, "picker", 20000);
     await page.click('[data-panel="picker"] [data-act="signout"]');
     await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
-    check(await page.evaluate(() => document.getElementById("pinDialog").open && /Signing out/.test(document.getElementById("pinDialogText").textContent)) && await L.visible(page, "#pinDialogForgot"),
+    // The home page opens in Marathi (scholarship default) and r10's pick.signoutPin translates
+    // the dialog, so the line is checked in the page's language.
+    check(await page.evaluate(() => document.getElementById("pinDialog").open && (document.documentElement.lang === "mr" ? /साइन आउट करण्यासाठी/ : /Signing out/).test(document.getElementById("pinDialogText").textContent)) && await L.visible(page, "#pinDialogForgot"),
       `${tag} the picker's Sign out asks for the parent PIN, with "Forgot PIN?"`);
     await page.click("#pinDialogCancel");
     const errs = log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
