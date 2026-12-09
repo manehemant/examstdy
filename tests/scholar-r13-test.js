@@ -218,7 +218,7 @@ async function linkButton(browser, base, lang, id, errors) {
   await L.sleep(300);
   const r = await page.evaluate(() => ({ text: document.getElementById("pfNext").textContent, lang: document.documentElement.lang,
     short: (() => { const q = RUNNER.state().questions[0]; const c = PYQ.config(RUNNER.pack()); const e = c.exams.find(x => x.exam === q._pyq.exam); return e ? e.short : ""; })() }));
-  if (lang === "mr") check(r.lang === "mr" && !/[A-Za-z]/.test(r.text) && r.text === r.short + " च्या आणखी मागील प्रश्नपत्रिका सोडवा →", `2 (${id}, mr): the button is all Marathi ("${r.text}")`, r);
+  if (lang === "mr") check(r.lang === "mr" && !/[A-Za-z]/.test(r.text) && r.text === r.short + " च्या मागील प्रश्नपत्रिकांचा आणखी सराव करा →", `2 (${id}, mr): the button is all Marathi ("${r.text}")`, r);
   else check(r.lang === "en" && r.text === "Practise more " + r.short + " past papers →" && !/[ऀ-ॿ]/.test(r.text), `2 (${id}, en): the button is unchanged ("${r.text}")`, r);
   await page.setViewport({ width: 360, height: 740 });
   await L.sleep(300);
