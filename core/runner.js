@@ -496,7 +496,7 @@
     root.showScreen("pfQuiz");
     // Study time counts toward the one daily goal across all exams (not for guests).
     if (!run.spec.guest) { run.studyAt = document.hidden ? 0 : Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
-    $("pfQuizTitle").textContent = run.spec.label || "Practice set";
+    quizTitle();
     const usedUp = $("pfQuizNote");
     if (usedUp) {
       // No "more are on the way" (owner copy rules, 2026-11-21); core/strings.js q.usedUp* in Marathi.
@@ -510,6 +510,18 @@
     if (run.timer) clearInterval(run.timer);
     run.timer = setInterval(tick, 1000);
     renderQuestion();
+  }
+  // The quiz title from the pack in the page's language (specLabel, as the results title), so a
+  // language switch mid-set reads as a fresh set would (r15; before, "पेपर १ · Auto" after mr→en).
+  function quizTitle() { $("pfQuizTitle").textContent = specLabel(ctx(pack), run.spec) || "Practice set"; }
+  // core/i18n.js redraw with the quiz open: the title and the question's chapter line again; the
+  // question itself, its answer and the timer are left as they are.
+  function redrawQuiz() {
+    if (!run || !pack) return false;
+    quizTitle();
+    const q = current(), ch = q && ctx(pack).chapter[chapterOf(q)];
+    if (q) $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
+    return true;
   }
   function tick() {
     if (!run) return;
@@ -1567,8 +1579,8 @@
     hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
     state: () => run,
     last: () => last,
-    // core/i18n.js after a language switch on the results screen; keepOpen for core/mock.js's.
-    redrawResults, keepOpen,
+    // core/i18n.js after a language switch on the results screen (and, r15, the quiz screen); keepOpen for core/mock.js's.
+    redrawResults, keepOpen, redrawQuiz,
     // For tests: a question's marking scheme and the chart value at θ.
     schemeFor: (q) => schemeFor(ctx(pack), q),
     // The estimate caveat for a pack (core/workspace.js puts it on the chart title).
