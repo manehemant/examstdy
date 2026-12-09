@@ -68,6 +68,16 @@ function nodeChecks() {
   const main = v("index.html");
   const bad = PAGES.map(f => [f, v(f)]).filter(([, x]) => !x.length || x.some(n => n !== main[0]));
   check(main.length === 1 && Number(main[0]) >= 80 && bad.length === 0, `task 3: every page loads styles.css?v=${main[0]}, as index.html does`, bad);
+  // Since r10 (tester L2 of e9ccef0a), every script too: a file another page loads, or a script
+  // loads by itself (parent.js and core/plans.js REGISTRY_SRC), has index.html's ?v=. checkout.html
+  // had storage-keys v8 and registry v10, admin.html registry v20, parent.js registry v10.
+  const want = {};
+  for (const m of read("index.html").matchAll(/(?:src|data-app-src|data-parent-src)="([^"?]+\.js)\?v=(\d+)"/g)) want[m[1]] = m[2];
+  const stale = [];
+  for (const f of PAGES.concat(["parent.js", "core/plans.js"])) {
+    for (const m of read(f).matchAll(/["'/]((?:[\w-]+\/)*[\w.-]+\.js)\?v=(\d+)["']/g)) if (want[m[1]] && want[m[1]] !== m[2]) stale.push(`${f}: ${m[1]} v${m[2]} (index.html v${want[m[1]]})`);
+  }
+  check(Object.keys(want).length > 20 && want["packs/registry.js"] && stale.length === 0, "task 3: every page and script loads each shared script at index.html's ?v= (registry, storage-keys, ...)", stale);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(sw && Number(sw[1]) >= 137, "task 3: sw.js SHELL_VERSION moved on (137 or later)", sw && sw[1]);
 

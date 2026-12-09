@@ -93,8 +93,8 @@
   // trademarkLine) only for SAT, whose marks those screens then show; another
   // exam gets the short line and its own notice (pack.json trademark.notice,
   // once its pack has loaded). The picker (it lists PSAT™ and SAT® practice),
-  // the SAT screens, the sign-in screen and the parent dashboard always keep
-  // brand.js's line. data-tm-exam (the exam id) keeps brand.js apply(), which
+  // and the SAT screens always keep brand.js's line (the sign-in screen and,
+  // since r10, the parent dashboard have none, only the Trademarks link). data-tm-exam (the exam id) keeps brand.js apply(), which
   // can run after this on a cold visit, from putting the College Board line back.
   // A scholarship exam (registry category "scholarship") gets no line at all, only the
   // footer's Privacy notice and Trademarks links (owner, 2026-12-08 20:30: "remove the

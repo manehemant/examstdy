@@ -7,7 +7,8 @@
  *
  * Which language:
  *   1. the visitor's choice from the switch in the top bar (मराठी / English),
- *      kept on this device only (localStorage "examstdy.lang");
+ *      or from a link with ?lang=en / ?lang=mr (fromAddress below), kept on
+ *      this device only (localStorage "examstdy.lang");
  *   2. else the open exam's pack.json languages.default, when it is a UI
  *      language here ("mr" for the Class 4 and Class 7 scholarship packs);
  *      the exam is body[data-workspace] (core/workspace.js), its pack from
@@ -78,7 +79,9 @@
   const listeners = [];
 
   // ── Storage (every access may throw: private mode, storage off) ──
-  function choice() { try { const v = root.localStorage.getItem(KEY); return LANGS.includes(v) ? v : null; } catch (_) { return null; } }
+  // This page's own choice (a ?lang= link, or the switch) for when storage is off: it then lasts the visit.
+  let picked = null;
+  function choice() { try { const v = root.localStorage.getItem(KEY); return LANGS.includes(v) ? v : picked; } catch (_) { return picked; } }
   function remembered() { try { return JSON.parse(root.sessionStorage.getItem(PACK_KEY) || "null") || null; } catch (_) { return null; } }
   function remember(v) { try { root.sessionStorage.setItem(PACK_KEY, JSON.stringify(v)); } catch (_) {} }
 
@@ -391,6 +394,7 @@
   function refresh() { const r = resolve(); return setLang(r.lang, r.parents); }
   function set(next) {
     if (!LANGS.includes(next)) return;
+    picked = next;
     try { root.localStorage.setItem(KEY, next); } catch (_) {}
     if (refresh()) redraw();
   }
@@ -427,6 +431,30 @@
     });
     syncSwitches();
   }
+
+  // ?lang=en or ?lang=mr in the address (r10: an ad for English-medium parents links to
+  // /msse-4/?q=<id>&lang=en&utm_...): that language, saved as the visitor's choice exactly as the
+  // switch saves it (localStorage examstdy.lang, on this device only; nothing is sent). Then the
+  // parameter leaves the address, before any other script reads it (this file loads in <head>),
+  // so ?q= and the utm_ parts stay as they were, and a reload doesn't undo a later switch. Any
+  // other value is left alone.
+  (function fromAddress() {
+    try {
+      const loc = root.location, search = loc && loc.search;
+      if (!search || search.length < 2) return;
+      let want = null;
+      const rest = search.slice(1).split("&").filter((part) => {
+        const at = part.indexOf("="), k = at < 0 ? part : part.slice(0, at), v = at < 0 ? "" : part.slice(at + 1);
+        if (k !== "lang" || !LANGS.includes(v.toLowerCase())) return true;
+        want = v.toLowerCase();
+        return false;
+      });
+      if (!want) return;
+      picked = want;
+      try { root.localStorage.setItem(KEY, want); } catch (_) {}
+      if (root.history && root.history.replaceState) root.history.replaceState(root.history.state, "", loc.pathname + (rest.length ? "?" + rest.join("&") : "") + loc.hash);
+    } catch (_) {}
+  })();
 
   // Before first paint: the saved choice (or this tab's last exam's default, or the site's) sets
   // <html lang>, so the Marathi type and font apply from the start (styles.css :root[lang="mr"]).

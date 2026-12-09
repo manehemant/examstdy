@@ -1440,9 +1440,12 @@
       b.type = "button";
       b.className = "picker-tile";
       b.dataset.pick = value;
+      // A child's name and the parent's email are never translated (data-no-i18n): a name like
+      // "Day" would otherwise turn into Marathi. The fixed words are core/strings.js "pick.*" (r10).
       const n = document.createElement("span"); n.className = "picker-name"; n.textContent = label;
+      if (value !== "parent") n.setAttribute("data-no-i18n", "");
       b.appendChild(n);
-      if (sub) { const m = document.createElement("span"); m.className = "picker-tile-sub"; m.textContent = sub; b.appendChild(m); }
+      if (sub) { const m = document.createElement("span"); m.className = "picker-tile-sub"; m.textContent = sub; if (value === "parent") m.setAttribute("data-no-i18n", ""); b.appendChild(m); }
       li.appendChild(b);
       list.appendChild(li);
     };

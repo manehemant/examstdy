@@ -904,5 +904,32 @@
     "ph.chCaption": { en: "Chapters, weakest first", mr: "प्रकरणे, कच्च्यापासून पक्क्याकडे", dom: false },
     "ph.th.ch": { en: "Chapter", mr: "प्रकरण", dom: false },
     "ph.th.ans": { en: "Answered", mr: "सोडवलेले", dom: false },
+
+    // ── "Who's practising?" (index.html #authScreen [data-panel=picker], account.js showPicker; r10)
+    // and the parent PIN dialog (#pinDialog, account.js askParentPin). These screens are inside the
+    // translator, so these match the English index.html and account.js write, as the other
+    // messages account.js sets do. pick.title and pick.forgot say what ph.picker and ph.forgot say
+    // (tests/scholar-r10-test.js keeps them the same). An entry ending in 1 is the singular, which
+    // account.js writes for 1 minute ("1 minute.").
+    "pick.title": { en: "Who's practising?", mr: "कोण सराव करत आहे?" },
+    "pick.sub": { en: "Choose your name, then enter your PIN.", mr: "तुमचे नाव निवडा, मग तुमचा पिन टाका." },
+    "pick.parent": { en: "Parent or guardian", mr: "पालक किंवा संरक्षक" },
+    "pick.lockedKid": { en: "Locked for now: your parent can set a new PIN", mr: "सध्या बंद आहे: तुमचे पालक नवा पिन ठेवू शकतात" },
+    "pick.kidPin": { en: "{name}'s PIN", mr: "{name} चा पिन" },
+    "pick.parentPin": { en: "Parent PIN", mr: "पालक पिन" },
+    "pick.forgot": { en: "Forgot PIN?", mr: "पिन विसरलात?" },
+    "pick.enterPin": { en: "Enter the 4-digit PIN.", mr: "४ अंकी पिन टाका." },
+    "pick.enterParentPin": { en: "Enter the 4-digit parent PIN.", mr: "४ अंकी पालक पिन टाका." },
+    "pick.badPin": { en: "That PIN isn't right.", mr: "हा पिन बरोबर नाही." },
+    "pick.otherChild": { en: "Another child's practice is open on this device: the parent PIN ends it first.", mr: "या डिव्हाइसवर दुसऱ्या मुलाचा सराव उघडा आहे: आधी पालक पिन टाकून तो बंद करावा लागेल." },
+    "pick.lockedParent1": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minute.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटासाठी बंद केला आहे." },
+    "pick.lockedParent": { en: "Too many wrong PINs, so the parent PIN is locked for {n} minutes.", mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून पालक पिन {n} मिनिटांसाठी बंद केला आहे." },
+    "pick.lockedProfile1": { en: "Too many wrong PINs, so this profile is locked for {n} minute. Your parent or guardian can set a new PIN, which unlocks it.",
+      mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून ही प्रोफाइल {n} मिनिटासाठी बंद केली आहे. तुमचे पालक किंवा संरक्षक नवा पिन ठेवून ती पुन्हा सुरू करू शकतात." },
+    "pick.lockedProfile": { en: "Too many wrong PINs, so this profile is locked for {n} minutes. Your parent or guardian can set a new PIN, which unlocks it.",
+      mr: "खूप वेळा चुकीचा पिन टाकला गेला, म्हणून ही प्रोफाइल {n} मिनिटांसाठी बंद केली आहे. तुमचे पालक किंवा संरक्षक नवा पिन ठेवून ती पुन्हा सुरू करू शकतात." },
+    "pick.signoutPin": { en: "Signing out of this family's account needs your parent PIN.", mr: "या कुटुंबाच्या खात्यातून साइन आउट करण्यासाठी तुमचा पालक पिन लागेल." },
+    "pick.leave": { en: "Leaving {name}'s practice needs your parent PIN.", mr: "{name} च्या सरावातून बाहेर पडण्यासाठी तुमचा पालक पिन लागेल." },
+    "pick.leaveAnon": { en: "Leaving this child's practice needs your parent PIN.", mr: "या मुलाच्या सरावातून बाहेर पडण्यासाठी तुमचा पालक पिन लागेल." },
   };
 })(typeof self !== "undefined" ? self : globalThis);

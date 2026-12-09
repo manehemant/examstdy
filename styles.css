@@ -4129,6 +4129,15 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
      language: pyq.js redraws on a switch). */
   .eh-table.pf-table td:nth-of-type(1)::before { content: var(--eh-right-label); }
   .eh-table.pyq-table td[data-label]::before { content: attr(data-label); display: block; font-weight: 700; color: var(--ink); margin: 0.35rem 0 0.2rem; }
+  /* The parent's read-only view (parent.js .ph-table; tester F6): every cell is named by its
+     column (data-label, in the page language: parent.js redraws on a switch), side by side under
+     the day or chapter. A day that missed the goal has an empty ✓ cell: left out, not a bare label.
+     The caption is a block of its own, so it isn't squeezed beside the stacked rows. */
+  .eh-table.ph-table td { display: inline-block; margin-right: 0.9rem; }
+  .eh-table.ph-table td:nth-of-type(1)::before { content: none; }
+  .eh-table.ph-table td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-muted); }
+  .eh-table.ph-table td:empty { display: none; }
+  .eh-table.ph-table caption { display: block; width: 100%; }
 }
 /* The stacked-table label follows the page language (i18n sets <html lang>); a variable, so the
    tables that switch the label off (mk-table, pl-table) still win. */

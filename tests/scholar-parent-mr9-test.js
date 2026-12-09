@@ -22,7 +22,9 @@
  *   - English unchanged: the same steps (no children; one child; Rename, Reset PIN, Exams,
  *     Remove, the parent PIN and Delete forms; PIN and name errors; the saved notes; the
  *     read-only view) draw byte-identical #parentHome HTML and header labels with this tree's
- *     parent.js and with the released one (BASE_REF, git show), apart from generated ids;
+ *     parent.js and with the released one (BASE_REF, git show), apart from generated ids and
+ *     r10's two intended changes (no paused exam in the Exams form; data-label cells in the
+ *     read-only view); the service worker is bypassed so the released file is really the one run;
  *   - Marathi: the same steps leave no Latin letters or Latin digits on the page (text, titles
  *     and aria-labels) except the child's name, the parent's email and the brand;
  *   - the steps end on a locked child (English: in the comparison; Marathi: the card has no Latin
@@ -55,6 +57,14 @@ const year = new Date().getFullYear();
 const noComments = (s) => s.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
 const CHILD = "Asha";
 const EMAIL_EN = "parent-mr-en@example.com", EMAIL_OLD = "parent-mr-old@example.com", EMAIL_MR = "parent-mr-mr@example.com";
+
+// The registry's paused exams (owner, 2026-12-08), which the Exams form leaves out since r10.
+function pausedExamIds() {
+  const ctx = {}; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("packs/registry.js"), ctx, { filename: "packs/registry.js" });
+  return (ctx.EXAM_CATALOG || []).filter(e => e.paused === true).map(e => e.id);
+}
 
 function loadStrings() {
   const store = {};
@@ -147,6 +157,10 @@ async function openParent(browser, base, { lang, email, oldParent, errors, tag }
   const pp = await bctx.newPage();
   pp.on("pageerror", err => errors.push(tag + ": " + err.message));
   pp.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource|net::|mock email/.test(m.text())) errors.push(tag + ": " + m.text()); });
+  // No service worker (r10): sw.js precaches parent.js itself, from the network and outside this
+  // page's request interception, so with it the "released" run below got this tree's parent.js
+  // and the English comparison compared this tree with itself. Both runs skip it alike.
+  await pp.setBypassServiceWorker(true);
   if (oldParent) {
     await pp.setRequestInterception(true);
     pp.on("request", r => (/\/parent\.js(\?|$)/.test(r.url()) ? r.respond({ status: 200, contentType: "application/javascript", body: oldParent }) : r.continue()));
@@ -277,14 +291,25 @@ async function browserChecks() {
       const oldShots = await flow(b.pp);
       await b.bctx.close();
       const diff = [];
+      // r10 changed two things on purpose (tests/scholar-r10-test.js covers them): the Exams form
+      // no longer offers a paused exam, and the read-only view's cells carry data-label (class
+      // ph-table) for phones. Everything else must still be byte-identical.
+      const pausedIds = pausedExamIds();
+      const oldNorm = (h) => h.replace(/<label class="auth-check"><input type="checkbox" name="exam" value="([^"]+)"[^>]*> <span>[^<]*<\/span><\/label>/g, (m, id) => (pausedIds.includes(id) ? "" : m));
+      const newNorm = (h) => h.replace(/ data-label="[^"]*"/g, "").replace(/ class="eh-table ph-table"/g, ' class="eh-table"');
       enShots.forEach(([label, s], i) => {
         const o = oldShots[i] && oldShots[i][1];
-        const html = s.html.split(EMAIL_EN).join("EMAIL"), oh = o ? o.html.split(EMAIL_OLD).join("EMAIL") : null;
+        const html = newNorm(s.html.split(EMAIL_EN).join("EMAIL")), oh = o ? oldNorm(o.html.split(EMAIL_OLD).join("EMAIL")) : null;
         if (!o || html !== oh || s.picker !== o.picker || s.out !== o.out) {
           let at = 0; while (o && at < html.length && html[at] === oh[at]) at++;
           diff.push({ label, at, now: html.slice(Math.max(0, at - 60), at + 80), was: oh && oh.slice(Math.max(0, at - 60), at + 80), picker: [s.picker, o && o.picker], out: [s.out, o && o.out] });
         }
       });
+      // So the comparison is real: the released run drew the released parent.js (its Exams form still
+      // offers the paused SAT), and this tree's doesn't.
+      const exNew = (enShots.find(x => x[0] === "exams") || [])[1], exOld = (oldShots.find(x => x[0] === "exams") || [])[1];
+      check(exOld && /name="exam" value="sat"/.test(exOld.html) && exNew && !/name="exam" value="sat"/.test(exNew.html) && /name="exam" value="msse-4"/.test(exNew.html),
+        "the released run really ran the released parent.js (its Exams form lists SAT; this tree's doesn't)");
       info(`English steps compared: ${enShots.length} (${enShots.map(x => x[0]).join(", ")})`);
       check(enShots.length === oldShots.length && diff.length === 0, `English: every step (${enShots.length}) draws byte-identical #parentHome HTML and header labels to the released parent.js`, diff.slice(0, 3));
     }

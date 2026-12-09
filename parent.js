@@ -47,7 +47,8 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const F = () => root.FAMILY_CORE;
   const C = () => root.CONSENT;
-  const REGISTRY_SRC = "packs/registry.js?v=10";
+  // The same version index.html loads (scholar-fixes7 task 3 checks they stay in step).
+  const REGISTRY_SRC = "packs/registry.js?v=22";
   // "Add a child" is hidden until May 2027 (compliance ruling, option d, in
   // reports/compliance/2026-12-09-scholar-fixes-7-delta-35111c60.md; ops/backlog.md,
   // "Reopen Add a child"). Its form makes the parent tick "My child is between 13 and 17",
@@ -105,6 +106,9 @@
     const pick = $("parentPicker"), out = $("parentSignOut"), acts = document.querySelector("#parentMain .parent-head-actions");
     if (pick) pick.textContent = T("ph.picker");
     if (out) out.textContent = T("common.signout");
+    // The footer's one link (#parentMain is outside the translator, so it is labelled here too).
+    const tm = document.querySelector("#parentMain .app-foot .tm-link");
+    if (tm) tm.textContent = T("common.trademarksArrow");
     if (acts && I() && I().switchHtml && !acts.querySelector(".lang-switch")) acts.insertAdjacentHTML("afterbegin", I().switchHtml());
   }
 
@@ -127,8 +131,20 @@
     return registryLoad;
   }
   const OFFERED = ["live", "beta", "soon"];
+  // A paused exam (registry paused: true; owner, 2026-12-08: only the scholarship exams are on
+  // offer) is neither offered in the Exams form nor shown on a card or in the read-only view. A
+  // child who already has one keeps it in their saved exams (saving the form puts it back), so
+  // it returns by itself if the exam is unpaused, as core/workspace.js keepPaused does for a
+  // student's own list. The app's scripts (core/exam-router.js) don't load here, so this reads
+  // the registry and the tests' switch (SATPREP_TEST_HOOK.paused === false) the same way.
+  const pausedExam = (id) => {
+    const h = root.SATPREP_TEST_HOOK;
+    if (h && typeof h === "object" && h.paused === false) return false;
+    return (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).some(e => e && e.id === id && e.paused === true);
+  };
+  const shownExams = (k) => (k.exams || []).filter(id => !pausedExam(id));
   const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : [])
-    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold && (!e.featured || e.practice === "ready"));
+    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold && (!e.featured || e.practice === "ready") && !pausedExam(e.id));
   function examName(id) {
     const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
     // In Marathi, the exam's Marathi title from the registry (the scholarship exams have one).
@@ -326,7 +342,8 @@
     const totalQ = w.reduce((a, x) => a + x.q, 0), totalM = w.reduce((a, x) => a + x.mins, 0);
     const s = streak(p);
     const bars = w.map(x => `<li class="ph-bar" title="${esc(T1("ph.bar", x.mins, { day: fmtDay(x.day), q: x.q, m: x.mins }))}"><span class="ph-bar-fill" style="height:${Math.round(100 * x.q / max)}%"></span><span class="ph-bar-day">${esc(barDay(x.day))}</span></li>`).join("");
-    const exams = k.exams.length ? k.exams.map(id => {
+    const mine = shownExams(k);
+    const exams = mine.length ? mine.map(id => {
       const e = examSummary(p, id);
       return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? T("ph.lastPractised", { day: esc(fmtDay(e.last)) }) + " · " + T1("ph.pdays", e.days.length) + (e.n ? " · " + T("ph.qRight", { n: e.n, pct: e.pct }) : "") : T("ph.noPractice")}</span></li>`;
     }).join("") : `<li class="ph-exam ph-exam-none">${T("ph.noExams")}</li>`;
@@ -461,23 +478,26 @@
   function childViewHtml(k) {
     const p = progress[k.id] || {};
     const w = week(p);
-    const rows = w.map(x => `<tr><th scope="row">${esc(fmtDay(x.day))}</th><td>${N(x.q)}</td><td>${x.q ? N(Math.round(100 * Math.min(x.c, x.q) / x.q)) + "%" : "–"}</td><td>${N(x.mins)}</td><td>${x.met ? "✓" : ""}</td></tr>`).join("");
-    const exams = k.exams.map(id => {
+    // data-label: each cell's column name, in the page language, for the stacked table on phones
+    // (styles.css .ph-table; tester F6: only "Questions" had one).
+    const lab = (key) => ` data-label="${esc(T(key))}"`;
+    const rows = w.map(x => `<tr><th scope="row">${esc(fmtDay(x.day))}</th><td${lab("ph.th.q")}>${N(x.q)}</td><td${lab("ph.th.right")}>${x.q ? N(Math.round(100 * Math.min(x.c, x.q) / x.q)) + "%" : "–"}</td><td${lab("ph.th.min")}>${N(x.mins)}</td><td${lab("ph.th.goal")}>${x.met ? "✓" : ""}</td></tr>`).join("");
+    const exams = shownExams(k).map(id => {
       const e = examSummary(p, id);
       const ch = Object.entries(e.chapters).filter(([, v]) => v && Number(v.n) > 0)
         .map(([cid, v]) => ({ name: prettyChapter(cid), n: Number(v.n), pct: Math.round(100 * Math.min(Number(v.c) || 0, Number(v.n)) / Number(v.n)) }))
         .sort((a, b) => a.pct - b.pct).slice(0, 8);
       return `<section class="eh-card"><h2 class="eh-card-title">${esc(examName(id))}</h2>` +
         (e.last ? `<p>${T1("ph.vPract", e.days.length, { day: esc(fmtDay(e.last)) })}${e.n ? T("ph.vAnswered", { q: e.n, pct: e.pct }) : ""}.</p>` : `<p>${T("ph.vNone")}</p>`) +
-        (ch.length ? `<div class="eh-table-wrap"><table class="eh-table"><caption>${T("ph.chCaption")}</caption><thead><tr><th scope="col">${T("ph.th.ch")}</th><th scope="col">${T("ph.th.ans")}</th><th scope="col">${T("ph.th.right")}</th></tr></thead><tbody>` +
-          ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td>${N(c.n)}</td><td>${N(c.pct)}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
+        (ch.length ? `<div class="eh-table-wrap"><table class="eh-table ph-table"><caption>${T("ph.chCaption")}</caption><thead><tr><th scope="col">${T("ph.th.ch")}</th><th scope="col">${T("ph.th.ans")}</th><th scope="col">${T("ph.th.right")}</th></tr></thead><tbody>` +
+          ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td${lab("ph.th.ans")}>${N(c.n)}</td><td${lab("ph.th.right")}>${N(c.pct)}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
     }).join("");
     const nm = { name: esc(k.name) }, st = streak(p);
     return `<div class="parent-intro"><p><button type="button" class="link-btn" data-ph="view-back">${T("ph.back")}</button></p>` +
       `<h1 id="phViewTitle" class="picker-title" tabindex="-1">${T("ph.viewTitle", nm)}</h1>` +
       `<p class="picker-sub">${T("ph.viewSub", nm)}</p></div>` +
       `<section class="eh-card"><h2 class="eh-card-title">${T("ph.week")}</h2><p>${T(st === 1 ? "ph.streakLine1" : "ph.streakLine", { n: `<b>${N(st)}</b>` })}</p>` +
-      `<div class="eh-table-wrap"><table class="eh-table" id="phWeek"><thead><tr><th scope="col">${T("ph.th.day")}</th><th scope="col">${T("ph.th.q")}</th><th scope="col">${T("ph.th.right")}</th><th scope="col">${T("ph.th.min")}</th><th scope="col">${T("ph.th.goal")}</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
+      `<div class="eh-table-wrap"><table class="eh-table ph-table" id="phWeek"><thead><tr><th scope="col">${T("ph.th.day")}</th><th scope="col">${T("ph.th.q")}</th><th scope="col">${T("ph.th.right")}</th><th scope="col">${T("ph.th.min")}</th><th scope="col">${T("ph.th.goal")}</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
       (exams || `<section class="eh-card"><p>${T("ph.noExams")}</p></section>`);
   }
 
@@ -613,7 +633,10 @@
         return;
       }
       if (kind === "exams") {
-        const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
+        // A paused exam isn't in the form; one the child already had stays saved (pausedExam above).
+        const k = kids.find(x => x.id === id);
+        const kept = k ? (k.exams || []).filter(pausedExam) : [];
+        const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value).filter(x => !kept.includes(x)).concat(kept);
         await busy(f, () => ctx.backend.updateChild({ id, exams }));
         editing = {}; notes = { [id]: note("ph.examsSaved") };
         await refresh();
