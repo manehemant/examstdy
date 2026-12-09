@@ -10,8 +10,12 @@
  *   2. the button after a signed-in ?q= question (#pfNext, core/qlink.js open) is all Marathi in
  *      Marathi (core/strings.js q.moreLink, matched by the page's translator) and unchanged in
  *      English, on /msse-7/ and /msse-4/ (tester F2 of r10);
- *   versions: core/strings.js v20, core/i18n.js v7, core/runner.js v35, core/mock.js v21, sw.js
- *   SHELL_VERSION 146 or later.
+ *   round 3: the whole results screen is compared, not only the review item: a paper's title, its
+ *   By section / By subject tables and the review's section headings come from the pack in the
+ *   page language (core/mock.js renderResults; tester B1), both mr -> en and en -> mr; and the
+ *   review item in view stays in place after the page translates (core/runner.js keepOpen; B2);
+ *   versions: core/strings.js v20, core/i18n.js v7, core/runner.js v36, core/mock.js v22, sw.js
+ *   SHELL_VERSION 147 or later.
  *
  *   node tests/scholar-r13-test.js          Node checks, then the browser
  *   node tests/scholar-r13-test.js node     Node checks only
@@ -53,10 +57,15 @@ function nodeChecks() {
   check(/redrawResults, keepOpen,/.test(read("core/runner.js")) && /markingText, redrawResults,/.test(read("core/mock.js")), "1: RUNNER.redrawResults / keepOpen and MOCK.redrawResults are exported");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
-  check(v(/core\/strings\.js\?v=(\d+)/) === 20 && v(/core\/i18n\.js\?v=(\d+)/) === 7 && v(/core\/runner\.js\?v=(\d+)/) === 35 && v(/core\/mock\.js\?v=(\d+)/) === 21,
-    "versions: index.html loads core/strings.js v20, core/i18n.js v7, core/runner.js v35, core/mock.js v21");
+  check(v(/core\/strings\.js\?v=(\d+)/) === 20 && v(/core\/i18n\.js\?v=(\d+)/) === 7 && v(/core\/runner\.js\?v=(\d+)/) === 36 && v(/core\/mock\.js\?v=(\d+)/) === 22,
+    "versions: index.html loads core/strings.js v20, core/i18n.js v7, core/runner.js v36, core/mock.js v22");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
-  check(sw && Number(sw[1]) >= 146, "versions: sw.js SHELL_VERSION 146 or later", sw && sw[1]);
+  check(sw && Number(sw[1]) >= 147, "versions: sw.js SHELL_VERSION 147 or later", sw && sw[1]);
+  const mock = read("core/mock.js");
+  check(/\(found \? paperLabel\(p, found\) : e\.label\)/.test(mock) && /esc\(secName\(s\)\)/.test(mock) && /esc\(subName\(s\)\)/.test(mock),
+    "1 (round 3): core/mock.js renderResults takes the title, section and subject names from the pack in the page language, the saved names as the fallback");
+  // An entry whose paper is no longer in the pack still renders, from its saved names.
+  check(/const paper = found \|\| \{ name: e\.label, sections: \[\] \}/.test(mock), "1 (round 3): a saved paper no longer in the pack falls back to its saved label");
 }
 
 // The first practice-servable two-answer PSS item of msse-7 (tests/accept-sets-browser-test.js).
@@ -115,18 +124,29 @@ async function switchTo(page, lang) {
 const snap = (page, sel) => page.evaluate((sel) => {
   const item = document.querySelector(sel);
   if (!item) return null;
-  return { lang: document.documentElement.lang, html: item.querySelector(".detail-options").innerHTML,
+  // The whole results screen (title, tiles, By section / By subject tables, review headings and
+  // items), times masked (they differ between runs), open state and history ids left out.
+  const scr = item.closest("#pfResults, #mkResults");
+  const mask = (h) => h.replace(/\d+:\d\d/g, "T").replace(/[०-९]+:[०-९]{2}/g, "T").replace(/ open=""/g, "").replace(/ data-mk-review="[^"]*"/g, "");
+  return { lang: document.documentElement.lang, html: item.querySelector(".detail-options").innerHTML, screen: scr ? mask(scr.innerHTML) : "",
     tags: [...item.querySelectorAll(".detail-tag")].map(t => t.textContent), summary: (item.querySelector(".qt-review-summary") || {}).textContent || "",
     status: (item.querySelector(".pf-review-status") || {}).textContent || "", open: !!(item.querySelector("details") || {}).open,
     openCount: document.querySelectorAll("#pfReview details[open], #mkReview details[open]").length };
 }, sel);
 
-const fresh = {};   // screen -> the review HTML a fresh render wrote, per language
+function firstDiff(a, b) { if (a === b) return null; let i = 0; while (a[i] === b[i]) i++; return { at: i, a: a.slice(Math.max(0, i - 80), i + 120), b: b.slice(Math.max(0, i - 80), i + 120) }; }
+const fresh = {};   // screen -> the whole results screen a fresh render wrote, per language
 async function switchBothWays(page, screen, sel, start, fx) {
   await page.evaluate((sel) => { const d = document.querySelector(sel + " details"); if (d) d.open = true; }, sel);
+  // A paper's review is long: scroll it into the middle of the screen, for the scroll check below.
+  const paperScr = screen !== "practice results";
+  if (paperScr) await page.evaluate((sel) => { const d = document.querySelector(sel); d.scrollIntoView(); scrollBy(0, -200); }, sel);
+  await L.sleep(150);
+  const top = () => page.evaluate((sel) => ({ top: Math.round(document.querySelector(sel).getBoundingClientRect().top), y: Math.round(scrollY) }), sel);
+  const t0 = paperScr ? await top() : null;
   const a = await snap(page, sel);
   if (!a) { check(false, `${screen} (${start}): the fixture's review item is on screen`, sel); return; }
-  fresh[screen + "|" + start] = a.html;
+  fresh[screen + "|" + start] = a.screen;
   check(JSON.stringify(a.tags) === JSON.stringify(expectedTags(fx, start)) && a.lang === start, `${screen} (${start}): the tags read ${JSON.stringify(a.tags)}`, a.tags);
   const b = OTHER[start];
   await switchTo(page, b);
@@ -134,10 +154,16 @@ async function switchBothWays(page, screen, sel, start, fx) {
   check(s && JSON.stringify(s.tags) === JSON.stringify(expectedTags(fx, b)) && s.lang === b, `${screen}: ${start} -> ${b} switches the tags (${s && JSON.stringify(s.tags)})`, s && { tags: s.tags, lang: s.lang });
   check(s && (b === "mr" ? !/[A-Za-z]/.test(s.summary + s.status) : /right answer/.test(s.summary) && /^[ -~]+$/.test(s.status)), `${screen}: ${start} -> ${b}: the partial-marks line and status are in ${b} ("${s && s.summary}", "${s && s.status}")`, s && { summary: s.summary, status: s.status });
   check(s && s.open && s.openCount === a.openCount, `${screen}: ${start} -> ${b}: the open answer stays open`, s && { open: s.open, n: s.openCount, before: a.openCount });
-  if (b === "en") fresh[screen + "|en-redrawn"] = s && s.html;
+  // Round 3 (B2): the item in view stays in place once the page has translated.
+  if (paperScr) {
+    const t1 = await top();
+    check(t0.y > 100 && Math.abs(t1.top - t0.top) <= 4, `${screen}: ${start} -> ${b}: the review item in view stays in place (top ${t0.top} -> ${t1.top}, scrollY ${t0.y} -> ${t1.y})`, { t0, t1 });
+  }
+  fresh[screen + "|" + b + "-redrawn"] = s && s.screen;
   await switchTo(page, start);
   const c = await snap(page, sel);
   check(c && c.html === a.html && c.open, `${screen}: and back to ${start}, the review is byte-identical to before the switch`, c && { same: c.html === a.html, tags: c.tags });
+  check(c && c.screen === a.screen, `${screen}: and back to ${start}, the whole results screen is byte-identical to before the switch`, c && firstDiff(a.screen, c.screen));
 }
 
 async function practice(page, lang, fx) {
@@ -250,9 +276,10 @@ async function browserChecks() {
     } catch (e) { check(false, `${lang}: ran to the end`, e.stack); } finally { await browser.close(); }
   }
   await new Promise(r => server.close(r));
-  for (const screen of ["practice results", "paper results", "saved paper"]) {
-    const a = fresh[screen + "|en"], b = fresh[screen + "|en-redrawn"];
-    check(!!a && !!b && a === b, `1: ${screen}: English drawn after mr -> en is byte-identical to a fresh English render`, { fresh: !!a, redrawn: !!b });
+  // Round 3 (B1): the whole results screen (title, tables, section headings, review), both ways.
+  for (const screen of ["practice results", "paper results", "saved paper"]) for (const [from, to] of [["mr", "en"], ["en", "mr"]]) {
+    const a = fresh[screen + "|" + to], b = fresh[screen + "|" + to + "-redrawn"];
+    check(!!a && !!b && a === b, `1: ${screen}: the whole screen drawn after ${from} -> ${to} is byte-identical to a fresh ${to} render (times masked)`, a && b ? firstDiff(a, b) : { fresh: !!a, redrawn: !!b });
   }
   check(errors.length === 0, "no console errors or page errors", errors.slice(0, 8));
 }

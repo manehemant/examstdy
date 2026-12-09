@@ -1007,13 +1007,29 @@
     return true;
   }
   // draw() replaces list's review items: the ones open before are opened again (same order), and
-  // the page keeps its scroll position (core/mock.js uses it too).
+  // the item in view stays where it was on screen (core/mock.js uses it too). core/i18n.js
+  // translates the new items after draw (its observer, a microtask later), which changes the
+  // heights above, so the place is set again once that has run, and before the next paint (r13 B2).
   function keepOpen(list, draw) {
-    const open = list ? [...list.querySelectorAll("details")].map(d => d.open) : [];
-    const y = root.scrollY;
+    const items = list ? [...list.querySelectorAll("details")] : [];
+    const open = items.map(d => d.open);
+    const y = root.scrollY, vh = root.innerHeight || 0;
+    // The anchor: the first item starting inside the viewport, else the first one showing at all.
+    let at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < vh; });
+    if (at < 0) at = items.findIndex(d => { const r = d.getBoundingClientRect(); return r.bottom > 0 && r.top < vh; });
+    const top = at >= 0 ? items[at].getBoundingClientRect().top : 0;
     draw();
-    if (list) list.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
-    if (typeof root.scrollTo === "function") root.scrollTo(root.scrollX, y);
+    const now = list ? [...list.querySelectorAll("details")] : [];
+    now.forEach((d, i) => { if (open[i]) d.open = true; });
+    const place = () => {
+      if (typeof root.scrollTo !== "function") return;
+      const d = at >= 0 && now[at] && now[at].isConnected ? now[at] : null;
+      if (d) root.scrollBy(0, d.getBoundingClientRect().top - top);
+      else root.scrollTo(root.scrollX, y);
+    };
+    place();
+    Promise.resolve().then(place);
+    if (typeof root.requestAnimationFrame === "function") root.requestAnimationFrame(place);
   }
 
   function reviewItem(C, x, i) {
