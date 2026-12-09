@@ -153,3 +153,31 @@ Following the convention in the 2022 file (line 200 open, line 202 the fixed cop
 
 - zo6u4p27s8 needs the full pipeline (solver, fact-check of the key PDF row 38 in both media, review). It was never approved, so no flag step was needed.
 - pruaz9g6bl (2018 Q36) is the last MSCE item with a `pyq-accept` warning.
+
+## Round 4 (after the zo6u4p27s8 blind solve)
+
+Input: `reports/content/2026-12-10-msse-zo6u-solve.md` and the two open solver lines for zo6u4p27s8 in `reports/content/feedback/msse-pyq-old-2021.jsonl`. Only `msse-intel:zo6u4p27s8` changed (`content/msse-intel/pss-pyq-2021.jsonl`); sgt2yjdm38 and k7wqddgubq are untouched.
+
+### zo6u4p27s8 (label and wording only; rev 4, draft)
+
+- Level: `packs.msse-7.level` and `difficulty.label` hard to **medium**, `difficulty.toughness` 4 to **2**.
+  - Why 2 and not 3: with acceptSets every pair from 102, 80 and 84 scores, so the only way to lose is picking 112. The plain +54 rule and n + product of digits are enough to score, and the harder 2n − digit-sum rule is never needed.
+  - Why 2 and not 1: the student still has to find at least two rules before rejecting 112. Toughness 1 would also sit below the medium floor.
+  - 2 also matches k7wqddgubq, the other defective pick-two item.
+  - Recorded the same way as k7wqddgubq: the relabel and its reason are added to `notes`. No rev bump and no review-log line, because the item is a draft and only the label changed.
+- Wording, en: "Three rules fit 69 : 123." became "Three simple rules fit 69 : 123.", and "(b) Add the same number:" became "(b) Add the same difference, 54:".
+- Wording, mr: "तीन नियम लागू होतात" became "तीन सोपे नियम लागू होतात", "(ब) तीच संख्या मिळवणे:" became "(ब) तोच फरक (54) मिळवणे:", and "अंकाची 9 पट" became "अंकाच्या 9 पट". `tr` stays `{status: draft, rev: 4}`.
+- Unchanged: stem, options, hint, key, acceptSets, `key_disputed`/`key_dispute`, `fixedOrder`, sources and rev.
+
+### Feedback
+
+- Both solver lines for zo6u4p27s8 (level-mismatch and style) were set to **fixed** in place, each with `fixedIn`, `fixedAt` and a note. Nothing was disputed.
+
+### Checks
+
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: 1224 items (1171 approved, 2 draft, 31 flagged, 20 retired). **0 errors** and 1 warning, the existing `pyq-accept` on pruaz9g6bl, which is outside this round.
+- `node tests/accept-sets-test.js`: 37 passed, 0 failed.
+
+### For the reviewer
+
+- Only the label and the wording of the explanations changed, so the solver's key verdict (AGREE) still holds. The reviewer should check the medium/2 call and the Marathi wording when it is proofread.
