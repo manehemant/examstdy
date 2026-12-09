@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "31cfd21e3dea",
+  "version": "d99b6d02715f",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-09",
   "banks": {
@@ -632,7 +632,7 @@
       "id": "msse-math.numbers",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/numbers.341d314a0931.en.json",
+      "file": "msse-math/numbers.46650648ef49.en.json",
       "topics": [
         "msse-math.numbers.international-numerals",
         "msse-math.numbers.five-digit",
@@ -648,8 +648,8 @@
         "msse-math.numbers.number-line"
       ],
       "count": 123,
-      "bytes": 79706,
-      "sha256": "341d314a09319c5eb3b01541e3ba78eacdf3b1330e788af67a4ada815c162c4a",
+      "bytes": 79787,
+      "sha256": "46650648ef4923c2bf3a9a533af8ce7b31ef03eb4b317d56ff4f51b75ec90e2a",
       "langs": {
         "mr": {
           "file": "msse-math/numbers.9749d6b4e827.mr.json",
@@ -663,7 +663,7 @@
       "id": "msse-math.operations",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/operations.8be6d766f33f.en.json",
+      "file": "msse-math/operations.11c3f8750d6e.en.json",
       "topics": [
         "msse-math.operations.addition",
         "msse-math.operations.subtraction",
@@ -680,8 +680,8 @@
         "msse-math.operations.average"
       ],
       "count": 190,
-      "bytes": 115961,
-      "sha256": "8be6d766f33f30c7f76b0e32e1541d0f724eae85ed356665405e96d58c774837",
+      "bytes": 116834,
+      "sha256": "11c3f8750d6e6c06c2f609db4583268809957d490d623525bc0078a333f86aa3",
       "langs": {
         "mr": {
           "file": "msse-math/operations.17413915f038.mr.json",
