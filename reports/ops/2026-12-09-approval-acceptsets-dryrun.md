@@ -58,7 +58,33 @@ exit=0
 
 `git status --porcelain` afterwards: only `?? ops/approvals/` (plus this report). Nothing in `content/` changed.
 
-## Still to do (operator)
+## Full-script dry run (operator, 2026-12-09 18:56, against pushed origin/msse-acceptsets-content @ 66dc0bb3)
 
-- Run the promote and approve dry runs above, then the full script with `--dry-run` once it is committed and pushed. The full-script dry run has not been run end to end.
-- After the real run, both banks' validator warnings should stay at 1 each. The `pyq-accept` warnings on sgt2yjdm38 and k7wqddgubq remain until their acceptSets edits land.
+Run as `bash ops/approvals/2026-12-09-acceptsets-72pcyavnwk.sh --dry-run` from the main checkout. It is the same script the owner pipes from `git show`. Clean, and the worktree was removed:
+
+```
+-- promote msse-intel:72pcyavnwk --to reviewed
+would move msse-intel:72pcyavnwk: draft -> auto-checked -> solved-agree -> reviewed
+1 item(s) would move, 0 unchanged, 0 refused (dry run: nothing written)
+
+-- approve msse-intel:72pcyavnwk
+REFUSED msse-intel:72pcyavnwk: draft -> approved is not allowed: promote it to reviewed first
+0 item(s) would move, 0 unchanged, 1 refused (dry run: nothing written)
+   (expected in a dry run: the promote above wrote nothing, so approve still sees draft)
+
+-- flag msse-intel:sgt2yjdm38 msse-en:k7wqddgubq
+would move msse-intel:sgt2yjdm38: approved -> flagged
+would move msse-en:k7wqddgubq: approved -> flagged
+2 item(s) would move, 0 unchanged, 0 refused (dry run: nothing written)
+
+content/msse-intel: 12 file(s), 705 item(s) (693 approved, 1 draft, 8 flagged, 3 retired)  0 error(s), 1 warning(s)
+content/msse-en: 12 file(s), 675 item(s) (668 approved, 2 flagged, 5 retired)  0 error(s), 1 warning(s)
+== Dry run: nothing written, no commit, no push.
+```
+
+Limit: approve can't be rehearsed on a reviewed item without a real promote, which agents may not run. The approve call uses the same argument shape as the 2017–2021 and 2022–2026 approvals.
+
+## After the owner runs it
+
+- Both banks' validator warnings stay at 1 each. The `pyq-accept` warnings on sgt2yjdm38 and k7wqddgubq remain until their acceptSets edits land (pipeline, then a second approval script).
+- Don't rebuild content-dist until those two are re-approved: a rebuild while they are flagged would drop them from the full papers.
