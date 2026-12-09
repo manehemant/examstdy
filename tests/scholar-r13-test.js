@@ -57,8 +57,9 @@ function nodeChecks() {
   check(/redrawResults, keepOpen,/.test(read("core/runner.js")) && /markingText, redrawResults,/.test(read("core/mock.js")), "1: RUNNER.redrawResults / keepOpen and MOCK.redrawResults are exported");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
-  check(v(/core\/strings\.js\?v=(\d+)/) === 20 && v(/core\/i18n\.js\?v=(\d+)/) === 7 && v(/core\/runner\.js\?v=(\d+)/) === 36 && v(/core\/mock\.js\?v=(\d+)/) === 22,
-    "versions: index.html loads core/strings.js v20, core/i18n.js v7, core/runner.js v36, core/mock.js v22");
+  // Or later: release 14 round 2 bumps all four (tests/scholar-r14-test.js).
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 20 && v(/core\/i18n\.js\?v=(\d+)/) >= 7 && v(/core\/runner\.js\?v=(\d+)/) >= 36 && v(/core\/mock\.js\?v=(\d+)/) >= 22,
+    "versions: index.html loads core/strings.js v20, core/i18n.js v7, core/runner.js v36, core/mock.js v22 (or later)");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(sw && Number(sw[1]) >= 147, "versions: sw.js SHELL_VERSION 147 or later", sw && sw[1]);
   const mock = read("core/mock.js");
