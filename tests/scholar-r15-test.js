@@ -19,8 +19,16 @@
  *     two" items (qtype mcq-multi, exam "MSCE PSS Class 8") read A-D while MSCE numbers
  *     them 1-4. The packs already say so (pack.json pyq.exams[].optionLabels "numeric");
  *     core/qtypes.js now uses that label (lab) for the two-answer types' buttons, key
- *     hints, feedback, review and the accepted-sets note, and prints Devanagari digits on
- *     a Marathi page (१-४). In practice and in a full timed paper, mr and en.
+ *     hints, feedback, review and the accepted-sets note. In practice and in a full timed
+ *     paper, mr and en.
+ *  5. Round 2: the option numbers are ASCII 1-4 on every page language, as MSCE's Marathi
+ *     booklets print them ("(1) (2) (3) (4)" in a Latin font, 2022 PSS Paper 2 Marathi
+ *     Set-A p. 13; round 1 showed १-४ on Marathi pages). The key hints, the cross-out
+ *     aria-label and tooltip, the feedback and the notes keep them ASCII too: core/i18n.js
+ *     fill would make a filled-in number Devanagari, so lab's value goes in as I18N.asIs.
+ *     Counts and the like stay Devanagari. And the cross-out tooltip of a numbered choice
+ *     names no "(Shift+…)" shortcut (Shift+digit types a symbol; Marathi proofread FIX);
+ *     a lettered choice keeps "(Shift+A)".
  *
  *   node tests/scholar-r15-test.js         Node, the served trees, then the browser (3-4)
  *   node tests/scholar-r15-test.js node    without the browser
@@ -38,9 +46,10 @@ const RS = require("./route-server");
 const ROOT = L.ROOT;
 const PACK = "msse-7";
 const OTHER = { mr: "en", en: "mr" };
-const DEVA = "०१२३४५६७८९";
-const digits = (s, lang) => (lang === "mr" ? String(s).replace(/[0-9]/g, d => DEVA[d]) : String(s));
 const hasDeva = (s) => /[ऀ-ॿ]/.test(s);
+const hasDevaDigit = (s) => /[०-९]/.test(s);
+// The exam's option numbers: ASCII in both languages (round 2).
+const N = "1234";
 
 // One request, its raw header lines (a header sent twice is two lines).
 function raw(port, p) {
@@ -208,7 +217,7 @@ async function quizTitle(page, lang) {
 
 // ── 4. Numbered choices ──
 const andWord = (l) => (l === "mr" ? "आणि" : "and");
-const pairText = (key, l) => digits(key[0] + 1, l) + " " + andWord(l) + " " + digits(key[1] + 1, l);
+const pairText = (key, l) => (key[0] + 1) + " " + andWord(l) + " " + (key[1] + 1);
 
 // Unit-level, in the page (the page's QTYPES, PYQ and I18N): which items are numbered, and the accepted-sets note.
 async function labelUnits(page, lang) {
@@ -227,15 +236,40 @@ async function labelUnits(page, lang) {
       note: (div.querySelector(".qt-accept-sets") || {}).textContent || "",
       detail: [...div.querySelectorAll(".detail-letter")].map(e => e.textContent).join(""),
       right: t.rightAnswer(rec), yours: t.yourAnswer(rec),
+      // One-answer rows, drawn and synced as the quiz does: a numbered MSCE item and one of ours.
+      rows: [mk("MSCE PSS Class 8", { qtype: "mcq-single", correct: 1 }), mk(null, { qtype: "mcq-single", correct: 1 })].map(q => {
+        const el = document.createElement("div"), s = QTYPES.get("mcq-single");
+        s.render(el, q);
+        s.sync(el, q, { struck: [false, true, false, false] }, { answered: false, selected: null });
+        const strikes = [...el.querySelectorAll(".strike-btn")];
+        return { labels: [...el.querySelectorAll(".option-letter")].map(e => e.textContent).join(""), press: [...el.querySelectorAll(".option-letter")].map(e => e.title),
+          strikeTitle: strikes.map(b => b.title), strikeAria: strikes.map(b => b.getAttribute("aria-label")), strikeText: strikes[0].textContent };
+      }),
+      // fill: a plain number goes Devanagari in Marathi, an asIs one stays as it is.
+      fill: [I18N.t("q.crossOne", { letter: "3" }), I18N.t("q.crossOne", { letter: I18N.asIs("3") })],
     };
   });
-  const n = digits("1234", lang);
+  const n = N;
   check(u.pss === n && u.ups === n && u.ours === "ABCD" && u.other === "ABCD" && u.sat === "ABCD" && u.numbered.join() === "true,false",
     `4 (${lang}): QTYPES.label: MSCE PSS Class 8 and UPS Class 7 past items ${n}; our items, another exam's and SAT's ABCD`, u);
   const want = [[0, 2], [0, 3], [2, 3]].map(k => pairText(k, lang)).join("; ");
   check(u.note.includes(want) && !/\b[A-D] (and|आणि) [A-D]\b/.test(u.note), `4 (${lang}): the accepted-sets note names the pairs by the exam's numbers: "${want}"`, u.note);
   check(u.detail === n && u.yours === pairText([0, 2], lang) && u.right === [[0, 2], [0, 3], [2, 3]].map(k => pairText(k, lang)).join(" / "),
     `4 (${lang}): review options ${n}; the right and your answer in numbers, "and" in the page language ("${u.right}" / "${u.yours}")`, u);
+  const [num, ours] = u.rows;
+  check(num.labels === "1234" && num.strikeText === "1" && !hasDevaDigit(JSON.stringify(num)),
+    `5 (${lang}): a numbered one-answer item's choices, key hints and cross-out labels are ASCII 1-4, no Devanagari digit anywhere`, num);
+  const pressWant = (i) => (lang === "mr" ? (i + 1) + " दाबा" : "Press " + (i + 1));
+  const crossWant = (i) => (lang === "mr" ? (i + 1) + " खोडा" : "Cross out " + (i + 1));
+  const undoWant = lang === "mr" ? "खोडलेला पर्याय पुन्हा आणा" : "Undo cross out";
+  check(num.press.every((t, i) => t === pressWant(i)) && num.strikeTitle.every((t, i) => t === (i === 1 ? undoWant : crossWant(i))),
+    `5 (${lang}): numbered key hints "${num.press[0]}"; cross-out tooltips "${num.strikeTitle[0]}", "${num.strikeTitle[1]}" with no "(Shift+…)" (Shift+digit is no shortcut)`, num);
+  check(num.strikeAria[0] === (lang === "mr" ? "पर्याय 1 खोडा" : "Cross out choice 1") && num.strikeAria[1] === (lang === "mr" ? "पर्याय 2 पुन्हा आणा" : "Undo cross out of choice 2"),
+    `5 (${lang}): the cross-out aria-label says "${num.strikeAria[0]}"; the crossed-out one "${num.strikeAria[1]}"`, num.strikeAria);
+  check(ours.labels === "ABCD" && ours.strikeTitle[0] === (lang === "mr" ? "A खोडा (Shift+A)" : "Cross out A (Shift+A)") && ours.strikeTitle[1] === undoWant + " (Shift+B)",
+    `5 (${lang}): a lettered choice keeps its shortcut: "${ours.strikeTitle[0]}"`, ours);
+  check(lang === "mr" ? u.fill[0] === "३ खोडा" && u.fill[1] === "3 खोडा" : u.fill[0] === "Cross out 3" && u.fill[1] === "Cross out 3",
+    `5 (${lang}): I18N.t fills a plain number as before ("${u.fill[0]}") and an I18N.asIs one as it is ("${u.fill[1]}")`, u.fill);
 }
 
 // A practice set of one old Class 8 two-answer past question and one single-answer MSCE past question.
@@ -254,9 +288,9 @@ async function practiceLabels(page, lang, vp) {
   await page.evaluate((ids) => RUNNER.start({ ids: [ids.multi, ids.single] }), ids);
   await page.waitForFunction(() => { const r = RUNNER.state(); return r && r.questions && r.questions.length === 2 && document.querySelector("#pfOptions .option"); }, { timeout: 20000 });
   await L.sleep(300);
-  const n = digits("1234", lang);
+  const n = N;
   const q1 = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#pfOptions .option-letter")].map(e => e.textContent).join(""), titles: [...document.querySelectorAll("#pfOptions .option-letter")].map(e => e.title), qtype: RUNNER.state().questions[0].qtype }));
-  const titleOk = q1.titles.every((t, i) => (lang === "en" ? t === "Press " + (i + 1) : t.includes(digits(i + 1, "mr")) && !/[A-Za-z]/.test(t)));
+  const titleOk = q1.titles.every((t, i) => t === (lang === "en" ? "Press " + (i + 1) : (i + 1) + " दाबा"));
   check(q1.qtype === "mcq-multi" && q1.labels === n && titleOk, `4 practice ${tag}: the old Class 8 "select two" item's choices read ${n} (were ABCD), key hints "${q1.titles[0]}"`, q1);
   if (vp.width <= 600) { const o = await L.overflowReport(page); check(o.scrollWidth <= o.vw, `4 practice ${tag}: nothing scrolls sideways`, { sw: o.scrollWidth, vw: o.vw }); }
   // Answer it right: the feedback names the pair by number.
@@ -264,13 +298,19 @@ async function practiceLabels(page, lang, vp) {
   await page.waitForFunction(() => !document.getElementById("pfSubmit").disabled, { timeout: 5000 });
   await page.evaluate(() => document.getElementById("pfSubmit").click());
   await page.waitForSelector("#pfFeedback:not([hidden])", { timeout: 10000 });
-  const lead = await page.evaluate(() => (document.querySelector("#pfFeedback .feedback-answer b") || {}).textContent || "");
-  check(lead === pairText(ids.key, lang), `4 practice ${tag}: the feedback reads "${pairText(ids.key, lang)}"`, lead);
+  const fb = await page.evaluate(() => ({ lead: (document.querySelector("#pfFeedback .feedback-answer b") || {}).textContent || "", head: (document.querySelector("#pfFeedback .feedback-answer") || {}).textContent || "", partial: (document.querySelector("#pfFeedback .qt-partial") || {}).textContent || "" }));
+  const lead = fb.lead;
+  check(lead === pairText(ids.key, lang), `4/5 practice ${tag}: the feedback reads "${pairText(ids.key, lang)}"${lang === "mr" ? " (ASCII numbers on a Marathi page too)" : ""}`, fb);
+  if (lang === "mr") check(/^बरोबर उत्तरे: /.test(fb.head) && /[०-९]/.test(fb.partial) && !/[0-9]/.test(fb.partial),
+    `5 practice ${tag}: only the option numbers stay ASCII: the count line keeps its Devanagari ("${fb.partial}")`, fb);
   await page.evaluate(() => document.getElementById("pfNext").click());
   await page.waitForFunction(() => RUNNER.state() && RUNNER.state().index === 1 && document.querySelector("#pfOptions .option"), { timeout: 10000 });
   await L.sleep(200);
   const l2 = await page.evaluate(() => [...document.querySelectorAll("#pfOptions .option-letter")].map(e => e.textContent).join(""));
   check(l2 === n, `4 practice ${tag}: a single-answer MSCE past question (${ids.exam}) reads ${n} too`, l2);
+  const st = await page.evaluate(() => [...document.querySelectorAll("#pfOptions .strike-btn")].map(b => ({ t: b.title, a: b.getAttribute("aria-label"), x: b.textContent })));
+  check(st.length === 4 && st.every((b, i) => b.x === String(i + 1) && !/Shift/.test(b.t) && b.t.includes(String(i + 1)) && b.a.includes(String(i + 1)) && !hasDevaDigit(b.t + b.a)),
+    `5 practice ${tag}: its cross-out buttons read 1-4, their tooltip "${st[0] && st[0].t}" names no Shift shortcut`, st);
   await page.evaluate(() => document.querySelector("#pfOptions .option").click());
   await page.waitForFunction(() => !document.getElementById("pfSubmit").disabled, { timeout: 5000 });
   await page.evaluate(() => document.getElementById("pfSubmit").click());
@@ -282,7 +322,7 @@ async function practiceLabels(page, lang, vp) {
   const r1 = await review();
   check(r1.length === 2 && r1.every(x => x === n), `4 practice ${tag}: the results review numbers both items' choices ${n}`, r1);
   await switchTo(page, OTHER[lang]);
-  const r2 = await review(), m = digits("1234", OTHER[lang]);
+  const r2 = await review(), m = N;
   check(r2.length === 2 && r2.every(x => x === m), `4 practice ${tag}: after ${lang} -> ${OTHER[lang]} the review reads ${m}`, r2);
   await switchTo(page, lang);
   await page.evaluate(() => WORKSPACE.openExam("msse-7"));
@@ -312,7 +352,7 @@ async function paperLabels(page, lang) {
   await page.evaluate((i) => { const b = document.createElement("button"); b.dataset.mkQ = String(i); document.getElementById("mkTest").appendChild(b); b.click(); b.remove(); }, at);
   await page.waitForFunction((i) => MOCK.state().live.cur === i, { timeout: 5000 }, at);
   await L.sleep(300);
-  const n = digits("1234", lang);
+  const n = N;
   const labs = await page.evaluate(() => [...document.querySelectorAll("#mkOptions .option-letter")].map(e => e.textContent).join(""));
   check(labs === n, `4 paper (${lang}): in the timed paper the two-answer item's choices read ${n}`, labs);
   const q = await page.evaluate((i) => MOCK.state().questions[i].correct, at);
@@ -329,7 +369,7 @@ async function paperLabels(page, lang) {
   check(r1 === n, `4 paper (${lang}): the paper's review numbers that item's choices ${n}`, r1);
   await switchTo(page, OTHER[lang]);
   const r2 = await rev();
-  check(r2 === digits("1234", OTHER[lang]), `4 paper: after ${lang} -> ${OTHER[lang]} the paper's review reads ${digits("1234", OTHER[lang])}`, r2);
+  check(r2 === N, `4 paper: after ${lang} -> ${OTHER[lang]} the paper's review still reads ${N}`, r2);
   await switchTo(page, lang);
 }
 
@@ -368,8 +408,11 @@ async function browserChecks() {
     const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const v = (re) => Number((re.exec(idx) || [])[1]);
     const sw = /const SHELL_VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"));
-    check(v(/core\/qtypes\.js\?v=(\d+)/) >= 12 && v(/core\/i18n\.js\?v=(\d+)/) >= 9 && v(/core\/runner\.js\?v=(\d+)/) >= 38 && sw && Number(sw[1]) >= 150,
-      "versions: core/qtypes.js v12, core/i18n.js v9, core/runner.js v38, sw.js SHELL_VERSION 150 (or later)", sw && sw[1]);
+    check(v(/core\/qtypes\.js\?v=(\d+)/) >= 13 && v(/core\/i18n\.js\?v=(\d+)/) >= 10 && v(/core\/runner\.js\?v=(\d+)/) >= 38 && sw && Number(sw[1]) >= 151,
+      "versions: core/qtypes.js v13, core/i18n.js v10 (round 2), core/runner.js v38, sw.js SHELL_VERSION 151 (or later)", sw && sw[1]);
+    // Round 2: the code comment names the booklet evidence, not "Devanagari as MSCE prints".
+    const qt = fs.readFileSync(path.join(ROOT, "core", "qtypes.js"), "utf8");
+    check(/2022 PSS Paper 2, Marathi\s*\n?\s*\/\/\s*Set-A, p\. 13, Q38/.test(qt) && !/as MSCE's Marathi papers print them/.test(qt), "5: core/qtypes.js lab's comment cites the 2022 PSS Paper 2 Marathi booklet (ASCII option numbers)");
     const i18n = fs.readFileSync(path.join(ROOT, "core", "i18n.js"), "utf8");
     check(/screen === "pfQuiz" && root\.RUNNER && root\.RUNNER\.redrawQuiz/.test(i18n), "3: core/i18n.js redraw calls RUNNER.redrawQuiz on the quiz screen (as redrawResults on the results)");
   }

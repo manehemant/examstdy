@@ -13,8 +13,8 @@
  *                                 historyRecord(): spr -> numeric)
  *   QTYPES.letter(i)              "A", "B", ... for choice i
  *   QTYPES.label(q, i)            choice i's label on q: a letter, or the exam's
- *                                 number (1, or १ on a Marathi page) where the
- *                                 pack says optionLabels "numeric"; numbered(q)
+ *                                 number (ASCII 1-4 in every page language) where
+ *                                 the pack says optionLabels "numeric"; numbered(q)
  *   QTYPES.optionKeys(k)          shortcut keys of k choices: letters a.. and
  *                                 digits 1..9 -> choice index
  *   QTYPES.ui(helpers)            the page's display helpers (script.js sets
@@ -215,17 +215,21 @@
   // Whether the exam numbers this item's options (a past paper whose pack config says
   // optionLabels "numeric", core/pyq.js: MSCE's 1-4, MPSC's booklets). o: a question or its record.
   function numbered(o) { return !!(o && o._pyq && root.PYQ && root.PYQ.optionStyle(o) === "numeric"); }
-  // A choice's label for one item: A, B, C... or 1, 2, 3... where the exam numbers its options,
-  // in Devanagari digits on a Marathi page (१-४, as MSCE's Marathi papers print them; r15). Every
-  // choice type uses it, the two-answer ones too (r15: old Class 8 "select two" items read A-D).
-  function lab(o, i) {
-    if (!numbered(o)) return letter(i);
-    const I = root.I18N;
-    return platform(o) && I && typeof I.num === "function" ? I.num(i + 1) : String(i + 1);
+  // A choice's label for one item: A, B, C... or 1, 2, 3... where the exam numbers its options.
+  // The numbers are ASCII on every page language: MSCE's Marathi booklets print the option markers
+  // as "(1) (2) (3) (4)" in a Latin font beside the Devanagari text (2022 PSS Paper 2, Marathi
+  // Set-A, p. 13, Q38; r15 round 2, which undid round 1's १-४). Every choice type uses it, the
+  // two-answer ones too (r15: old Class 8 "select two" items read A-D).
+  function lab(o, i) { return numbered(o) ? String(i + 1) : letter(i); }
+  // lab as a value for say(): a number kept ASCII where core/i18n.js fill would make its digits
+  // Devanagari ("पर्याय 3 खोडा", not "पर्याय ३ खोडा"); a letter as it is.
+  function labVal(o, i) {
+    const L = lab(o, i), I = root.I18N;
+    return numbered(o) && I && typeof I.asIs === "function" ? I.asIs(L) : L;
   }
   // A choice's key hint: "Press A or 1"; a numbered choice has one key, "Press 1" (its digit key).
   function pressTitle(o, i) {
-    return numbered(o) || i >= 9 ? say(o, "q.press", "Press {letter}", { letter: numbered(o) ? String(i + 1) : letter(i) })
+    return numbered(o) || i >= 9 ? say(o, "q.press", "Press {letter}", { letter: labVal(o, i) })
       : say(o, "q.pressOr", "Press {letter} or {n}", { letter: letter(i), n: i + 1 });
   }
   // Letters for every choice (up to 26), digits for the first nine.
@@ -336,7 +340,7 @@
       el.querySelectorAll(".option-row").forEach((row, i) => {
         const btn = row.querySelector(".option");
         const strike = row.querySelector(".strike-btn");
-        const L = lab(q, i);
+        const L = lab(q, i), V = labVal(q, i);
         const struck = st.struck[i];
         const selected = !view.answered && i === view.selected;
         btn.classList.toggle("selected", selected);
@@ -344,8 +348,10 @@
         btn.classList.toggle("struck", struck && !btn.classList.contains("correct"));
         strike.hidden = view.answered;
         strike.setAttribute("aria-pressed", struck ? "true" : "false");
-        strike.setAttribute("aria-label", struck ? say(q, "q.uncrossChoice", "Undo cross out of choice {letter}", { letter: L }) : say(q, "q.crossChoice", "Cross out choice {letter}", { letter: L }));
-        strike.title = (struck ? say(q, "q.uncross", "Undo cross out") : say(q, "q.crossOne", "Cross out {letter}", { letter: L })) + " (Shift+" + L + ")";
+        strike.setAttribute("aria-label", struck ? say(q, "q.uncrossChoice", "Undo cross out of choice {letter}", { letter: V }) : say(q, "q.crossChoice", "Cross out choice {letter}", { letter: V }));
+        // Shift+letter crosses out; Shift+digit types a symbol (script.js keys), so a numbered
+        // choice's tooltip names no shortcut (r15 Marathi proofread: "(Shift+३)" was no key).
+        strike.title = (struck ? say(q, "q.uncross", "Undo cross out") : say(q, "q.crossOne", "Cross out {letter}", { letter: V })) + (numbered(q) ? "" : " (Shift+" + L + ")");
         strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${L}</span>`;
       });
       return view.selected !== null;
@@ -756,6 +762,7 @@
     const sets = answerSets(o);
     if (sets.length < 2) return "";
     // As choicesText (option texts when short, else their labels: letters, or the exam's numbers), with "and" in the page's language.
+    // The list has words or "; " in it, so core/i18n.js fill leaves its digits ASCII (lab).
     const opts = o.options || [], short = opts.every(x => String(x).length <= 40);
     const list = sets.map(s => listWords(s.filter(i => i >= 0 && i < opts.length).map(i => (short ? opts[i] : lab(o, i))), o)).join("; ");
     const body = o && o._pyq && root.PYQ && root.PYQ.acceptedBy ? root.PYQ.acceptedBy(o) : null;

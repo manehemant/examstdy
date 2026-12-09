@@ -33,8 +33,10 @@
  *     explanations are content, never touched (SKIP), and so are SAT's own
  *     screens (SAT keeps English) and the parent dashboard.
  *   - In Marathi, digits are Devanagari (०-९) in every filled-in number and
- *     in text with digits and no Latin letters (scores, counts, the timer),
- *     as MSCE's Marathi papers write them; question content keeps its own.
+ *     in text with digits and no Latin letters (scores, counts, the timer);
+ *     question content keeps its own. An exam's option numbers stay ASCII
+ *     (I18N.asIs, core/qtypes.js lab): MSCE's Marathi booklets print
+ *     "(1) (2) (3) (4)", not "(१)…" (r15 round 2).
  * forParents: the open exam is one where the parent signs up and the child
  * practises in the parent's account (pack.json audience.signUpBy "parent", or
  * an audience no older than 13): entries' parent wording then applies, in
@@ -42,6 +44,7 @@
  *
  *   I18N.t(key, vals)     the entry in the current language, {x} filled
  *   I18N.num(n)           n with Devanagari digits in Marathi
+ *   I18N.asIs(v)          v as a value t() fills in as it is, its digits not made Devanagari
  *   I18N.lang()           "en" or "mr"
  *   I18N.set(lang)        the visitor's choice (saved), applied at once
  *   I18N.choice()         the saved choice, or null
@@ -148,6 +151,9 @@
   const toDeva = (s) => String(s).replace(/[0-9]/g, d => DIGITS[d]);
   const numeric = (v) => typeof v === "number" || (typeof v === "string" && /^[\s\d.,:+\-−–%/()]+$/.test(v) && /\d/.test(v));
   function num(n) { return lang === "mr" ? toDeva(n) : String(n); }
+  // A value fill writes as it is: not a string or number, so numeric() passes it by. For an
+  // exam's option number ("पर्याय 3 खोडा", "3 दाबा"), which MSCE prints in ASCII (core/qtypes.js lab).
+  function asIs(v) { const s = String(v); return { toString: () => s }; }
   function variant(e, l, p) {
     const v = p && e.parent ? e.parent : e;
     return typeof v[l] === "string" ? v[l] : (typeof v.en === "string" ? v.en : e.en);
@@ -479,6 +485,6 @@
     else start();
   }
 
-  root.I18N = { LANGS, KEY, t, num, lang: () => lang, set, choice, packDefault, forParents: () => parents, switchHtml, apply, refresh, onChange: (fn) => listeners.push(fn), table,
+  root.I18N = { LANGS, KEY, t, num, asIs, lang: () => lang, set, choice, packDefault, forParents: () => parents, switchHtml, apply, refresh, onChange: (fn) => listeners.push(fn), table,
     translate: (text) => (lang === "en" && !parents ? null : translated(text)) };
 })(typeof self !== "undefined" ? self : globalThis);
