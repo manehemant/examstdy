@@ -138,3 +138,48 @@ content/msse-en: 12 file(s), 675 item(s) (668 approved, 2 flagged, 5 retired)
 - **Compliance N1 (b)**, final keys only: all three keys are final (अंतिम उत्तरसूची) keys, not the Feb 2020 provisional ones.
 - **Not in this batch:** `zo6u4p27s8` (2021), which waits on the owner's 2017–2021 approval. The mixed single/pair keys (2022 P2 Q70, 2024 P1 Q67, 2024 P2 Q23 and Q38, and others) are listed in the developer's report and still need an owner decision.
 - **Scratch:** the decoding scripts (`pdfdecode.js`, `pdfinflate.js`, `pdfimg.js`) and the decoded booklet text (`pss2022p2-mr-dec.txt`, lines 639-650 for Q38) are in `%TEMP%\accept-content\` if the reviewer wants to re-check the typo evidence.
+
+## Round 2: msse-intel:72pcyavnwk text fix (solver and fact-check findings)
+
+- Date: 2026-12-09. Based on fd578e46. Not committed. Inputs: `reports/content/2026-12-09-msse-acceptsets-solve.md` (section 5), `reports/content/2026-12-09-msse-acceptsets-facts.md` (sections 5 to 7 and Minor), and feedback lines 78 and 200 in `reports/content/feedback/msse-pyq-old-2022.jsonl`.
+- **The finding was right.** Round 1 missed a rule that fits: first digit raised to the power of itself, plus the second digit cubed. 3³ + 4³ = 27 + 64 = 91, so 2² + 7³ = 4 + 343 = 347. I rechecked the arithmetic by script: 2³ + 7³ = 351, 9 × 13 = 117, 2² + 7³ = 347, and 3³ + 4³ = 91 = 7 × 13.
+- **Unchanged:** the key (`correct` [0,2], `acceptSets` [[0,3],[2,3]]), the stem, the options, the hints, `key_disputed: true` (option b), the level, the `review.log`, `rev` 3, and `tr` (draft, rev 3).
+- **Rev handling:** I folded this into rev 3 because rev 3 was never approved. The validator needs no rev 4: the `--base origin/production` run shows no rev, revisions or review-transition error. The rev 3 revision note gave the old reason, so I corrected it in place and added a "Round 2" sentence. The import's review-log note ("no rule found for 347") is history, and the log is append-only, so I left it as it was.
+- Script: `%TEMP%\accept-content\scripts\round2.js`. It refuses to run unless the item is at rev 3 and draft and the old sentences are present. It rewrites only the fields below and keeps the file's compact one-line JSON. The before/after dump is in `%TEMP%\accept-content\round2-diff.json`.
+
+| Field | Before | After |
+| --- | --- | --- |
+| `content.en.explanation` | "Two rules fit 34 : 91. (a) Sum of the cubes of the digits: 3³ + 4³ = 27 + 64 = 91, so 2³ + 7³ = 8 + 343 = 351. (b) Sum of the digits × 13: (3 + 4) × 13 = 91, so (2 + 7) × 13 = 117. MSCE's final key accepts the pairs 351 and 347, 351 and 117, or 347 and 117; no rule was found that gives 347." | "Three rules fit 34 : 91. (a) Sum of the cubes of the digits: 3³ + 4³ = 27 + 64 = 91, so 2³ + 7³ = 8 + 343 = 351. (b) Sum of the digits × 13: (3 + 4) × 13 = 91, so (2 + 7) × 13 = 117. (c) First digit raised to the power of itself, plus the second digit cubed: 3³ + 4³ = 27 + 64 = 91, so 2² + 7³ = 4 + 343 = 347. 315 fits none of these rules. The question asks for two answers but three fit, so MSCE's final key accepts any two of them: 351 and 347, 351 and 117, or 347 and 117." |
+| `content.mr.explanation` | "34 : 91 साठी दोन नियम लागू होतात. (अ) अंकांच्या घनांची बेरीज: 3³ + 4³ = 27 + 64 = 91, म्हणून 2³ + 7³ = 8 + 343 = 351. (ब) अंकांची बेरीज × 13: (3 + 4) × 13 = 91, म्हणून (2 + 7) × 13 = 117. MSCE ची अंतिम उत्तरसूची 351 व 347, 351 व 117, किंवा 347 व 117 या जोड्या मान्य करते; 347 देणारा नियम सापडला नाही." | "34 : 91 साठी तीन नियम लागू होतात. (अ) अंकांच्या घनांची बेरीज: 3³ + 4³ = 27 + 64 = 91, म्हणून 2³ + 7³ = 8 + 343 = 351. (ब) अंकांची बेरीज × 13: (3 + 4) × 13 = 91, म्हणून (2 + 7) × 13 = 117. (क) पहिल्या अंकाचा त्याच अंकाइतका घात अधिक दुसऱ्या अंकाचा घन: 3³ + 4³ = 27 + 64 = 91, म्हणून 2² + 7³ = 4 + 343 = 347. 315 यांपैकी कोणत्याही नियमात बसत नाही. प्रश्नात दोन उत्तरे विचारली आहेत पण तीन बसतात, म्हणून MSCE ची अंतिम उत्तरसूची यांपैकी कोणतीही दोन उत्तरे मान्य करते: 351 व 347, 351 व 117, किंवा 347 व 117." |
+| `provenance.pyq.key_dispute` | "351 (sum of the cubes of the digits: 2³ + 7³) and 117 (sum of the digits × 13) follow a rule that fits 34 : 91; no rule was found that gives 347, yet MSCE's final key accepts it. Full papers give full marks for any of the three pairs MSCE accepted (351 and 347, 351 and 117, 347 and 117); the question is left out of practice." | "Three options fit 34 : 91, each by its own rule: 351 (sum of the cubes of the digits, 2³ + 7³), 117 (sum of the digits × 13, (2 + 7) × 13) and 347 (first digit raised to the power of itself plus the second digit cubed, 2² + 7³). The question asks for exactly two, so it has no single correct pair. Full papers give full marks for any of the three pairs MSCE's final key accepts (351 and 347, 351 and 117, 347 and 117); the question is left out of practice." |
+| `notes` (last sentence) | "key_disputed is kept because no rule gives 347, so the item stays out of practice." | "key_disputed is kept because three options fit (351 by a³ + b³, 117 by (a + b) × 13, 347 by aᵃ + b³) and the question asks for exactly two, so the item stays out of practice." |
+| `revisions[rev 3].note` | "... key_disputed kept (no rule found for 347), so the item stays out of practice; key_dispute reworded." | "... key_disputed kept (three options fit a pick-two question), so the item stays out of practice; key_dispute reworded. Round 2 (same rev): explanations, key_dispute and notes name all three rules (351, 117, 347); English-medium key PDF added as its own source." |
+| `provenance.sources[2].ref` | "MSCE final answer key (अंतिम उत्तरसूची), Marathi medium, set A: 1 & 3 or 1 & 4 or 3 & 4; MSCE final answer key (अंतिम उत्तरसूची), English medium, set A: 1 & 3 or 1 & 4 or 3 & 4" (Marathi PDF only) | "MSCE final answer key (अंतिम उत्तरसूची), Paper 2, Marathi medium, set A: 1 & 3 or 1 & 4 or 3 & 4" (Marathi PDF, unchanged URL) |
+| `provenance.sources[3]` (new) | none | `{ kind: govt, ref: "MSCE final answer key (अंतिम उत्तरसूची), Paper 2, English medium, set A: 1 & 3 or 1 & 4 or 3 & 4", url: "https://mscepuppss.s3.ap-south-1.amazonaws.com/Final_Answer_Key/Feb_2022/PSS_8th/English/8_ENGLISH_2.pdf" }` (fact-checker's optional point) |
+
+- **Wording choices.**
+  - The texts name all three rules neutrally and in the same order everywhere. Unlike the fact-checker's draft, they don't call the 347 rule "less natural": the solver rates it at the same level as the ×13 rule, and ranking the rules would be an opinion.
+  - "315 fits none of these rules" is limited to the three named rules. It does not claim that no rule exists.
+  - Nothing calls ExamStdy or its texts official. "official" still appears only for MSCE's booklet and Marathi text and for `key_source`.
+- **Marathi:** the item already uses Latin digits throughout (the stem, options and old explanation), so the new text keeps Latin digits. The meaning matches the English sentence by sentence. "पहिल्या अंकाचा त्याच अंकाइतका घात" = first digit raised to the power of itself. `tr.status` stays draft for a human proofread.
+- **Feedback closed (appended, nothing edited):** two status lines added to `reports/content/feedback/msse-pyq-old-2022.jsonl`, both `status: fixed`.
+  - Line 78 (2026-12-07, ambiguous, accept all three MSCE pairs): fixed by rev 3's acceptSets.
+  - Line 200 (2026-12-09, factual-error, "no rule gives 347"): fixed by this round.
+- **Possible follow-on:** the prepared sgt2yjdm38 edit in `apply-acceptsets.js` (section 2) uses the same kind of wording: "no single rule was found that gives I and R, yet MSCE's final key accepts them". It wasn't in this brief and isn't applied. A solver should look for an I/R rule before that edit runs, and I would reword it in the same style as this round.
+
+### Round 2 checks (real worktree)
+
+`node tools/validate-content.js msse-intel --strict --base origin/production`:
+```
+content/msse-intel: 12 file(s), 705 item(s) (693 approved, 1 draft, 8 flagged, 3 retired)
+  pss-pyq-2023.jsonl
+    warn  line 24 msse-intel:sgt2yjdm38 [pyq-accept] key: the printed key "1&2|1&4|2&4" for question 44 accepts several answer sets; list the others in key.acceptSets (a key change: rev, resetProgress, review) so practice scores them
+  0 error(s), 1 warning(s)
+```
+- The output is the same as in round 1. The one warning is the approved sgt2yjdm38, which is held for the coordinator's flag.
+
+`node tools/build-content.js --check`: **up to date** (msse-7 1,223 questions, 2,107,486 bytes). That is expected, because 72pcyavnwk is draft and doesn't ship.
+
+`node tests/accept-sets-test.js`: **37 passed, 0 failed**.
+
+`git diff --numstat` (against fd578e46): `content/msse-intel/pss-pyq-2022.jsonl` 1 line changed (line 34); `reports/content/feedback/msse-pyq-old-2022.jsonl` 2 lines added, 0 removed; plus this report.
