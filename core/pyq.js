@@ -195,6 +195,25 @@
     return y.exam + " " + y.year + ", " + y.paper + ", Q" + y.n;
   }
 
+  // ── A paper's meta line: "69 questions (1 dropped by PSS, 5 left out by us: …)" ──
+  // Built here in the page's language rather than matched on the page: the DOM matcher read
+  // "PSS, 5 left out by us…" as the examiner and left it in English (0g). Marathi needs the
+  // examiner as an agent ("परीक्षा परिषदेने"), a singular verb for 1, and Devanagari digits.
+  const lang = () => (root.I18N && typeof root.I18N.lang === "function" ? root.I18N.lang() : "en");
+  const MSCE = ["UPS", "PSS", "PSE", "PUP"], COMMISSIONS = ["UPSC", "MPSC"];
+  const META_EN = { "pyq.meta": "{n} questions", "pyq.metaWhy": "{n} questions ({why})", "pyq.whySep": ", ", "pyq.dropped1": "{m} dropped by {body}", "pyq.dropped": "{m} dropped by {body}",
+    "pyq.leftOut1": "{m} left out by us: no correct option or a misprint", "pyq.leftOut": "{m} left out by us: no correct option or a misprint", "pyq.byName": "{body}" };
+  function metaText(l, n, dropped, ours, examiner) {
+    const mr = l === "mr";
+    const S = (k) => { const e = (root.I18N_STRINGS || {})[k]; return (e && typeof e[l] === "string" ? e[l] : null) || META_EN[k] || ""; };
+    const digits = (v) => (mr ? String(v).replace(/[0-9]/g, d => "०१२३४५६७८९"[d]) : String(v));
+    const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+    const body = !mr ? examiner : MSCE.includes(examiner) ? S("pyq.byMsce") : COMMISSIONS.includes(examiner) ? S("pyq.byCommission") : fill(S("pyq.byName"), { body: examiner });
+    const why = [dropped ? fill(S(dropped === 1 ? "pyq.dropped1" : "pyq.dropped"), { m: digits(dropped), body }) : "",
+      ours ? fill(S(ours === 1 ? "pyq.leftOut1" : "pyq.leftOut"), { m: digits(ours) }) : ""].filter(Boolean).join(S("pyq.whySep"));
+    return why ? fill(S("pyq.metaWhy"), { n: digits(n), why }) : fill(S("pyq.meta"), { n: digits(n) });
+  }
+
   // ── The workspace card (inside #ehPractice, after the mock card) ──
   let pack = null;
   function homeHtml(p) {
@@ -222,10 +241,9 @@
           // Left out of the paper: dropped by the examiner in its key (provenance.pyq.dropped), or by us
           // (no correct option, a misprint: flagged items); any other shortfall is counted as ours too.
           const l = lastOf(s.key), missing = Math.max(0, s.count - s.n), dropped = Math.min(missing, s.dropped), ours = missing - dropped;
-          const why = [dropped ? dropped + " dropped by " + s.examiner : "", ours ? ours + " left out by us: no correct option or a misprint" : ""].filter(Boolean).join(", ");
           return `<div class="pyq-sitting">` + (tag ? `<span class="pyq-shift">${esc(tag)}</span>` : "") +
             `<button type="button" class="btn btn-secondary pyq-go" data-pyq-start="${esc(s.key)}">Take timed paper<span class="sr-only">: ${esc(titleOf(s))}</span></button>` +
-            `<span class="pyq-meta">${esc(s.n)} questions${why ? ` (${esc(why)})` : ""}</span>` +
+            `<span class="pyq-meta">${esc(metaText(lang(), s.n, dropped, ours, s.examiner))}</span>` +
             (l ? `<span class="pyq-last">Last: ${esc(round2(l.total.marks))} / ${esc(round2(l.total.max))}</span>` : "") + `</div>`;
         }).join("") + `</td>`;
       }).join("");
@@ -447,6 +465,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, mediumShift, belowFloor, linkable, available, sittings, paperOf, planFor, labelFor, metaText, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

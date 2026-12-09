@@ -586,8 +586,21 @@
     "pyq.year": { en: "Year", mr: "वर्ष" },
     "pyq.take": { en: "Take timed paper", mr: "वेळ लावून प्रश्नपत्रिका सोडवा" },
     "pyq.last": { en: "Last: {a} / {b}", mr: "मागील वेळी: {b} पैकी {a}" },
-    "pyq.leftOut": { en: "{n} questions ({m} left out by us: no correct option or a misprint)", mr: "{n} प्रश्न ({m} आम्ही वगळला: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक)" },
-    "pyq.dropped": { en: "{n} questions ({m} dropped by {body})", mr: "{n} प्रश्न ({m} {body} ने रद्द केले)" },
+    // A past paper's meta line (core/pyq.js metaText builds it in the page's language, so the
+    // examiner and the singular/plural verb come out right; DOM matching mixed the parts, 0g).
+    // The English is the line as it always was; "1" is singular in Marathi (केला / वगळला).
+    "pyq.meta": { en: "{n} questions", mr: "{n} प्रश्न", dom: false },
+    "pyq.metaWhy": { en: "{n} questions ({why})", mr: "{n} प्रश्न ({why})", dom: false },
+    "pyq.whySep": { en: ", ", mr: "; ", dom: false },
+    "pyq.dropped1": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केला", dom: false },
+    "pyq.dropped": { en: "{m} dropped by {body}", mr: "{m} प्रश्न {body} रद्द केले", dom: false },
+    "pyq.leftOut1": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळला: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
+    "pyq.leftOut": { en: "{m} left out by us: no correct option or a misprint", mr: "{m} प्रश्न आम्ही वगळले: एकही पर्याय बरोबर नाही किंवा छपाईतील चूक", dom: false },
+    // Who dropped it, as Marathi's {body} above (the English keeps the examiner's name): MSCE (the scholarship exams) is the परीक्षा परिषद, as in
+    // msse.pub.*; UPSC and MPSC are commissions. Any other examiner keeps its name.
+    "pyq.byMsce": { en: "MSCE", mr: "परीक्षा परिषदेने", dom: false },
+    "pyq.byCommission": { en: "the commission", mr: "आयोगाने", dom: false },
+    "pyq.byName": { en: "{body}", mr: "{body}ने", dom: false },
     "pyq.byTopic": { en: "Practise by topic", mr: "प्रकरणानुसार सराव" },
     "pyq.from": { en: "Past papers from", mr: "मागील प्रश्नपत्रिका: या वर्षापासून" },
     "pyq.to": { en: "to", mr: "या वर्षापर्यंत" },
