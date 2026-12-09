@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "16aa984ad06e",
+  "version": "1cdebc60109e",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-09",
   "banks": {
@@ -548,7 +548,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.0f3d8c2cca6e.en.json",
+      "file": "msse-intel/puzzles.3206b95b3cd7.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -559,8 +559,8 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 151762,
-      "sha256": "0f3d8c2cca6ef4bfdcc2eb3a9d887822071c32d0e2565f46c2ec13b91d72f6a4",
+      "bytes": 151975,
+      "sha256": "3206b95b3cd7041dd8b0e73ee0c3b0a20da43060cc0e43cd77748fb3e7f1ed8d",
       "langs": {
         "mr": {
           "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",
