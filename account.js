@@ -2008,8 +2008,9 @@
 
   // Settings has no birth-year control (owner: no age or birth-year prompts; compliance N1 of
   // 654bdb64, ported from msse-polish-2). A year already on the account only shows in the line
-  // below ("born 1990"); to change it, privacy@ (the privacy notice). The server's
-  // update_my_birth_year() stays for the parent page (parent.js).
+  // below ("born 1990"); to change it, privacy@ (the privacy notice). The parent page has no
+  // birth-year control either since scholar-fixes-7, so no screen calls the server's
+  // update_my_birth_year() now; it and backend.js updateMyBirthYear stay unused.
 
   // The account line: how they sign in, country and a stored birth year. On a Marathi page the
   // country's Marathi name (Intl, as consent.js countryOptions names countries); the page's

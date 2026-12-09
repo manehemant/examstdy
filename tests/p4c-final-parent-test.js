@@ -24,10 +24,12 @@
  *   (card and plus: the student-consent path, which only accounts made before
  *   the family picker go through; the mock runs its earlier rules for them,
  *   SATPREP_TEST_HOOK.legacyMinorRules)
- *   picker the family picker (20261125000001), desktop and phone: a parent in
- *         India signs up in the UI, sets the parent PIN and adds a child (name and
- *         PIN), "Who's practising?", the child's PIN opens child mode (the app
- *         with a practice set and the Desmos calculator), leaving needs the
+ *   picker the family picker (20261125000001), desktop and phone: a family made
+ *         before (parent sign-up and "Add a child" have no screen: the age routing
+ *         went on 2026-11-29, "Add a child" is hidden until May 2027), so the parent,
+ *         parent PIN and child come from the backend; the parent page offers no
+ *         "Add a child"; "Who's practising?", the child's PIN opens child mode (the
+ *         app with a practice set and the Desmos calculator), leaving needs the
  *         parent PIN
  *   Every page of every flow, plus the app with a practice set, the Desmos
  *   calculator, results, Settings and the full-test intro, must cause no CSP
@@ -195,6 +197,10 @@ async function cardFlow(engine, browser, bag) {
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-card-${engine}@example.com`, mum = `mum-card-${engine}@example.com`, tutor = `tutor-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "US", parentEmail: mum });
+  // The SAT landing first, as the picker flow does (SAT practice is paused, so the site opens
+  // on its home page; the hook still loads the SAT app).
+  await sp.waitForFunction(() => typeof showScreen === "function", null, { timeout: 20000 }).catch(() => {});
+  await sp.evaluate(() => showScreen("landing"));
   if (engine !== "webkit" || true) await practiceWithDesmos(sp, tag);
   const req = await mail(sp, mum, /confirm your child/i);
   check(!!req, `${tag} consent request email to the parent`);
@@ -491,33 +497,19 @@ async function pickerFlow(engine, browser, bag) {
     attach(page, bag, tag);
     const mum = `mum-picker-${engine}-${vp.width}@example.com`;
     await page.goto(BASE, { waitUntil: "load" });
-    if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
-    await waitPanel(page, "signin", 20000);
-    await page.click('[data-panel="signin"] [data-go="signup"]');
-    if (await waitPanel(page, "signup", 5000)) {
-      await fill(page, "signup", { birthYear: YEAR - 15, country: "IN" });
-      await page.click('[data-panel="signup"] .auth-submit');
-      check(await waitPanel(page, "parent-needed"), `${tag} a 15-year-old in India is sent to a parent (13 to 17)`);
-      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
-    } else await page.evaluate(() => document.querySelector('[data-go="parent-signup"]') && document.querySelector('[data-go="parent-signup"]').click());
-    check(await waitPanel(page, "parent-signup"), `${tag} parent sign-up`);
-    await fill(page, "parent-signup", { email: mum, password: "parent-pass-1", birthYear: YEAR - 40, country: "IN" });
-    await page.$eval('[data-panel="parent-signup"] [name=agree]', el => { el.checked = true; });
-    await page.click('[data-panel="parent-signup"] .auth-submit');
-    check(await waitPanel(page, "check-email"), `${tag} confirm your email`);
+    await page.waitForFunction(() => !!(window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.backend), null, { timeout: 20000 });
+    // Retired 2026-12-09 (scholar-passage-8 round 2): the age routing (a 15-year-old sent to a
+    // parent, the parent sign-up panel) was removed from the UI on 2026-11-29, and "Add a child"
+    // is hidden until May 2027 (parent.js ADD_CHILD_OPEN). The family is made as one from
+    // before: the parent through the backend and confirmed by email, the PIN and child seeded.
+    await page.evaluate((a) => SATPREP_ACCOUNT.backend.signUpParent(a), { email: mum, password: "parent-pass-1", birthYear: YEAR - 40, country: "IN" });
     const conf = await mail(page, mum, /Confirm/);
     await page.goto(conf.links[0].url, { waitUntil: "load" });
-    const onParent = await page.waitForFunction(() => !document.getElementById("parentMain").hidden && !!document.getElementById("phAdd"), null, { timeout: 20000 }).then(() => true).catch(() => false);
-    check(onParent, `${tag} the parent page, with the add-a-child form`);
-    await page.evaluate(() => {
-      const f = document.getElementById("phAdd");
-      f.elements.ppin.value = "3691"; f.elements.ppin2.value = "3691";
-      f.elements.name.value = "Asha";
-      for (const c of f.querySelectorAll("input[name=exam]")) c.checked = c.value === "sat";
-      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.agree.checked = true; f.elements.age1317.checked = true;
-    });
-    await page.click("#phAdd button[type=submit]");
-    check(await page.waitForSelector(".parent-added", { timeout: 15000 }).then(() => true).catch(() => false), `${tag} Asha is added`);
+    const onParent = await page.waitForFunction(() => !document.getElementById("parentMain").hidden && !!document.querySelector("#parentHome .parent-intro"), null, { timeout: 20000 }).then(() => true).catch(() => false);
+    check(onParent, `${tag} the parent page`);
+    check(await page.evaluate(() => !document.getElementById("phAdd") && !document.querySelector('[data-ph="add-open"]')), `${tag} the parent page offers no "Add a child"`);
+    await require("./lib").seedFamily(page, { ppin: "3691", kids: [{ name: "Asha", pin: "2580", exams: ["sat"] }] });
+    check(await page.waitForSelector(".ph-kid", { timeout: 15000 }).then(() => true).catch(() => false), `${tag} Asha (added before) shows on the parent page`);
     const o1 = await overflow(page);
     check(o1.sw <= o1.vw + 1, `${tag} the parent page fits`, o1);
     await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);

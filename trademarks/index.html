@@ -29,13 +29,14 @@
     .policy h2 { font-size: 1.15rem; font-weight: 800; margin: 2rem 0 0.5rem; }
     .policy p { color: var(--ink-soft); font-size: 0.98rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
     .policy a { color: var(--accent-ink); font-weight: 600; }
+    /* inline-flex drops a plain space before the brand span ("Back to" ran into the name), so the link uses &nbsp; there. */
     .policy .back { display: inline-flex; align-items: center; min-height: 44px; }
   </style>
 </head>
 <body>
   <main class="app">
     <article class="policy">
-      <a class="back" href="/">← Back to <span data-brand></span></a>
+      <a class="back" href="/">← Back to&nbsp;<span data-brand></span></a>
       <h1>Trademarks and disclaimers</h1>
       <p>Last updated: <span data-trademarks-updated></span>.</p>
       <p data-tm-line></p>

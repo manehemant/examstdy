@@ -9,7 +9,8 @@
  *                   days (questions and minutes, from the platform-wide
  *                   counters sat-prep-daily and sat-prep-study-time that every
  *                   exam's practice writes), and per exam what has synced
- *   add a child     name or nickname, exams, a 4-digit PIN (typed twice),
+ *   add a child     (hidden until May 2027: ADD_CHILD_OPEN below)
+ *                   name or nickname, exams, a 4-digit PIN (typed twice),
  *                   reports, and the consent box with the notice
  *                   (templates.js familyConsentNotice, version saved); with the
  *                   first child, the parent PIN too (the family picker,
@@ -47,6 +48,15 @@
   const F = () => root.FAMILY_CORE;
   const C = () => root.CONSENT;
   const REGISTRY_SRC = "packs/registry.js?v=10";
+  // "Add a child" is hidden until May 2027 (compliance ruling, option d, in
+  // reports/compliance/2026-12-09-scholar-fixes-7-delta-35111c60.md; ops/backlog.md,
+  // "Reopen Add a child"). Its form makes the parent tick "My child is between 13 and 17",
+  // which is likely false for a Class 4 or Class 7 child, and that lands in the consent
+  // record; the owner's rule also forbids age prompts. Dropping the box needs SQL and a new
+  // notice version, so until then no new child can be added from this page. Existing
+  // children work as before. The form, its submit and backend.addChild are kept: reopening
+  // is setting this to true once the backlog item's SQL and notice have shipped.
+  const ADD_CHILD_OPEN = false;
 
   let ctx = null;            // { backend, user, brand, mockInbox }
   let kids = [];             // listChildren()
@@ -165,7 +175,7 @@
       try { plans = { P: await root.SATPREP_BACKEND.loadPlans(), rows: await ctx.backend.loadEntitlements(), pays: await ctx.backend.loadPayments().catch(() => []) }; } catch (_) { plans = null; }
     }
     if (seq !== refreshSeq) return;
-    if (!kids.length) addOpen = true;
+    if (!kids.length && ADD_CHILD_OPEN) addOpen = true;
     render();
   }
   function errText(e) {
@@ -214,13 +224,19 @@
     if (viewing && kids.some(k => k.id === viewing)) { home.innerHTML = childViewHtml(kids.find(k => k.id === viewing)); focusFirst("#phViewTitle"); return; }
     viewing = null;
     const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
+    // With "Add a child" hidden (ADD_CHILD_OPEN), the intro says only what's true: how the
+    // existing children practise, or plainly that there are none.
+    const how = `practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.`;
+    const sub = ADD_CHILD_OPEN ? `Add each child here with their name and a 4-digit PIN. They ${how}`
+      : kids.length ? `Your children ${how}`
+      : `There are no child profiles on this account.`;
     home.innerHTML =
       `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
-      `<p class="picker-sub">Add each child here with their name and a 4-digit PIN. They practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.</p>` +
-      `<p class="field-note" data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>${demo}</div>` +
+      `<p class="picker-sub">${sub}</p>` +
+      (kids.length || ADD_CHILD_OPEN ? `<p class="field-note" data-identity-note>Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>` : "") + `${demo}</div>` +
       (justAdded ? addedHtml(justAdded) : "") +
       `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
-      (addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
+      (!ADD_CHILD_OPEN ? "" : addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
       accountHtml();
     if (addOpen) {
       const box = home.querySelector("[data-family-notice-body]");
@@ -424,7 +440,7 @@
     const act = b.dataset.ph, id = b.dataset.id;
     if (act === "retry") return refresh();
     if (act === "inbox") return ctx.mockInbox && ctx.mockInbox();
-    if (act === "add-open") { addOpen = true; justAdded = null; addRequestId = null; render(); focusFirst("#phAdd input[name=name]"); return; }
+    if (act === "add-open" && ADD_CHILD_OPEN) { addOpen = true; justAdded = null; addRequestId = null; render(); focusFirst("#phAdd input[name=name]"); return; }
     if (act === "add-cancel") { addOpen = false; render(); return; }
     if (act === "added-ok") { justAdded = null; render(); return; }
     if (act === "view") { viewing = id; render(); window.scrollTo(0, 0); return; }
@@ -482,6 +498,7 @@
     const kind = f.dataset.phForm, id = f.dataset.id;
     try {
       if (kind === "add") {
+        if (!ADD_CHILD_OPEN) return; // no form is shown (ADD_CHILD_OPEN); a stray submit adds nothing
         const name = F().cleanName(f.elements.name.value);
         const nameBad = F().nameProblem(name);
         if (nameBad) return formError(f, nameBad);

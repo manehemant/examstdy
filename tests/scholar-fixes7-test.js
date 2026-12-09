@@ -21,9 +21,9 @@
  *   - task 2: msse-4 and msse-7, English and Marathi, at 1024, 1280, 1366 and 1440: the past-papers
  *     table fits its wrapper (nothing to scroll inside it) and the page doesn't scroll sideways;
  *     at 360x640 the table still stacks with each cell's paper name above it, no sideways scroll;
- *   - task 1: a parent page has no birth-year row or Edit, a child is still added (name, PIN,
- *     the 13-to-17 and consent boxes), and a child with a stored code and birth year shows
- *     "Code …" without "Born"; no console errors.
+ *   - task 1: a parent page has no birth-year row or Edit, and a child (added through the
+ *     backend since "Add a child" is hidden, scholar-passage-8 round 2) with a stored code and
+ *     birth year shows "Code …" without "Born"; no console errors.
  */
 "use strict";
 const fs = require("fs");
@@ -163,21 +163,12 @@ async function parentChecks(browser, base, errors) {
     control: !!document.querySelector('[data-ph="birth-open"], [data-ph-form="birth"], [data-ph-birth], .ph-birth'), selects: a.querySelectorAll("select").length }; }, year - 40);
   check(!acct.control && !acct.year && !acct.selects && !/birth year/i.test(acct.text), "task 1: Your account has no birth-year row, Edit or picker, and doesn't show the stored year", acct);
 
-  // Adding a child still works.
-  // With no child yet the form is already open (parent.js refresh); else "Add a child" opens it.
-  if (await pp.$('[data-ph="add-open"]')) await pp.click('[data-ph="add-open"]');
-  await pp.waitForSelector("#phAdd");
-  await pp.evaluate(() => {
-    const f = document.getElementById("phAdd");
-    f.elements.name.value = "Asha";
-    if (f.elements.ppin) { f.elements.ppin.value = "1357"; f.elements.ppin2.value = "1357"; }
-    f.elements.pin.value = "2580"; f.elements.pin2.value = "2580";
-    f.elements.age1317.checked = true; f.elements.agree.checked = true;
-    f.querySelector("button[type=submit]").click();
-  });
-  const added = await pp.waitForFunction(() => document.querySelector(".parent-added") && document.querySelector(".ph-kid"), { timeout: 15000 }).then(() => true).catch(() => false);
-  const err = await pp.evaluate(() => { const e = document.querySelector("#phAdd [data-error]"); return e && !e.hidden ? e.textContent : null; });
-  check(added && !err, "task 1: a child is added (name, PIN, the 13-to-17 and consent boxes)", err);
+  // A child added before "Add a child" was hidden (scholar-passage-8 round 2, parent.js
+  // ADD_CHILD_OPEN; tests/scholar-passage8-test.js checks the hiding): through the backend.
+  let err = null;
+  try { await L.seedFamily(pp, { ppin: "1357", kids: [{ name: "Asha", pin: "2580" }] }); } catch (e) { err = String(e && e.message || e); }
+  const added = await pp.waitForFunction(() => document.querySelector(".ph-kid"), { timeout: 15000 }).then(() => true).catch(() => false);
+  check(added && !err, "task 1: a child added before shows on the parent page", err);
 
   // A child made before the picker: a code and a birth year on the profile. The card shows the code only.
   await pp.evaluate((y) => new Promise((res, rej) => {

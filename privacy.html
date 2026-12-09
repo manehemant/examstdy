@@ -30,6 +30,7 @@
     .policy th { color: var(--ink); font-weight: 700; }
     .policy a { color: var(--accent-ink); font-weight: 600; }
     .draft { background: var(--medium-bg); color: var(--medium-ink); border: 1px solid var(--medium-border); border-radius: 10px; padding: 0.75rem 1rem; font-weight: 600; margin-bottom: 1rem; }
+    /* inline-flex drops a plain space before the brand span ("Back to" ran into the name), so the link uses &nbsp; there. */
     .policy .back { display: inline-flex; align-items: center; min-height: 44px; }
     .table-wrap { overflow-x: auto; }
   </style>
@@ -37,7 +38,7 @@
 <body>
   <main class="app">
     <article class="policy">
-      <a class="back" href="./">← Back to <span data-brand></span></a>
+      <a class="back" href="./">← Back to&nbsp;<span data-brand></span></a>
       <h1>Privacy notice</h1>
       <p>Last updated: <span data-privacy-updated></span>. This notice explains, in plain language, what <span data-brand></span> collects, why, how long we keep it and what you can do about it. <span data-brand></span> is a practice app for the Maharashtra scholarship exams (Class 4 and Class 7). Practice for the other exams it offered before 8 December 2026 is paused; if you practised for one of them, that practice data is still kept with your account and on your device, as described below, and you can download or delete it at any time.</p>
 
@@ -114,7 +115,7 @@
       </ul>
 
       <h2 id="parents">Parents and child profiles</h2>
-      <p>New family accounts aren't open for now; families that set one up before 29 November 2026 keep using it as described here. The parent or guardian, living in India and aged 18 or over, signed up with their own email and confirmed it. With their first child they choose a 4-digit parent PIN. For each child they give a name or nickname and a 4-digit PIN, confirm the child is between 13 and 17, and tick a consent box that shows what we collect and why (the notice has a version number, which we keep with the consent). We then email the parent a confirmation with how to remove the child.</p>
+      <p>New family accounts aren't open for now; families that set one up before 29 November 2026 keep using it as described here. The parent or guardian, living in India and aged 18 or over, signed up with their own email and confirmed it. With their first child they choose a 4-digit parent PIN. For each child they give a name or nickname and a 4-digit PIN, confirm the child is between 13 and 17, and tick a consent box that shows what we collect and why (the notice has a version number, which we keep with the consent). We then email the parent a confirmation with how to remove the child. Parents can't add new child profiles at present; the profiles already added keep working as described here.</p>
       <ul>
         <li><b>Identity check coming.</b> Indian law (the Digital Personal Data Protection Rules, from 13 May 2027) will ask us to confirm that a child's parent or guardian is an identifiable adult. Before then we'll ask every parent to confirm their identity and age (for example with DigiLocker). If a parent doesn't by 31 March 2027, their children's profiles are paused (read only, no reports); if it still isn't done, we email the parent and delete the children's profiles and progress after 30 April 2027, at least 14 days after that email. The parent's own account stays.</li>
         <li><b>How a child practises.</b> Only on a device where their parent is signed in: under "Who's practising?" they choose their name and enter their PIN. Their practice is saved to their own profile under the parent's account, so they carry on where they left off on any device their parent signs in on.</li>

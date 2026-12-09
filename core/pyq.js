@@ -225,7 +225,10 @@
     const lastOf = (key) => hist.filter(e => e.paper === key).slice(-1)[0] || null;
     const years = [...new Set(list.map(s => s.year))];
     const paperIds = [...new Set(list.map(s => s.paper))];
-    const marks = (s) => { const m = (p.json.marking || {})[s.marking]; return m ? (root.MOCK && root.MOCK.markingText ? root.MOCK.markingText(m) : "") : ""; };
+    // A no-break space ties a mark to its word ("+2 correct"), so the narrow column header never
+    // leaves "+2" at a line's end (tester low, 35111c60, at 1024). The page's translator reads it
+    // as a space and writes core/strings.js "mk.noNeg" (English and Marathi), which has its own.
+    const marks = (s) => { const m = (p.json.marking || {})[s.marking]; return m ? (root.MOCK && root.MOCK.markingText ? root.MOCK.markingText(m).replace(/([+−]\d[\d.]*) /g, "$1\u00a0") : "") : ""; };
     // A cell's data-label is its column's paper name: the stacked phone table shows it above the cell's buttons.
     const nameOf = (id) => (list.find(x => x.paper === id) || {}).name || id;
     const head = paperIds.map(id => { const s = list.find(x => x.paper === id); return `<th scope="col">${esc(s.name)}<span class="pyq-col-sub">${esc(s.count)} questions · ${esc(minutesText(s.minutes))}${marks(s) ? " · " + esc(marks(s)) : ""}</span></th>`; }).join("");

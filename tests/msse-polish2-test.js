@@ -117,11 +117,13 @@ function nodeChecks() {
   const minor = /const MINOR_YEAR_TEXT = "([^"]+)"/.exec(be);
   check(minor && minor[1] === "To change your birth year, email privacy@examstdy.com." && !/18|adult|age\b/i.test(minor[1]), "fix 3: backend.js's minor-year words are neutral (\"To change your birth year, email privacy@examstdy.com.\")", minor && minor[1]);
   // Compliance N4: the privacy notice no longer offers the Settings control that fix 3 removed.
+  // Since scholar-fixes-7 the parent page has no birth-year Edit either, so the row's correction
+  // sentence names privacy@ only (the parent-page parenthesis went with it).
   const priv = read("privacy.html").replace(/\s+/g, " ");
   const byRow = (/<tr><td>Birth year and country[\s\S]*?<\/tr>/.exec(priv) || [""])[0];
-  check(!/birth year in Settings|in Settings \(or on the parent page\)|keeps you 18 or over|If your birth year is wrong and you're under 18/.test(priv)
-    && byRow.includes("To correct your birth year, email privacy@examstdy.com (on a parent account you can also change it on the parent page). Your country can't be changed."),
-    "N4: privacy.html claims no Settings birth-year control; to correct a birth year, email privacy@ (or, on a parent account, the parent page)", byRow.slice(0, 120));
+  check(!/birth year in Settings|in Settings \(or on the parent page\)|keeps you 18 or over|If your birth year is wrong and you're under 18|change it on the parent page/.test(priv)
+    && byRow.includes("To correct your birth year, email privacy@examstdy.com. Your country can't be changed."),
+    "N4: privacy.html claims no Settings or parent-page birth-year control; to correct a birth year, email privacy@", byRow.slice(0, 120));
   // "Last updated" is today's (the notice already changed on 2026-12-09, so the date stays).
   const brand = read("supabase/functions/_shared/brand.js");
   check(/const PRIVACY_UPDATED = "2026-12-09";/.test(brand), "N4: brand.js PRIVACY_UPDATED is the day of the change (2026-12-09)");

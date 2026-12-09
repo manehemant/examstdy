@@ -1211,9 +1211,10 @@
           birth_year_changes: await sb.from("birth_year_changes").select("old_year,new_year,changed_at").order("changed_at").then((r) => (r.error ? [] : r.data || []), () => []),
         };
       },
-      // "Birth year" (20261202000001_birth_year_edit.sql; the parent page only since
-      // scholar-polish-2, Settings has no control): an adult account's own birth year,
-      // to another adult year only. -> { birthYear, changed }.
+      // "Birth year" (20261202000001_birth_year_edit.sql): an adult account's own birth year,
+      // to another adult year only. -> { birthYear, changed }. No screen calls it now:
+      // Settings lost its control in scholar-polish-2 and the parent page in scholar-fixes-7
+      // (owner: no birth-year prompts); a year is corrected through privacy@.
       // Errors: minor-year (the message to email privacy@), parent-locked, rate-limited, invalid.
       async updateMyBirthYear(year) {
         if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");

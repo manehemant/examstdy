@@ -257,6 +257,20 @@ async function unlockParent(db, parentId) {
   await db.query(`insert into public.family_sessions (parent_id, session_key, unlocked_until, active_child) values ($1::uuid, 'uid:' || $1::uuid::text, now() + interval '1 hour', null)
     on conflict (parent_id, session_key) do update set unlocked_until = excluded.unlocked_until, active_child = null`, [parentId]);
 }
+// A family set up before "Add a child" was hidden (parent.js ADD_CHILD_OPEN, 2026-12-09): on a
+// signed-in parent's page (mock backend), the parent PIN and the children through the backend,
+// as the form did, then the parent page redrawn. Puppeteer and Playwright pages both work.
+// -> the children added.
+async function seedFamily(page, { ppin, kids = [] }) {
+  return page.evaluate(async ({ ppin, kids }) => {
+    const be = SATPREP_ACCOUNT.backend;
+    if (ppin && !(await be.parentPinSet())) await be.setParentPin({ pin: ppin });
+    const out = [];
+    for (const k of kids) out.push(await be.addChild({ name: k.name, exams: k.exams || [], pin: k.pin, report: k.report || "weekly", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" }));
+    if (window.PARENT_HOME && PARENT_HOME.refresh) await PARENT_HOME.refresh();
+    return out;
+  }, { ppin, kids });
+}
 // config.js text with FEATURES.minorAccounts set to on (true/false) in both profiles.
 function configWithMinorAccounts(text, on) {
   return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
@@ -556,4 +570,4 @@ async function clickVisible(page, sel) {
 module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, cleanupTmp, sweepTmp, TMP_SWEEP_MS, guardDownloads, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
-  minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };
+  minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, seedFamily, configWithMinorAccounts, configAsDemo };

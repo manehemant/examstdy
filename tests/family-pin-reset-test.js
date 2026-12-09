@@ -68,17 +68,11 @@ async function run(w, h) {
     const conf = (await outbox(page)).find(m => m.to === email && /Confirm/.test(m.subject));
     await nav(page, () => page.goto(conf.links[0].url, { waitUntil: "networkidle0" }));
     check(await waitPanel(page, "parent", 20000), `${tag} parent page`);
-    await page.evaluate(() => {
-      const f = document.getElementById("phAdd");
-      f.elements.ppin.value = "3691"; f.elements.ppin2.value = "3691"; f.elements.name.value = "Asha";
-      for (const c of f.querySelectorAll("input[name=exam]")) c.checked = c.value === "neet";
-      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.age1317.checked = true; f.elements.agree.checked = true;
-    });
-    await page.click("#phAdd button[type=submit]");
-    await page.waitForSelector(".parent-added", { timeout: 15000 });
+    // Its parent PIN and child as set up before "Add a child" was hidden (parent.js ADD_CHILD_OPEN).
+    await L.seedFamily(page, { ppin: "3691", kids: [{ name: "Asha", pin: "2580", exams: ["neet"] }] });
+    await page.waitForSelector(".ph-kid", { timeout: 15000 });
     const asha = (await page.evaluate(() => SATPREP_ACCOUNT.backend.listChildren()))[0];
     // Change parent PIN has the link too.
-    await page.click('[data-ph="added-ok"]');
     await page.click('[data-ph="ppin-open"]');
     check(await L.visible(page, '[data-ph="ppin-forgot"]'), `${tag} Change parent PIN offers "Forgot PIN?"`);
 

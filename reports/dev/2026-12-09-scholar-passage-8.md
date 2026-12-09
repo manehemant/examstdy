@@ -144,3 +144,112 @@ Failures not caused by this release:
 - `reports/dev/2026-12-09-scholar-passage-8.md` (this file, new)
 
 Scratch files are in `%TEMP%\passage8\`, outside the repo.
+
+## Round 2 (same day): small additions that ship with this release
+
+Static only: no SQL, no edge functions, no `content/_pyq-keys`. Nothing is committed.
+
+### 1. "Add a child" hidden until May 2027 (compliance ruling, option d)
+The ruling is in `reports/compliance/2026-12-09-scholar-fixes-7-delta-35111c60.md` on `origin/scholar-fixes-7-compliance`. The add-child form makes the parent tick "My child is between 13 and 17", which is likely false for a Class 4/7 child, and that statement goes into the consent record.
+- **`parent.js`**: a new `const ADD_CHILD_OPEN = false`. Its comment gives the reason and points to the ruling and to the new backlog item. Four places check it:
+  - the "Add a child" button;
+  - the form opening by itself when a parent has no children (`refresh`);
+  - the `add-open` click;
+  - the `add` submit, so a stray submit adds nothing.
+- **Kept, so restoring is one flag:** `addFormHtml`, the submit branch with `ageBand: "13-17"`, `backend.addChild`, and the server paths.
+- **Existing children work as before:** cards, View as, Rename, Reset PIN, Exams, Remove, reports, plans, "Who's practising?" and child mode.
+- **The intro states only what's true:**
+  - With children: "Your children practise on a device where you're signed in: …", the same wording as before minus "Add each child here…".
+  - With no children: "There are no child profiles on this account." No date is promised and no "coming soon" text is added. The identity-check note (which speaks of "your children's profiles") shows only when there are children.
+- **`ops/backlog.md`**: a new item, "Reopen Add a child", under the family-picker section. It lists the ruling's option (c) steps: SQL, the `family` function, notice 2026-12-b, the form without the box, and privacy.html with a new date. Then the flag goes back to true.
+- **`privacy.html`** (`#parents`, the paragraph at :117): one sentence added at its end: "Parents can't add new child profiles at present; the profiles already added keep working as described here." Nothing else is restructured. Lines :65, :66 and :126 describe the profiles and consent records that exist, and they're still true for those, so they aren't changed. They're part of option (c).
+- **"Last updated"**: compliance's ruling calls option (d)'s privacy sentence "a small material change, so bump the date". `PRIVACY_UPDATED` (`supabase/functions/_shared/brand.js:42`) is already 2026-12-09, today, so the shown date is already the date of this change and brand.js isn't touched. If this ships on a later day, set `PRIVACY_UPDATED` to the deploy day, and the `PRIVACY_PIN` date in `tests/phase4c-unit-test.js` with it. brand.js is also an edge-function file, so that would mean an edge deploy. The ruling says that isn't needed for (d) only because the date is already today's.
+- **Tests that added a child through the form** now seed one through the backend, as a family set up before would have. The new helper is `tests/lib.js` `seedFamily(page, { ppin, kids })`, which works for Puppeteer and Playwright. It's used in scholar-fixes7, family-pin-reset and p4c-final-parent.
+
+### 2. Stale test checks
+- **`tests/msse-polish2-test.js` N4** now asserts the current birth-year row: "To correct your birth year, email privacy@examstdy.com. Your country can't be changed." It also asserts that "change it on the parent page" appears nowhere in privacy.html.
+- **`tests/p4c-final-parent-test.js`: kept, with the dead path retired.** The picker flow used to:
+  - send a 15-year-old to a parent (the `parent-needed` panel);
+  - sign the parent up through the `parent-signup` panel, which has no route since 2026-11-29;
+  - add a child through the form.
+
+  Now the family is made as one from before: `signUpParent` through the backend, confirmed by its email link, then `seedFamily`. The flow also checks that the parent page offers no "Add a child". The rest is still real, so it stays: "Who's practising?", the child's PIN opening child mode, practice and Desmos under the production CSP, and the parent PIN ending child mode. The same goes for the card and plus student-consent flows (legacy accounts, confirm.html), which never ran before because the picker crash ended each engine's run. The card flow needed one line, `showScreen("landing")` before its SAT practice, as the picker flow already had (SAT practice is paused, so the site opens on home). Only Chrome is installed on this PC, so Firefox and WebKit weren't run.
+
+### 3. Tester lows from 35111c60
+- **"← Back toExamStdy"** (privacy.html, trademarks/index.html): `inline-flex` turns the text before `<span data-brand>` into its own flex item and trims its trailing space. The link now has `&nbsp;` there, with a CSS comment explaining why. Measured in the browser at 360 and 1366 on both pages, the gap between "to" and the brand is 4.1-4.4 px.
+- **Past-papers subheader at 1024:**
+  - English: on the scholarship pages the page's translator rewrites this text even in English (the parent wording), so the fix is in `core/strings.js` `mk.noNeg`: `"{n} correct, …"`.
+  - Marathi: `"बरोबर उत्तराला {n} गुण, …"`.
+  - `core/pyq.js` also ties a mark to its word with a no-break space, for when the translator doesn't run. The translator's `norm` reads a no-break space as a space, so matching is unchanged.
+  - Measured with a Range over the phrase in every column header: one line at 1024, 1280 and 1366 for msse-4 and msse-7, in English and Marathi. Before the strings fix, English at 1024 was two lines. scholar-fixes7's table-fit checks still pass at those widths.
+- **Old script versions:** auth/confirm loaded `config.js?v=14` and `backend.js?v=48`. These are the same root files index.html loads as v15 and v54 (`<base href="/">`), so they're aligned. confirm.html (config v6, backend v48), checkout.html (v14, v48) and admin.html (config v14) had the same drift, so they're aligned too. This changes only query strings.
+- **Stale comments:** account.js (~2012) and backend.js (~1214) now say that no screen calls `update_my_birth_year()` / `updateMyBirthYear`. Settings dropped its control in scholar-polish-2 and the parent page dropped its control in scholar-fixes-7; a year is corrected through privacy@.
+
+### Versions
+- `index.html`: `parent.js?v=18` (was 17), `core/strings.js?v=15` (was 14), `core/pyq.js?v=17` (was 16).
+- `sw.js`: SHELL_VERSION 139 (was 138). 138 never shipped, but testers may have round 1's 138 cached.
+- account.js and backend.js changed only in comments, so their `?v=` isn't bumped.
+
+### Tests
+New: `tests/scholar-release8-test.js`, **43 checks**.
+- **Node:**
+  - The flag and its comment, the four gates, the kept form and `addChild`, the plain zero-children text, the backlog item, the privacy sentence and date.
+  - Retirement of the dead p4c-final path, and N4.
+  - `&nbsp;` in both back links, the pyq.js no-break space, and `mk.noNeg` in both languages, including through the translator.
+  - Page script versions against index.html, the comments, and the version bumps.
+- **Browser (port 5923):**
+  - A parent with no children: no button, form or 13-to-17 box, the plain line, 360 fits.
+  - Seeded with a PIN and two children: both cards, "Who's practising?" in the header, still no "Add a child". A stray `add-open` click and `add` submit add nothing. Rename works. 360 fits.
+  - The back-link gap at 360 and 1366 on both pages.
+  - The marks phrase on one line (above).
+  - No console errors.
+
+Updated:
+- `tests/phase4c-unit-test.js`: the PRIVACY_PIN sha256, date kept (reason in its comment).
+- `tests/msse-polish2-test.js`: N4.
+- `tests/scholar-fixes7-test.js`: its child is seeded.
+- `tests/family-pin-reset-test.js`: its child is seeded.
+- `tests/p4c-final-parent-test.js`: as above.
+- `tests/lib.js`: `seedFamily`.
+
+Results, on the worktree, every suite through `%TEMP%\f3-scratch\wrap.js` (each one builds and serves the worktree itself):
+
+| Suite | Result |
+|---|---|
+| scholar-release8 (new) | **43 / 0** |
+| phase4c-unit | 276 / 0 |
+| scholarship-only | 523 / 0 |
+| scholar-fixes7 | 53 / 0 |
+| scholar-passage8 | 144 / 0 |
+| scholar-fixes3 | 102 / 0 |
+| scholar-tables5 | 55 / 0 |
+| scholar-pyq-mr6 | 28 / 0 |
+| practice-marathi | 151 / 0 |
+| i18n | 63 / 0 |
+| age-unlock | 19 / 0 |
+| family-pin-reset | 48 / 0 |
+| msse-polish2 | **57 / 0** (was 56 / 1, N4) |
+| p4c-final-parent (chrome) | **116 / 0** (was crashing in the picker flow) |
+| no-easy | 37 / 0 |
+
+`node --check` passes on parent.js, core/pyq.js, core/strings.js, account.js, backend.js, sw.js, tests/lib.js and the changed tests.
+
+### Not run here, likely affected
+These suites still drive the add-child form through the UI, so they will fail on the hidden form until they seed children (`seedFamily`) or assert its absence. None of them is in the pre-handover set.
+- `tests/onboarding-test.js` (the add-child form checks, about :544-588, :878, :919)
+- `tests/payments-test.js:471`
+- `tests/minors-picker-probe.js` and `tests/minors-launch-flow-probe.js` (probes)
+
+### For the tester
+- **Parent page** (a legacy parent: sign in, then "Who's practising?", then the parent PIN): no "Add a child" anywhere. The children's cards and every per-child action work. With no children, the page reads "There are no child profiles on this account." Try 360 and 1366.
+- **privacy.html "Parents and child profiles"**: the new last sentence of the first paragraph. Also "← Back to ExamStdy" with its space, on privacy.html and /trademarks/.
+- **msse-4 and msse-7 past papers at 1024**, English and Marathi: "+2 correct" and "बरोबर उत्तराला +२ गुण" are never split.
+- **auth/confirm, confirm.html, checkout.html**: they load and work as before (only `?v=` changed).
+- **The SHELL 138 → 139 update prompt.**
+
+### Changed files, round 2 (uncommitted)
+- `parent.js`, `privacy.html`, `trademarks/index.html`, `core/pyq.js`, `core/strings.js`, `account.js` (comment), `backend.js` (comment)
+- `index.html`, `auth/confirm/index.html`, `confirm.html`, `checkout.html`, `admin.html` (versions), `sw.js` (SHELL 139)
+- `ops/backlog.md` (Reopen "Add a child")
+- `tests/scholar-release8-test.js` (new), `tests/lib.js`, `tests/phase4c-unit-test.js`, `tests/msse-polish2-test.js`, `tests/scholar-fixes7-test.js`, `tests/family-pin-reset-test.js`, `tests/p4c-final-parent-test.js`
+- `reports/dev/2026-12-09-scholar-passage-8.md` (this section)

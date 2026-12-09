@@ -534,7 +534,9 @@
     "mk.startFullLength": { en: "Start full-length mock", mr: "पूर्ण सराव परीक्षा सुरू करा" },
     "mk.resume": { en: "Resume mock", mr: "सराव परीक्षा पुन्हा सुरू करा" },
     "mk.yourMocks": { en: "Your mocks", mr: "तुमच्या सराव परीक्षा" },
-    "mk.noNeg": { en: "{n} correct, no negative marking", mr: "बरोबर उत्तराला {n} गुण, वजा गुण नाहीत" },
+    // No-break spaces keep "+2 correct" and "बरोबर उत्तराला +२ गुण" on one line in the past-papers column
+    // header (the page's translator writes this text in English too, with the parent wording).
+    "mk.noNeg": { en: "{n}\u00a0correct, no negative marking", mr: "बरोबर\u00a0उत्तराला\u00a0{n}\u00a0गुण, वजा गुण नाहीत" },
     "mk.markingLineNoNeg": { en: "Marking: {n} correct, no negative marking.", mr: "गुणदान: बरोबर उत्तराला {n} गुण, वजा गुण नाहीत." },
     "mk.hourMin": { en: "{h} hour {m} min", mr: "{h} तास {m} मिनिटे" },
     "mk.hoursMin": { en: "{h} hours {m} min", mr: "{h} तास {m} मिनिटे" },
