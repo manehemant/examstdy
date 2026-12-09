@@ -59,10 +59,12 @@ The hidden add-child form (`ADD_CHILD_OPEN = false`) and its "is set up" card ar
 - **Plan and billing** (`core/plans.js renderBilling`) is not translated. It only shows with FEATURES.plans on.
 - **Privacy link:** "गोपनीयता सूचना" links to privacy.html, which is English.
 - **Numbers in names:** a child name made only of digits (for example "12") would show in Devanagari digits in Marathi, because `I18N.t` turns numeric values into ०-९. family-core blocks 6 or more digits, so this is rare.
-- **Error notes:** an error note under a card stays in the language it was first written in. Saved notes switch language.
+- **Error notes:** an error note under a card stays in the language it was first written in. Saved notes switch language. *(Changed in round 3: error notes now switch language too.)*
 - **Saved progress:** none of this changes saved data or keys.
 
 **Tester focus:** the parent page in Marathi at 360. Check that the header wraps neatly, and go through each card action. Then switch to English in the header and back, with a form open, and check that what you typed survives.
+
+*Correction (round 3):* round 1 said open forms keep what was typed on a language switch (here and in a parent.js comment). That is only partly true. Names, ticks and confirm boxes survive, but **PIN boxes come back empty**. This is by design: a redraw never fills a password box back in (tester F4). The behaviour is unchanged; the parent.js comment now says so.
 
 **Compliance focus:**
 - the faithful Marathi of the identity note, which includes "प्रौढ" and "वय", as the approved English does;
@@ -274,3 +276,76 @@ Run notes:
 - **Tester findings** on 9be9b511, if any, come in round 3.
 - **Optional, from the proofreader:** join the suffix onto all-Devanagari names ("आशाच्या").
 - **Out of scope:** the Exams list and the footer. They wait for the next release, as briefed.
+
+## Round 3 (2026-12-09): tester findings F3, F4, F5 on 9be9b511
+
+Input: the tester's report on 9be9b511 (`reports/test/2026-12-09-scholar-parent-mr-9-9be9b511.md` on `scholar-parent-mr-9-test`). F1 and F2 were fixed in round 2 (41cb7b7d). The work is in the same worktree on top of 41cb7b7d, not committed. core/strings.js is unchanged.
+
+### F3: "PM" in the Marathi lock line (fixed)
+- **The fix:** parent.js has a new `lockTime()`. In Marathi it uses the 24-hour clock, `toLocaleTimeString("mr-IN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })`, so 13:27 reads "१३:२७" (it was "०१:२७ PM").
+  - I used `hourCycle: "h23"` and not `hour12: false`, because some engines map `hour12: false` to h24 and show "२४:०५" just after midnight. Node gives "००:०५".
+  - In English, `lockTime()` uses the released expression character for character (`toLocaleTimeString([], …)`).
+- **Every other date or time the parent page formats in Marathi:**
+  - The day labels (`fmtDay`, weekday + day + short month), the bar letters (short weekday) and the plan date (day, short month, year).
+  - I checked all 12 months and all 7 weekdays in Node's ICU. They are all Devanagari ("बुध, ९ डिसें", "५ ऑग, २०२६"), with no Latin letters or digits. Only the lock time had the problem.
+  - The plan line only shows with FEATURES.plans on.
+
+### F5: an error under an open form disappeared on a language switch (fixed; a small change)
+- **How errors are stored now:** `formError(form, msg)` accepts a function as well as text, and keeps it on the form. Every error a parent can reach now passes a function:
+  - name and PIN validation, through `() => problem(bad)` and `pinsOf`'s errors;
+  - "Tick the box first.", through `note("ph.v.tick")`;
+  - backend errors, through a new `errNote(err)`.
+- **What happens on a switch:** the redraw from the language switch (`render(true)`) saves each open form's visible error with its typed values, then draws the error again in the new language. Other redraws behave as before: opening a form again, or a report-email change, still clears the error.
+- **No second hand-off:** `errText(err, again)` skips the parent-locked hand-off (`parentLockedAgain` after 1.5 s) when the error is only being drawn again. So a switch never triggers that hand-off a second time.
+- **The report-email error under a card** is also an `errNote` now, so it switches language like the saved notes do.
+- **English:** the text is identical. formError writes the same string as before.
+
+### F4: PIN boxes empty after a switch (no change; report corrected)
+- The behaviour is unchanged, by design: password boxes aren't refilled after a redraw.
+- I corrected the round-1 claim in two places: the "Tester focus" paragraph above, and the parent.js comment over the `onChange` redraw. The `formState` comment now says that PIN boxes are the exception.
+
+### Tests (tests/scholar-parent-mr9-test.js)
+- **Node:**
+  - The lock time is h23 in Marathi, and the English is the released expression.
+  - Marathi dates and times for every month and weekday have no Latin letters or digits.
+  - The onChange redraw is `render(true)`.
+  - The version minimums are now parent.js v20 and SHELL 142.
+- **Browser:**
+  - **A new 23rd step, "locked child":** the child is locked until 13:27 today and shown after a redraw. It runs in all three passes.
+    - **English:** the HTML is byte-identical to e9ccef0a's parent.js, and the locked line is there with its time.
+    - **Marathi:** the card shows "१३:२७ पर्यंत बंद आहे". Its text has no Latin letters or digits apart from the child's name.
+  - **The F5 cases:**
+    - A wrong current parent PIN shows "हा पालक पिन बरोबर नाही.". After switching to English it reads "That parent PIN isn't right.", and back in Marathi it is the Marathi again.
+    - An empty name in Rename gives "नाव किंवा टोपणनाव लिहा.", then "Enter a name or nickname.".
+
+### Versions
+- `parent.js?v=20` (was 19) in index.html, the only page that loads it.
+- `sw.js` SHELL_VERSION 142 (was 141).
+- `core/strings.js?v=17` and `styles.css?v=81` are unchanged: those files did not change.
+
+### Suites (through `%TEMP%\f3-scratch\wrap.js`, BASE_URL cleared)
+
+| Suite | Result |
+|---|---|
+| scholar-parent-mr9 (node + browser) | 32 passed, 0 failed |
+| i18n | 67 passed, 0 failed |
+| p4c-final-parent (alone; chrome, firefox, webkit) | 348 passed, 0 failed |
+| scholar-release8 | 42 passed, 0 failed |
+| scholar-fixes3 | 102 passed, 0 failed |
+| scholar-fixes7 | 53 passed, 0 failed |
+| onboarding | 199 passed, 0 failed (`--env ONBOARD_PORT=6181`) |
+| phase4c-unit | 276 passed, 0 failed |
+| family-pin-reset | 48 passed, 0 failed |
+| pwa | 38 passed, 0 failed |
+
+- **pwa:** the first run, alongside onboarding and family-pin-reset, crashed once at its own "update" step (`Node is either not clickable`, pwa-test.js:226). Run alone, it passed 38/0. This round touches only sw.js's version number, so I take it as load timing.
+- **English unchanged:** scholar-parent-mr9 compares 23 steps against `git show e9ccef0a:parent.js`, now including the locked child. The `#parentHome` HTML and header labels are byte-identical at every step.
+
+### Left
+- **F6** (the stacked 7-day table on phones, which was already like this on production) is not in this round's brief and is untouched.
+- **The picker screen, the footer and the Exams list** are as in round 2: they wait for the next release.
+- **Saved progress:** no change to stored data or keys.
+- **Tester focus:**
+  - a locked child in Marathi at 360 ("१३:२७" style time);
+  - a wrong parent PIN, or an empty name, followed by a language switch both ways;
+  - English: the locked line still shows the browser's 12-hour time.

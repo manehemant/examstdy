@@ -13,7 +13,9 @@
  *     (pinned by scholar-release8 and scholar-fixes3; the identity note is compliance-approved);
  *   - parent.js asks for its words (no English left in the main view's templates but the hidden
  *     add-child form and the two pinned lines), and redraws on I18N.onChange;
- *   - versions: core/strings.js v16+, parent.js v19+, sw.js SHELL 140+.
+ *   - the locked line's time is 24-hour in Marathi ("१३:२७", not "०१:२७ PM") and the released
+ *     format in English; Marathi dates and times in every month and weekday have no Latin letters;
+ *   - versions: core/strings.js v17+, parent.js v20+, sw.js SHELL 142+.
  * Browser (a Render-like build, tests/route-server.js, port SCHOLAR_PARENT_MR9_PORT, default
  * 5929; mock backend; a parent with no children, then one child seeded through tests/lib.js
  * seedFamily):
@@ -23,7 +25,10 @@
  *     parent.js and with the released one (BASE_REF, git show), apart from generated ids;
  *   - Marathi: the same steps leave no Latin letters or Latin digits on the page (text, titles
  *     and aria-labels) except the child's name, the parent's email and the brand;
- *   - the header's switch redraws the page in the other language at once, and back;
+ *   - the steps end on a locked child (English: in the comparison; Marathi: the card has no Latin
+ *     letters or digits but the name);
+ *   - the header's switch redraws the page in the other language at once, and back; an error under
+ *     an open form (wrong parent PIN, empty name) is drawn again in the new language;
  *   - 360 and 1366, no children and one child, both languages: no sideways scroll, the header's
  *     buttons inside the screen;
  *   - no console errors.
@@ -99,7 +104,21 @@ function nodeChecks() {
     .replace(/const how = `[^`]*`;/, "").replace(/`Add each child here[^`]*`/, "").replace(/data-identity-note>Indian law[^<]*</, "").replace(/`There are no child profiles on this account\.`/, "");
   const leftovers = [...visible.matchAll(/>([^<>`${}]*[A-Za-z]{3,}[^<>`${}]*)</g)].map(m => m[1].trim()).filter(s => s && !/^\s*$/.test(s));
   check(leftovers.length === 0, "parent.js: no English text left between tags in the main view's templates", leftovers.slice(0, 10));
-  check(/I18N\.onChange\(/.test(code) && /header\(\);\s*if \(loaded\) render\(\);/.test(code), "parent.js redraws the header and the page on I18N.onChange");
+  check(/I18N\.onChange\(/.test(code) && /header\(\);\s*if \(loaded\) render\(true\);/.test(code), "parent.js redraws the header and the page on I18N.onChange, keeping open forms' error notes");
+  // Round 3 (tester F3): Marathi's lock time is the 24-hour clock (no "PM"); the English is the
+  // released expression, character for character.
+  check(/mr\(\) \? new Date\(t\)\.toLocaleTimeString\("mr-IN", \{ hour: "2-digit", minute: "2-digit", hourCycle: "h23" \}\)/.test(code)
+    && code.includes(`: new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))`) && /T\("ph\.locked", \{ t: esc\(lockTime\(k\.lockedUntil\)\) \}\)/.test(code),
+  "parent.js: the locked line's time is 24-hour in Marathi (hourCycle h23) and the released format in English");
+  // Every other date the page formats in Marathi has no Latin letters (Node's ICU, as Chrome's).
+  const dates = [];
+  for (let m = 0; m < 12; m++) {
+    const d = new Date(2026, m, 5 + (m % 7), 13, 27);
+    dates.push(d.toLocaleDateString("mr-IN", { weekday: "short", day: "numeric", month: "short" }), d.toLocaleDateString("mr-IN", { weekday: "short" }),
+      d.toLocaleDateString("mr-IN", { day: "numeric", month: "short", year: "numeric" }), d.toLocaleTimeString("mr-IN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+  }
+  const latinDates = dates.filter(s => /[A-Za-z0-9]/.test(s));
+  check(latinDates.length === 0 && dates.includes("१३:२७"), "Marathi dates and times in every month and weekday (day labels, plan dates, the lock time): no Latin letters or digits", latinDates.slice(0, 5));
   check(/insertAdjacentHTML\("afterbegin", I\(\)\.switchHtml\(\)\)/.test(code), "parent.js puts the मराठी / English switch in the parent page's header");
 
   // t() in both languages: plural, digits, values.
@@ -114,10 +133,11 @@ function nodeChecks() {
 
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
-  // Round 2 (the Marathi proofread) changed only strings: core/strings.js v17, SHELL 141.
-  check(v(/core\/strings\.js\?v=(\d+)/) >= 17 && v(/data-parent-src="parent\.js\?v=(\d+)"/) >= 19, "versions: index.html loads core/strings.js v17+ and parent.js v19+");
+  // Round 2 (the Marathi proofread) changed only strings: core/strings.js v17. Round 3 (the lock
+  // time and error notes) changed parent.js: v20, SHELL 142.
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 17 && v(/data-parent-src="parent\.js\?v=(\d+)"/) >= 20, "versions: index.html loads core/strings.js v17+ and parent.js v20+");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
-  check(sw && Number(sw[1]) >= 141, "versions: sw.js SHELL_VERSION 141 or later", sw && sw[1]);
+  check(sw && Number(sw[1]) >= 142, "versions: sw.js SHELL_VERSION 142 or later", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -220,6 +240,10 @@ async function flow(pp, { layouts, beforeOne } = {}) {
   await click(pp, '[data-ph="delete-cancel"]');
   await click(pp, btn("view")); await take("view as");
   await click(pp, '[data-ph="view-back"]'); await take("back");
+  // A child locked after wrong PINs (round 3, tester F3): locked until 13:27 today, shown on the
+  // next redraw (opening and cancelling Rename works the same in the released parent.js).
+  await pp.evaluate(() => { const t = new Date(); PARENT_HOME.state().kids[0].lockedUntil = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 13, 27).toISOString(); });
+  await click(pp, btn("rename")); await click(pp, '[data-ph="cancel"]'); await take("locked child");
   return shots;
 }
 
@@ -265,6 +289,10 @@ async function browserChecks() {
       check(enShots.length === oldShots.length && diff.length === 0, `English: every step (${enShots.length}) draws byte-identical #parentHome HTML and header labels to the released parent.js`, diff.slice(0, 3));
     }
     check(enShots.every(([, s]) => s.lang === "en" && !/[ऀ-ॿ]/.test(s.text)), "English: no Devanagari on the English page");
+    // So the comparison above covers the locked line: it is there, in the browser's own time format
+    // as released (01:27 PM in an English-US browser).
+    const enLocked = (enShots.find(x => x[0] === "locked child") || [])[1];
+    check(enLocked && /Locked after too many wrong PINs, until (0?1:27\s?PM|13:27)\. Setting a new PIN unlocks it\./i.test(enLocked.text), "English: a locked child's card shows the locked line with its time, as released", enLocked && enLocked.text.slice(0, 200));
 
     // Marathi: the same steps, then the switch both ways.
     const c = await openParent(browser, base, { lang: "mr", email: EMAIL_MR, errors, tag: "mr" });
@@ -301,6 +329,31 @@ async function browserChecks() {
       "the header's switch to English redraws the page at once, the same as a page opened in English", switched.en && { lang: switched.en.lang, text: switched.en.text.slice(0, 160) });
     check(switched.mr && switched.mrOne && switched.mr.lang === "mr" && switched.mr.html === switched.mrOne.html && switched.mr.picker === switched.mrOne.picker,
       "and back to मराठी redraws it in Marathi again", switched.mr && { lang: switched.mr.lang, text: switched.mr.text.slice(0, 160) });
+
+    // Round 3, tester F3: the locked child's card (the flow ends on it) has no Latin letters or
+    // digits but the child's name; the time is the 24-hour "१३:२७", not "०१:२७ PM".
+    const card = await c.pp.$eval(".ph-kid", el => ({ text: el.innerText, locked: (el.querySelector(".ph-locked") || {}).textContent || "" }));
+    const cardLatin = card.text.split(CHILD).join(" ").match(/.{0,20}[A-Za-z0-9].{0,20}/g) || [];
+    check(/१३:२७ पर्यंत बंद आहे/.test(card.locked) && cardLatin.length === 0, "Marathi: a locked child's card shows \"१३:२७ पर्यंत\" and no Latin letters or digits but the name", { locked: card.locked, latin: cardLatin.slice(0, 4) });
+
+    // Round 3, tester F5: an error under an open form is drawn again in the new language on a
+    // switch, and back. (Its PIN boxes come back empty, by design: password boxes aren't refilled.)
+    await click(c.pp, '[data-ph="ppin-open"]');
+    await submit(c.pp, "ppin", { current: "9999", pin: "3691", pin2: "3691" });
+    const errNow = () => c.pp.evaluate(() => { const e = document.querySelector("[data-ph-form=ppin] [data-error]"); return e && !e.hidden ? e.textContent : null; });
+    const e1 = await errNow();
+    await click(c.pp, '#parentMain .lang-switch [data-lang-set="en"]');
+    const e2 = await errNow();
+    await click(c.pp, '#parentMain .lang-switch [data-lang-set="mr"]');
+    const e3 = await errNow();
+    check(e1 === "हा पालक पिन बरोबर नाही." && e2 === "That parent PIN isn't right." && e3 === e1, "an error under an open form survives a language switch, in the new language, and back", [e1, e2, e3]);
+    await click(c.pp, '.ph-kid [data-ph="rename"]');
+    await submit(c.pp, "rename", { name: "" });
+    const r1 = await c.pp.$eval("[data-ph-form=rename] [data-error]", e => e.textContent);
+    await click(c.pp, '#parentMain .lang-switch [data-lang-set="en"]');
+    const r2 = await c.pp.$eval("[data-ph-form=rename] [data-error]", e => (e.hidden ? null : e.textContent));
+    await click(c.pp, '#parentMain .lang-switch [data-lang-set="mr"]');
+    check(r1 === "नाव किंवा टोपणनाव लिहा." && r2 === "Enter a name or nickname.", "and a name error in Rename does the same", [r1, r2]);
     await c.bctx.close();
 
     info("layout: " + JSON.stringify(layouts));

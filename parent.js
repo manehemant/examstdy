@@ -177,6 +177,11 @@
   // A bar's day letter: the English keeps the first two letters of fmtDay; Marathi takes the whole
   // short weekday ("सोम"), since two characters could split a letter from its vowel sign.
   const barDay = (d) => { if (!mr()) return fmtDay(d).slice(0, 2); try { return new Date(d + "T12:00:00").toLocaleDateString("mr-IN", { weekday: "short" }); } catch (_) { return ""; } };
+  // The locked line's time. Marathi's 12-hour clock writes "AM"/"PM" in Latin letters ("०१:२७ PM",
+  // tester F3), so Marathi takes the 24-hour clock ("१३:२७"); h23, not hour12: false, which some
+  // engines turn into "२४:०५" after midnight. The English is the released format, unchanged.
+  const lockTime = (t) => (mr() ? new Date(t).toLocaleTimeString("mr-IN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    : new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   const prettyChapter = (id) => String(id).split(".").pop().replace(/[-_]+/g, " ").replace(/^\w/, c => c.toUpperCase());
 
   // ── Start ──
@@ -220,7 +225,7 @@
     if (!kids.length && ADD_CHILD_OPEN) addOpen = true;
     render();
   }
-  function errText(e) {
+  function errText(e, again) {
     const code = e && e.code;
     if (code === "network") return T("ph.err.network");
     if (code === "rate-limited") return T("ph.err.rate");
@@ -230,19 +235,24 @@
     if (code === "busy") return T("ph.err.busy");
     if (code === "invalid-credentials") return T("ph.err.badPin");
     // The family lock: the parent unlock ran out (30 minutes without parent actions).
-    if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return T("ph.err.parentLocked"); }
+    // (again: the same error drawn once more in another language; the hand-off has already run.)
+    if (code === "parent-locked") { if (!again) setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return T("ph.err.parentLocked"); }
     if (code === "locked") return T1("ph.err.locked", e.minutes || 15);
     if (code === "invalid" && e.message && e.message !== "invalid") return problem(e.message.replace(/\.?$/, "."));
     return T("ph.err.generic");
   }
 
   // ── Rendering ──
-  // What the parent typed or ticked in an open form survives a redraw.
-  function formState(home) {
+  // What the parent typed or ticked in an open form survives a redraw (PIN boxes excepted: a
+  // password box is never filled back in). On a language switch (keepErrors) the form's error
+  // note survives too, drawn again in the new language (tester F5).
+  function formState(home, keepErrors) {
     const out = [];
     for (const f of home.querySelectorAll("form[data-ph-form]")) {
       const key = f.dataset.phForm + "|" + (f.dataset.id || "");
       for (const el of f.elements) if (el.name) out.push({ key, name: el.name, value: el.value, checked: el.checked, type: el.type });
+      const shown = f.querySelector("[data-error]");
+      if (keepErrors && f._phErr && shown && !shown.hidden) out.push({ key, err: f._phErr });
     }
     return out;
   }
@@ -250,6 +260,7 @@
     for (const s of saved) {
       const f = [...home.querySelectorAll("form[data-ph-form]")].find(x => x.dataset.phForm + "|" + (x.dataset.id || "") === s.key);
       if (!f) continue;
+      if (s.err) { formError(f, s.err); continue; }
       const els = [...f.elements].filter(e => e.name === s.name);
       for (const el of els) {
         if (el.type === "checkbox" || el.type === "radio") { if (el.value === s.value && el.checked !== s.checked) { el.checked = s.checked; el.dispatchEvent(new Event("change", { bubbles: true })); } }
@@ -257,9 +268,9 @@
       }
     }
   }
-  function render() {
+  function render(keepErrors) {
     const home = $("parentHome");
-    const saved = formState(home);
+    const saved = formState(home, keepErrors);
     try { renderPage(home); } finally { restoreState(home, saved); }
   }
   function renderPage(home) {
@@ -319,7 +330,7 @@
       const e = examSummary(p, id);
       return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? T("ph.lastPractised", { day: esc(fmtDay(e.last)) }) + " · " + T1("ph.pdays", e.days.length) + (e.n ? " · " + T("ph.qRight", { n: e.n, pct: e.pct }) : "") : T("ph.noPractice")}</span></li>`;
     }).join("") : `<li class="ph-exam ph-exam-none">${T("ph.noExams")}</li>`;
-    const locked = k.lockedUntil ? `<p class="ph-locked" role="status">${T("ph.locked", { t: esc(new Date(k.lockedUntil).toLocaleTimeString(mr() ? "mr-IN" : [], { hour: "2-digit", minute: "2-digit" })) })}</p>` : "";
+    const locked = k.lockedUntil ? `<p class="ph-locked" role="status">${T("ph.locked", { t: esc(lockTime(k.lockedUntil)) })}</p>` : "";
     const mode = editing[k.id];
     const note = notes[k.id] ? `<p class="field-saved" role="status">${esc(noteText(notes[k.id]))}</p>` : "";
     return `<li class="eh-card ph-kid" data-kid="${esc(k.id)}">` +
@@ -471,7 +482,8 @@
   }
 
   // ── Actions ──
-  function formError(form, msg) { const el = form.querySelector("[data-error]"); el.textContent = msg; el.hidden = false; }
+  // msg is the text, or a function that gives it, so a language switch can draw it again (F5).
+  function formError(form, msg) { const el = form.querySelector("[data-error]"); el.textContent = noteText(msg); el.hidden = false; form._phErr = msg; }
   async function busy(form, fn) {
     const bs = [...form.querySelectorAll("button")];
     bs.forEach(b => { b.dataset.was = b.disabled ? "1" : ""; b.disabled = true; });
@@ -480,14 +492,16 @@
   const pinsOf = (form, a = "pin", b = "pin2") => {
     const pin = form.elements[a].value.trim(), pin2 = form.elements[b].value.trim();
     const bad = F().pinProblem(pin);
-    if (bad) return { error: problem(bad) };
-    if (pin !== pin2) return { error: T("ph.v.pinMatch") };
+    if (bad) return { error: () => problem(bad) };
+    if (pin !== pin2) return { error: () => T("ph.v.pinMatch") };
     return { pin };
   };
-  // A note under a card or the account: saved notes are drawn from their entry each time, so a
-  // language switch rewrites them (an error note stays as it was first written).
+  // A note under a card or the account, or an error under a form: drawn from its entry each time,
+  // so a language switch rewrites it.
   const noteText = (n) => (typeof n === "function" ? n() : n);
   const note = (key) => () => T(key);
+  // A backend error as such a note (errText's parent-locked hand-off runs only this first time).
+  const errNote = (err) => { errText(err); return () => errText(err, true); };
 
   document.addEventListener("click", async (e) => {
     const b = e.target.closest && e.target.closest("[data-ph]");
@@ -537,7 +551,7 @@
         const k = kids.find(x => x.id === id);
         if (k) k.report = t.value;
         notes = { [id]: t.value === "off" ? note("ph.repOff") : (root.I18N_STRINGS || {})["ph.repSaved." + t.value] ? note("ph.repSaved." + t.value) : "Saved: " + t.value + " progress emails." };
-      } catch (err) { notes = { [id]: errText(err) }; }
+      } catch (err) { notes = { [id]: errNote(err) }; }
       render();
       return;
     }
@@ -560,7 +574,7 @@
         let ppin = null;
         if (!pinSet) {
           const pp = pinsOf(f, "ppin", "ppin2");
-          if (pp.error) return formError(f, "Parent PIN: " + pp.error);
+          if (pp.error) return formError(f, "Parent PIN: " + pp.error());
           ppin = pp.pin;
         }
         const pins = pinsOf(f);
@@ -584,7 +598,7 @@
       if (kind === "rename") {
         const name = F().cleanName(f.elements.name.value);
         const bad = F().nameProblem(name);
-        if (bad) return formError(f, problem(bad));
+        if (bad) return formError(f, () => problem(bad));
         await busy(f, () => ctx.backend.updateChild({ id, name }));
         editing = {}; notes = { [id]: note("ph.nameSaved") };
         await refresh();
@@ -606,7 +620,7 @@
         return;
       }
       if (kind === "remove") {
-        if (!f.elements.sure.checked) return formError(f, T("ph.v.tick"));
+        if (!f.elements.sure.checked) return formError(f, note("ph.v.tick"));
         const k = kids.find(x => x.id === id);
         await busy(f, () => ctx.backend.removeChild({ id }));
         editing = {}; notes = {};
@@ -629,12 +643,12 @@
         return;
       }
       if (kind === "delete") {
-        if (!f.elements.sure.checked) return formError(f, T("ph.v.tick"));
+        if (!f.elements.sure.checked) return formError(f, note("ph.v.tick"));
         await busy(f, () => ctx.backend.deleteMyAccount());
         try { localStorage.removeItem("satprep:account"); } catch (_) {}
         location.replace(location.pathname + "?deleted=1");
       }
-    } catch (err) { formError(f, errText(err)); }
+    } catch (err) { formError(f, errNote(err)); }
   });
 
   // A plan cancelled in the Plans or billing UI (core/plans.js): redraw the cards.
@@ -650,14 +664,14 @@
     });
   });
   // A language switch (the header's मराठी / English): the header and the page are drawn again in
-  // the new language from what is already loaded (open forms keep what was typed, as on any redraw),
-  // as account.js does for the Settings sync line.
+  // the new language from what is already loaded, as account.js does for the Settings sync line.
+  // Open forms keep their text, ticks and error note; PIN boxes come back empty, as on any redraw.
   if (root.I18N && typeof root.I18N.onChange === "function") {
     root.I18N.onChange(() => {
       if (!ctx || !$("parentMain") || $("parentMain").hidden) return;
       try {
         header();
-        if (loaded) render();
+        if (loaded) render(true);
         else { const l = $("parentHome").querySelector(".parent-loading"); if (l) l.textContent = T("ph.loading"); }
       } catch (err) { console.warn("Parent page after a language change: " + (err && err.message || err)); }
     });
