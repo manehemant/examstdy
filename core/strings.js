@@ -409,6 +409,10 @@
     "q.selectedN": { en: "{n} selected", mr: "निवडलेली उत्तरे: {n}", dom: false },
     "q.selectedOf2": { en: "{n} of 2 selected", mr: "निवडलेली उत्तरे: २ पैकी {n}", dom: false },
     "q.selectedOver2": { en: "{n} selected: select exactly two", mr: "{n} उत्तरे निवडली: फक्त दोनच निवडा", dom: false },
+    // A timed paper, under the choices: a saved pair stays (and counts) while the screen shows one or
+    // three picks (r17, tester r16 low 1). {list}: the saved options, "1 and 3" / "1 आणि 3" (ASCII, as
+    // MSCE prints them); “उत्तर पुसा” is mk.clear. Needs a Marathi proofread.
+    "q.keptPair": { en: "Your saved answer ({list}) is kept until you pick two. To remove it, use Clear response.", mr: "तुमचे जतन केलेले उत्तर ({list}) तुम्ही दोन उत्तरे निवडेपर्यंत तसेच राहील. ते काढायचे असल्यास “उत्तर पुसा” दाबा.", dom: false },
     // The Auto set button's screen-reader words (core/runner.js: "Auto set in Paper 1 at your level").
     "eh.autoIn": { en: "in {label} at your level", mr: "{label} मध्ये, तुमच्या पातळीनुसार" },
     // The typed-answer box (core/qtypes.js numericGeneral). Its examples ("12, 3.5 or 7/2") are
@@ -592,7 +596,7 @@
     "mk.st.answeredMarked": { en: "Answered and marked for review", mr: "सोडवलेले व खूण केलेले" },
     "mk.st.markedShort": { en: "Marked", mr: "खूण केलेले" },
     "mk.submitQ": { en: "Submit the paper?", mr: "उत्तरपत्रिका जमा करायची?" },
-    "mk.submitNote": { en: "Answered questions marked for review are marked as answers. After you submit, you can't change anything.", mr: "खूण केलेल्या सोडवलेल्या प्रश्नांची उत्तरे मोजली जातात. जमा केल्यानंतर काहीही बदलता येत नाही." },
+    "mk.submitNote": { en: "Answered questions marked for review are counted as answers. After you submit, you can't change anything.", mr: "खूण केलेल्या सोडवलेल्या प्रश्नांची उत्तरे मोजली जातात. जमा केल्यानंतर काहीही बदलता येत नाही." },
     "mk.backToTest": { en: "Back to the test", mr: "परीक्षेकडे परत" },
     "mk.yesSubmit": { en: "Yes, submit", mr: "हो, जमा करा" },
     "mk.res.attempted": { en: "Attempted", mr: "सोडवलेले" },

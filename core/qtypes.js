@@ -50,6 +50,8 @@
  *                                  { correct, partial, chosen, hinted }; partial is null
  *                                  or { right, wrong, missed, of } (multi-select, blanks)
  *   stemHtml(q)                    the question text, when the type lays it out itself
+ *   keptNote(q, saved, st)         a timed paper's line when a saved two-answer pair is kept
+ *                                  while the picks on screen are incomplete, else "" (multi)
  *
  * Platform types (E2.2, content/SCHEMA.md "Question types"; items from
  * core/loader.js data format 4, which carry _bank): mcq-multi, select-two,
@@ -833,6 +835,17 @@
       result(q, resp) { return multiJudge(q, resp.picked, resp.hinted).result; },
       score(q, resp) { return multiJudge(q, resp.picked).result.correct; },
       scoreSaved(q, a) { return multiJudge(q, a).result.correct; },
+      // A timed paper keeps a saved pair while the screen shows one or three picks (only a
+      // complete pair is saved, r16), so it says so: the line core/mock.js shows, or "" (r17).
+      keptNote(q, saved, st) {
+        const p = picksOf(st);
+        if (need(q) !== 2 || ready(p.length, q) || !Array.isArray(saved) || saved.length !== 2) return "";
+        if (JSON.stringify(p) === JSON.stringify(saved)) return "";
+        const I = root.I18N, list = listWords(saved.map(i => lab(q, i)), q);
+        // The option numbers stay ASCII in Marathi too (labVal); "1 आणि 3" isn't digits-only, but asIs says so.
+        return say(q, "q.keptPair", "Your saved answer ({list}) is kept until you pick two. To remove it, use Clear response.",
+          { list: numbered(q) && I && typeof I.asIs === "function" ? I.asIs(list) : list });
+      },
       save(st) { const p = picksOf(st); return p.length ? p.slice() : null; },
       restore(st, a) { st.picks = Array.isArray(a) ? a.filter(Number.isInteger) : []; },
       fromSaved(a) { return { picked: Array.isArray(a) && a.length ? a.slice() : null, response: null }; },

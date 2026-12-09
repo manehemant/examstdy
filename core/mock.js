@@ -725,12 +725,20 @@
   function syncAnswer() {
     const q = run.questions[run.live.cur];
     root.QTYPES.of(q).sync($("mkOptions"), q, run.st, { answered: false, selected: run.st.selected });
-    const p = pending();
+    const p = pending(), t = root.QTYPES.of(q);
+    const saved = run.live.ans[run.live.cur] === undefined ? null : run.live.ans[run.live.cur];
+    // A saved pair kept while one or three picks show (it is still what counts): said, so the
+    // student knows, and Clear response drops it (r17, tester r16 low 1). Never with p.changed (p.ok).
+    const kept = !p.ok && saved !== null && t.keptNote ? t.keptNote(q, saved, run.st) : "";
     const un = $("mkUnsaved");
     // In the page's language when shown: it sits in .mk-qarea, which core/i18n.js skips (tester r15 bug 2).
     if (p.changed) un.textContent = say("mk.unsaved", null, "Not saved yet: use Save & next (or Mark for review & next) to keep this answer.");
-    un.hidden = !p.changed;
-    $("mkClear").disabled = !p.ok && (run.live.ans[run.live.cur] === null || run.live.ans[run.live.cur] === undefined);
+    else if (kept) un.textContent = kept;
+    un.hidden = !p.changed && !kept;
+    un.dataset.kind = p.changed ? "unsaved" : kept ? "kept" : "";
+    // Clear also drops picks on screen that aren't a full answer yet (multi-select: one or three of a pair).
+    const shown = t.keptNote && !p.ok ? t.save(run.st) : null;
+    $("mkClear").disabled = !p.ok && saved === null && !shown;
   }
 
   // QTYPES' answer-area handlers: while #mkTest shows they come here; otherwise
@@ -826,7 +834,7 @@
     showDialog("Submit the paper?",
       (p.changed ? `<p class="mk-warn">The answer on screen isn't saved, so it won't count. Go back and use Save &amp; next to keep it.</p>` : "") +
       `<div class="eh-table-wrap"><table class="eh-table mk-table"><thead><tr><th scope="col">Section</th><th scope="col">Answered</th><th scope="col">Not answered</th><th scope="col">Marked</th><th scope="col">Not visited</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<p class="mk-note">Answered questions marked for review are marked as answers. After you submit, you can't change anything.</p>`,
+      `<p class="mk-note">Answered questions marked for review are counted as answers. After you submit, you can't change anything.</p>`,
       [{ id: "mkDlgBack", text: "Back to the test", cls: "btn-secondary" }, { id: "mkDlgSubmit", text: "Yes, submit", cls: "btn-primary" }], "mkDlgBack");
   }
   // to: where Leave goes (the practice bar: "home" for the exam picker); the exam's workspace by default.
