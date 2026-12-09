@@ -5,7 +5,7 @@
  *   node tests/msse-practice-test.js
  *
  * Practice for the scholarship packs comes from MSCE's old-format past papers
- * (PUP Class 5 for msse-4, PSS Class 8 for msse-7, 2022 to Feb 2026); the
+ * (PUP Class 5 for msse-4, PSS Class 8 for msse-7, 2017 to Feb 2026); the
  * April 2026 PSE/UPS papers are kept for the full timed papers
  * (pack.json practice.pyq.reservedYears). Two temp copies of this tree, each
  * built the way Render builds it (tests/route-server.js) and opened signed in:
@@ -35,7 +35,12 @@ const { check, info } = L;
 const ROOT = L.ROOT;
 const PORT = Number(process.env.MSSE_PRACTICE_PORT || 5594);
 const BANKS = ["msse-mr", "msse-en", "msse-math", "msse-intel"];
-const YEARS = [2022, 2023, 2024, 2025, 2026];
+// Every old-format paper file in a bank, whatever its year: a fixed year list went stale when
+// 2017-2021 were approved (2026-12-08) and left those papers live in the before-approval copy.
+const oldFiles = (site, b) => {
+  const d = path.join(site, "content", b);
+  return fs.existsSync(d) ? fs.readdirSync(d).filter(f => /^(pup|pss)-pyq-\d{4}\.jsonl$/.test(f)).sort().map(f => path.join(d, f)) : [];
+};
 const TODAY = new Date().toISOString().slice(0, 10);
 const RESERVED = { "msse-4": "MSCE PSE Class 4", "msse-7": "MSCE UPS Class 7" };
 const OLD = { "msse-4": "MSCE PUP Class 5", "msse-7": "MSCE PSS Class 8" };
@@ -57,9 +62,7 @@ const build = (site) => {
 // items (test only; IDs are never deleted, tools/validate-content.js). Returns how many.
 function withoutOld(site) {
   let n = 0;
-  for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
-    const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
-    if (!fs.existsSync(f)) continue;
+  for (const b of BANKS) for (const f of oldFiles(site, b)) {
     fs.writeFileSync(f, fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
       const it = JSON.parse(l);
       if (it.review.status !== "retired") {
@@ -79,9 +82,7 @@ function withoutOld(site) {
 function approveOld(site) {
   const steps = (it) => (it.qtype === "set" ? ["auto-checked", "reviewed", "approved"] : ["auto-checked", "solved-agree", "reviewed", "approved"]);
   let n = 0, all = 0;
-  for (const b of BANKS) for (const k of ["pup", "pss"]) for (const y of YEARS) {
-    const f = path.join(site, "content", b, `${k}-pyq-${y}.jsonl`);
-    if (!fs.existsSync(f)) continue;
+  for (const b of BANKS) for (const f of oldFiles(site, b)) {
     const out = fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => {
       const it = JSON.parse(l), s = it.review.status;
       if (s === "approved") all++;
@@ -193,6 +194,10 @@ async function approvedChecks(base) {
       const h = await home(page);
       check(h.tasks > 0 && h.auto > 0 && h.choose > 0 && h.mock > 0 && h.chart && h.stats && !h.zero && h.papers > 0,
         `${id} (old-format papers approved): the daily plan, Auto set, Choose chapter, the mock and the chart all show`, h);
+      // The 2017-2021 old-format papers (owner approval e37ee908) are listed with the 2022-2026 ones.
+      const years = await page.$$eval("[data-pyq-start]", (bs, exam) => [...new Set(bs.map(b => b.dataset.pyqStart).filter(k => k.includes(exam + "|")).map(k => Number(k.split("|")[1])))].sort(), OLD[id]);
+      check([2017, 2018, 2019, 2021, 2022, 2026].every(y => years.includes(y)) && years.includes(2020) === (id === "msse-4"),
+        `${id}: the ${OLD[id].replace("MSCE ", "")} papers list 2017-2026 (2020 for Class 5 only: no Class 8 paper of 2020 ships)`, years);
       const back = async () => { await page.evaluate((x) => WORKSPACE.openExam(x), id); await page.waitForSelector("[data-pf-auto]", { timeout: 20000 }); };
 
       // Today's plan: its first task.
