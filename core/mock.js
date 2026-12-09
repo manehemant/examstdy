@@ -696,6 +696,8 @@
     $("mkQText").innerHTML = root.QTYPES.stemHtml(q);
     const box = $("mkOptions");
     box.className = "options pf-options mk-options";
+    // index.html's label is English and core/i18n.js skips this area; the types that set their own replace it.
+    box.setAttribute("aria-label", root.QTYPES.say(q, "common.answerChoices", "Answer choices"));
     t.render(box, q, run.st);
     syncAnswer();
     renderPalette();
@@ -713,8 +715,9 @@
     return { j };
   }
   function pending() {
-    const L = run.live, i = L.cur, t = root.QTYPES.of(run.questions[i]);
-    const ok = t.complete(run.st);
+    const L = run.live, i = L.cur, q = run.questions[i], t = root.QTYPES.of(q);
+    // A two-answer item with one or three picks isn't complete, so Save & next leaves it unsaved, as select-two (r16).
+    const ok = t.complete(run.st, q);
     const val = ok ? t.save(run.st) : null;
     const saved = L.ans[i] === undefined ? null : L.ans[i];
     return { ok, val, changed: ok && JSON.stringify(val) !== JSON.stringify(saved) };
@@ -723,7 +726,10 @@
     const q = run.questions[run.live.cur];
     root.QTYPES.of(q).sync($("mkOptions"), q, run.st, { answered: false, selected: run.st.selected });
     const p = pending();
-    $("mkUnsaved").hidden = !p.changed;
+    const un = $("mkUnsaved");
+    // In the page's language when shown: it sits in .mk-qarea, which core/i18n.js skips (tester r15 bug 2).
+    if (p.changed) un.textContent = say("mk.unsaved", null, "Not saved yet: use Save & next (or Mark for review & next) to keep this answer.");
+    un.hidden = !p.changed;
     $("mkClear").disabled = !p.ok && (run.live.ans[run.live.cur] === null || run.live.ans[run.live.cur] === undefined);
   }
 
@@ -1231,6 +1237,17 @@
   root.addEventListener("pagehide", () => { if (run) { account(); persist(); commitStudy(); } });
   root.addEventListener("beforeunload", () => commitStudy());
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauseStudy(); else resumeStudy(); });
+  // A language switch mid-paper: the answer area is skipped by core/i18n.js, so its labels, the
+  // choice-type instruction and count, and "Not saved yet" are drawn again here, keeping the picks
+  // (renderQuestion would start the question afresh). A typed box is left as it is, mid-entry.
+  if (root.I18N && typeof root.I18N.onChange === "function") root.I18N.onChange(() => {
+    const scr = $("mkTest");
+    if (!run || !scr || scr.hidden) return;
+    const q = run.questions[run.live.cur], t = root.QTYPES.of(q), box = $("mkOptions");
+    $("mkStimulus").setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
+    if (!t.typed) { box.setAttribute("aria-label", root.QTYPES.say(q, "common.answerChoices", "Answer choices")); t.render(box, q, run.st); }
+    syncAnswer();
+  });
   // The paper hidden by any other route (Settings' exam switch, Back to the
   // picker): the mock is left as with Leave (saved, its countdown running) and
   // its study clock stops; Submit and Leave have stopped it already.

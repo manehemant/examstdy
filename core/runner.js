@@ -623,7 +623,7 @@
   function submit() {
     const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
     if (st.answer) return;
-    const resp = t.response(st, st.selected);
+    const resp = t.response(st, st.selected, q);
     if (!resp) return;
     if (st.hinted) resp.hinted = true;
     const C = ctx(pack);

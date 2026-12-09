@@ -26,8 +26,9 @@
  *   render(el, q, st)              its input into the answer container el
  *   sync(el, q, st, view)          reflect the state (view: { answered, selected });
  *                                  returns whether the answer can be submitted
- *   complete(st)                   a full-test answer is given (selected / typed)
- *   response(st, selected)         the answer to submit, { picked, response }, or null
+ *   complete(st, q)                a full-test answer is given (selected / typed)
+ *   response(st, selected, q)      the answer to submit, { picked, response }, or null
+ *                                  (q: choose-two mcq-multi needs exactly two picks)
  *   score(q, resp)                 whether that answer is right
  *   scoreSaved(q, a), save(st),    a full test's stored answer: score it, store it,
  *   restore(st, a, struck),        put it back on screen, and as record fields
@@ -785,7 +786,10 @@
     return bits.join(", ");
   }
   function multiLike(name, spec) {
-    const ready = (n) => (spec.exact ? n === spec.exact : n >= 1);
+    // spec.exact: the number of picks an answer must have (a number, or q => number; 0 for "one or
+    // more"). complete/response get q from their callers; without it, exact(q) sees undefined.
+    const need = (q) => (typeof spec.exact === "function" ? spec.exact(q) : spec.exact) || 0;
+    const ready = (n, q) => { const k = need(q); return k ? n === k : n >= 1; };
     return register(name, {
       typed: false,
       strikeable: false,
@@ -816,12 +820,12 @@
           const count = el.querySelector(".qt-count");
           if (count) count.textContent = spec.countText(p.length, q);
         }
-        return ready(p.length);
+        return ready(p.length, q);
       },
-      complete(st) { return ready(picksOf(st).length); },
-      response(st) {
+      complete(st, q) { return ready(picksOf(st).length, q); },
+      response(st, selected, q) {
         const p = picksOf(st);
-        if (!ready(p.length)) return null;
+        if (!ready(p.length, q)) return null;
         const resp = { picked: p.slice(), response: null };
         if (st.hinted) resp.hinted = true;
         return resp;
@@ -872,22 +876,27 @@
   function choosesTwo(q) {
     return numbered(q) && Array.isArray(q.correct) && answerSets(q).every(s => s.length === 2);
   }
-  // The instruction and the group's label in the page's language (tester r15 bug 3: English on mr pages).
+  // The instruction, the group's label and the count in the page's language (tester r15 bug 3: English on mr pages).
   const twoSpec = {
     label: (q) => say(q, "q.selectTwoLabel", "Answer choices: select two"),
     instruction: (q) => say(q, "q.selectTwo", "Select two answers."),
+    countText: (n, q) => n > 2 ? say(q, "q.selectedOver2", "{n} selected: select exactly two", { n }) : say(q, "q.selectedOf2", "{n} of 2 selected", { n }),
   };
+  // A choose-two item behaves as select-two (r16, tester r15 bug 1): MSCE marks only the exact pair,
+  // so one or three picks can only score 0; Submit / Save waits for two, and a third pick is warned.
+  // Its guessing chance stays mcq-multi's (that is how the item was calibrated).
   multiLike("mcq-multi", {
+    exact: (q) => (q && choosesTwo(q) ? 2 : 0),
     label: (q) => choosesTwo(q) ? twoSpec.label(q) : say(q, "q.selectAllLabel", "Answer choices: select all that apply"),
     instruction: (q) => choosesTwo(q) ? twoSpec.instruction(q) : say(q, "q.selectAll", "Select all the answers that apply."),
-    countText: (n, q) => n ? say(q, "q.selectedN", "{n} selected", { n }) : "",
+    countText: (n, q) => choosesTwo(q) ? twoSpec.countText(n, q) : n ? say(q, "q.selectedN", "{n} selected", { n }) : "",
     chance: (k) => 1 / (Math.pow(2, k) - 1),
   });
   multiLike("select-two", {
     exact: 2,
     label: twoSpec.label,
     instruction: twoSpec.instruction,
-    countText: (n, q) => n > 2 ? say(q, "q.selectedOver2", "{n} selected: select exactly two", { n }) : say(q, "q.selectedOf2", "{n} of 2 selected", { n }),
+    countText: twoSpec.countText,
     chance: (k) => 2 / (k * (k - 1)),
   });
 
