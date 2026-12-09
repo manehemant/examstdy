@@ -4,14 +4,16 @@
  * the mock backend (minor accounts on, as in production):
  *   - no device lock: an old "satprep:age-entry" is removed on load and never
  *     written again; since one-step sign-up (2026-11-29) no birth year is asked
- *     at all, and an account without one has no Birth year field in Settings;
+ *     at all, and Settings has no Birth year field for any account;
  *   - an email that already has an account: no second account and no email;
  *     the sign-in form says "You already have an account with this email",
  *     with the email filled in and "Forgot password?" (which carries it);
- *   - Settings, "Birth year": an adult changes it to another adult year
- *     (saved, shown, in the data download with the old and new year); an
- *     under-18 year is refused with the privacy@ line, on the page and by the
- *     backend; at 360 px no sideways scroll;
+ *   - Settings has no birth-year control (scholar-polish-2, from msse-polish-2;
+ *     its Edit box and year picker were removed): a stored year shows only in
+ *     the account line ("born <year>"), with no age wording; the backend still
+ *     refuses an under-18 year, in neutral words ("To change your birth year,
+ *     email privacy@..."), and a change made through it is in the data
+ *     download; at 360 px no sideways scroll;
  *   - the parent page: the parent's birth year, Edit, Save; an under-18 year is
  *     refused by the backend.
  *   node tests/age-unlock-test.js     (AGE_PORT, default 5745; never 5500)
@@ -25,7 +27,8 @@ const PORT = Number(process.env.AGE_PORT || 5745);
 const BASE = `http://127.0.0.1:${PORT}/`;
 const HOOK = { backend: "mock", features: { firstVisit: true, examSwitcher: true } };
 const year = new Date().getFullYear();
-const PRIVACY_LINE = "If your birth year is wrong and you're under 18, email privacy@examstdy.com";
+// backend.js MINOR_YEAR_TEXT (the server's own exception text still names the age: not shown).
+const PRIVACY_LINE = "To change your birth year, email privacy@examstdy.com.";
 
 const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
   const auth = document.getElementById("authScreen");
@@ -109,14 +112,26 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const usual = await page.evaluate(() => document.querySelector('[data-panel="signin"] [data-note]').textContent);
     check(["Sign in to pick up where you left off.", "Sign in to carry on with your child's practice."].includes(usual), "opening Sign in normally shows the usual line again", usual);
 
-    // ── 3. Settings, Birth year ──
-    // An account without a birth year (one-step sign-up) gets no birth-year field or prompt.
+    // ── 3. Settings: no birth-year control (scholar-polish-2; compliance N1/N4 of 654bdb64) ──
+    // Settings had a "Birth year: <year> [Edit]" box with a year picker and an under-18 error line;
+    // it is gone (owner: no age or birth-year prompts, no 18+ wording). Its checks here (edit, save,
+    // the under-18 line on the page, the picker at 360 px) are replaced by: nothing to edit, a
+    // stored year only in the account line, and the backend's neutral words.
+    const settingsAge = (p) => p.evaluate(() => {
+      const s = document.getElementById("settingsDialog");
+      const text = s ? s.innerText : "";
+      return { control: !!document.getElementById("acctBirth") || !!document.querySelector("#acctBirthEdit, #acctBirthSelect, #acctBirthForm"),
+        yearPicker: [...document.querySelectorAll("[data-account-only] select")].length, birthWords: /Birth year/i.test(text), age: /under 18|18\+|18 or older/i.test(text),
+        meta: document.getElementById("acctMeta").textContent };
+    });
+    // An account without a birth year (one-step sign-up): nothing about a birth year at all.
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await waitPanel(page, "app", 30000);
     await page.evaluate(() => document.getElementById("settingsBtn").click());
     await sleep(500);
-    check(await page.evaluate(() => document.getElementById("acctBirth").hidden), "Settings: no Birth year field for an account without one (age is parked)");
-    // The field is for accounts that already hold a year (made before 2026-11-29): one, in the mock.
+    const s0 = await settingsAge(page);
+    check(!s0.control && !s0.yearPicker && !s0.birthWords && !s0.age && !/born/.test(s0.meta), "Settings, no birth year on the account: no birth-year control, picker or wording", s0);
+    // An account that already holds a year (made before 2026-11-29): one, in the mock.
     await page.evaluate((y) => new Promise((res) => {
       const rq = indexedDB.open("satprep-mock", 1);
       rq.onsuccess = () => { const st = rq.result.transaction("kv", "readwrite").objectStore("kv"); const g = st.get("db");
@@ -125,31 +140,18 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await waitPanel(page, "app", 30000);
     await page.evaluate(() => document.getElementById("settingsBtn").click());
-    await page.waitForFunction(() => !document.getElementById("acctBirth").hidden, { timeout: 10000 }).catch(() => {});
-    const b0 = await page.evaluate(() => ({ shown: !document.getElementById("acctBirth").hidden, year: document.getElementById("acctBirthYear").textContent }));
-    check(b0.shown && b0.year === String(year - 30), "Settings: Birth year shown with Edit for an adult account", b0);
-    await page.evaluate(() => document.getElementById("acctBirthEdit").click());
-    await page.select("#acctBirthSelect", String(year - 35));
-    await page.evaluate(() => document.querySelector("#acctBirthForm button[type=submit]").click());
-    await page.waitForFunction(() => !document.getElementById("acctBirthSaved").hidden, { timeout: 10000 }).catch(() => {});
-    const b1 = await page.evaluate(() => ({ year: document.getElementById("acctBirthYear").textContent, meta: document.getElementById("acctMeta").textContent, saved: !document.getElementById("acctBirthSaved").hidden, form: !document.getElementById("acctBirthForm").hidden }));
-    check(b1.year === String(year - 35) && b1.meta.includes("born " + (year - 35)) && b1.saved && !b1.form, "Settings: a new adult birth year is saved and shown", b1);
-    await page.evaluate(() => document.getElementById("acctBirthEdit").click());
-    await page.select("#acctBirthSelect", String(year - 17));
-    await page.evaluate(() => document.querySelector("#acctBirthForm button[type=submit]").click());
-    await sleep(300);
-    const b2 = await page.evaluate(() => ({ err: document.getElementById("acctBirthError").textContent, shown: !document.getElementById("acctBirthError").hidden, year: document.getElementById("acctBirthYear").textContent }));
-    check(b2.shown && b2.err === PRIVACY_LINE && b2.year === String(year - 35), "Settings: an under-18 year is refused with the privacy@ line; nothing changes", b2);
+    await page.waitForFunction(() => /born/.test(document.getElementById("acctMeta").textContent), { timeout: 10000 }).catch(() => {});
+    const s1 = await settingsAge(page);
+    check(!s1.control && !s1.yearPicker && !s1.birthWords && !s1.age && s1.meta.includes("born " + (year - 30)), "Settings, a stored birth year: shown read-only in the account line (\"born <year>\"); no Edit, picker or age wording", s1);
+    // The backend call stays (the parent page's); a refused year gets neutral words, no age.
     const api = await page.evaluate(async (y) => { try { await SATPREP_ACCOUNT.backend.updateMyBirthYear(y); return "saved"; } catch (e) { return e.code + ": " + e.message; } }, year - 12);
-    check(api === "minor-year: " + PRIVACY_LINE, "the backend refuses an under-18 year too (minor-year)", api);
+    check(api === "minor-year: " + PRIVACY_LINE && !/18/.test(api), "the backend still refuses an under-18 year (minor-year), in neutral words: \"" + PRIVACY_LINE + "\"", api);
+    const ok = await page.evaluate(async (y) => { try { return (await SATPREP_ACCOUNT.backend.updateMyBirthYear(y)).birthYear; } catch (e) { return e.code; } }, year - 35);
     const exp = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.exportMyData()).birth_year_changes);
-    check(Array.isArray(exp) && exp.length === 1 && exp[0].old_year === year - 30 && exp[0].new_year === year - 35 && !!exp[0].changed_at, "the data download lists the change (old, new, when)", exp);
-    await page.evaluate(() => document.getElementById("acctBirthCancel").click());
+    check(ok === year - 35 && Array.isArray(exp) && exp.length === 1 && exp[0].old_year === year - 30 && exp[0].new_year === year - 35 && !!exp[0].changed_at, "a change through the backend is in the data download (old, new, when)", { ok, exp });
     await page.setViewport({ width: 360, height: 740 });
     await sleep(300);
-    await page.evaluate(() => document.getElementById("acctBirthEdit").click());
-    await sleep(200);
-    check(await overflow(page) <= 0, "Settings with the Birth year form at 360 px: no sideways scroll", await overflow(page));
+    check(await overflow(page) <= 0, "Settings, account part at 360 px: no sideways scroll", await overflow(page));
     await L.shot(page, "age-unlock-settings-360");
     await page.setViewport({ width: 1280, height: 800 });
     check(errs(log).length === 0, "no console errors (student)", errs(log));

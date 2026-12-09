@@ -2006,48 +2006,26 @@
   };
   const PROVIDERS = { google: "Signed in with Google", email: "Signed in with email" };
 
-  // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
-  // account (student or parent) changes its own birth year, to another adult
-  // year only; the server refuses an under-18 year (backend minor-year: email
-  // privacy@). Not for a child profile, child mode or an unfinished profile.
-  const birth = { box: $("acctBirth"), year: $("acctBirthYear"), edit: $("acctBirthEdit"), form: $("acctBirthForm"), select: $("acctBirthSelect"),
-    cancel: $("acctBirthCancel"), error: $("acctBirthError"), saved: $("acctBirthSaved") };
-  {
-    const year = new Date().getFullYear();
-    for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) birth.select.add(new Option(String(y), String(y)));
+  // Settings has no birth-year control (owner: no age or birth-year prompts; compliance N1 of
+  // 654bdb64, ported from msse-polish-2). A year already on the account only shows in the line
+  // below ("born 1990"); to change it, privacy@ (the privacy notice). The server's
+  // update_my_birth_year() stays for the parent page (parent.js).
+
+  // The account line: how they sign in, country and a stored birth year. On a Marathi page the
+  // country's Marathi name (Intl, as consent.js countryOptions names countries); the page's
+  // translator does the other parts (acct.withEmail, acct.born).
+  function countryLabel(code) {
+    const I = window.I18N;
+    if (I && typeof I.lang === "function" && I.lang() === "mr") {
+      try { const n = new Intl.DisplayNames(["mr"], { type: "region" }).of(code); if (n && n !== code) return n; } catch (_) {}
+    }
+    return countryName(code);
   }
-  function renderBirthYear() {
-    const p = user && user.profile;
-    const show = !!user && user.role !== "child" && !user.childMode && !!p && Number.isInteger(p.birthYear) && !C.isUnder18(p.birthYear) && !!backend.updateMyBirthYear;
-    birth.box.hidden = !show;
-    if (!show) return;
-    birth.year.textContent = String(p.birthYear);
+  function renderMeta() {
+    const p = user.profile;
+    const child = user.role === "child";
+    acct.meta.textContent = [user.childMode ? "Practising on a parent's account" : child ? "Signed in with a child code" : PROVIDERS[user.provider] || "Signed in", p.country ? countryLabel(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
   }
-  birth.edit.addEventListener("click", () => {
-    birth.select.value = String(user.profile.birthYear);
-    birth.form.hidden = false; birth.edit.hidden = true; birth.error.hidden = true; birth.saved.hidden = true;
-    birth.select.focus();
-  });
-  birth.cancel.addEventListener("click", () => { birth.form.hidden = true; birth.edit.hidden = false; birth.error.hidden = true; birth.edit.focus(); });
-  birth.form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const y = parseInt(birth.select.value, 10);
-    birth.error.hidden = true; birth.saved.hidden = true;
-    // The same rule as the server, said before asking it.
-    if (C.isUnder18(y)) { birth.error.textContent = "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; birth.error.hidden = false; return; }
-    const btn = birth.form.querySelector("button[type=submit]");
-    btn.disabled = true;
-    try {
-      const r = await backend.updateMyBirthYear(y);
-      user.profile.birthYear = r.birthYear;
-      cacheAccount(user);
-      birth.form.hidden = true; birth.edit.hidden = false; birth.saved.hidden = false;
-      renderAccount();
-    } catch (err) {
-      birth.error.textContent = err && (err.code === "minor-year" || err.code === "rate-limited") ? err.message : errorText(err);
-      birth.error.hidden = false;
-    } finally { btn.disabled = false; }
-  });
 
   function renderAccount() {
     if (deviceGuest) return renderDeviceGuest();
@@ -2055,8 +2033,7 @@
     const p = user.profile;
     const child = user.role === "child";
     acct.email.textContent = child ? (user.displayName || "Child profile") : user.email;
-    acct.meta.textContent = [user.childMode ? "Practising on a parent's account" : child ? "Signed in with a child code" : PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
-    renderBirthYear();
+    renderMeta();
     // Child mode: leaving needs the parent PIN; the data export is the parent's (their parent page).
     $("acctSignOut").textContent = user.childMode ? "Leave " + (user.displayName || "this") + "'s practice" : "Sign out";
     $("acctExport").hidden = !!user.childMode;
@@ -2225,11 +2202,12 @@
     acct.syncNow.disabled = s.state === "syncing";
   }
   // A language switch made inside Settings (tester L1 of 654bdb64, folded in from msse-polish-2):
-  // the sync line, written whole in one language (the Marathi date), is written again in the new one.
+  // the sync line, written whole in one language (the Marathi date), is written again in the new one,
+  // and so is the account line (the country's name, account.js countryLabel).
   if (window.I18N && typeof window.I18N.onChange === "function") {
     window.I18N.onChange(() => {
       if (!user || deviceGuest) return;
-      try { renderSyncStatus(engine ? engine.status() : null); } catch (err) { console.warn("Sync line after a language change: " + (err && err.message || err)); }
+      try { renderMeta(); renderSyncStatus(engine ? engine.status() : null); } catch (err) { console.warn("Account line after a language change: " + (err && err.message || err)); }
     });
   }
 

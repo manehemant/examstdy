@@ -276,8 +276,10 @@
     return typeof h.minorAccounts === "boolean" ? h.minorAccounts : typeof f.minorAccounts === "boolean" ? f.minorAccounts : false;
   }
   const featureOff = () => new BackendError("feature-off", "Parent and child accounts are switched off");
-  // update_my_birth_year()'s refusals (server and mock) as errors the page shows.
-  const MINOR_YEAR_TEXT = "If your birth year is wrong and you're under 18, email privacy@examstdy.com";
+  // update_my_birth_year()'s refusals (server and mock) as errors the page shows. minor-year's
+  // words are ours, not the server's (its exception text still names an age; owner rule: no
+  // age wording, compliance N1 of 654bdb64).
+  const MINOR_YEAR_TEXT = "To change your birth year, email privacy@examstdy.com.";
   function birthYearError(e) {
     const msg = String((e && e.message) || "");
     if (/minor_year/.test(msg)) return new BackendError("minor-year", MINOR_YEAR_TEXT);
@@ -1209,8 +1211,9 @@
           birth_year_changes: await sb.from("birth_year_changes").select("old_year,new_year,changed_at").order("changed_at").then((r) => (r.error ? [] : r.data || []), () => []),
         };
       },
-      // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
-      // account's own birth year, to another adult year only. -> { birthYear, changed }.
+      // "Birth year" (20261202000001_birth_year_edit.sql; the parent page only since
+      // scholar-polish-2, Settings has no control): an adult account's own birth year,
+      // to another adult year only. -> { birthYear, changed }.
       // Errors: minor-year (the message to email privacy@), parent-locked, rate-limited, invalid.
       async updateMyBirthYear(year) {
         if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");

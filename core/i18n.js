@@ -162,7 +162,7 @@
     return out;
   }
 
-  // The English the page shows -> its entry: exact texts, then texts with {x} parts (longest first).
+  // The English the page shows -> its entry: exact texts, then texts with {x} parts (most fixed text first).
   let index = null;
   const norm = (s) => String(s).replace(/\s+/g, " ").trim();
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -180,10 +180,12 @@
           names.push(m[1]);
           return WORDS.has(m[1]) ? "(.+?)" : "([+\\-−–]?[\\d.,:/%]*\\d[\\d.,:/%]*)";
         }).join("") + "$");
-        patterns.push({ re, names, e, len: en.length });
+        // fixed: the English without its {x} parts, so "1-question {label} set…" (plan.set1Medium)
+        // is tried before "{n}-question {label} set…", which it is shorter than.
+        patterns.push({ re, names, e, len: en.length, fixed: en.replace(/\{\w+\}/g, "").length });
       } else exact.set(en, e);
     }
-    patterns.sort((a, b) => b.len - a.len);
+    patterns.sort((a, b) => b.fixed - a.fixed || b.len - a.len);
     index = { exact, brand, patterns };
   }
   // The text to show for this English, or null to leave it as it is. A word part ({set}) is
@@ -269,9 +271,18 @@
     else if (post) { const n = doc.createTextNode(""); el.insertBefore(n, kids[at].nextSibling); write(n, "", post + trail); }
     return true;
   }
+  // A text node beside the product name ("Why <brand>") belongs to its run (doBrand), whether it was
+  // added or changed: on its own it reads as no entry ("Why ") and doText would put the English
+  // back. That is what the observer did to the home page's "Why ExamStdy" link (msse-polish-2).
+  function doNode(node) {
+    const p = node.parentElement;
+    if (skipped(p)) return;
+    if (p && p.querySelector(":scope > [data-brand]") && doBrand(p)) return;
+    doText(node);
+  }
   function walk(top) {
     if (!top) return;
-    if (top.nodeType === 3) { if (!skipped(top.parentElement)) doText(top); return; }
+    if (top.nodeType === 3) { doNode(top); return; }
     if (top.nodeType !== 1 || skipped(top)) return;
     const brands = new Set();
     for (const b of [top, ...top.querySelectorAll("[data-brand]")]) {
@@ -315,14 +326,9 @@
         if (!active()) return;
         for (const m of list) {
           if (m.type === "childList") { for (const n of m.addedNodes) walk(n); if (m.target.querySelector && m.target.querySelector(":scope > [data-brand]")) doBrand(m.target); }
-          else if (m.type === "characterData") {
-            const p = m.target.parentElement;
-            if (skipped(p)) continue;
-            // A text around the product name ("New to <brand>? ") is the run's, not an entry of its
-            // own: doBrand's own writes come back here, and doText alone would put the English back.
-            if (p && p.querySelector(":scope > [data-brand]") && doBrand(p)) continue;
-            doText(m.target);
-          }
+          // A text around the product name ("New to <brand>? ") is the run's (doNode): doBrand's own
+          // writes come back here, and doText alone would put the English back.
+          else if (m.type === "characterData") doNode(m.target);
           else if (m.type === "attributes" && !skipped(m.target)) doAttrs(m.target);
         }
       });

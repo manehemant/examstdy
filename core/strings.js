@@ -445,10 +445,10 @@
     "r.explanation": { en: "Explanation.", mr: "स्पष्टीकरण." },
     "r.tagYours": { en: "· your answer", mr: "· तुमचे उत्तर" },
     "r.tagRight": { en: "· correct answer", mr: "· बरोबर उत्तर" },
-    // Practice set titles (core/runner.js: "<subject or chapter> · <difficulty>").
+    // Practice set titles (core/runner.js: "<subject or chapter> · <difficulty>"). "<label> · Medium"
+    // has no entry of its own: its parts translate (Settings' set.medium "Medium" -> "मध्यम").
     "set.auto": { en: "{label} · Auto", mr: "{label} · आपोआप" },
     "set.mixed": { en: "{label} · Mixed", mr: "{label} · मिश्र" },
-    "set.medium": { en: "{label} · Medium", mr: "{label} · मध्यम" },
     "set.hard": { en: "{label} · Hard", mr: "{label} · कठीण" },
     // A daily task's set (core/runner.js: "Plan · <chapters or Mixed> · <difficulty>"). Whole, with
     // {t} the rest: longer than "{label} · Mixed", so "Plan" never ends up alone (and a bare
@@ -473,6 +473,11 @@
     "plan.setMedium": { en: "{n}-question {label} set: {name}, medium", mr: "{label}: {n} प्रश्नांचा संच, {name}, मध्यम" },
     "plan.setHard": { en: "{n}-question {label} set: {name}, hard", mr: "{label}: {n} प्रश्नांचा संच, {name}, कठीण" },
     "plan.setMixed": { en: "{n}-question {label} set: {name}, mixed", mr: "{label}: {n} प्रश्नांचा संच, {name}, मिश्र" },
+    // One question (a thin chapter, core/runner.js taskLabel): the singular "प्रश्नाचा". The English
+    // is the same as above with the 1 written in, so it matches first (core/i18n.js: more fixed text wins).
+    "plan.set1Medium": { en: "1-question {label} set: {name}, medium", mr: "{label}: १ प्रश्नाचा संच, {name}, मध्यम" },
+    "plan.set1Hard": { en: "1-question {label} set: {name}, hard", mr: "{label}: १ प्रश्नाचा संच, {name}, कठीण" },
+    "plan.set1Mixed": { en: "1-question {label} set: {name}, mixed", mr: "{label}: १ प्रश्नाचा संच, {name}, मिश्र" },
     "plan.new": { en: "You haven't practiced {name} much yet.", mr: "{name} चा सराव अजून फारसा झालेला नाही." },
     "plan.newN": { en: "You haven't practiced {name} much yet ({n} answered).", mr: "{name} चा सराव अजून फारसा झालेला नाही ({n} सोडवले)." },
     "plan.weak": { en: "Your weakest area lately: {pct} right on your last {n} {name} questions.", mr: "अलीकडचा सर्वात कच्चा भाग: {name} चे शेवटचे {n} प्रश्न, त्यांपैकी {pct} बरोबर." },
@@ -608,6 +613,9 @@
     "acct.withEmail": { en: "Signed in with email", mr: "ईमेलने साइन इन" },
     "acct.withGoogle": { en: "Signed in with Google", mr: "Google ने साइन इन" },
     "acct.contacts": { en: "Parent or tutor emails", mr: "पालक किंवा शिक्षकांचे ईमेल" },
+    // The add box's label (for screen readers) and its placeholder (index.html #acctAddEmail).
+    "acct.contactOne": { en: "Parent or tutor email", mr: "पालक किंवा शिक्षकांचा ईमेल" },
+    "acct.contactPh": { en: "parent@example.com", mr: "ईमेल पत्ता" },
     "acct.contactsNote": { en: "Up to 3. Each person confirms first, then gets a short daily progress email.", mr: "जास्तीत जास्त ३. प्रत्येक जण आधी खात्री करतो, मग त्याला रोज प्रगतीचा छोटा ईमेल येतो." },
     "acct.add": { en: "Add", mr: "जोडा" },
     "acct.report": { en: "Send the daily progress report", mr: "रोजचा प्रगती अहवाल पाठवा" },

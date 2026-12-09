@@ -65,6 +65,7 @@
  *   LANDING.pick(ids, fits, lead)      the five to show: lead first, then those that fit, in order
  *   LANDING.place(code)                a sign-up button's placement code ("header", "score", or a question n)
  *   LANDING.shortLabel(label, body)    "UPSC Prelims 2024, GS Paper I, Q18" -> "Prelims 2024 · GS I · Q18"
+ *   LANDING.keepNumbers(s)             the card's line: a Marathi part's closing number kept with its word ("प्रश्न ३२")
  *   LANDING.schemeOf(pack)             { right, wrong } for the landing's paper
  *   LANDING.cutoffsOf(pack, opts)      the cut-offs that may show, newest first
  *   LANDING.score(picks, answers, s)   the total with that marking
@@ -219,6 +220,11 @@
     if (body && s.indexOf(body + " ") === 0) s = s.slice(body.length + 1);
     return s.replace(/\bPaper\s+(?=[IVX]+\b)/g, "").split(/,\s*/).join(" · ");
   }
+  // On the card, a Marathi part's closing number stays with the word before it ("प्रश्न ३२"): at
+  // 360px the line broke before "३२" alone (tester L-b of 8792eea4). A no-break space; the page's
+  // translator leaves a Marathi label alone (no Latin). English labels are as before ("Q32" has no
+  // space, and shortLabel's own output stays plain for its callers).
+  const keepNumbers = (s) => String(s).split(" · ").map(p => p.replace(/ (?=[०-९]{1,4}$)/, " ")).join(" · ");
   // lp_signup_click's value: where the button was (a question n for the lock's).
   const PLACES = { header: 10, score: 20 };
   function place(code) {
@@ -331,7 +337,7 @@
     // Answered, when nothing else makes room (fit()'s last step): the question tucked behind this.
     const showQ = done ? `<button type="button" class="lp-showq" data-lp-showq aria-expanded="${st.showQ ? "true" : "false"}">${esc(L(st.showQ ? "lp.hideQ" : "lp.showQ"))}</button>` : "";
     return `<article class="lp-card${done ? " is-answered" : ""}${st.showQ ? " is-qopen" : ""}" id="lpCard" aria-labelledby="lpLabel">` +
-      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(shortLabel(label, st.body))}</h2>${pills}</div>` + showQ +
+      `<div class="lp-src"><h2 class="lp-label" id="lpLabel" tabindex="-1" aria-label="${full}" title="${full}">${esc(keepNumbers(shortLabel(label, st.body)))}</h2>${pills}</div>` + showQ +
       `<div class="ql-stem lp-stem" lang="${q._lang}">${stem}${fig}</div>` + (parts ? `<div class="ql-parts lp-parts${shortList ? " is-short" : ""}" lang="${q._lang}">${parts}</div>` : "") +
       `<div class="lp-options${short ? " is-short" : ""}" role="group" lang="${q._lang}" aria-label="${esc(L("common.answerChoices"))}">${opts}</div>${after}</article>`;
   }
@@ -614,7 +620,7 @@
     draw();
   }
 
-  root.LANDING = { has, order, pool, pick, place, shortLabel, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
+  root.LANDING = { has, order, pool, pick, place, shortLabel, keepNumbers, schemeOf, schemeOfItem, secondsOf, cutoffsOf, score, pace, pattern, render, layout, fit, intent, choose, next, again, relabel,
     state: () => (st ? { exam: st.pack.id, ids: st.items.map(j => shortId(j.id)), picks: st.picks.slice(), i: st.i, fromAd: st.fromAd } : null) };
   if (typeof module !== "undefined" && module.exports) module.exports = root.LANDING;
 })(typeof self !== "undefined" ? self : globalThis);

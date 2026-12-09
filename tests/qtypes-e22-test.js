@@ -10,8 +10,8 @@
  *
  * Needs the preview build (`node tools/build-content.js --include-drafts`,
  * content-preview/, git-ignored); this suite runs it when it is missing or out
- * of date. Browser parts need the site at BASE_URL (default :5500) serving
- * this tree.
+ * of date. Browser parts serve this tree themselves on E22_PORT (default
+ * 5754); E22_BASE_URL points them at another server instead.
  *
  * Node, every item: QTYPES.of gives its own type; the key scores right and
  * every other answer wrong; result() is structured (correct, partial for
@@ -41,9 +41,21 @@ const path = require("path");
 const vm = require("vm");
 const { execFileSync } = require("child_process");
 const L = require("./lib");
-const { check, info, BASE } = L;
+const { check, info } = L;
 
 const ROOT = L.ROOT;
+// The browser half serves this tree itself (ownSite), like the suites on tests/route-server.js,
+// so it never tests whatever another checkout serves on :5500. Not BASE_URL: PC shells set it
+// to :5500 for every suite. E22_BASE_URL names another server on purpose.
+const OWN_PORT = Number(process.env.E22_PORT || 5754);
+let BASE = process.env.E22_BASE_URL || "";
+let own = null;
+async function ownSite() {
+  if (BASE) { info("site: E22_BASE_URL " + BASE); return; }
+  own = L.serveStatic(ROOT, OWN_PORT);
+  BASE = `http://127.0.0.1:${OWN_PORT}/`;
+  check(await L.waitServer(BASE), "this tree served on " + OWN_PORT + " (E22_PORT; E22_BASE_URL for another server)");
+}
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const SHOTS = path.join(L.SHOTS, "e22");
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -554,7 +566,8 @@ async function harness(items) {
   check(strike.n > 0 && strike.struck && strike.restored, "statement-count: cross-out and choosing a crossed-out answer restores it, as mcq-single", strike);
 
   const errs = log.errors.concat(log.console.filter(c => !/favicon/.test(c)));
-  check(errs.length === 0, "harness: no console errors", errs.slice(0, 5));
+  // (with the failed requests' URLs: a console line says only "Failed to load resource")
+  check(errs.length === 0, "harness: no console errors", { errs: errs.slice(0, 5), failed: log.failed.filter(f => !/favicon/.test(f)).slice(0, 5) });
   await browser.close();
 }
 
@@ -627,8 +640,11 @@ async function appRunner() {
   check(items.length > 400, "reviewed items loaded from the built chunks (" + items.length + ")");
   nodeChecks(ctx, items, authored);
   if (process.argv[2] !== "node") {
-    await harness(items);
-    await appRunner();
+    await ownSite();
+    try {
+      await harness(items);
+      await appRunner();
+    } finally { await L.stopServer(own); }
   }
   process.exit(L.summary() ? 1 : 0);
 })().catch(e => { console.error(e); L.summary(); process.exit(1); });

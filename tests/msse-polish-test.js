@@ -243,7 +243,9 @@ async function planChecks(browser, base, errors) {
     check(r.count < 20 && r.n === Math.min(20, (r.by && r.by.medium) || r.count), `fix 5: msse-4 ${lang}: a 20-question task on a ${r.count}-question chapter (${r.ch}) serves ${r.n}`, r);
     check(r.served === r.n && r.keptServed === r.served, `fix 5: msse-4 ${lang}: its set really serves that many (${r.served}) and today's plan keeps the count served`, r);
     const num = lang === "mr" ? String(r.n).replace(/\d/g, d => "०१२३४५६७८९"[d]) : String(r.n);
-    if (lang === "mr") check(r.before && r.before.includes(num + " प्रश्नांचा संच") && !/२०|20|question/.test(r.before) && r.after && r.after.includes(num + " प्रश्नांचा संच"), `fix 5: msse-4 mr: the task's line says the true count in Marathi (${num} प्रश्नांचा संच), never २०`, r);
+    // One question reads "१ प्रश्नाचा संच" (singular, scholar-polish-2), more "N प्रश्नांचा संच".
+    const set = num + (r.n === 1 ? " प्रश्नाचा संच" : " प्रश्नांचा संच");
+    if (lang === "mr") check(r.before && r.before.includes(set) && !/२०|20|question/.test(r.before) && r.after && r.after.includes(set), `fix 5: msse-4 mr: the task's line says the true count in Marathi (${set}), never २०`, r);
     else check(r.before && r.before.startsWith(r.n + "-question ") && !/^20-question/.test(r.before) && r.after && r.after.startsWith(r.n + "-question "), `fix 5: msse-4 en: the task's line says the true count (${r.n}-question), never 20`, r);
     await page.close();
   }

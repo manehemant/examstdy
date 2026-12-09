@@ -16,8 +16,8 @@
   <script src="supabase/functions/_shared/brand.js?v=27"></script>
   <!-- The page's language, English or Marathi (core/i18n.js, its words in core/strings.js): before
        first paint, so the Marathi type applies from the start; the language switch in the top bars -->
-  <script src="core/strings.js?v=9"></script>
-  <script src="core/i18n.js?v=4"></script>
+  <script src="core/strings.js?v=10"></script>
+  <script src="core/i18n.js?v=5"></script>
   <meta name="description" content="Maharashtra scholarship exam practice in Marathi and English: past-paper questions, every answer explained, and timed practice papers." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -37,7 +37,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=75" />
+  <link rel="stylesheet" href="styles.css?v=76" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -1372,18 +1372,8 @@
       </div>
       <div class="acct-who" data-account-only>
         <p class="acct-email" id="acctEmail"></p>
+        <!-- A stored birth year shows here only ("born 1990"); no birth-year control (account.js renderMeta) -->
         <p class="acct-meta" id="acctMeta"></p>
-        <!-- Birth year (20261202000001): an adult account changes its own, to another adult year -->
-        <div class="acct-birth" id="acctBirth" hidden>
-          <p class="acct-birth-line"><span>Birth year: <b id="acctBirthYear"></b></span> <button type="button" class="link-btn" id="acctBirthEdit">Edit</button></p>
-          <form class="acct-birth-form" id="acctBirthForm" novalidate hidden>
-            <label class="field"><span class="field-sub">Birth year</span><select id="acctBirthSelect" class="field-input"></select></label>
-            <div class="acct-birth-actions"><button type="submit" class="btn btn-primary btn-small">Save</button><button type="button" class="link-btn" id="acctBirthCancel">Cancel</button></div>
-            <p class="field-note">Your country can't be changed.</p>
-          </form>
-          <p class="field-error" id="acctBirthError" role="alert" hidden></p>
-          <p class="field-saved" id="acctBirthSaved" role="status" hidden>Saved.</p>
-        </div>
       </div>
       <div class="acct-sync" data-account-only>
         <p id="acctSync" class="acct-sync-text" role="status"></p>
@@ -1649,7 +1639,7 @@
   <script type="text/plain" data-app-src="core/mock.js?v=20"></script>
   <script type="text/plain" data-app-src="core/pyq.js?v=14"></script>
   <script type="text/plain" data-app-src="core/qlink.js?v=7"></script>
-  <script type="text/plain" data-app-src="core/landing.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/landing.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=11"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=6"></script>
@@ -1667,10 +1657,10 @@
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=9"></script>
-  <script src="backend.js?v=53"></script>
+  <script src="backend.js?v=54"></script>
   <script src="core/plans.js?v=12"></script>
   <script src="sync.js?v=7"></script>
-  <script src="account.js?v=50"></script>
+  <script src="account.js?v=51"></script>
   <script src="track.js?v=12"></script>
 </body>
 </html>
