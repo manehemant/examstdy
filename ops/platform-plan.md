@@ -53,6 +53,8 @@ pack.json (abridged; every exam fact carries `source` and `verifiedOn`):
 }
 ```
 
+Chapter weights (compliance N1, 2026-12-09): a chapter with a `weight` is shown as "about N% (official)" unless it has `"estimated": true` or a past-paper count `method` (`...-pyq-count-<from>-<to>`). An official weight must name its source: `"weightSource": "<source id>"`, an entry of the pack's `sources` / `facts.sources` that has an https `url` and `"byConductingBody": true` (set that flag only on documents the conducting body itself publishes). Today: msse-4 and msse-7 (`msce-syllabus-2025-11`, MSCE's भारांश) and GRE `gre-v.rc` (`ets-verbal`). Both fields are notes for the validator: published pack.js leaves them out. `node tools/build-packs.js --check` fails on an uncited official weight, and prints a `warn` line (exit code unchanged) when a live (unpaused) pack's `facts.verifiedOn` is over 180 days old or missing (N2: re-verify yearly). tests/pack-facts-test.js covers both.
+
 Question types (registry in `core/qtypes.js` (E1.4, 6d06eb5); each supplies render, response, score, IRT guessing floor, review HTML):
 
 | qtype | Used by | Notes |
