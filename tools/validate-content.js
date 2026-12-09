@@ -114,9 +114,29 @@ function pyqKeyRows(root) {
   if (!fs.existsSync(dir)) return out;
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort()) {
     const j = readJson(path.join(dir, f));
-    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper + (typeof j.shift === "string" ? "|" + j.shift : ""), { file: "_pyq-keys/" + f, rows: j.rows });
+    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper + (typeof j.shift === "string" ? "|" + j.shift : ""),
+      { file: "_pyq-keys/" + f, rows: j.rows, printed: j.printed && typeof j.printed === "object" ? j.printed : null });
   }
   return out;
+}
+// The "printed" entry for a past question: from its own key file, else (an item printed alike in both media
+// has no shift, and the paper's shift-less file keeps rows only) from the paper's media files when they all agree.
+// undefined when no file prints it, or the media disagree.
+function printedFor(kr, keyRows, q) {
+  const n = String(q.question_number);
+  if (kr.printed && kr.printed[n] !== undefined) return kr.printed[n];
+  if (typeof q.shift === "string") return undefined;
+  const prefix = q.exam + "|" + q.year + "|" + q.paper + "|";
+  const found = [...keyRows.entries()].filter(([k, v]) => k.startsWith(prefix) && v.printed && v.printed[n] !== undefined).map(([, v]) => v.printed[n]);
+  return found.length && found.every(x => x === found[0]) ? found[0] : undefined;
+}
+// A key file's "printed" entry as the answer sets it accepts, each a sorted list of 1-based options:
+// "1&3|1&4|3&4" -> [[1,3],[1,4],[3,4]]; "3,1&3,2&3,3&4" -> [[3],[1,3],[2,3],[3,4]]; "3OR4,3&4" -> [[3],[4],[3,4]];
+// "2" -> [[2]]. null when it isn't a list of options ("#", cancelled).
+function printedSets(s) {
+  if (typeof s !== "string" || !/^\s*[1-9]/.test(s)) return null;
+  const sets = s.split(/\||,|OR/i).map(x => x.trim()).filter(Boolean).map(x => x.split("&").map(Number).sort((a, b) => a - b));
+  return sets.every(set => set.length && set.every(n => Number.isInteger(n) && n >= 1)) ? sets : null;
 }
 
 function readJson(file) {
@@ -266,6 +286,21 @@ function validateBank(bank, opts = {}) {
       if (it.qtype !== "mcq-multi" || got !== want) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `the official key row ${row} for question ${q.question_number} (${kr.file}) needs an mcq-multi item keyed exactly ${want}; found ${it.qtype} keyed ${got || "?"}` });
     }
     else if (!(it.key && Array.isArray(it.key.correct) && it.key.correct.length === 1 && String(it.key.correct[0] + 1) === row)) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `key.correct ${JSON.stringify(it.key && it.key.correct)} (option ${it.key && it.key.correct ? it.key.correct.map(c => c + 1).join(",") : "?"}) does not match the official key row ${row} for question ${q.question_number} (${kr.file})` });
+    // Several accepted answer sets: key.correct (the row's set) and key.acceptSets together must be exactly the
+    // sets the key file's "printed" map lists for the question ("1&3|1&4|3&4"). A multi-answer item without
+    // acceptSets whose printed key lists several sets is reported, so the content author can add them.
+    const printed = printedFor(kr, keyRows, q);
+    const sets = printedSets(printed);
+    const n = q.question_number;
+    if (["mcq-multi", "select-two"].includes(it.qtype) && it.key && Array.isArray(it.key.correct) && Array.isArray(it.key.acceptSets)) {
+      const sig = (list) => list.map(s => s.join("&")).sort().join(" | ");
+      const ours = [it.key.correct, ...it.key.acceptSets.filter(Array.isArray)].map(s => s.map(c => c + 1).sort((a, b) => a - b));
+      if (printed === undefined) add(where, { level: "warning", code: "pyq-key", path: "key.acceptSets", msg: `no printed entry for question ${n} in ${kr.file} or its media files to check key.acceptSets against` });
+      else if (!sets || sets.length < 2) add(where, { level: "error", code: "pyq-key", path: "key.acceptSets", msg: `the printed key ${JSON.stringify(printed)} for question ${n} accepts one answer; key.acceptSets is only for a key that accepts several` });
+      else if (sig(ours) !== sig(sets)) add(where, { level: "error", code: "pyq-key", path: "key.acceptSets", msg: `key.correct with key.acceptSets accept ${sig(ours)}, but the printed key for question ${n} accepts ${sig(sets)}` });
+    } else if (it.qtype === "mcq-multi" && sets && sets.length > 1 && sets.some(s => s.length > 1)) {
+      add(where, { level: "warning", code: "pyq-accept", path: "key", msg: `the printed key ${JSON.stringify(printed)} for question ${n} accepts several answer sets; list the others in key.acceptSets (a key change: rev, resetProgress, review) so practice scores them` });
+    }
   }
 
   // IDs: the lock, renames, never reused

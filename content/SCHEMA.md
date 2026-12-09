@@ -105,8 +105,8 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | qtype | Content parts (besides stem, explanation, hint) | Key |
 | --- | --- | --- |
 | `mcq-single` | `options` (2-26) | `correct: [i]` |
-| `mcq-multi` | `options` | `correct: [i, j, ...]` (ascending, at least 1) |
-| `select-two` | `options` (3+) | `correct: [i, j]` (exactly 2) |
+| `mcq-multi` | `options` | `correct: [i, j, ...]` (ascending, at least 1); optional `acceptSets` (below) |
+| `select-two` | `options` (3+) | `correct: [i, j]` (exactly 2); optional `acceptSets` (below) |
 | `assertion-reason` | `assertion`, `reason`, `options` (stem optional) | `correct: [i]` |
 | `statement-count` | `statements` (2+), `options` (counts like "Only two", or combinations like "1, 3 and 4 only"; see Statement labels) | `correct: [i]`, optional `statementsTrue: [...]` for the solver |
 | `match-list` | `listI`, `listII`, `options` | `correct: [i]`, optional `match` (List I index -> List II index); options written `A-IV, B-II, ...` are checked against it |
@@ -117,6 +117,8 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | `numeric` | none | `answers: ["125", "7/2"]` (each typeable: integer, decimal, fraction) and/or `range: [lo, hi]`; optional `tolerance` (absolute), `integer`, `decimals`, `unit`, `entry` (`"number"`, the default, or `"fraction"`: the GRE's numerator/denominator boxes; answers are then integers or `a/b`, no decimals or `range`) |
 | `set` | `stimulus` (no key, no difficulty needed; children point at it with `set`) | none |
 | `written` | none (explanation optional) | `rubric: [{ criterion, marks }]`, optional `wordLimit`, `modelAnswer` |
+
+**Several accepted answer sets (`key.acceptSets`).** On `mcq-multi` and `select-two` only: other answer sets that also count as right, for a key that accepts more than one set (an old MSCE Class 8 key printing "1&3 | 1&4 | 3&4": `"correct": [0, 2], "acceptSets": [[0, 3], [2, 3]]`). Each set has the shape of `key.correct` (indexes in range, unique, ascending; `select-two` exactly two; `mcq-multi` sets may differ in size, for "3, 1&3, 2&3, 3&4"); the list is not empty, no set appears twice, and `key.correct` (the primary key, which an official key row is checked against) is not repeated. On a past-paper item, `key.correct` and `acceptSets` together must equal the sets the key file's `printed` entry lists for the question (`content/PYQ.md`); a multi-answer item without `acceptSets` whose printed entry lists several sets gets a `pyq-accept` warning. A response that equals the primary key or any accepted set is right (practice, full papers, marks); the feedback and the review name every accepted set ("MSCE accepted any of these answers: ..."). Adding or changing `acceptSets` is a key change (`rev`, `resetProgress`, a new review step).
 
 ## Statement labels
 
@@ -182,6 +184,7 @@ The report prints each group's key positions as shipped and as written, generato
                   "q": 0, "o": [1, 2, 3, 4], "e": 5, "h": 6, "w": [7, null, 8, 9],
                   "x": { "as": 10, "rs": 11, "st": [..], "l1": [..], "l2": [..], "qa": 0, "qb": 0, "bl": [[..]], "rw": [..], "cl": [..] },
                   "c": 1,                     // single-answer types; a list for mcq-multi, select-two, multi-blank
+                  "ac": [[0, 3], [2, 3]],     // key.acceptSets (mcq-multi, select-two), shipped order; decoded as acceptSets
                   "a": ["125"], "tol": 0, "rg": [lo, hi], "int": 1, "dp": 2, "u": 13, "fe": 1,   // numeric (fe: fraction entry)
                   "k": { "mx": [[..]], "mt": [..], "st": [..], "rb": [[criterion, marks]], "wl": 250, "ma": 14 },
                   "p": 0,                     // index into sets
@@ -196,4 +199,4 @@ The report prints each group's key positions as shipped and as written, generato
   "renames": { "phy:old": "phy:new" }, "retired": ["phy:..."] }
 ```
 
-Options, `why`, blank choices and `c` are in shipped order (see Option order); the loader shows them as they come. Decoded questions keep the field names the app already uses (`question`, `options`, `correct`, `explanation`, `passage`, `answers`, `tolerance`, `fig`, `_id`, `_topic`, `_section` = the chunk id, `_difficulty`) and add `qtype`, `_bank`, `_rev`, `_resetRev`, `_levels`, `_toughness`, `_irt`, `_set`, `_alsoIn`, `hint` and `why` (inline text, unlike SAT's `_hint`/`_why` coach codes), the structured parts by their schema names, `numeric` (`range`, `integer`, `decimals`, `unit`, `entry`), `matrix`, `match`, `statementsTrue`, `rubric`, `wordLimit`, `modelAnswer`, and `tr[lang]` after `loadLang`.
+Options, `why`, blank choices and `c` are in shipped order (see Option order); the loader shows them as they come. Decoded questions keep the field names the app already uses (`question`, `options`, `correct`, `explanation`, `passage`, `answers`, `tolerance`, `fig`, `_id`, `_topic`, `_section` = the chunk id, `_difficulty`) and add `qtype`, `_bank`, `_rev`, `_resetRev`, `_levels`, `_toughness`, `_irt`, `_set`, `_alsoIn`, `hint` and `why` (inline text, unlike SAT's `_hint`/`_why` coach codes), the structured parts by their schema names, `numeric` (`range`, `integer`, `decimals`, `unit`, `entry`), `matrix`, `match`, `acceptSets`, `statementsTrue`, `rubric`, `wordLimit`, `modelAnswer`, and `tr[lang]` after `loadLang`.

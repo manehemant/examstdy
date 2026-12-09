@@ -152,6 +152,8 @@
         q.qtype = r.y || "mcq-single";
         q._rev = r.r || 1;
         if (r.c !== undefined) q.correct = r.c;
+        // Other answer sets the exam also accepts (mcq-multi, select-two; core/qtypes.js scores them as right).
+        if (Array.isArray(r.ac)) q.acceptSets = r.ac;
         if (Array.isArray(r.a)) q.answers = r.a;
         if (typeof r.tol === "number") q.tolerance = r.tol;
         if (r.rg || r.int || r.dp !== undefined || r.u !== undefined || r.fe) {

@@ -9,7 +9,7 @@
  * a newer link cancelling the older, a Google-only parent seeing only route
  * (b), the link in all four places (never on a child tile), and screenshots of
  * both reset panels at 1280 and 360.
- *   node tests/minors-picker-r3-probe.js
+ *   node tests/minors-launch-flow-probe.js
  */
 const L = require("./lib");
 const { check, info, summary, sleep } = L;
@@ -134,8 +134,13 @@ async function tile(page, who) {
     check(pr.pw, "email/password parent: route (a) (password) offered", pr);
     await shots(page, "pin-reset");
     // Picker Sign out also offers the link
-    await page.goto(BASE, { waitUntil: "networkidle0" }); await settle(page); await waitPanel(page, "picker");
-    await page.evaluate(() => { const b = [...document.querySelectorAll('[data-panel="picker"] button, [data-panel="picker"] a')].find(e => /sign out/i.test(e.textContent)); b.click(); });
+    // Sign out by its data-act, not its English label: the scholarship site's pages are in Marathi by
+    // default (msse packs: languages.default "mr"), so the button reads "साइन आउट".
+    await page.goto(BASE, { waitUntil: "networkidle0" }); await settle(page);
+    check(await waitPanel(page, "picker"), "after a reload: \"Who's practising?\"", await panelOf(page));
+    check(await vis(page, '[data-panel="picker"] [data-act="signout"]'), "the picker offers Sign out");
+    info("the picker's Sign out reads " + JSON.stringify(await page.$eval('[data-panel="picker"] [data-act="signout"]', e => e.textContent).catch(() => null)) + "; page language " + await page.evaluate(() => document.documentElement.lang));
+    await page.click('[data-panel="picker"] [data-act="signout"]');
     await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 4000 }).catch(() => {});
     check(await vis(page, "#pinDialogForgot"), "link 3/4: picker Sign out's PIN dialog offers \"Forgot PIN?\"");
     await page.click("#pinDialogCancel");
@@ -199,8 +204,8 @@ async function tile(page, who) {
     await leave(page);
     await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PPIN);
     await nav(page, () => page.click("#pinDialogForm button[type=submit]"));
-    await waitPanel(page, "picker");
-    await page.evaluate(() => { const b = [...document.querySelectorAll('[data-panel="picker"] button, [data-panel="picker"] a')].find(e => /sign out/i.test(e.textContent)); b.click(); });
+    check(await waitPanel(page, "picker"), "leaving child mode with the parent PIN: \"Who's practising?\"", await panelOf(page));
+    await page.click('[data-panel="picker"] [data-act="signout"]');   // by data-act: the label is in Marathi (above)
     await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 4000 }).catch(() => {});
     await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PPIN);
     await nav(page, () => page.click("#pinDialogForm button[type=submit]"));
@@ -229,7 +234,9 @@ async function tile(page, who) {
     await page.$eval('[data-picker-pin] [name=pin]', (el, v) => { el.value = v; }, PPIN);
     await page.click('[data-picker-pin] button[type=submit]');
     await sleep(800);
-    check(/isn't right/.test(await errOf(page, "picker")), "the old parent PIN fails after the reset", await errOf(page, "picker"));
+    // Since r10 the picker follows the page language (core/strings.js pick.badPin), and the
+    // scholarship site opens in Marathi: "हा पिन बरोबर नाही." or, in English, "That PIN isn't right."
+    check(/isn't right|^हा पिन बरोबर नाही\.$/.test(await errOf(page, "picker")), "the old parent PIN fails after the reset", await errOf(page, "picker"));
     await page.$eval('[data-picker-pin] [name=pin]', (el) => { el.value = "1357"; });
     await nav(page, () => page.click('[data-picker-pin] button[type=submit]'));
     check(await waitPanel(page, "parent", 20000), "the new parent PIN opens the parent page");

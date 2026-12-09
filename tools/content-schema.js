@@ -383,7 +383,8 @@ function optionOrder(item) {
 
 // The item as it ships: options, why and blank choices of every language put
 // in the build's order and every key shape remapped (key.correct for single,
-// multi, select-two and blanks; key.match is about List I/II, which don't move).
+// multi, select-two and blanks, and key.acceptSets with it; key.match is about
+// List I/II, which don't move).
 // Returns a copy; the input is not changed.
 function shuffleItem(item) {
   const ord = optionOrder(item);
@@ -398,8 +399,11 @@ function shuffleItem(item) {
   }
   const key = out.key;
   if (key && Array.isArray(key.correct)) {
-    if (ord.options) { const inv = inverse(ord.options); key.correct = key.correct.map(i => inv[i]).sort((a, b) => a - b); }
-    else if (ord.blanks) key.correct = key.correct.map((i, j) => ord.blanks[j] ? inverse(ord.blanks[j])[i] : i);
+    if (ord.options) {
+      const inv = inverse(ord.options);
+      key.correct = key.correct.map(i => inv[i]).sort((a, b) => a - b);
+      if (Array.isArray(key.acceptSets)) key.acceptSets = key.acceptSets.map(s => Array.isArray(s) ? s.map(i => inv[i]).sort((a, b) => a - b) : s);
+    } else if (ord.blanks) key.correct = key.correct.map((i, j) => ord.blanks[j] ? inverse(ord.blanks[j])[i] : i);
   }
   return out;
 }
@@ -716,12 +720,33 @@ function validateItem(item, ctx) {
     // a previous-year question the exam dropped has no official key (it is retired, never served)
   } else if (!isObj(key)) err("key", "key", "key is required");
   else {
-    const allowed = { single: ["correct", "statementsTrue", "match"], multi: ["correct"], two: ["correct"], blanks: ["correct"],
+    const allowed = { single: ["correct", "statementsTrue", "match"], multi: ["correct", "acceptSets"], two: ["correct", "acceptSets"], blanks: ["correct"],
       numeric: ["answers", "range", "tolerance", "integer", "decimals", "unit", "entry"], matrix: ["matrix"], rubric: ["rubric", "wordLimit", "modelAnswer"] }[spec.key];
-    for (const k of Object.keys(key)) if (!allowed.includes(k)) err("key", "key." + k, `not a ${item.qtype} key field`);
+    for (const k of Object.keys(key)) {
+      if (allowed.includes(k)) continue;
+      if (k === "acceptSets") err("key", "key.acceptSets", `acceptSets is only for items with several answers (mcq-multi, select-two), not ${item.qtype}`);
+      else err("key", "key." + k, `not a ${item.qtype} key field`);
+    }
     if (spec.key === "single") choiceList(key.correct, nOpt, "key.correct", 1, 1);
     if (spec.key === "multi") choiceList(key.correct, nOpt, "key.correct", 1, nOpt);
     if (spec.key === "two") choiceList(key.correct, nOpt, "key.correct", 2, 2);
+    // Other answer sets the exam also accepts (an old MSCE Class 8 key printing "1&3 | 1&4 | 3&4"): each one
+    // a key of the same shape as key.correct (mcq-multi sets may differ in size: "3, 1&3, 2&3"), none twice,
+    // none equal to key.correct, which stays the primary key the official key row is checked against.
+    if ((spec.key === "multi" || spec.key === "two") && key.acceptSets !== undefined) {
+      if (!Array.isArray(key.acceptSets) || key.acceptSets.length === 0 || !key.acceptSets.every(Array.isArray)) err("key", "key.acceptSets", "acceptSets is a non-empty list of answer sets, each a list of choice indexes like key.correct");
+      else {
+        const seen = new Set([Array.isArray(key.correct) ? key.correct.join(",") : ""]);
+        key.acceptSets.forEach((set, j) => {
+          const p = "key.acceptSets[" + j + "]";
+          if (!(spec.key === "two" ? choiceList(set, nOpt, p, 2, 2) : choiceList(set, nOpt, p, 1, nOpt))) return;
+          const sig = set.join(",");
+          if (Array.isArray(key.correct) && sig === key.correct.join(",")) err("key", p, "repeats key.correct (the primary key); list only the other accepted sets");
+          else if (seen.has(sig)) err("key", p, `the set ${JSON.stringify(set)} is listed twice (duplicate)`);
+          seen.add(sig);
+        });
+      }
+    }
     if (spec.key === "blanks") {
       const b = Array.isArray(en.blanks) ? en.blanks : [];
       if (!Array.isArray(key.correct) || key.correct.length !== b.length || !key.correct.every((i, j) => isInt(i, 0, (Array.isArray(b[j]) ? b[j].length : 0) - 1))) err("key", "key.correct", "one choice index per blank, each within that blank's choices");

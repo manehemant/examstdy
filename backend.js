@@ -167,7 +167,7 @@
   let plansLoad = null;
   function loadPlans() {
     if (!plansLoad) {
-      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=3", siteUrl()).href)
+      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=4", siteUrl()).href)
         .then(r => { if (!r.ok) throw new BackendError("network", "plans.json " + r.status); return r.json(); })
         .catch(e => { plansLoad = null; throw toError(e); });
     }
