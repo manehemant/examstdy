@@ -75,3 +75,86 @@ A tighter crop would help only a little:
 - **q57:** the mirror letters would go from ~7 px to ~7.5 px, because the four answer boxes fill the width. Only splitting the strip (question figure above, answers in two rows) or a tap-to-enlarge in the UI would make a real difference. Both are outside this task.
 
 Most 2017 P2 crops are full page-column width (1,564 px), so a uniform side trim would gain about ×1.1–1.3 across the paper.
+
+## Round 2: re-cropped from the official booklet (operator's option 1)
+
+### Result
+
+I re-cropped all seven images from the official booklet: q56, q57, q58, q61, q64, q69 and q71. Each now has a small clean margin. No neighbour strips remain and nothing is clipped. File names are unchanged. No item JSON, alt text, UI code or `_pyq-keys` file was touched. `node tools/validate-content.js msse-intel` gives 0 errors, and the 4 warnings are the existing `pyq-accept` ones (2018, 2021, 2022, 2023).
+
+**One correction to round 1, about q64.** The old q64 crop was missing more than the box tops: **the whole top row of numbers (7, 4, 1, 7) was cut off.** Round 1 said the numbers were intact, and that was wrong. The new crop shows them again. This adds a row of numbers to what the image shows, but the item already gives them in two places, and both now match the image:
+- The alt text ("box 20 with 7 above … box ? with 7 above").
+- The stem's text listing ("7, 4, 2, 5 → 20 …").
+
+So no alt or stem change is needed. Before this crop, the image disagreed with its own alt text. I went ahead because the change makes the image match the item's text rather than changing what the item says. If the operator reads the stop rule more strictly, reverting `pss-2017-p2-mr-q64.png` alone undoes it.
+
+**Two more corrections to round 1:**
+- The line at the bottom of the old q57 crop is the top of the **Space for Rough Work box**. It isn't the Q57/58 notice box.
+- The "notice-box bottom edge" at the top of q56, q61 and q69 is the bottom of the **page-header alphabet box** (अक्षरमाला : ABCDE …).
+
+Neither changes the fix.
+
+### Source
+
+- **URL:** `https://mscepuppss.s3.ap-south-1.amazonaws.com/Question_Papers/Feb_2017/PSS_8th/Marathi/Paper_2/0122-A.pdf` (the address in the items' provenance). It returned HTTP 200, `application/pdf`, 18,676,123 bytes.
+- **SHA-256:** `0bea0f2ec44da2c21182ab880e8708b2f95e334b32bb54f671ad91733bfe8dda`
+- **Saved as:** `%TEMP%\crops\dl\0122-A.pdf`, a new folder holding nothing else. All Python was run with `-I`, and the scripts live in `%TEMP%\crops\`.
+- **Right booklet:** yes. It has 32 pages, with the alphabet header "अक्षरमाला : ABCDE …" and questions 56–73 on pages 23–29 in the printed order. Each old crop matches the render at its position: the mean absolute grey difference is 0.8 to 4.0 out of 255.
+- **Pages used:** 23 (q56, q57), 24 (q58), 25 (q61), 26 (q64) and 28 (q69, q71).
+
+### How the pages were rendered
+
+The PC has no PDF renderer: no PyMuPDF, pdfium, poppler or pdf.js. So I wrote a small renderer, `%TEMP%\crops\render2.py`, using only the standard library plus Pillow and numpy.
+
+- **What it handles:** these pages are scanned raster strips (JPEG image XObjects) plus filled vector outlines (the converted fonts and the circles). It places every image by its transform and fills paths with the PDF nonzero or even-odd rule. It works at 3× and downsamples to **200 dpi (1,700 × 2,200 px per page)**, the same scale as the old crops: q58's boxes measure 235 px in both.
+- **What it doesn't draw:** text-show operators, which it reports instead. On these pages they are the footer, four stray glyphs on page 24 and the Q70 grid numbers on page 28 (y ≈ 867–1,153 px). Their positions show that none of them falls inside any new crop box.
+- **Clipping:** it ignores clipping. Comparing against the old crops showed no extra ink inside any box apart from q64's restored row, so ignoring it changed nothing visible.
+
+### Crops (page px at 200 dpi; box = left, top, right, bottom, end exclusive)
+
+| Image | Page | New box | Before (w×h) | After (w×h) | Removed / added |
+|---|---|---|---|---|---|
+| q56 | 23 | 189, 306, 1503, 975 | 1564×674 | 1314×669 | removed: bottom edge of the alphabet box (rows 297–302) |
+| q57 | 23 | 189, 1075, 1504, 1660 | 1428×594 | 1315×585 | removed: top of the rough-work box (rows 1663–1671) |
+| q58 | 24 | 189, 319, 1503, 922 | 1564×654 | 1314×603 | removed: the stray "3"/"4" glyph tops (rows 957–964) |
+| q61 | 25 | 189, 306, 1329, 876 | 1564×589 | 1140×570 | removed: bottom edge of the alphabet box |
+| q64 | 26 | 189, 894, 1353, 1259 | 1564×361 | 1164×365 | **added: top-row numbers 7, 4, 1, 7 (rows 906–930) and the box tops (row 937)** |
+| q69 | 28 | 189, 306, 1507, 712 | 1564×429 | 1318×406 | removed: bottom edge of the alphabet box |
+| q71 | 28 | 186, 1175, 1504, 1639 | 1564×492 | 1318×464 | removed: bottoms of Q70's "(3)"/"(4)" (rows 1169–1171) |
+
+**Margin rule:** 12 px around the question's ink (grey < 160), pulled in where needed to stay at least 4 px clear of neighbouring ink. Where the gap to the neighbour is small, the top margin is 6–11 px: q56 has 6 px at top and bottom, q61 and q69 have 6–7 px at the top, and q71 has 9 px.
+
+**Content kept:** each crop holds the same content as before, including:
+- the question number and, where the old crop had it, the printed stem line (q56, q61, q69);
+- the Q71/72 instruction lines (q71);
+- the option lines (q61, q64).
+
+The sides are now 12 px from the ink instead of full column width, so each figure shows larger on a phone: about ×1.19 for q56, q58, q69 and q71, ×1.09 for q57, ×1.37 for q61 and ×1.34 for q64. This is the gain the round 1 phone-readability table predicted. No UI change.
+
+### Checks per image (`%TEMP%\crops\verify.py`, `locate.py`, `inkruns.py`)
+
+1. **Same pixels as the render:** each new PNG is identical to the page render inside its box.
+2. **Clean edges:** the outer 2 rows and columns have zero ink, at grey < 160 and at the fainter grey < 230.
+3. **Only neighbour pieces removed:** every ink pixel the old crop had outside the new box is listed in the table's last column. In every case it is neighbour material, never the question's own.
+4. **Only q64 gains content:** ink inside the new box that lay outside the old crop occurs only in q64 (its top row of numbers and the box tops).
+5. **Visual check:** I opened each new PNG next to the rendered booklet page and the old crop.
+   - q56: flower figure, water line and answers (1)–(4) complete.
+   - q57: N/S/T/R card, mirror line and answers (1)–(4) complete; the rough-work line is gone.
+   - q58: the 425 label, mirror line and answers (1)–(4) complete.
+   - q61: stem, block and options complete; the alphabet-box line is gone.
+   - q64: all 16 surrounding numbers, 20/27/22/? and the options present.
+   - q69: stem, the four Venn figures and labels complete.
+   - q71: instructions, question figure and answers (1)–(4) complete; the Q70 fragments are gone.
+
+   The faint grey scan background panels in q56, q58 and q71 are printed in the booklet and appear in the old crops too.
+
+**Rendering artefacts found and fixed before installing:**
+- An early pass filled glyph counters solid: "0", "4", "6", "8" and "9" came out as blobs.
+- Another left hairline seams in the q69 circles, which are four filled arcs each.
+
+The final renderer uses the PDF fill rules. I checked the q69 and q64 output visually after that fix, and both are clean.
+
+### Not done / for the operator
+
+- **`content-dist/` is tracked and not rebuilt.** The seven images are published under content-hashed names (for example `pss-2017-p2-mr-q61.4ef959019041.png` in `content-dist/q/3yuel38ptj.json`). `node tools/build-content.js` needs to run in the release step so the new hashes and chunk files ship. I left it alone so this change stays images-only.
+- **The item records need no flag.** No item JSON changed, the alt texts stand as written, and q64's alt now matches its image.
