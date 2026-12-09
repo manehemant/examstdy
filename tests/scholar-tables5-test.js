@@ -31,6 +31,7 @@ const NODE_ONLY = process.argv[2] === "node";
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const PHONE = { width: 360, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const DESK = { width: 1366, height: 900, deviceScaleFactor: 1 };
+const NARROW_DESK = { width: 1024, height: 800, deviceScaleFactor: 1 };
 const LANGS = ["mr", "en"];
 const PACKS = ["msse-4", "msse-7"];
 const RIGHT = { mr: '"बरोबर: "', en: '"Right: "' };
@@ -42,6 +43,7 @@ function nodeChecks() {
     /:root \{ --eh-right-label: "Right: "; \}/.test(css) && /:root\[lang="mr"\] \{ --eh-right-label: "\\092C\\0930\\094B\\092C\\0930: "; \}/.test(css),
     "results tables: the first stacked cell's label is \"Right: \" / \"बरोबर: \" (a variable, like --eh-q-label)");
   check(/\.eh-table\.pyq-table td\[data-label\]::before \{ content: attr\(data-label\);/.test(css), "past-papers table: each stacked cell shows its data-label");
+  check(/\.pyq-cell \{[^}]*position: relative;/.test(css), "past-papers table: .pyq-cell is positioned, so the buttons' .sr-only titles stay inside the scroll wrapper");
   const pyq = read("core/pyq.js");
   check(/is-none" data-label="\$\{esc\(nameOf\(id\)\)\}"/.test(pyq) && /class="pyq-cell" data-label="\$\{esc\(nameOf\(id\)\)\}"/.test(pyq),
     "pyq.js: every year cell, the empty ones too, is labelled with its column's paper name");
@@ -154,6 +156,18 @@ async function deskChecks(browser, base, errors) {
   }
 }
 
+// Round 2 (tester L1): at 1024 the buttons' absolute .sr-only titles escaped the past-papers table's
+// scroll wrapper and widened the page. The table may scroll inside its wrapper; the page must not.
+async function narrowDeskChecks(browser, base, errors) {
+  for (const id of PACKS) for (const lang of LANGS) {
+    const page = await openPage(browser, base, id + "/", lang, NARROW_DESK, errors);
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, table: !!document.getElementById("pyqTable") }));
+    info(`${id} ${lang} 1024: ` + JSON.stringify(m));
+    check(m.table && m.sw === m.cw, `${id} ${lang} 1024x800: the past-papers table doesn't make the page scroll sideways`, m);
+    await page.close();
+  }
+}
+
 async function browserChecks() {
   const RS = require("./route-server");
   const pub = RS.build();
@@ -164,6 +178,7 @@ async function browserChecks() {
   try {
     await phoneChecks(browser, base, errors);
     await deskChecks(browser, base, errors);
+    await narrowDeskChecks(browser, base, errors);
   } finally {
     await browser.close();
     await new Promise(r => server.close(r));

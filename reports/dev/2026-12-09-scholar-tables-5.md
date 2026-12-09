@@ -84,3 +84,31 @@ Files: `styles.css`, `core/pyq.js`
 - `reports/dev/2026-12-09-scholar-tables-5.md` (this file, new)
 
 I started no server by hand. Every test server was closed by its own script. No probes or scratch files were written.
+
+## Round 2 (tester L1 on c0a7654b)
+
+**Bug:** at 1024x800 the page scrolled sideways on the past-papers table: msse-4 en 121px, msse-4 mr 70px, msse-7 en 118px. Each "Take timed paper" button's `.sr-only` title is `position: absolute`. It had no positioned ancestor inside the table's `overflow-x: auto` wrapper, so it escaped the wrapper and widened the page. The new exam tag pushed it further right.
+
+**Fix (`styles.css`):** `.pyq-cell { vertical-align: top; position: relative; }`, with a one-line comment giving the reason. Nothing else changed. The table can still scroll inside its own wrapper, as it did before this release.
+
+**Versions:** `styles.css` v78 → v79 in `index.html` and `admin.html`. `sw.js` `SHELL_VERSION` 134 → 135.
+
+**Test (`tests/scholar-tables5-test.js`, now 55 checks):**
+- New Node check: `.pyq-cell` has `position: relative`.
+- New browser checks: on msse-4 and msse-7, in mr and en, at 1024x800 on the exam page with the past-papers table present, `scrollWidth === clientWidth`. All four measured 1024 / 1024.
+
+**Results** (worktree files; each suite built and closed its own route-server; BASE_URL wasn't used):
+| Suite | Result |
+|---|---|
+| scholar-tables5 | **55 / 0** (was 50; +1 Node, +4 browser) |
+| scholar-lows4 | 40 / 0 |
+| scholarship-only | 523 / 0 |
+| phase4c-unit | 276 / 0 |
+| pwa | 38 / 0 |
+
+- pwa's first run went 36/1 while it ran alongside lows4 and phase4c. Its "update" scenario has a banner wait that swallows its own timeout. The `#updateDismiss` click then hit a hidden banner. Run alone, it gives 38/0. Afterwards I checked that the worktree's `sw.js` still reads "135".
+- `node --check` passes on `sw.js` and the test.
+
+**Not done:** 1280, 1366 and 1440 weren't measured separately. The tester saw no page overflow there on c0a7654b, and this rule can only reduce overflow. A run against c0a7654b's CSS, to watch the new checks fail without the fix, wasn't done either; the tester's numbers are the "before".
+
+**Round 2 files (uncommitted):** `styles.css`, `index.html`, `admin.html`, `sw.js`, `tests/scholar-tables5-test.js`, `reports/dev/2026-12-09-scholar-tables-5.md`.
