@@ -7,7 +7,9 @@
  *   node tools/build-packs.js           rewrite the blocks in packs/<id>/pack.js
  *                                       and packs/registry.js
  *   node tools/build-packs.js --check   exit 1 if any of them is out of date (or
- *                                       a pack doesn't pass EXAM_PACKS.check)
+ *                                       a pack doesn't pass EXAM_PACKS.check or
+ *                                       checkFacts); checkFacts warnings ("warn")
+ *                                       print but exit 0
  *
  * The pack.json block runs from the line "// BEGIN pack.json" to
  * "// END pack.json" and becomes `const PACK = <pack.json>;`. pack.json must be
@@ -54,8 +56,20 @@ const NAMES_RE = block("names");
 // paused (owner, 2026-12-06: civil-services exams paused) is the registry's
 // to say (catalog below), so pausing or resuming a pack leaves its pack.js as it is.
 const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold"], ["paused"]];
-// pack.json as published: as written when it has none of INTERNAL, else
-// without them (re-serialised, two-space indent).
+// Notes wherever they sit (compliance N1, 2026-12-09): a chapter's weightSource and a
+// source's byConductingBody back checkFacts below; the page reads neither.
+const NOTE_KEYS = ["weightSource", "byConductingBody"];
+function dropNotes(o) {
+  let cut = false;
+  if (Array.isArray(o)) { for (const x of o) cut = dropNotes(x) || cut; return cut; }
+  if (!o || typeof o !== "object") return false;
+  for (const k of Object.keys(o)) {
+    if (NOTE_KEYS.includes(k)) { delete o[k]; cut = true; } else cut = dropNotes(o[k]) || cut;
+  }
+  return cut;
+}
+// pack.json as published: as written when it has none of INTERNAL or
+// NOTE_KEYS, else without them (re-serialised, two-space indent).
 function published(text) {
   // "paused" goes as its own line first (owner, 2026-12-08: SAT, JEE, NEET and GRE paused), so
   // a pack.json with no other note keeps its own layout: pausing never rewrites its pack.js.
@@ -69,7 +83,50 @@ function published(text) {
     if (b === undefined) { if (a in data) { delete data[a]; cut = true; } }
     else if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
   }
+  if (dropNotes(data)) cut = true;
   return cut ? JSON.stringify(data, null, 2) : text.trim();
+}
+
+// Facts the page states that EXAM_PACKS.check can't see (compliance N1, N2, 2026-12-09).
+// N1: core/workspace.js weightKind labels a chapter's share "about N% (official)" when it
+// has a weight, estimated isn't true and its method is no past-paper count. Such a chapter
+// names its weightSource: a source (top-level sources or facts.sources) marked
+// byConductingBody: true, with an https url. An error: build-packs --check fails.
+// N2: a live (unpaused) pack whose facts.verifiedOn is over FRESH_DAYS old, or missing,
+// gets a warning (not a failure), so the yearly re-verification isn't forgotten.
+const FRESH_DAYS = 180;
+const PYQ_COUNT_RE = /pyq-count-(\d{4})-(\d{4})/; // as core/workspace.js weightKind
+function weightedChapters(pack) {
+  const syl = pack.syllabus, out = [];
+  if (Array.isArray(syl)) { for (const e of syl) for (const c of e.chapters || []) out.push(c); }
+  else if (syl) { for (const sec of syl.sections || []) for (const d of sec.domains || []) for (const t of d.topics || []) out.push(t); }
+  return out.filter(c => c && typeof c.weight === "number" && Number.isFinite(c.weight));
+}
+// { errors: [msg], warnings: [msg] } for one parsed pack.json. opts.today: "YYYY-MM-DD"
+// (default: today, UTC), for tests.
+function checkFacts(pack, opts) {
+  const errors = [], warnings = [];
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const sources = Object.assign({}, isObj(pack.sources) ? pack.sources : {}, pack.facts && isObj(pack.facts.sources) ? pack.facts.sources : {});
+  for (const c of weightedChapters(pack)) {
+    if (c.estimated === true || PYQ_COUNT_RE.test(typeof c.method === "string" ? c.method : "")) continue;
+    const at = "chapter " + c.id + " (shown as an official share)";
+    const s = c.weightSource;
+    if (typeof s !== "string" || !s) { errors.push(at + ": needs weightSource, the id of a source published by the conducting body (or mark the weight estimated: true)"); continue; }
+    const src = sources[s];
+    if (!isObj(src)) errors.push(at + ": weightSource " + s + " is not in sources");
+    else if (src.byConductingBody !== true || typeof src.url !== "string" || !/^https:\/\/[^\s/]+\.[^\s/]+/.test(src.url)) errors.push(at + ": source " + s + " needs byConductingBody: true and an https url");
+  }
+  if (pack.paused !== true) {
+    const v = pack.facts && pack.facts.verifiedOn;
+    const today = (opts && opts.today) || new Date().toISOString().slice(0, 10);
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) warnings.push("facts.verifiedOn is missing: verify the pack's facts against the conducting body's documents and record the date");
+    else {
+      const days = Math.floor((Date.parse(today) - Date.parse(v)) / 86400000);
+      if (days > FRESH_DAYS) warnings.push("facts.verifiedOn is " + v + ", " + days + " days ago (over " + FRESH_DAYS + "): re-verify the pack's facts against the conducting body's current documents");
+    }
+  }
+  return { errors, warnings };
 }
 
 // A pack id: also a folder name and part of a URL. Nothing else from pack.json
@@ -357,6 +414,8 @@ function skeleton(src) {
 // pack.js (SAT's hooks, in git) is run. The context gets no host object
 // (no console): nothing from this process is reachable through it.
 function validate(id) {
+  const facts = checkFacts(readJson(path.join(PACKS, id, "pack.json")));
+  if (facts.errors.length) throw new Error(facts.errors.join("; "));
   const vm = require("vm");
   const ctx = vm.createContext();
   vm.runInContext("var self = this; var console = { log() {}, warn() {}, error() {}, info() {} };", ctx);
@@ -380,12 +439,14 @@ function validate(id) {
   return p;
 }
 
-module.exports = { TEMPLATE, skeleton, asCode, ID_RE, built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, banksOf, ORDER };
+module.exports = { TEMPLATE, skeleton, asCode, ID_RE, built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, NOTE_KEYS, checkFacts, FRESH_DAYS, banksOf, ORDER };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");
   let stale = 0, bad = 0;
   for (const id of packIds()) {
+    // Warnings (checkFacts) print and never change the exit code.
+    for (const w of checkFacts(readJson(path.join(PACKS, id, "pack.json"))).warnings) console.log(`packs/${id}: warn ${w}`);
     try { validate(id); } catch (e) { bad++; console.log(`packs/${id}: INVALID ${e.message}`); continue; }
     const state = update(id, check);
     if (state === "out of date") { stale++; console.log(`packs/${id}/pack.js: OUT OF DATE (run node tools/build-packs.js)`); }

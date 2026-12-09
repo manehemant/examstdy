@@ -205,6 +205,7 @@
       },
       "msce-syllabus-2025-11": {
         "url": "https://2027.puppssmsce.in/scholarship-syllabus",
+        "byConductingBody": true,
         "title": "अभ्यासक्रम (syllabus) page: one PDF per class x medium x subject, each headed 'शासन पत्र क्र. संकीर्ण-2025/प्र.क्र.23/एसडी-5 (E-1142170), 04/11/2025 अन्वये'; per-file URLs and hashes in packs/msse/facts.md",
         "date": "2025-11-04",
         "retrieved": "2026-12-06"
@@ -287,6 +288,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.fl-comprehension.passage",
@@ -334,6 +336,7 @@
           "weight": 0.4,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.fl-vocabulary.synonyms",
@@ -430,6 +433,7 @@
           "weight": 0.32,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.fl-grammar.alphabet",
@@ -512,6 +516,7 @@
           "weight": 0.04,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.fl-literature.authors-poets",
@@ -563,6 +568,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-vocabulary.word-formation",
@@ -659,6 +665,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-word-games.puzzles",
@@ -695,6 +702,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-grammar.nouns",
@@ -761,6 +769,7 @@
           "weight": 0.06,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-language-study.punctuation",
@@ -821,6 +830,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-creative-writing.titles-captions",
@@ -857,6 +867,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-reading.passages",
@@ -893,6 +904,7 @@
           "weight": 0.06,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.fl-misc.numbers",
@@ -946,6 +958,7 @@
           "weight": 0.16,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.numbers.international-numerals",
@@ -1014,6 +1027,7 @@
           "weight": 0.2,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.operations.addition",
@@ -1054,6 +1068,7 @@
           "weight": 0.12,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.fractions.meaning",
@@ -1087,6 +1102,7 @@
           "weight": 0.2,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.measurement.metric-units",
@@ -1134,6 +1150,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.patterns.shape-patterns",
@@ -1167,6 +1184,7 @@
           "weight": 0.18,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.geometry.angles",
@@ -1242,6 +1260,7 @@
           "weight": 0.06,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-math.pictographs.reading",
@@ -1272,6 +1291,7 @@
           "weight": 0.04,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-alphabet.letter-sounds",
@@ -1296,6 +1316,7 @@
           "weight": 0.28,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-vocabulary.picture-words",
@@ -1374,6 +1395,7 @@
           "weight": 0.12,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-punctuation.capitals",
@@ -1422,6 +1444,7 @@
           "weight": 0.12,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-numerical.days",
@@ -1458,6 +1481,7 @@
           "weight": 0.12,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-creative-thinking.clue-words",
@@ -1494,6 +1518,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-stock-expressions.greetings",
@@ -1518,6 +1543,7 @@
           "weight": 0.16,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-grammar.nouns",
@@ -1572,6 +1598,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-en.tl-reading.prose",
@@ -1601,6 +1628,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.tl-comprehension.passage",
@@ -1641,6 +1669,7 @@
           "weight": 0.44,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.tl-vocabulary.synonyms",
@@ -1730,6 +1759,7 @@
           "weight": 0.24,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.tl-grammar.parts-of-speech",
@@ -1777,6 +1807,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-mr.tl-literature.authors-pen-names",
@@ -1814,6 +1845,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.comprehension.instructions",
@@ -1847,6 +1879,7 @@
           "weight": 0.1,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.classification.words",
@@ -1887,6 +1920,7 @@
           "weight": 0.1,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.analogy.words",
@@ -1927,6 +1961,7 @@
           "weight": 0.1,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.series.numbers",
@@ -1967,6 +2002,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.like-terms.words",
@@ -2007,6 +2043,7 @@
           "weight": 0.04,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.water-image.figures",
@@ -2040,6 +2077,7 @@
           "weight": 0.04,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.mirror-image.figures",
@@ -2073,6 +2111,7 @@
           "weight": 0.04,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.similar-figures.figures",
@@ -2092,6 +2131,7 @@
           "weight": 0.14,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.logic.verbal",
@@ -2118,6 +2158,7 @@
           "weight": 0.18,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.puzzles.queue-position",
@@ -2165,6 +2206,7 @@
           "weight": 0.08,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.coding.symbols-numbers-words",
@@ -2184,6 +2226,7 @@
           "weight": 0.02,
           "estimated": false,
           "method": "msce-syllabus-2025-11-unit-weight",
+          "weightSource": "msce-syllabus-2025-11",
           "topics": [
             {
               "id": "msse-intel.special.emotional-social",
