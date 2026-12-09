@@ -207,17 +207,23 @@
     const years = [...new Set(list.map(s => s.year))];
     const paperIds = [...new Set(list.map(s => s.paper))];
     const marks = (s) => { const m = (p.json.marking || {})[s.marking]; return m ? (root.MOCK && root.MOCK.markingText ? root.MOCK.markingText(m) : "") : ""; };
+    // A cell's data-label is its column's paper name: the stacked phone table shows it above the cell's buttons.
+    const nameOf = (id) => (list.find(x => x.paper === id) || {}).name || id;
     const head = paperIds.map(id => { const s = list.find(x => x.paper === id); return `<th scope="col">${esc(s.name)}<span class="pyq-col-sub">${esc(s.count)} questions · ${esc(minutesText(s.minutes))}${marks(s) ? " · " + esc(marks(s)) : ""}</span></th>`; }).join("");
     const rows = years.map(y => {
       const cells = paperIds.map(id => {
         const ss = list.filter(s => s.year === y && s.paper === id);
-        if (!ss.length) return `<td class="pyq-cell is-none" data-label="${esc(id)}"><span aria-hidden="true">–</span><span class="sr-only">No paper</span></td>`;
-        return `<td class="pyq-cell" data-label="${esc(ss[0].name)}">` + ss.map(s => {
+        if (!ss.length) return `<td class="pyq-cell is-none" data-label="${esc(nameOf(id))}"><span aria-hidden="true">–</span><span class="sr-only">No paper</span></td>`;
+        // Two exams' papers in one cell (msse-7: UPS 7 and the old PSS Class 8 of the same year): each
+        // sitting is named for its exam, else its two "Take timed paper" buttons look the same.
+        const byExam = new Set(ss.map(s => s.exam)).size > 1;
+        return `<td class="pyq-cell" data-label="${esc(nameOf(id))}">` + ss.map(s => {
+          const tag = [byExam ? s.short : "", s.shiftName].filter(Boolean).join(" · ");
           // Left out of the paper: dropped by the examiner in its key (provenance.pyq.dropped), or by us
           // (no correct option, a misprint: flagged items); any other shortfall is counted as ours too.
           const l = lastOf(s.key), missing = Math.max(0, s.count - s.n), dropped = Math.min(missing, s.dropped), ours = missing - dropped;
           const why = [dropped ? dropped + " dropped by " + s.examiner : "", ours ? ours + " left out by us: no correct option or a misprint" : ""].filter(Boolean).join(", ");
-          return `<div class="pyq-sitting">` + (s.shiftName ? `<span class="pyq-shift">${esc(s.shiftName)}</span>` : "") +
+          return `<div class="pyq-sitting">` + (tag ? `<span class="pyq-shift">${esc(tag)}</span>` : "") +
             `<button type="button" class="btn btn-secondary pyq-go" data-pyq-start="${esc(s.key)}">Take timed paper<span class="sr-only">: ${esc(titleOf(s))}</span></button>` +
             `<span class="pyq-meta">${esc(s.n)} questions${why ? ` (${esc(why)})` : ""}</span>` +
             (l ? `<span class="pyq-last">Last: ${esc(round2(l.total.marks))} / ${esc(round2(l.total.max))}</span>` : "") + `</div>`;

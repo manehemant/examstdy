@@ -4123,11 +4123,19 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
   .eh-table tr { padding: 0.4rem 0; border-bottom: 1px solid var(--border-soft); }
   .eh-table th, .eh-table td { border: 0; padding: 0.05rem 0; }
   .eh-table td:nth-of-type(1)::before { content: var(--eh-q-label); color: var(--ink-muted); }
+  /* "Questions:" is only true where the first cell is a question count (the pattern table). The
+     results tables' first cell is right answers out of all ("4 / 10"); the past-papers table's
+     cells are papers, each named by its column header (data-label, already in the page's
+     language: pyq.js redraws on a switch). */
+  .eh-table.pf-table td:nth-of-type(1)::before { content: var(--eh-right-label); }
+  .eh-table.pyq-table td[data-label]::before { content: attr(data-label); display: block; font-weight: 700; color: var(--ink); margin: 0.35rem 0 0.2rem; }
 }
 /* The stacked-table label follows the page language (i18n sets <html lang>); a variable, so the
    tables that switch the label off (mk-table, pl-table) still win. */
 :root { --eh-q-label: "Questions: "; }
 :root[lang="mr"] { --eh-q-label: "\092A\094D\0930\0936\094D\0928: "; } /* "प्रश्न: " */
+:root { --eh-right-label: "Right: "; }
+:root[lang="mr"] { --eh-right-label: "\092C\0930\094B\092C\0930: "; } /* "बरोबर: " */
 
 /* Syllabus: one row per subject, chapters inside */
 .eh-subj { border-top: 1px solid var(--border-soft); }
