@@ -190,3 +190,87 @@ The hidden add-child form (`ADD_CHILD_OPEN = false`) and its "is set up" card ar
 **Notes for the reviewer:**
 - `ph.err.locked1`'s English keeps "minutes" for 1 on purpose: parent.js always said "minutes", and the English must not change.
 - `{name} च्या` / `{name} ची` / `{name} ला` put a space after the name, because names are often in Latin letters ("Asha च्या"). Tell us if you prefer the name joined to the suffix.
+
+## Round 2 (2026-12-09): Marathi proofread, exemption tightening
+
+Inputs: the Marathi proofread (FIX, 16 changes) and the compliance review of 9be9b511 (PASS WITH NOTES). The work is in the same worktree and is not committed. English is untouched, and parent.js is not changed.
+
+### The 16 Marathi changes (core/strings.js, `mr` only)
+
+| Key | Severity | Before | After |
+|---|---|---|---|
+| ph.removeBody | wrong | …आमच्या सर्व्हरवरून **लगेच**, आणि प्रत्येक डिव्हाइसवरून ते पुढच्या वेळी उघडल्यावर हटवली जाईल. त्यांच्यासाठी दिलेली तुमची संमतीही मागे घेतली जाईल. हे **परत** करता येणार नाही. | …आमच्या सर्व्हरवरून, आणि प्रत्येक डिव्हाइसवरून ते पुढच्या वेळी उघडल्यावर, हटवली जाईल. त्यांच्यासाठी दिलेली तुमची संमतीही मागे घेतली जाईल. हे **पूर्ववत** करता येणार नाही. |
+| ph.acctNote | wrong | …ती आम्ही कधीही जाहिरातींसाठी वापरत नाही. | …ती आम्ही कधीही जाहिरात किंवा मार्केटिंगसाठी वापरत नाही. |
+| ph.chCaption | wrong | प्रकरणे, सर्वात कच्चे आधी | प्रकरणे, कच्च्यापासून पक्क्याकडे |
+| ph.removeQ | unnatural | {name} ला काढून टाकायचे? | {name} ची प्रोफाइल काढून टाकायची? |
+| ph.removeBtn | unnatural | {name} ला काढून टाका | {name} ची प्रोफाइल काढून टाका |
+| ph.removeSure | unnatural | मला समजले: {name} आणि त्यांची सर्व प्रगती हटवा. | मला समजले: {name} ची प्रोफाइल आणि सर्व प्रगती हटवा. |
+| ph.removed | unnatural | {name} आणि त्यांची सर्व प्रगती काढून टाकली. | {name} ची प्रोफाइल आणि सर्व प्रगती काढून टाकली. |
+| ph.delBody | unnatural | …हे परत करता येणार नाही. | …हे पूर्ववत करता येणार नाही. |
+| ph.removePlans | unnatural | …पैसे आपोआप परत होत नाहीत;… | …पैसे आपोआप परत मिळत नाहीत;… |
+| ph.delPlans | unnatural | …पैसे आपोआप परत होत नाहीत;… | …पैसे आपोआप परत मिळत नाहीत;… |
+| ph.renews | unnatural | {t} रोजी पुढे सुरू राहील | {t} रोजी नूतनीकरण होईल |
+| ph.cancelled | style | रद्द केला: पुढे सुरू राहणार नाही | रद्द केला: नूतनीकरण होणार नाही |
+| ph.v.pinRepeat | style | एकच अंक पुन्हा पुन्हा नसलेला पिन वापरा. | सगळे अंक सारखे नसतील असा पिन वापरा. |
+| ph.v.pinRun | style | १२३४ सारखे सलग अंक नसलेला पिन वापरा. | १२३४ सारखे सलग अंक नसतील असा पिन वापरा. |
+| ph.rep.off | style | नकोत | बंद |
+| ph.subKids | style | …प्रगतीचे ईमेल केव्हा यावेत ते तुम्ही ठरवता. | …प्रगतीचे ईमेल यावेत की नाही आणि केव्हा, ते तुम्ही ठरवता. |
+
+Decisions:
+- **"लगेच" dropped.** Compliance confirmed that deletion on the server is immediate, so the word was true. The proofreader still asked for it to go, and without it the Marathi says exactly what the English says.
+- **`{name}` stays once in ph.removeBody ("त्यांच्यासाठी" kept).** Both placeholder checks (scholar-parent-mr9 and i18n-test) compare a sorted list of `{x}` parts, so they count repeats. A second `{name}` in the Marathi would fail them, so this follows the proofreader's fallback.
+- **ph.acctNote** uses the proofreader's "जाहिरात किंवा मार्केटिंग" rather than compliance's "विपणन": the proofreader notes that few parents use "विपणन". Both cover marketing.
+- **ph.renews / ph.cancelled:** this is compliance note 3, done. Both lines are hidden while FEATURES.plans is off.
+
+### Tests
+
+- **tests/i18n-test.js, compliance note 2.**
+  - The `ph.identity` exemption now removes only the exact phrases "identifiable adult" (en) and "ओळख पटवता येणारी प्रौढ व्यक्ती" (mr). It no longer removes every "adult"/"प्रौढ".
+  - New checks: the entry still contains both phrases, so the exemption can't silently stop matching. The note with "फक्त प्रौढांसाठी" (or "Adults only") appended still fails the banned-word check, and the real note passes.
+- **tests/i18n-test.js, a round-1 miss.**
+  - **What was wrong:** The banned-word check failed on `ph.err.busy`, whose English ("This child is still being added.") is parent.js's released text, and the check flags "being added". I confirmed this on the committed 9be9b511 tree (pmr-comp): 62 passed, 1 failed. Round 1 should have caught it.
+  - **The fix:** The same exact-phrase exemption, for that sentence only. Compliance note 4 already ruled that it describes a request in progress, not coverage. A new check shows that "More exams are being added." in that entry would still fail.
+  - **Compliance should confirm this second exemption.**
+- **tests/scholar-fixes7-test.js, another round-1 miss.**
+  - **What was wrong:** The source check pinned the literal `Code <b class="parent-code">`, but parent.js writes `${T("ph.code")}` since round 1. This failed on 9be9b511 too: 52 passed, 1 failed.
+  - **The fix:** The regex now accepts either form. The browser step still sees "Code K7M2-P9Q4" on the card.
+- **tests/scholar-parent-mr9-test.js.**
+  - New check: ph.removeBody has no "लगेच", ph.acctNote says मार्केटिंग, and "can't be undone" is पूर्ववत in ph.removeBody and ph.delBody, not "परत".
+  - Version minimums raised to strings v17 and SHELL 141.
+- **core/strings.js:** the comment above ph.identity now says that only the exact phrases are exempt.
+
+### Versions
+- `core/strings.js?v=17` (was 16) in index.html, the only page that loads it.
+- `sw.js` SHELL_VERSION 141 (was 140).
+- `parent.js?v=19` and `styles.css?v=81` stay as they are: those files did not change.
+
+### Suites (through `%TEMP%\f3-scratch\wrap.js`, BASE_URL cleared)
+
+| Suite | Result |
+|---|---|
+| scholar-parent-mr9 (node + browser) | 26 passed, 0 failed |
+| i18n | 67 passed, 0 failed (on 9be9b511: 62 passed, 1 failed) |
+| p4c-final-parent (chrome, firefox, webkit) | 348 passed, 0 failed |
+| scholar-release8 | 42 passed, 0 failed |
+| scholar-fixes3 | 102 passed, 0 failed |
+| scholar-fixes7 | 53 passed, 0 failed (on 9be9b511: 52 passed, 1 failed) |
+| onboarding | 199 passed, 0 failed (`ONBOARD_PORT=6181`) |
+| phase4c-unit | 276 passed, 0 failed |
+
+Run notes:
+- **p4c-final-parent** failed twice when run alongside five other suites, each time in a different place in a file this round doesn't touch:
+  - Firefox at 390: the picker's PIN dialog input was not visible.
+  - WebKit: the consent page's `#cfGo` timed out.
+  
+  Run alone, it passed in all three browsers. These look like timing problems under load, not regressions.
+- **onboarding:** the default port 5641, and then 5747/5748, were held by another process (probably the parallel tester), so it ran on 6181/6182.
+
+- **English unchanged:** scholar-parent-mr9's browser part ran its 22 steps against this tree and against `git show e9ccef0a:parent.js`. The `#parentHome` HTML and header labels are byte-identical at every step.
+- **Marathi:** the same 22 steps show no Latin letters or digits, apart from the child's name, the email, the brand and the exam names that have no Marathi title.
+- No console errors.
+
+### Left
+
+- **Tester findings** on 9be9b511, if any, come in round 3.
+- **Optional, from the proofreader:** join the suffix onto all-Devanagari names ("आशाच्या").
+- **Out of scope:** the Exams list and the footer. They wait for the next release, as briefed.

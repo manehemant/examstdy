@@ -87,6 +87,12 @@ function nodeChecks() {
   check(!!idNote && idNote[1] === S["ph.identity"].en, "ph.identity's English is, byte for byte, the compliance-approved note parent.js writes in English", idNote && idNote[1]);
   check(/: `There are no child profiles on this account\.`;/.test(code) && S["ph.none"].en === "There are no child profiles on this account.", "ph.none's English is the zero-children line parent.js writes in English");
   check(/मे २०२७/.test(S["ph.identity"].mr) && /डिजिलॉकर/.test(S["ph.identity"].mr), "the identity note's Marathi keeps the date (मे २०२७) and DigiLocker (डिजिलॉकर)", S["ph.identity"].mr);
+  // The Marathi proofread's two meaning fixes (round 2): the remove line promises no timing the
+  // English lacks, and the privacy line covers marketing, not only ads. "Can't be undone" is
+  // पूर्ववत, not "परत" (which reads as "refunded" beside the refund lines).
+  const mr = (k) => S[k].mr;
+  check(!/लगेच/.test(mr("ph.removeBody")) && /मार्केटिंग/.test(mr("ph.acctNote")) && /पूर्ववत करता येणार नाही/.test(mr("ph.removeBody")) && /पूर्ववत करता येणार नाही/.test(mr("ph.delBody")) && !/परत करता येणार नाही/.test(mr("ph.removeBody") + mr("ph.delBody")),
+    "Marathi proofread: ph.removeBody adds no \"लगेच\", ph.acctNote says मार्केटिंग, and \"can't be undone\" is पूर्ववत", [mr("ph.removeBody"), mr("ph.acctNote")]);
   // What's left in English in the templates: the hidden add-child form and its "added" card, the two pinned lines.
   const visible = code.replace(/function addedHtml[\s\S]*?\n {2}\}\n/, "").replace(/function addFormHtml[\s\S]*?\n {2}\}\n/, "")
     .replace(/const esc = .*\n/, "").replace(/data-ph="add-open">Add a child</, "")
@@ -108,9 +114,10 @@ function nodeChecks() {
 
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
-  check(v(/core\/strings\.js\?v=(\d+)/) >= 16 && v(/data-parent-src="parent\.js\?v=(\d+)"/) >= 19, "versions: index.html loads core/strings.js v16+ and parent.js v19+");
+  // Round 2 (the Marathi proofread) changed only strings: core/strings.js v17, SHELL 141.
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 17 && v(/data-parent-src="parent\.js\?v=(\d+)"/) >= 19, "versions: index.html loads core/strings.js v17+ and parent.js v19+");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
-  check(sw && Number(sw[1]) >= 140, "versions: sw.js SHELL_VERSION 140 or later", sw && sw[1]);
+  check(sw && Number(sw[1]) >= 141, "versions: sw.js SHELL_VERSION 141 or later", sw && sw[1]);
 }
 
 // ── Browser ──
