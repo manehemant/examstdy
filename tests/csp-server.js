@@ -53,11 +53,21 @@ const matches = (pattern, p) => pattern.endsWith("/*") ? p.startsWith(pattern.sl
 // a second match makes the value an array, which Node sends as a second header line, as
 // Render does (scholar-r15, r14 tester L2). Keeping only the last value, as before, made
 // "exactly one CSP" true by construction on the served tree. edit(rule) may rewrite a value.
+// A header h already had (the server's Content-Type from the file's extension) is replaced by
+// the first rule that sets it, as Render's header rules override its own type
+// (/manifest.webmanifest: one application/manifest+json; r15 tester bug 2); further rules
+// for it still add lines. Names match case-insensitively.
 function addHeaders(h, rules, p, edit) {
+  const fromRules = new Set();
   for (const x of rules) {
     if (!matches(x.path, p)) continue;
     const v = edit ? edit(x) : x.value;
-    h[x.name] = x.name in h ? [].concat(h[x.name], v) : v;
+    const lower = x.name.toLowerCase();
+    const had = Object.keys(h).find(k => k.toLowerCase() === lower);
+    const prev = had !== undefined && fromRules.has(lower) ? h[had] : undefined;
+    if (had !== undefined) delete h[had];
+    h[x.name] = prev === undefined ? v : [].concat(prev, v);
+    fromRules.add(lower);
   }
   return h;
 }

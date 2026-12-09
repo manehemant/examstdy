@@ -793,8 +793,9 @@
       choices(q) { return q.options.length; },
       newStruck() { return []; },
       render(el, q) {
-        el.setAttribute("aria-label", spec.label);
-        el.innerHTML = `<p class="qt-instruction">${spec.instruction}</p><div class="qt-choices qt-multi" role="group" aria-label="${spec.label}"></div><p class="qt-count" aria-live="polite"></p>`;
+        const label = esc(spec.label(q));
+        el.setAttribute("aria-label", spec.label(q));
+        el.innerHTML = `<p class="qt-instruction">${esc(spec.instruction(q))}</p><div class="qt-choices qt-multi" role="group" aria-label="${label}"></div><p class="qt-count" aria-live="polite"></p>`;
         const box = el.querySelector(".qt-multi");
         q.options.forEach((opt, i) => box.appendChild(toggleButton(el.ownerDocument, q, i, opt, true)));
       },
@@ -813,7 +814,7 @@
             btn.setAttribute("aria-pressed", p.includes(i) ? "true" : "false");
           });
           const count = el.querySelector(".qt-count");
-          if (count) count.textContent = spec.countText(p.length);
+          if (count) count.textContent = spec.countText(p.length, q);
         }
         return ready(p.length);
       },
@@ -864,17 +865,29 @@
       guessFloor(q, rule, adjust) { return floorChance(Math.min(1, spec.chance(q.options.length) * answerSets(q).length), rule, adjust); },
     });
   }
+  // An mcq-multi item that is a "choose two" item: MSCE's old Class 8 two-answer items (booklet:
+  // "Select two correct alternatives"; msse-7's msse-pss-two-correct marking, the only mcq-multi
+  // items on a numbered-option exam), whose key and every accepted set are pairs. Read from the
+  // item's exam (numbered) and key, not its text. JEE's lettered multi-correct items stay "all that apply".
+  function choosesTwo(q) {
+    return numbered(q) && Array.isArray(q.correct) && answerSets(q).every(s => s.length === 2);
+  }
+  // The instruction and the group's label in the page's language (tester r15 bug 3: English on mr pages).
+  const twoSpec = {
+    label: (q) => say(q, "q.selectTwoLabel", "Answer choices: select two"),
+    instruction: (q) => say(q, "q.selectTwo", "Select two answers."),
+  };
   multiLike("mcq-multi", {
-    label: "Answer choices: select all that apply",
-    instruction: "Select all the answers that apply.",
-    countText: (n) => n ? n + " selected" : "",
+    label: (q) => choosesTwo(q) ? twoSpec.label(q) : say(q, "q.selectAllLabel", "Answer choices: select all that apply"),
+    instruction: (q) => choosesTwo(q) ? twoSpec.instruction(q) : say(q, "q.selectAll", "Select all the answers that apply."),
+    countText: (n, q) => n ? say(q, "q.selectedN", "{n} selected", { n }) : "",
     chance: (k) => 1 / (Math.pow(2, k) - 1),
   });
   multiLike("select-two", {
     exact: 2,
-    label: "Answer choices: select exactly two",
-    instruction: "Select exactly two answers.",
-    countText: (n) => n === 2 ? "2 of 2 selected" : n > 2 ? n + " selected: select exactly two" : n + " of 2 selected",
+    label: twoSpec.label,
+    instruction: twoSpec.instruction,
+    countText: (n, q) => n > 2 ? say(q, "q.selectedOver2", "{n} selected: select exactly two", { n }) : say(q, "q.selectedOf2", "{n} of 2 selected", { n }),
     chance: (k) => 2 / (k * (k - 1)),
   });
 

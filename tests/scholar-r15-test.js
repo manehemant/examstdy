@@ -29,6 +29,10 @@
  *     Counts and the like stay Devanagari. And the cross-out tooltip of a numbered choice
  *     names no "(Shift+…)" shortcut (Shift+digit types a symbol; Marathi proofread FIX);
  *     a lettered choice keeps "(Shift+A)".
+ *  6. Round 3 (tester bugs 2 and 3): csp-server.js addHeaders lets a rule's Content-Type
+ *     replace the server's own (/manifest.webmanifest: one line); the several-answer
+ *     instruction, group label and count go through core/strings.js: "Select two answers." /
+ *     "दोन उत्तरे निवडा." on MSCE's two-answer items and select-two, "all that apply" otherwise.
  *
  *   node tests/scholar-r15-test.js         Node, the served trees, then the browser (3-4)
  *   node tests/scholar-r15-test.js node    without the browser
@@ -98,6 +102,11 @@ async function partL2() {
   const rules = [{ path: "/x/*", name: "A", value: "1" }, { path: "/x/", name: "A", value: "2" }, { path: "/x/*", name: "A", value: "3" }, { path: "/y/*", name: "B", value: "4" }];
   const h1 = CS.addHeaders({}, rules, "/x/"), h2 = CS.addHeaders({}, rules, "/x");
   check(JSON.stringify(h1) === '{"A":["1","3"]}' && JSON.stringify(h2) === '{"A":"2"}', "L2a: addHeaders keeps every matching rule's value (two matches: two values), one match: one value", { h1, h2 });
+  // Round 3 (tester bug 2): a rule's Content-Type replaces the server's pre-filled one; a second rule still adds a line.
+  const ct = [{ path: "/m", name: "Content-Type", value: "application/manifest+json" }, { path: "/n", name: "content-type", value: "a/b" }, { path: "/n", name: "Content-Type", value: "c/d" }, { path: "/m", name: "A", value: "1" }];
+  const h3 = CS.addHeaders({ "Content-Type": "application/octet-stream", A: "0" }, ct, "/m"), h4 = CS.addHeaders({ "Content-Type": "text/plain" }, ct, "/n"), h5 = CS.addHeaders({ "Content-Type": "text/plain" }, ct, "/z");
+  check(JSON.stringify(h3) === '{"Content-Type":"application/manifest+json","A":"1"}' && JSON.stringify(h4) === '{"Content-Type":["a/b","c/d"]}' && JSON.stringify(h5) === '{"Content-Type":"text/plain"}',
+    "R3 bug 2: addHeaders replaces a pre-filled header with the first matching rule's value (case-insensitive), adds a line per further rule, leaves it alone when no rule matches", { h3, h4, h5 });
 
   const H = CS.renderHeaders();
   const cspRule = H.find(h => h.path === "/msse-4/*" && h.name === "Content-Security-Policy");
@@ -117,6 +126,9 @@ async function partL2() {
       check(bad.length === 0, "L2a: route-server, render.yaml's rules: each directory page's /x/, /x/index.html and /x/?q=1 answer 200 with exactly one CSP line (raw headers)", bad);
       const s = await raw(base, "/msse-4"), t = await raw(base, "/trademarks");
       check(s.status === 301 && s.location === "/msse-4/" && t.status === 301, "L2b: by default route-server still answers a slashless directory with a 301 (adults-first-test relies on it)", { s: s.status, t: t.status });
+      const m = await raw(base, "/manifest.webmanifest"), c = await raw(base, "/styles.css");
+      check(m.status === 200 && JSON.stringify(lines(m, "content-type")) === '["application/manifest+json"]' && lines(c, "content-type").length === 1,
+        "R3 bug 2: route-server sends /manifest.webmanifest with one Content-Type, render.yaml's application/manifest+json (styles.css one too)", { m: lines(m, "content-type"), css: lines(c, "content-type") });
     } finally { await listen(server); }
   }
   // route-server with a duplicate rule: two CSP lines.
@@ -160,6 +172,8 @@ async function partL2() {
     try {
       const ts = await raw(base + 4, "/trademarks"), t = await raw(base + 4, "/trademarks/");
       check(ts.status === 404 && t.status === 200 && lines(t, "content-security-policy").length === 1, "L2b: csp-server without the option behaves as before (/trademarks 404, /trademarks/ 200 with one CSP)", { ts: ts.status });
+      const m = await raw(base + 4, "/manifest.webmanifest");
+      check(JSON.stringify(lines(m, "content-type")) === '["application/manifest+json"]', "R3 bug 2: csp-server sends /manifest.webmanifest with one Content-Type too", lines(m, "content-type"));
     } finally { await listen(s2); }
   }
   dropBuild(pub);
@@ -249,6 +263,36 @@ async function labelUnits(page, lang) {
       fill: [I18N.t("q.crossOne", { letter: "3" }), I18N.t("q.crossOne", { letter: I18N.asIs("3") })],
     };
   });
+  // Round 3 (tester bug 3): the several-answer instruction, group label and count, drawn and synced
+  // with one choice picked. two: MSCE's old Class 8 two-answer item and select-two; the rest "all that apply".
+  u.multiOut = await page.evaluate(() => {
+    const long = ["The first of four long options, written out at length here.", "The second of four long options, written out at length here.", "The third of four long options, written out at length here.", "The fourth of four long options, written out at length here."];
+    const mk = (exam, extra) => Object.assign({ _bank: "msse-en", qtype: "select-two", options: long.slice(), correct: [0, 2] }, exam ? { _pyq: { exam, year: 2023, paper: "Paper 2", n: 5 } } : {}, extra || {});
+    const items = {
+      two: mk("MSCE PSS Class 8", { qtype: "mcq-multi" }), twoSets: mk("MSCE PSS Class 8", { qtype: "mcq-multi", acceptSets: [[0, 3]] }), sel2: mk("MSCE PSS Class 8"),
+      three: mk("MSCE PSS Class 8", { qtype: "mcq-multi", correct: [0, 1, 2] }), ours: mk(null, { qtype: "mcq-multi" }), lettered: mk("Some Other Exam", { qtype: "mcq-multi" }),
+      sat: { qtype: "mcq-multi", options: long.slice(), correct: [0, 2] },
+    };
+    const out = {};
+    for (const [k, q] of Object.entries(items)) {
+      const el = document.createElement("div"), t = QTYPES.get(q.qtype);
+      t.render(el, q);
+      t.sync(el, q, { picks: [1] }, { answered: false, selected: 1 });
+      out[k] = { ins: el.querySelector(".qt-instruction").textContent, aria: el.getAttribute("aria-label"), group: el.querySelector(".qt-multi").getAttribute("aria-label"), count: el.querySelector(".qt-count").textContent };
+    }
+    return out;
+  });
+  {
+    const M = u.multiOut, mr = lang === "mr";
+    const TWO = mr ? ["दोन उत्तरे निवडा.", "उत्तराचे पर्याय: दोन उत्तरे निवडा"] : ["Select two answers.", "Answer choices: select two"];
+    const ALL = mr ? ["लागू होणारी सर्व उत्तरे निवडा.", "उत्तराचे पर्याय: लागू होणारी सर्व उत्तरे निवडा"] : ["Select all the answers that apply.", "Answer choices: select all that apply"];
+    const is = (m, w) => m.ins === w[0] && m.aria === w[1] && m.group === w[1];
+    check(is(M.two, TWO) && is(M.twoSets, TWO) && is(M.sel2, TWO), `R3 bug 3 (${lang}): an old Class 8 two-answer item (mcq-multi, key a pair; with accepted pairs too) and select-two say "${TWO[0]}" / "${TWO[1]}"`, M);
+    check(is(M.three, ALL) && is(M.ours, ALL) && is(M.lettered, ALL), `R3 bug 3 (${lang}): a three-answer key, our own and a lettered exam's multi-select items keep "${ALL[0]}"`, M);
+    check(M.sat.ins === "Select all the answers that apply." && M.sat.aria === "Answer choices: select all that apply", `R3 bug 3 (${lang}): SAT's items (no _bank) stay English, as SAT's screens do`, M.sat);
+    check(M.two.count === (mr ? "१ निवडले" : "1 selected") && M.sel2.count === (mr ? "२ पैकी १ निवडले" : "1 of 2 selected"), `R3 bug 3 (${lang}): the live count is in the page language ("${M.two.count}", "${M.sel2.count}")`, M);
+    if (mr) check(!/[A-Za-z]/.test(M.two.ins + M.two.aria + M.three.ins + M.three.aria + M.two.count + M.sel2.count), "R3 bug 3 (mr): no English in the instruction, label or count on a Marathi page", M);
+  }
   const n = N;
   check(u.pss === n && u.ups === n && u.ours === "ABCD" && u.other === "ABCD" && u.sat === "ABCD" && u.numbered.join() === "true,false",
     `4 (${lang}): QTYPES.label: MSCE PSS Class 8 and UPS Class 7 past items ${n}; our items, another exam's and SAT's ABCD`, u);
@@ -292,6 +336,9 @@ async function practiceLabels(page, lang, vp) {
   const q1 = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#pfOptions .option-letter")].map(e => e.textContent).join(""), titles: [...document.querySelectorAll("#pfOptions .option-letter")].map(e => e.title), qtype: RUNNER.state().questions[0].qtype }));
   const titleOk = q1.titles.every((t, i) => t === (lang === "en" ? "Press " + (i + 1) : (i + 1) + " दाबा"));
   check(q1.qtype === "mcq-multi" && q1.labels === n && titleOk, `4 practice ${tag}: the old Class 8 "select two" item's choices read ${n} (were ABCD), key hints "${q1.titles[0]}"`, q1);
+  const ins = await page.evaluate(() => ({ ins: (document.querySelector("#pfOptions .qt-instruction") || {}).textContent || "", group: (document.querySelector("#pfOptions .qt-multi") || { getAttribute: () => "" }).getAttribute("aria-label") }));
+  const insWant = lang === "mr" ? ["दोन उत्तरे निवडा.", "उत्तराचे पर्याय: दोन उत्तरे निवडा"] : ["Select two answers.", "Answer choices: select two"];
+  check(ins.ins === insWant[0] && ins.group === insWant[1], `R3 bug 3 practice ${tag}: the two-answer item says "${insWant[0]}" (was "Select all the answers that apply." in English)`, ins);
   if (vp.width <= 600) { const o = await L.overflowReport(page); check(o.scrollWidth <= o.vw, `4 practice ${tag}: nothing scrolls sideways`, { sw: o.scrollWidth, vw: o.vw }); }
   // Answer it right: the feedback names the pair by number.
   for (const i of ids.key) await page.evaluate((i) => document.querySelector(`#pfOptions .option[data-idx="${i}"]`).click(), i);
@@ -408,8 +455,8 @@ async function browserChecks() {
     const idx = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const v = (re) => Number((re.exec(idx) || [])[1]);
     const sw = /const SHELL_VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"));
-    check(v(/core\/qtypes\.js\?v=(\d+)/) >= 13 && v(/core\/i18n\.js\?v=(\d+)/) >= 10 && v(/core\/runner\.js\?v=(\d+)/) >= 38 && sw && Number(sw[1]) >= 151,
-      "versions: core/qtypes.js v13, core/i18n.js v10 (round 2), core/runner.js v38, sw.js SHELL_VERSION 151 (or later)", sw && sw[1]);
+    check(v(/core\/qtypes\.js\?v=(\d+)/) >= 14 && v(/core\/strings\.js\?v=(\d+)/) >= 22 && v(/core\/i18n\.js\?v=(\d+)/) >= 10 && v(/core\/runner\.js\?v=(\d+)/) >= 38 && sw && Number(sw[1]) >= 152,
+      "versions: core/qtypes.js v14, core/strings.js v22 (round 3), core/i18n.js v10, core/runner.js v38, sw.js SHELL_VERSION 152 (or later)", sw && sw[1]);
     // Round 2: the code comment names the booklet evidence, not "Devanagari as MSCE prints".
     const qt = fs.readFileSync(path.join(ROOT, "core", "qtypes.js"), "utf8");
     check(/2022 PSS Paper 2, Marathi\s*\n?\s*\/\/\s*Set-A, p\. 13, Q38/.test(qt) && !/as MSCE's Marathi papers print them/.test(qt), "5: core/qtypes.js lab's comment cites the 2022 PSS Paper 2 Marathi booklet (ASCII option numbers)");
