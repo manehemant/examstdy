@@ -698,6 +698,8 @@
     "lp.scoreSimple": { en: "Score: {total} of {of}", mr: "गुण: {of} पैकी {total}", dom: false },
     "lp.pace": { en: "{year} cut-off pace: {pace}", mr: "{year} कट-ऑफचा वेग: {pace}", dom: false },
     "lp.fromAd": { en: "The question from the ad", mr: "जाहिरातीतला प्रश्न" },
+    // The same pill on a ?q= visit that isn't from a paid ad (organic post, shared link): it mustn't claim an ad (r17 round 2).
+    "lp.fromLink": { en: "The question from the link", mr: "लिंकमधला प्रश्न" },
     "lp.teaser": { en: "Each statement taken in turn, with the reasoning behind the key and the trap in every other option…", mr: "प्रत्येक विधान क्रमाने, बरोबर उत्तरामागचे कारण आणि इतर पर्यायांतील सापळे…" },
     "lp.lock": { en: "Why {answer} is right", mr: "{answer} बरोबर का", dom: false },
     "lp.right": { en: "Correct. {letter} it is.", mr: "बरोबर! उत्तर {letter}.", dom: false },

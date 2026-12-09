@@ -411,14 +411,16 @@
   // A question link (?q=, core/qlink.js; the landing's ad questions) to a question of a reserved
   // year: shown, unless the pack says practice.pyq.linkReserved "landing" (the scholarship exams,
   // whose newest paper is only a full mock): then only a question its landing list names
-  // (pack.json landing.five or landing.spare), the explicit showcase exception. They still count in full papers.
+  // (pack.json landing.five, landing.spare or landing.linkOnly), the explicit showcase exception.
+  // linkOnly: an ad's question that opens from its ?q= link but never shows by default (one
+  // medium's question, e.g. msse-4 Q31 Marathi medium, tools/landing-five.js). They still count in full papers.
   function linkable(p, q) {
     if (!q || !q._pyq || !isReserved(p, q)) return true;
     const pp = p && p.json && p.json.practice && p.json.practice.pyq;
     if (!pp || pp.linkReserved !== "landing") return true;
     const L = p.json.landing || {}, short = (id) => String(id).slice(String(id).indexOf(":") + 1);
     const want = short(q._id);
-    return [].concat(L.five || [], L.spare || []).some(id => short(id) === want);
+    return [].concat(L.five || [], L.spare || [], L.linkOnly || []).some(id => short(id) === want);
   }
   // Our own questions under the floor too: one that plays easy (toughness 1) stays out of practice.
   const ownBelowFloor = (p, q) => !!(p && p.json && p.json.practice && p.json.practice.pyq && p.json.practice.pyq.floor === true) && q._toughness === 1;

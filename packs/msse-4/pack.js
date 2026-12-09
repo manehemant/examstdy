@@ -2862,7 +2862,11 @@
       "include": [
         "msse-math:7f0q5zl0je"
       ],
-      "includeNote": "Ads 1 and 4 link here (April 2026, Paper 1, Q27): always in the landing list (tools/landing-five.js)."
+      "includeNote": "Ads 1 and 4 link here (April 2026, Paper 1, Q27): always in the landing list (tools/landing-five.js).",
+      "linkOnly": [
+        "msse-math:pr66sh6nad"
+      ],
+      "linkOnlyNote": "Campaign v2 reserve ad s4-mr-q31 links /msse-4/?q=pr66sh6nad (April 2026, Paper 1, Q31, Marathi medium only): opens from that link (landing.linkOnly, core/pyq.js linkable) but is never in the default five or spares, which stay shared questions (r17 round 2)."
     },
     "landing": {
       "_about": "The signed-out exam page (core/landing.js), written by tools/landing-five.js from landingFrom: five real past-paper questions from the paper, hardest first (landingFrom.include first), then spares. paper: the pyq.papers id whose minutes and marking score them. cutoffs: none (MSCE publishes cut-offs per scholarship type and district or taluka, not one figure).",
@@ -2898,6 +2902,9 @@
         "msse-math:kiehr5qah6",
         "msse-math:l3ueylgj4i",
         "msse-math:m7mq0gzrgy"
+      ],
+      "linkOnly": [
+        "msse-math:pr66sh6nad"
       ],
       "cutoffs": []
     }
