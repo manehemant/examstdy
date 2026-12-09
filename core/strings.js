@@ -175,7 +175,6 @@
     "home.headline": { en: "Champion your exam.", mr: "तुमची परीक्षा जिंका." },
     "home.headlineSub": { en: "Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.", mr: "परीक्षेच्या स्वरूपातला कसून सराव, जो रोज तयारी अधिक धारदार करतो. भारतातील मोठ्या परीक्षांसाठी." },
     "home.pick": { en: "Which exam are you preparing for?", mr: "तुम्ही कोणत्या परीक्षेची तयारी करत आहात?" },
-    "home.pickSub": { en: "Pick one to open its workspace. You can change it later.", mr: "परीक्षा निवडा, तिचे पान उघडेल. नंतर बदलता येईल." },
     "home.search": { en: "Search for your exam", mr: "तुमची परीक्षा शोधा" },
     "home.searchPhNow": { en: "Type your exam's name…", mr: "परीक्षेचे नाव लिहा…" },
     "home.searchHintNow": { en: "Short names and Hindi or Marathi names work too.", mr: "छोटी नावे आणि हिंदी किंवा मराठी नावेही चालतात." },

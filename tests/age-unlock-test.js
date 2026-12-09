@@ -14,8 +14,8 @@
  *     refuses an under-18 year, in neutral words ("To change your birth year,
  *     email privacy@..."), and a change made through it is in the data
  *     download; at 360 px no sideways scroll;
- *   - the parent page: the parent's birth year, Edit, Save; an under-18 year is
- *     refused by the backend.
+ *   - the parent page: no birth-year row or Edit (scholar-fixes-7, mirroring
+ *     Settings); an under-18 year is still refused by the backend.
  *   node tests/age-unlock-test.js     (AGE_PORT, default 5745; never 5500)
  */
 const L = require("./lib");
@@ -171,15 +171,11 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const pm = await mailLink(pp, PEMAIL, /Confirm your ExamStdy email/);
     await pp.goto(pm.links[0].url, { waitUntil: "networkidle0" });
     check(await waitPanel(pp, "parent", 30000), "a parent signs up and opens the parent page");
-    check(/Birth year:\s*\d{4}/.test(await pp.$eval(".ph-account", e => e.textContent)) && await pp.$eval("[data-ph-birth]", e => e.textContent) === String(year - 40), "parent page: the parent's birth year with Edit");
-    await pp.click('[data-ph="birth-open"]');
-    await pp.waitForSelector('[data-ph-form="birth"]');
-    const opts = await pp.$$eval('[data-ph-form="birth"] option', o => o.map(x => Number(x.value)));
-    await pp.select('[data-ph-form="birth"] select', String(year - 42));
-    await pp.click('[data-ph-form="birth"] button[type=submit]');
-    await pp.waitForFunction(() => /Your birth year is saved/.test(document.querySelector(".ph-account").textContent), { timeout: 10000 }).catch(() => {});
-    const pb = await pp.evaluate(() => ({ text: document.querySelector(".ph-account").textContent, year: (document.querySelector("[data-ph-birth]") || {}).textContent }));
-    check(/Your birth year is saved/.test(pb.text) && pb.year === String(year - 42) && Math.max(...opts) === year - 19, "parent page: a new adult year saved and shown (only adult years offered)", { year: pb.year, max: Math.max(...opts) });
+    // scholar-fixes-7: the parent page has no birth-year row or Edit either (owner: no age or
+    // birth-year prompts); the parent's stored year stays on the server, changed through privacy@.
+    const pb = await pp.evaluate((y) => { const a = document.querySelector(".ph-account"); return { text: a.textContent, year: a.textContent.includes(String(y)),
+      control: !!document.querySelector('[data-ph="birth-open"], [data-ph-form="birth"], [data-ph-birth], .ph-birth'), selects: a.querySelectorAll("select").length }; }, year - 40);
+    check(!pb.control && !pb.year && !pb.selects && !/birth year|under 18|18\+|18 or over/i.test(pb.text), "parent page: no birth-year row, Edit, picker or age wording in Your account (the stored year isn't shown)", pb);
     const papi = await pp.evaluate(async (y) => { try { await SATPREP_ACCOUNT.backend.updateMyBirthYear(y); return "saved"; } catch (e) { return e.code; } }, year - 16);
     check(papi === "minor-year", "a parent's under-18 year is refused by the backend", papi);
     check(errs(plog).length === 0, "no console errors (parent)", errs(plog));

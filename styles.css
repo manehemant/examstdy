@@ -5094,8 +5094,12 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .qt-pyq { display: block; width: fit-content; margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-soft); background: var(--tint); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.6rem; }
 .qt-fig { display: block; margin: 0.75rem 0 0.25rem; }
 .qt-fig img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #fff; border: 1px solid var(--border); }
-.pyq-table th[scope="col"] { vertical-align: bottom; }
-.pyq-col-sub { display: block; font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); }
+/* normal, not the header row's nowrap: a paper's name ("Paper 2 (Third language and Intelligence
+   test)") and its facts ("75 questions · 1 hour 30 min · +2 correct, no negative marking") wrap,
+   so the table fits its wrapper at 1024-1440 instead of scrolling inside it (more specific than
+   .eh-table thead th; overflow-wrap stays normal, so words aren't split) */
+.pyq-table th[scope="col"] { vertical-align: bottom; white-space: normal; }
+.pyq-col-sub { display: block; font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); white-space: normal; }
 .pyq-year { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pyq-year-note { display: block; font-size: 0.72rem; font-weight: 500; color: var(--ink-muted); white-space: normal; }
 /* relative: holds each button's absolute .sr-only title inside the table's scroll wrapper, so it can't widen the page */
