@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "02f2006308d0",
+  "version": "5e36ebff31e7",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-10",
   "banks": {
@@ -370,7 +370,7 @@
       "id": "msse-intel.classification",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/classification.5b06202e8937.en.json",
+      "file": "msse-intel/classification.ab178e4489c4.en.json",
       "topics": [
         "msse-intel.classification.words",
         "msse-intel.classification.figures",
@@ -378,8 +378,8 @@
         "msse-intel.classification.alphabet"
       ],
       "count": 117,
-      "bytes": 84062,
-      "sha256": "5b06202e893774097bda5ebadbe400a87d75001b9588ff891a9771efde21c786",
+      "bytes": 89165,
+      "sha256": "ab178e4489c4364d854bf0b05f1404b217cb3a15ff02d7219668abeb50518ae6",
       "langs": {
         "mr": {
           "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -393,7 +393,7 @@
       "id": "msse-intel.analogy",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/analogy.0d519e365b31.en.json",
+      "file": "msse-intel/analogy.ac2ad8716fa1.en.json",
       "topics": [
         "msse-intel.analogy.words",
         "msse-intel.analogy.figures",
@@ -401,8 +401,8 @@
         "msse-intel.analogy.alphabet"
       ],
       "count": 114,
-      "bytes": 121235,
-      "sha256": "0d519e365b3120e19c95e761feb7470c88158870752060b3a62d31900541fc2a",
+      "bytes": 126376,
+      "sha256": "ac2ad8716fa1f4ca0f21a53f46e6e4fd6e4191606ea1643d1eda334076b9b62d",
       "langs": {
         "mr": {
           "file": "msse-intel/analogy.7fcae6c55e8c.mr.json",
@@ -416,7 +416,7 @@
       "id": "msse-intel.series",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/series.e61190680193.en.json",
+      "file": "msse-intel/series.75829e9cc61c.en.json",
       "topics": [
         "msse-intel.series.numbers",
         "msse-intel.series.figures",
@@ -425,8 +425,8 @@
         "msse-intel.series.alphabet"
       ],
       "count": 107,
-      "bytes": 86725,
-      "sha256": "e61190680193681fd8a3c728e7d4b1b2dfad9ec31568920f0d65a52cd3eafa34",
+      "bytes": 88006,
+      "sha256": "75829e9cc61ca578aaec7d574047898a024c1ef3ed75bfde74315c90aa142b7c",
       "langs": {
         "mr": {
           "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -463,15 +463,15 @@
       "id": "msse-intel.water-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/water-image.1b7092fe217b.en.json",
+      "file": "msse-intel/water-image.aa4fcb9d449e.en.json",
       "topics": [
         "msse-intel.water-image.figures",
         "msse-intel.water-image.numbers",
         "msse-intel.water-image.letters"
       ],
       "count": 36,
-      "bytes": 62524,
-      "sha256": "1b7092fe217bc235d496b300251240e1b563177ff845cfbd9fce9300dd5250c9",
+      "bytes": 66416,
+      "sha256": "aa4fcb9d449e0ef0764249d7337254f642f07e23be58667a01e1100ea1cb18ba",
       "langs": {
         "mr": {
           "file": "msse-intel/water-image.40c53a99fac4.mr.json",
@@ -485,21 +485,21 @@
       "id": "msse-intel.mirror-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/mirror-image.efa5cb4f86c0.en.json",
+      "file": "msse-intel/mirror-image.162ea29858da.en.json",
       "topics": [
         "msse-intel.mirror-image.figures",
         "msse-intel.mirror-image.numbers",
         "msse-intel.mirror-image.letters"
       ],
       "count": 39,
-      "bytes": 59549,
-      "sha256": "efa5cb4f86c06f1ef6dafe4af59c687499e4cf9b5ee24b55ce1678ba459f40e7",
+      "bytes": 65277,
+      "sha256": "162ea29858da79c953b2200fedf3e44887116438d23f90facb117e6f0a8a38e2",
       "langs": {
         "mr": {
-          "file": "msse-intel/mirror-image.b47698610c81.mr.json",
+          "file": "msse-intel/mirror-image.63d68a8877d0.mr.json",
           "count": 4,
-          "bytes": 4145,
-          "sha256": "b47698610c81b04433f69060dee7ce198935d9a3dfff53dce879a8363a3284cd"
+          "bytes": 4364,
+          "sha256": "63d68a8877d0b5dd9b308d67a7199844aee968ee8044a5fdd8542b2bf812a0a5"
         }
       }
     },
