@@ -4,16 +4,16 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "f204c3747eff",
+  "version": "a4b033553e2d",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-10",
   "banks": {
     "msse-en": {
       "idPrefix": "msse-en:",
       "ids": {
-        "file": "msse-en/ids.b52938baf4eb.json",
+        "file": "msse-en/ids.f5fdb500f0b8.json",
         "bytes": 14198,
-        "sha256": "b52938baf4eb21de61351b4ec587264d75b445b597f897951018f251eb08640f"
+        "sha256": "f5fdb500f0b861a8da27510f3b0129a5a3c5524b78411d2658e2f546a43022f2"
       }
     },
     "msse-intel": {
@@ -46,7 +46,7 @@
       "id": "msse-en.fl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-vocabulary.eebca5211ac8.en.json",
+      "file": "msse-en/fl-vocabulary.90b88814484f.en.json",
       "topics": [
         "msse-en.fl-vocabulary.word-formation",
         "msse-en.fl-vocabulary.homophones",
@@ -70,15 +70,15 @@
         "msse-en.fl-vocabulary.clue-words",
         "msse-en.fl-vocabulary.abbreviations"
       ],
-      "count": 88,
-      "bytes": 59064,
-      "sha256": "eebca5211ac8bf38843037ca9bae2311511559474a85b5acbd50eaaa420f8d58"
+      "count": 84,
+      "bytes": 56682,
+      "sha256": "90b88814484f77dace5001e0dac9de6761a33976c8279be7a51431b37197107b"
     },
     {
       "id": "msse-en.fl-word-games",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-word-games.6b24b8546021.en.json",
+      "file": "msse-en/fl-word-games.385fee86f8df.en.json",
       "topics": [
         "msse-en.fl-word-games.puzzles",
         "msse-en.fl-word-games.word-register",
@@ -90,15 +90,15 @@
         "msse-en.fl-word-games.word-web",
         "msse-en.fl-word-games.grid"
       ],
-      "count": 31,
-      "bytes": 24020,
-      "sha256": "6b24b85460214232a79cb3c576331a3c1f69c9af8d38c831d5282b01a5bb12dd"
+      "count": 29,
+      "bytes": 22534,
+      "sha256": "385fee86f8df1ff19c6df5a05279f93dc7877f2a79dc92a378311193249b85c7"
     },
     {
       "id": "msse-en.fl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-grammar.b8af7288f341.en.json",
+      "file": "msse-en/fl-grammar.3f4cf5bec5bb.en.json",
       "topics": [
         "msse-en.fl-grammar.nouns",
         "msse-en.fl-grammar.pronouns",
@@ -117,15 +117,15 @@
         "msse-en.fl-grammar.compound-conjunctions",
         "msse-en.fl-grammar.wh-questions"
       ],
-      "count": 105,
-      "bytes": 72687,
-      "sha256": "b8af7288f341d6ddaf0eb439a6ddd3bf6cc62d053814c007af5ff95356129438"
+      "count": 99,
+      "bytes": 68043,
+      "sha256": "3f4cf5bec5bb6dfd3d277aa1a0d076c63df3553f7d82fad9b4da12a0fc4d5595"
     },
     {
       "id": "msse-en.fl-language-study",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-language-study.569efaddf8cf.en.json",
+      "file": "msse-en/fl-language-study.cc5239a9bc18.en.json",
       "topics": [
         "msse-en.fl-language-study.punctuation",
         "msse-en.fl-language-study.contractions",
@@ -142,15 +142,15 @@
         "msse-en.fl-language-study.sentence-kinds",
         "msse-en.fl-language-study.figures-of-speech"
       ],
-      "count": 66,
-      "bytes": 48585,
-      "sha256": "569efaddf8cfc38a227b7a23a50b7c339bfdb52eb13d4abd9691bf91538ca205"
+      "count": 63,
+      "bytes": 46856,
+      "sha256": "cc5239a9bc18c685acbd5cb706386e4a8c7a0b44f7fa4e014dd205f38b20b362"
     },
     {
       "id": "msse-en.fl-creative-writing",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-creative-writing.6ebaa7f8b0ae.en.json",
+      "file": "msse-en/fl-creative-writing.fb03ab5c9e54.en.json",
       "topics": [
         "msse-en.fl-creative-writing.titles-captions",
         "msse-en.fl-creative-writing.paragraph-story",
@@ -166,15 +166,15 @@
         "msse-en.fl-creative-writing.report",
         "msse-en.fl-creative-writing.write-up"
       ],
-      "count": 51,
-      "bytes": 51407,
-      "sha256": "6ebaa7f8b0aecd6e844b98fa75359a5be1f1e8bf603274adce47c278fb300107"
+      "count": 49,
+      "bytes": 50177,
+      "sha256": "fb03ab5c9e54ee28d924ee0d7174515ca64eee20457ec69cd7c3976412c0ff29"
     },
     {
       "id": "msse-en.fl-reading",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-reading.af7c46a0a4b2.en.json",
+      "file": "msse-en/fl-reading.788c09b90e51.en.json",
       "topics": [
         "msse-en.fl-reading.passages",
         "msse-en.fl-reading.leaflet",
@@ -188,15 +188,15 @@
         "msse-en.fl-reading.write-up",
         "msse-en.fl-reading.compering"
       ],
-      "count": 166,
-      "bytes": 155177,
-      "sha256": "af7c46a0a4b2171ea74df482d7250a175c1e3f452af7d174bb388810ddf76866"
+      "count": 159,
+      "bytes": 149315,
+      "sha256": "788c09b90e51bd5de327e8ebc11ae488676f8f6baed039e3d70e1a928761e7e3"
     },
     {
       "id": "msse-en.fl-misc",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-misc.7d995bbc1ae2.en.json",
+      "file": "msse-en/fl-misc.a08fb5b3a1a6.en.json",
       "topics": [
         "msse-en.fl-misc.numbers",
         "msse-en.fl-misc.non-english-words",
@@ -205,9 +205,9 @@
         "msse-en.fl-misc.stock-expressions",
         "msse-en.fl-misc.loan-words"
       ],
-      "count": 32,
-      "bytes": 23605,
-      "sha256": "7d995bbc1ae2aecee913fcba7685ca79242c6bc15fb0b8ce7349a4a01a317eef"
+      "count": 31,
+      "bytes": 23086,
+      "sha256": "a08fb5b3a1a633fdd03bbe61429cd75c04a27751a81800d3abc03f496a3fc978"
     },
     {
       "id": "msse-en.tl-alphabet",
@@ -226,7 +226,7 @@
       "id": "msse-en.tl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-vocabulary.3d257d93ee79.en.json",
+      "file": "msse-en/tl-vocabulary.4f84d04a5ff2.en.json",
       "topics": [
         "msse-en.tl-vocabulary.picture-words",
         "msse-en.tl-vocabulary.rhyming",
@@ -247,9 +247,9 @@
         "msse-en.tl-vocabulary.figures-of-speech",
         "msse-en.tl-vocabulary.homophones"
       ],
-      "count": 110,
-      "bytes": 76300,
-      "sha256": "3d257d93ee79ad700ee0d9d74503ac786c99c0de649646d0f7fc94c1a866bc7f"
+      "count": 115,
+      "bytes": 79421,
+      "sha256": "4f84d04a5ff25d70b6474e8bde35c3ae7203131ea12c6e57b9c69b8830215dfb"
     },
     {
       "id": "msse-en.tl-punctuation",
@@ -315,7 +315,7 @@
       "id": "msse-en.tl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-grammar.96f48ff3eda0.en.json",
+      "file": "msse-en/tl-grammar.8d7dbe731b7f.en.json",
       "topics": [
         "msse-en.tl-grammar.nouns",
         "msse-en.tl-grammar.pronouns",
@@ -328,21 +328,21 @@
         "msse-en.tl-grammar.speech",
         "msse-en.tl-grammar.degrees"
       ],
-      "count": 51,
-      "bytes": 34455,
-      "sha256": "96f48ff3eda0e050742c6e66d1f1a9e3330a04c9cb33961d436ec2b7afe7d613"
+      "count": 53,
+      "bytes": 36406,
+      "sha256": "8d7dbe731b7f728fd964e910afd94141e25a9d10152d754d9d43f779f0348ecf"
     },
     {
       "id": "msse-en.tl-reading",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-reading.04c0270febc5.en.json",
+      "file": "msse-en/tl-reading.c65fb628244a.en.json",
       "topics": [
         "msse-en.tl-reading.prose"
       ],
-      "count": 67,
-      "bytes": 57342,
-      "sha256": "04c0270febc528dfdbd111ccb33bd8d1cb79c5d761032804f8ab173db2673022"
+      "count": 72,
+      "bytes": 61291,
+      "sha256": "c65fb628244a2236e689e21b436772e96a94bf30f8b8f5d7895812f188caa579"
     },
     {
       "id": "msse-intel.comprehension",

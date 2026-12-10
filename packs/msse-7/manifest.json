@@ -4,16 +4,16 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "3ce60d77d79c",
+  "version": "a64883d45088",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-10",
   "banks": {
     "msse-en": {
       "idPrefix": "msse-en:",
       "ids": {
-        "file": "msse-en/ids.b52938baf4eb.json",
+        "file": "msse-en/ids.f5fdb500f0b8.json",
         "bytes": 14198,
-        "sha256": "b52938baf4eb21de61351b4ec587264d75b445b597f897951018f251eb08640f"
+        "sha256": "f5fdb500f0b861a8da27510f3b0129a5a3c5524b78411d2658e2f546a43022f2"
       }
     },
     "msse-intel": {
@@ -46,7 +46,7 @@
       "id": "msse-en.fl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-vocabulary.eebca5211ac8.en.json",
+      "file": "msse-en/fl-vocabulary.90b88814484f.en.json",
       "topics": [
         "msse-en.fl-vocabulary.word-formation",
         "msse-en.fl-vocabulary.homophones",
@@ -70,15 +70,15 @@
         "msse-en.fl-vocabulary.clue-words",
         "msse-en.fl-vocabulary.abbreviations"
       ],
-      "count": 88,
-      "bytes": 59064,
-      "sha256": "eebca5211ac8bf38843037ca9bae2311511559474a85b5acbd50eaaa420f8d58"
+      "count": 84,
+      "bytes": 56682,
+      "sha256": "90b88814484f77dace5001e0dac9de6761a33976c8279be7a51431b37197107b"
     },
     {
       "id": "msse-en.fl-word-games",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-word-games.6b24b8546021.en.json",
+      "file": "msse-en/fl-word-games.385fee86f8df.en.json",
       "topics": [
         "msse-en.fl-word-games.puzzles",
         "msse-en.fl-word-games.word-register",
@@ -90,15 +90,15 @@
         "msse-en.fl-word-games.word-web",
         "msse-en.fl-word-games.grid"
       ],
-      "count": 31,
-      "bytes": 24020,
-      "sha256": "6b24b85460214232a79cb3c576331a3c1f69c9af8d38c831d5282b01a5bb12dd"
+      "count": 29,
+      "bytes": 22534,
+      "sha256": "385fee86f8df1ff19c6df5a05279f93dc7877f2a79dc92a378311193249b85c7"
     },
     {
       "id": "msse-en.fl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-grammar.b8af7288f341.en.json",
+      "file": "msse-en/fl-grammar.3f4cf5bec5bb.en.json",
       "topics": [
         "msse-en.fl-grammar.nouns",
         "msse-en.fl-grammar.pronouns",
@@ -117,15 +117,15 @@
         "msse-en.fl-grammar.compound-conjunctions",
         "msse-en.fl-grammar.wh-questions"
       ],
-      "count": 105,
-      "bytes": 72687,
-      "sha256": "b8af7288f341d6ddaf0eb439a6ddd3bf6cc62d053814c007af5ff95356129438"
+      "count": 99,
+      "bytes": 68043,
+      "sha256": "3f4cf5bec5bb6dfd3d277aa1a0d076c63df3553f7d82fad9b4da12a0fc4d5595"
     },
     {
       "id": "msse-en.fl-language-study",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-language-study.569efaddf8cf.en.json",
+      "file": "msse-en/fl-language-study.cc5239a9bc18.en.json",
       "topics": [
         "msse-en.fl-language-study.punctuation",
         "msse-en.fl-language-study.contractions",
@@ -142,15 +142,15 @@
         "msse-en.fl-language-study.sentence-kinds",
         "msse-en.fl-language-study.figures-of-speech"
       ],
-      "count": 66,
-      "bytes": 48585,
-      "sha256": "569efaddf8cfc38a227b7a23a50b7c339bfdb52eb13d4abd9691bf91538ca205"
+      "count": 63,
+      "bytes": 46856,
+      "sha256": "cc5239a9bc18c685acbd5cb706386e4a8c7a0b44f7fa4e014dd205f38b20b362"
     },
     {
       "id": "msse-en.fl-creative-writing",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-creative-writing.6ebaa7f8b0ae.en.json",
+      "file": "msse-en/fl-creative-writing.fb03ab5c9e54.en.json",
       "topics": [
         "msse-en.fl-creative-writing.titles-captions",
         "msse-en.fl-creative-writing.paragraph-story",
@@ -166,15 +166,15 @@
         "msse-en.fl-creative-writing.report",
         "msse-en.fl-creative-writing.write-up"
       ],
-      "count": 51,
-      "bytes": 51407,
-      "sha256": "6ebaa7f8b0aecd6e844b98fa75359a5be1f1e8bf603274adce47c278fb300107"
+      "count": 49,
+      "bytes": 50177,
+      "sha256": "fb03ab5c9e54ee28d924ee0d7174515ca64eee20457ec69cd7c3976412c0ff29"
     },
     {
       "id": "msse-en.fl-reading",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-reading.af7c46a0a4b2.en.json",
+      "file": "msse-en/fl-reading.788c09b90e51.en.json",
       "topics": [
         "msse-en.fl-reading.passages",
         "msse-en.fl-reading.leaflet",
@@ -188,15 +188,15 @@
         "msse-en.fl-reading.write-up",
         "msse-en.fl-reading.compering"
       ],
-      "count": 166,
-      "bytes": 155177,
-      "sha256": "af7c46a0a4b2171ea74df482d7250a175c1e3f452af7d174bb388810ddf76866"
+      "count": 159,
+      "bytes": 149315,
+      "sha256": "788c09b90e51bd5de327e8ebc11ae488676f8f6baed039e3d70e1a928761e7e3"
     },
     {
       "id": "msse-en.fl-misc",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-misc.7d995bbc1ae2.en.json",
+      "file": "msse-en/fl-misc.a08fb5b3a1a6.en.json",
       "topics": [
         "msse-en.fl-misc.numbers",
         "msse-en.fl-misc.non-english-words",
@@ -205,15 +205,15 @@
         "msse-en.fl-misc.stock-expressions",
         "msse-en.fl-misc.loan-words"
       ],
-      "count": 32,
-      "bytes": 23605,
-      "sha256": "7d995bbc1ae2aecee913fcba7685ca79242c6bc15fb0b8ce7349a4a01a317eef"
+      "count": 31,
+      "bytes": 23086,
+      "sha256": "a08fb5b3a1a633fdd03bbe61429cd75c04a27751a81800d3abc03f496a3fc978"
     },
     {
       "id": "msse-en.tl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-vocabulary.3d257d93ee79.en.json",
+      "file": "msse-en/tl-vocabulary.4f84d04a5ff2.en.json",
       "topics": [
         "msse-en.tl-vocabulary.picture-words",
         "msse-en.tl-vocabulary.rhyming",
@@ -234,15 +234,15 @@
         "msse-en.tl-vocabulary.figures-of-speech",
         "msse-en.tl-vocabulary.homophones"
       ],
-      "count": 110,
-      "bytes": 76300,
-      "sha256": "3d257d93ee79ad700ee0d9d74503ac786c99c0de649646d0f7fc94c1a866bc7f"
+      "count": 115,
+      "bytes": 79421,
+      "sha256": "4f84d04a5ff25d70b6474e8bde35c3ae7203131ea12c6e57b9c69b8830215dfb"
     },
     {
       "id": "msse-en.tl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-grammar.96f48ff3eda0.en.json",
+      "file": "msse-en/tl-grammar.8d7dbe731b7f.en.json",
       "topics": [
         "msse-en.tl-grammar.nouns",
         "msse-en.tl-grammar.pronouns",
@@ -255,40 +255,40 @@
         "msse-en.tl-grammar.speech",
         "msse-en.tl-grammar.degrees"
       ],
-      "count": 51,
-      "bytes": 34455,
-      "sha256": "96f48ff3eda0e050742c6e66d1f1a9e3330a04c9cb33961d436ec2b7afe7d613"
+      "count": 53,
+      "bytes": 36406,
+      "sha256": "8d7dbe731b7f728fd964e910afd94141e25a9d10152d754d9d43f779f0348ecf"
     },
     {
       "id": "msse-en.tl-reading",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-reading.04c0270febc5.en.json",
+      "file": "msse-en/tl-reading.c65fb628244a.en.json",
       "topics": [
         "msse-en.tl-reading.prose"
       ],
-      "count": 67,
-      "bytes": 57342,
-      "sha256": "04c0270febc528dfdbd111ccb33bd8d1cb79c5d761032804f8ab173db2673022"
+      "count": 72,
+      "bytes": 61291,
+      "sha256": "c65fb628244a2236e689e21b436772e96a94bf30f8b8f5d7895812f188caa579"
     },
     {
       "id": "msse-en.tl-word-puzzles",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-word-puzzles.9c4d176b983a.en.json",
+      "file": "msse-en/tl-word-puzzles.7f34e1c3c2f5.en.json",
       "topics": [
         "msse-en.tl-word-puzzles.crosswords-riddles",
         "msse-en.tl-word-puzzles.grid"
       ],
-      "count": 19,
-      "bytes": 15998,
-      "sha256": "9c4d176b983a1b8bebd13d6117c29775a5e32dbed72fb0a7c76b888bf6dad16e"
+      "count": 20,
+      "bytes": 16749,
+      "sha256": "7f34e1c3c2f565676f26a38a79dcbe133233221d96511a6d0b4fef7a0f4658dc"
     },
     {
       "id": "msse-en.tl-language-study",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-language-study.cc707d553775.en.json",
+      "file": "msse-en/tl-language-study.e7d7079ea8ae.en.json",
       "topics": [
         "msse-en.tl-language-study.sentence-formation",
         "msse-en.tl-language-study.sentence-types",
@@ -296,15 +296,15 @@
         "msse-en.tl-language-study.modals",
         "msse-en.tl-language-study.tenses"
       ],
-      "count": 56,
-      "bytes": 40063,
-      "sha256": "cc707d5537759d86ed3799d04b12cf62637dd3c668625fe0d64d749568898d39"
+      "count": 63,
+      "bytes": 44448,
+      "sha256": "e7d7079ea8ae90fcf699afdf9142a071ac40458b42221d44205b93dfc4b45724"
     },
     {
       "id": "msse-en.tl-creative-writing",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-creative-writing.093038194a32.en.json",
+      "file": "msse-en/tl-creative-writing.eefc4c04763d.en.json",
       "topics": [
         "msse-en.tl-creative-writing.short-note",
         "msse-en.tl-creative-writing.dialogue",
@@ -315,22 +315,22 @@
         "msse-en.tl-creative-writing.websites",
         "msse-en.tl-creative-writing.stock-expressions"
       ],
-      "count": 39,
-      "bytes": 33368,
-      "sha256": "093038194a3242bffb5ca12fd33199fcff4104309e430b7e5b98ac53beb30d7b"
+      "count": 43,
+      "bytes": 36500,
+      "sha256": "eefc4c04763d66162e66e976d525f021c90ef5780bea2292db602cf30bfb948a"
     },
     {
       "id": "msse-en.tl-misc",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-misc.e308c34c09af.en.json",
+      "file": "msse-en/tl-misc.c5d5f4740f92.en.json",
       "topics": [
         "msse-en.tl-misc.games",
         "msse-en.tl-misc.clock"
       ],
-      "count": 6,
-      "bytes": 4414,
-      "sha256": "e308c34c09af431415eeff739c194a659054a1877017ae2c7a58db59b838f490"
+      "count": 7,
+      "bytes": 4925,
+      "sha256": "c5d5f4740f9278ae20a4db27355bedd4bf0422ebbd1606e743e28c07e3b5b3b1"
     },
     {
       "id": "msse-intel.comprehension",
@@ -972,11 +972,6 @@
     }
   ],
   "counts": {
-    "msse-en.fl-creative-writing.dialogue": {
-      "medium": {
-        "mcq-single": 1
-      }
-    },
     "msse-en.fl-creative-writing.digital": {
       "medium": {
         "mcq-single": 7
@@ -1006,7 +1001,7 @@
     },
     "msse-en.fl-creative-writing.slogans": {
       "medium": {
-        "mcq-single": 4
+        "mcq-single": 3
       }
     },
     "msse-en.fl-grammar.compound-conjunctions": {
@@ -1030,16 +1025,14 @@
         "mcq-single": 2
       },
       "medium-hard": {
-        "mcq-single": 3
+        "mcq-single": 2
       }
     },
     "msse-en.fl-grammar.nouns": {
       "medium": {
-        "mcq-multi": 1,
-        "mcq-single": 1
+        "mcq-multi": 1
       },
       "medium-hard": {
-        "mcq-multi": 1,
         "mcq-single": 1
       }
     },
@@ -1048,7 +1041,7 @@
         "mcq-single": 2
       },
       "medium-hard": {
-        "mcq-single": 5
+        "mcq-single": 4
       }
     },
     "msse-en.fl-grammar.transformation": {
@@ -1067,13 +1060,13 @@
         "mcq-single": 1
       },
       "medium-hard": {
-        "mcq-multi": 3,
+        "mcq-multi": 2,
         "mcq-single": 2
       }
     },
     "msse-en.fl-grammar.wh-questions": {
       "medium": {
-        "mcq-single": 6
+        "mcq-single": 5
       },
       "medium-hard": {
         "mcq-single": 2
@@ -1102,7 +1095,7 @@
     "msse-en.fl-language-study.modals": {
       "medium": {
         "mcq-multi": 2,
-        "mcq-single": 5
+        "mcq-single": 4
       },
       "medium-hard": {
         "mcq-single": 1
@@ -1114,12 +1107,12 @@
         "mcq-single": 5
       },
       "medium-hard": {
-        "mcq-single": 6
+        "mcq-single": 5
       }
     },
     "msse-en.fl-language-study.sentence-kinds": {
       "medium": {
-        "mcq-single": 2
+        "mcq-single": 1
       },
       "medium-hard": {
         "mcq-single": 2
@@ -1138,7 +1131,7 @@
     },
     "msse-en.fl-misc.charts": {
       "medium": {
-        "mcq-single": 4
+        "mcq-single": 3
       }
     },
     "msse-en.fl-misc.loan-words": {
@@ -1157,8 +1150,7 @@
     },
     "msse-en.fl-reading.news": {
       "medium": {
-        "mcq-multi": 1,
-        "mcq-single": 14
+        "mcq-single": 13
       },
       "medium-hard": {
         "mcq-single": 1
@@ -1184,7 +1176,7 @@
     "msse-en.fl-reading.prose": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 17
+        "mcq-single": 12
       },
       "medium-hard": {
         "mcq-single": 1
@@ -1222,16 +1214,11 @@
         "mcq-single": 1
       },
       "medium": {
-        "mcq-single": 9
+        "mcq-single": 8
       },
       "medium-hard": {
         "mcq-multi": 1,
         "mcq-single": 2
-      }
-    },
-    "msse-en.fl-vocabulary.phrasal-verbs": {
-      "medium": {
-        "mcq-single": 1
       }
     },
     "msse-en.fl-vocabulary.synonyms-antonyms": {
@@ -1247,13 +1234,8 @@
     "msse-en.fl-vocabulary.word-building": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 6
+        "mcq-single": 4
       },
-      "medium-hard": {
-        "mcq-single": 1
-      }
-    },
-    "msse-en.fl-word-games.crosswords": {
       "medium-hard": {
         "mcq-single": 1
       }
@@ -1289,8 +1271,7 @@
         "mcq-single": 2
       },
       "medium-hard": {
-        "mcq-multi": 1,
-        "mcq-single": 1
+        "mcq-multi": 1
       }
     },
     "msse-en.tl-creative-writing.advertisements": {
@@ -1300,7 +1281,7 @@
     },
     "msse-en.tl-creative-writing.dialogue": {
       "medium": {
-        "mcq-single": 4
+        "mcq-single": 5
       }
     },
     "msse-en.tl-creative-writing.email": {
@@ -1310,7 +1291,8 @@
     },
     "msse-en.tl-creative-writing.news": {
       "medium": {
-        "mcq-single": 4
+        "mcq-multi": 1,
+        "mcq-single": 5
       }
     },
     "msse-en.tl-creative-writing.short-note": {
@@ -1321,7 +1303,7 @@
     "msse-en.tl-creative-writing.slogans": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 5
+        "mcq-single": 6
       },
       "medium-hard": {
         "mcq-multi": 1
@@ -1347,7 +1329,7 @@
         "mcq-single": 6
       },
       "medium-hard": {
-        "mcq-single": 2
+        "mcq-single": 3
       }
     },
     "msse-en.tl-grammar.punctuation": {
@@ -1360,46 +1342,50 @@
         "mcq-single": 2
       },
       "medium-hard": {
-        "mcq-single": 5
+        "mcq-single": 6
       }
     },
     "msse-en.tl-language-study.modals": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 6
+        "mcq-single": 7
       }
     },
     "msse-en.tl-language-study.parts-of-speech": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 8
+        "mcq-single": 9
       },
       "medium-hard": {
+        "mcq-multi": 1,
         "mcq-single": 6
       }
     },
     "msse-en.tl-language-study.sentence-formation": {
       "medium": {
-        "mcq-single": 8
+        "mcq-single": 10
       },
       "medium-hard": {
-        "mcq-multi": 1,
+        "mcq-multi": 2,
         "mcq-single": 2
       }
     },
     "msse-en.tl-language-study.sentence-types": {
       "medium": {
-        "mcq-single": 7
+        "mcq-single": 8
       }
     },
     "msse-en.tl-language-study.tenses": {
       "medium": {
-        "mcq-single": 16
+        "mcq-single": 15
+      },
+      "medium-hard": {
+        "mcq-single": 1
       }
     },
     "msse-en.tl-misc.clock": {
       "medium": {
-        "mcq-single": 4
+        "mcq-single": 5
       },
       "medium-hard": {
         "mcq-single": 1
@@ -1413,7 +1399,7 @@
     "msse-en.tl-reading.prose": {
       "medium": {
         "mcq-multi": 6,
-        "mcq-single": 32
+        "mcq-single": 37
       },
       "medium-hard": {
         "mcq-multi": 1,
@@ -1423,7 +1409,7 @@
     "msse-en.tl-vocabulary.clue-words": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 12
+        "mcq-single": 13
       }
     },
     "msse-en.tl-vocabulary.figures-of-speech": {
@@ -1442,12 +1428,12 @@
     "msse-en.tl-vocabulary.one-word": {
       "medium": {
         "mcq-multi": 1,
-        "mcq-single": 2
+        "mcq-single": 4
       }
     },
     "msse-en.tl-vocabulary.phrases": {
       "medium": {
-        "mcq-single": 3
+        "mcq-single": 4
       },
       "medium-hard": {
         "mcq-multi": 1,
@@ -1463,6 +1449,9 @@
       "medium": {
         "mcq-multi": 1,
         "mcq-single": 5
+      },
+      "medium-hard": {
+        "mcq-single": 1
       }
     },
     "msse-en.tl-word-puzzles.crosswords-riddles": {
@@ -1473,7 +1462,7 @@
         "mcq-single": 7
       },
       "medium-hard": {
-        "mcq-single": 3
+        "mcq-single": 4
       }
     },
     "msse-en.tl-word-puzzles.grid": {
@@ -2709,74 +2698,71 @@
   },
   "total": 1985,
   "practice": {
-    "msse-en.fl-creative-writing.dialogue": "medium|MSCE PSS Class 8|2026|0|1|marathi-medium",
     "msse-en.fl-creative-writing.digital": "medium|MSCE PSS Class 8|2018|1|4|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
     "msse-en.fl-creative-writing.letter": "medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2022|2|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2023|2|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium",
     "msse-en.fl-creative-writing.news-ads": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|2|english-medium;medium|MSCE PSS Class 8|2024|1|2|english-medium",
     "msse-en.fl-creative-writing.report": "medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2022|1|2|english-medium",
-    "msse-en.fl-creative-writing.slogans": "medium|MSCE PSS Class 8|2019|1|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium",
+    "msse-en.fl-creative-writing.slogans": "medium|MSCE PSS Class 8|2019|1|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
     "msse-en.fl-grammar.compound-conjunctions": "medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
     "msse-en.fl-grammar.correlative-conjunctions": "medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium|MSCE PSS Class 8|2019|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|english-medium",
-    "msse-en.fl-grammar.degrees": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium",
-    "msse-en.fl-grammar.nouns": "medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|marathi-medium",
-    "msse-en.fl-grammar.speech": "medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium",
+    "msse-en.fl-grammar.degrees": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium",
+    "msse-en.fl-grammar.nouns": "medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|english-medium",
+    "msse-en.fl-grammar.speech": "medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium",
     "msse-en.fl-grammar.transformation": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|2|english-medium;medium|MSCE PSS Class 8|2019|1|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium",
-    "msse-en.fl-grammar.voice": "hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium",
-    "msse-en.fl-grammar.wh-questions": "medium-hard|MSCE PSS Class 8|2017|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|2|english-medium",
+    "msse-en.fl-grammar.voice": "hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium",
+    "msse-en.fl-grammar.wh-questions": "medium-hard|MSCE PSS Class 8|2017|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE UPS Class 7|2026|0|2|english-medium",
     "msse-en.fl-language-study.clauses": "medium-hard|MSCE PSS Class 8|2017|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium",
     "msse-en.fl-language-study.figures-of-speech": "hard|MSCE PSS Class 8|2026|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE UPS Class 7|2026|1|1|english-medium",
-    "msse-en.fl-language-study.modals": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|2|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium",
-    "msse-en.fl-language-study.parts-of-speech-tenses": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|2|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|2|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|0|2|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
-    "msse-en.fl-language-study.sentence-kinds": "medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium",
+    "msse-en.fl-language-study.modals": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|2|english-medium",
+    "msse-en.fl-language-study.parts-of-speech-tenses": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|2|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|2|1|english-medium;medium|MSCE PSS Class 8|2017|0|2|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
+    "msse-en.fl-language-study.sentence-kinds": "medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE UPS Class 7|2026|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium",
     "msse-en.fl-language-study.sentence-types": "hard|MSCE PSS Class 8|2019|2|1|english-medium;medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium-hard|MSCE PSS Class 8|2022|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium",
-    "msse-en.fl-misc.charts": "medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|english-medium",
+    "msse-en.fl-misc.charts": "medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE UPS Class 7|2026|1|1|english-medium",
     "msse-en.fl-misc.loan-words": "medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE UPS Class 7|2026|1|1|english-medium",
     "msse-en.fl-reading.dialogues": "medium|MSCE PSS Class 8|2021|1|2|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2024|1|2|english-medium;medium|MSCE PSS Class 8|2026|1|2|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
-    "msse-en.fl-reading.news": "medium-hard|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|3|english-medium;medium|MSCE PSS Class 8|2018|0|2|english-medium;medium|MSCE PSS Class 8|2023|1|2|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|4|english-medium",
+    "msse-en.fl-reading.news": "medium-hard|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|3|english-medium;medium|MSCE PSS Class 8|2018|0|2|english-medium;medium|MSCE PSS Class 8|2023|1|2|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE UPS Class 7|2026|1|4|english-medium",
     "msse-en.fl-reading.notices": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium-hard|MSCE PSS Class 8|2024|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|3|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2019|1|5|english-medium;medium|MSCE PSS Class 8|2023|1|2|english-medium;medium|MSCE PSS Class 8|2024|1|2|english-medium;medium|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2026|1|2|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
     "msse-en.fl-reading.poem": "medium-hard|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2018|1|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|3|english-medium",
-    "msse-en.fl-reading.prose": "medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|3|english-medium;medium|MSCE PSS Class 8|2018|1|2|english-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|2|english-medium;medium|MSCE PSS Class 8|2024|1|3|english-medium;medium|MSCE PSS Class 8|2026|1|5|marathi-medium",
+    "msse-en.fl-reading.prose": "medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|3|english-medium;medium|MSCE PSS Class 8|2018|1|2|english-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2021|1|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|2|english-medium;medium|MSCE PSS Class 8|2024|1|3|english-medium",
     "msse-en.fl-reading.quotations-extracts": "medium-hard|MSCE PSS Class 8|2018|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|2|english-medium",
     "msse-en.fl-reading.write-up": "medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2019|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|2|english-medium;medium|MSCE PSS Class 8|2026|1|1|english-medium;medium|MSCE UPS Class 7|2026|1|3|english-medium",
     "msse-en.fl-vocabulary.abbreviations": "medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2018|1|1|english-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2024|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
     "msse-en.fl-vocabulary.clue-words": "medium|MSCE PSS Class 8|2026|0|1|english-medium",
-    "msse-en.fl-vocabulary.contextual-meaning": "hard|MSCE UPS Class 7|2026|0|1|english-medium;medium-hard|MSCE PSS Class 8|2023|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|0|2|english-medium;medium|MSCE PSS Class 8|2022|0|2|english-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
-    "msse-en.fl-vocabulary.phrasal-verbs": "medium|MSCE PSS Class 8|2026|0|1|marathi-medium",
+    "msse-en.fl-vocabulary.contextual-meaning": "hard|MSCE UPS Class 7|2026|0|1|english-medium;medium-hard|MSCE PSS Class 8|2023|0|1|english-medium;medium-hard|MSCE PSS Class 8|2025|0|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2018|0|1|english-medium;medium|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|0|2|english-medium;medium|MSCE PSS Class 8|2022|0|2|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
     "msse-en.fl-vocabulary.synonyms-antonyms": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium-hard|MSCE PSS Class 8|2021|0|1|english-medium;medium|MSCE PSS Class 8|2017|1|1|english-medium;medium|MSCE PSS Class 8|2022|0|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2023|1|1|english-medium;medium|MSCE PSS Class 8|2024|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE UPS Class 7|2026|1|1|english-medium",
-    "msse-en.fl-vocabulary.word-building": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|2|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
-    "msse-en.fl-word-games.crosswords": "medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium",
+    "msse-en.fl-vocabulary.word-building": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2017|0|1|english-medium;medium|MSCE PSS Class 8|2023|0|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium;medium|MSCE PSS Class 8|2026|1|1|english-medium;medium|MSCE UPS Class 7|2026|0|1|english-medium",
     "msse-en.fl-word-games.grid": "medium-hard|MSCE PSS Class 8|2022|0|1|english-medium",
     "msse-en.fl-word-games.riddles": "medium-hard|MSCE PSS Class 8|2026|0|1|english-medium;medium|MSCE PSS Class 8|2018|1|1|english-medium",
     "msse-en.fl-word-games.word-ladders": "hard|MSCE PSS Class 8|2025|0|1|english-medium",
     "msse-en.fl-word-games.word-register": "medium-hard|MSCE PSS Class 8|2019|0|1|english-medium;medium|MSCE PSS Class 8|2021|0|1|english-medium",
-    "msse-en.fl-word-games.word-web": "medium-hard|MSCE PSS Class 8|2024|2|1|english-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
+    "msse-en.fl-word-games.word-web": "medium-hard|MSCE PSS Class 8|2024|2|1|english-medium;medium|MSCE PSS Class 8|2022|1|1|english-medium;medium|MSCE PSS Class 8|2025|1|1|english-medium",
     "msse-en.tl-creative-writing.advertisements": "medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|2|marathi-medium;medium|MSCE PSS Class 8|2024|1|2|marathi-medium;medium|MSCE UPS Class 7|2026|1|2|marathi-medium",
-    "msse-en.tl-creative-writing.dialogue": "medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
+    "msse-en.tl-creative-writing.dialogue": "medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
     "msse-en.tl-creative-writing.email": "medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
-    "msse-en.tl-creative-writing.news": "medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|2|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium",
+    "msse-en.tl-creative-writing.news": "medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|2|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|2|marathi-medium",
     "msse-en.tl-creative-writing.short-note": "medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|2|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
-    "msse-en.tl-creative-writing.slogans": "medium-hard|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
+    "msse-en.tl-creative-writing.slogans": "medium-hard|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
     "msse-en.tl-creative-writing.stock-expressions": "medium-hard|MSCE PSS Class 8|2017|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium",
     "msse-en.tl-creative-writing.websites": "medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium",
-    "msse-en.tl-grammar.degrees": "medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
+    "msse-en.tl-grammar.degrees": "medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
     "msse-en.tl-grammar.punctuation": "medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
-    "msse-en.tl-grammar.speech": "medium-hard|MSCE PSS Class 8|2019|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2022|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|3|1|marathi-medium",
-    "msse-en.tl-language-study.modals": "medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
-    "msse-en.tl-language-study.parts-of-speech": "medium-hard|MSCE PSS Class 8|2022|0|2|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|2|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|2|marathi-medium",
-    "msse-en.tl-language-study.sentence-formation": "medium-hard|MSCE PSS Class 8|2018|0|2|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|2|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
-    "msse-en.tl-language-study.sentence-types": "medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
-    "msse-en.tl-language-study.tenses": "medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|3|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|2|marathi-medium;medium|MSCE PSS Class 8|2025|3|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|2|marathi-medium",
-    "msse-en.tl-misc.clock": "medium-hard|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
+    "msse-en.tl-grammar.speech": "medium-hard|MSCE PSS Class 8|2019|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2022|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|3|1|marathi-medium",
+    "msse-en.tl-language-study.modals": "medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
+    "msse-en.tl-language-study.parts-of-speech": "medium-hard|MSCE PSS Class 8|2022|0|2|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|2|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|2|marathi-medium;medium|MSCE PSS Class 8|2026|0|1|marathi-medium",
+    "msse-en.tl-language-study.sentence-formation": "medium-hard|MSCE PSS Class 8|2018|0|2|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|2|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
+    "msse-en.tl-language-study.sentence-types": "medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium",
+    "msse-en.tl-language-study.tenses": "medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|3|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|2|marathi-medium;medium|MSCE PSS Class 8|2025|3|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|2|marathi-medium",
+    "msse-en.tl-misc.clock": "medium-hard|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
     "msse-en.tl-misc.games": "medium|MSCE PSS Class 8|2019|1|1|marathi-medium",
-    "msse-en.tl-reading.prose": "medium-hard|MSCE PSS Class 8|2023|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|3|marathi-medium;medium|MSCE PSS Class 8|2018|0|2|marathi-medium;medium|MSCE PSS Class 8|2018|1|3|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|3|marathi-medium;medium|MSCE PSS Class 8|2021|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|3|marathi-medium;medium|MSCE PSS Class 8|2021|2|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|3|marathi-medium;medium|MSCE PSS Class 8|2023|1|4|marathi-medium;medium|MSCE PSS Class 8|2024|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|3|marathi-medium;medium|MSCE PSS Class 8|2025|1|5|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|3|marathi-medium",
-    "msse-en.tl-vocabulary.clue-words": "medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2017|2|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|4|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
+    "msse-en.tl-reading.prose": "medium-hard|MSCE PSS Class 8|2023|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|3|marathi-medium;medium|MSCE PSS Class 8|2018|0|2|marathi-medium;medium|MSCE PSS Class 8|2018|1|3|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|3|marathi-medium;medium|MSCE PSS Class 8|2021|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|3|marathi-medium;medium|MSCE PSS Class 8|2021|2|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|3|marathi-medium;medium|MSCE PSS Class 8|2023|1|4|marathi-medium;medium|MSCE PSS Class 8|2024|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|3|marathi-medium;medium|MSCE PSS Class 8|2025|1|5|marathi-medium;medium|MSCE PSS Class 8|2026|1|5|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|3|marathi-medium",
+    "msse-en.tl-vocabulary.clue-words": "medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2017|2|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|0|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|4|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|1|marathi-medium",
     "msse-en.tl-vocabulary.figures-of-speech": "medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
     "msse-en.tl-vocabulary.homophones": "medium-hard|MSCE PSS Class 8|2023|2|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
-    "msse-en.tl-vocabulary.one-word": "medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium",
-    "msse-en.tl-vocabulary.phrases": "medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
+    "msse-en.tl-vocabulary.one-word": "medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|1|2|marathi-medium",
+    "msse-en.tl-vocabulary.phrases": "medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
     "msse-en.tl-vocabulary.singular-plural-opposites": "medium|MSCE PSS Class 8|2017|1|1|marathi-medium;medium|MSCE PSS Class 8|2018|1|1|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|0|1|marathi-medium",
-    "msse-en.tl-vocabulary.word-formation": "medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
-    "msse-en.tl-word-puzzles.crosswords-riddles": "hard|MSCE PSS Class 8|2023|2|1|marathi-medium;medium-hard|MSCE PSS Class 8|2018|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
+    "msse-en.tl-vocabulary.word-formation": "medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium;medium|MSCE PSS Class 8|2019|0|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2023|1|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE PSS Class 8|2025|1|1|marathi-medium",
+    "msse-en.tl-word-puzzles.crosswords-riddles": "hard|MSCE PSS Class 8|2023|2|1|marathi-medium;medium-hard|MSCE PSS Class 8|2018|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2024|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|1|2|marathi-medium;medium|MSCE PSS Class 8|2019|1|1|marathi-medium;medium|MSCE PSS Class 8|2021|1|1|marathi-medium;medium|MSCE PSS Class 8|2022|0|1|marathi-medium;medium|MSCE PSS Class 8|2024|1|1|marathi-medium;medium|MSCE UPS Class 7|2026|1|1|marathi-medium",
     "msse-en.tl-word-puzzles.grid": "medium-hard|MSCE PSS Class 8|2019|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2022|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2023|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2025|0|1|marathi-medium;medium-hard|MSCE UPS Class 7|2026|0|1|marathi-medium;medium|MSCE PSS Class 8|2017|0|1|marathi-medium;medium|MSCE PSS Class 8|2018|0|1|marathi-medium",
     "msse-intel.analogy.alphabet": "hard|MSCE PSS Class 8|2019|0|1;hard|MSCE PSS Class 8|2023|2|1;hard|MSCE PSS Class 8|2024|0|1;hard|MSCE PSS Class 8|2025|0|1;hard|MSCE PSS Class 8|2026|0|2;medium-hard|MSCE PSS Class 8|2017|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2018|0|1;medium-hard|MSCE PSS Class 8|2021|0|1;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE UPS Class 7|2026|0|1",
     "msse-intel.analogy.figures": "hard|MSCE PSS Class 8|2017|0|1|marathi-medium;hard|MSCE PSS Class 8|2018|0|1;hard|MSCE PSS Class 8|2019|0|1;hard|MSCE PSS Class 8|2023|0|1;hard|MSCE PSS Class 8|2026|0|1;hard|MSCE UPS Class 7|2026|2|1;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE PSS Class 8|2024|0|1;medium-hard|MSCE PSS Class 8|2025|0|1",
@@ -3380,20 +3366,20 @@
       }
     ],
     "chapters": {
-      "msse-en.fl-creative-writing": 28,
-      "msse-en.fl-grammar": 46,
-      "msse-en.fl-language-study": 44,
-      "msse-en.fl-misc": 12,
-      "msse-en.fl-reading": 86,
-      "msse-en.fl-vocabulary": 40,
-      "msse-en.fl-word-games": 11,
-      "msse-en.tl-creative-writing": 39,
-      "msse-en.tl-grammar": 17,
-      "msse-en.tl-language-study": 56,
-      "msse-en.tl-misc": 6,
-      "msse-en.tl-reading": 41,
-      "msse-en.tl-vocabulary": 40,
-      "msse-en.tl-word-puzzles": 19,
+      "msse-en.fl-creative-writing": 26,
+      "msse-en.fl-grammar": 40,
+      "msse-en.fl-language-study": 41,
+      "msse-en.fl-misc": 11,
+      "msse-en.fl-reading": 79,
+      "msse-en.fl-vocabulary": 36,
+      "msse-en.fl-word-games": 9,
+      "msse-en.tl-creative-writing": 43,
+      "msse-en.tl-grammar": 19,
+      "msse-en.tl-language-study": 63,
+      "msse-en.tl-misc": 7,
+      "msse-en.tl-reading": 46,
+      "msse-en.tl-vocabulary": 45,
+      "msse-en.tl-word-puzzles": 20,
       "msse-intel.analogy": 56,
       "msse-intel.classification": 56,
       "msse-intel.coding": 46,

@@ -25,12 +25,8 @@ const path = require("path");
 const L = require("./lib");
 const { check, info } = L;
 
-const KNOWN = {
-  // msse-en items of this paper's tl section (shift marathi-medium) carry syllabus.topic
-  // msse-en.fl-* (the English-medium first-language chapters, subject en-fl) instead of
-  // msse-en.tl-*; the Marathi variant has en-tl, not en-fl, so PYQ's loadAll leaves them out.
-  "msse-7 mr MSCE PSS Class 8 2026 Paper 2": { served: 50, card: 75 },
-};
+// Empty: the 2026 PSS Paper 2 tl rows were re-tagged fl-* -> tl-* in msse-fix-tl-2026.
+const KNOWN = {};
 
 async function medium(browser, base, pack, lang, errors) {
   const ctx = await browser.createBrowserContext();
