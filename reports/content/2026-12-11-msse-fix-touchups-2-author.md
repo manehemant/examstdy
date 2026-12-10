@@ -104,3 +104,39 @@ So the stem was **not** printed with the words inline, and the duplicates were r
    - 1jyqc0zoft: "फक्त काही सदस्य समान".
 2. **3dsv8t5yf2:** please confirm that a stem without the labels reads well next to the figure on a phone. The crop is 748×178, drawn at 306×74 at 390 px width, per the r28 deploy report.
 3. **Blind solve:** no key or option changed. 3dsv8t5yf2's stem lost only words that the figure shows, so a light check is enough.
+
+## Round 2
+
+- **Trigger:** the blind solve (`reports/content/2026-12-11-msse-fix-touchups-2-solve.md`, recorded by the operator in commit 5429f297). It left two rows in `reports/content/feedback/msse-fix-touchups-2.jsonl`: row 7 (nqgohhjsku) and row 8 (dlz59ja4ee).
+
+### msse-intel:nqgohhjsku (row 7)
+
+- **Figure check:** I enlarged `content/msse-intel/img/pup-2023-p2-both-q58.png` to x3.
+  - Figure 1 is 8 squares.
+  - Figure 2 is 8 triangles: 2 above the cross line and 6 in the bottom row.
+  - Figures 3 and 4 are 8 triangles each.
+  - So figure 1 is the only figure divided into squares, as the solver said.
+  - The octagon has 5 shaded parts: top, top right, right, bottom and left. The top left, bottom left and bottom right parts are white. This matches the explanation, so there was no reason to stop.
+- **Changes to the explanation:**
+
+| | Before | After |
+|---|---|---|
+| EN, new sentence before the fraction reading | none | "A shape rule picks out yet another figure: only figure 1 is cut into squares, while figures 2, 3 and 4 are all cut into triangles." |
+| EN ending | "…so the item has two defensible answers." | "…so the item has more than one defensible answer." |
+| MR, new sentence | none | "भागांच्या आकाराचा नियम आणखी वेगळी आकृती निवडतो: फक्त आकृती 1 चे भाग चौरस आहेत, तर आकृती 2, 3 व 4 चे सर्व भाग त्रिकोण आहेत." |
+| MR ending | "…म्हणून या प्रश्नाला दोन समर्थनीय उत्तरे आहेत." | "…म्हणून या प्रश्नाला एकापेक्षा जास्त समर्थनीय उत्तरे आहेत." |
+
+- **Unchanged:** the key (4, MSCE), `key_disputed`, and `key_dispute` (its text does not say "two"). Stem, options, hint, fig, alt, level and toughness are also unchanged. `content/_pyq-keys` was not touched.
+- **Revision:** this is the same round, so `rev` stays 4 and `tr.rev` stays 4. I extended the rev 4 revisions note with a "Round 2" part. `tr.status` stays draft.
+
+### msse-intel:dlz59ja4ee (row 8): no change
+
+- **My opinion:** keep it at hard for msse-7. A three-stage fold with a cut, a dot and the ovals to track is multi-step work at Class 7. The solver used a symmetry check, which is the method the hint points to, and it does make the item quicker. On that basis I think toughness 5 is one step high and 4 would fit better. The level itself is not clearly wrong, so I left it. The reviewer decides.
+
+### Checks and feedback
+
+- **`node tools/validate-content.js --all`:** 0 errors, 1 warning. The warning is the known `pruaz9g6bl` `pyq-accept`.
+- **Feedback** (appended to `reports/content/feedback/msse-fix-touchups-2.jsonl`):
+  - row 9: nqgohhjsku, `fixed`, addressed to the solver;
+  - row 10: dlz59ja4ee level opinion, `open`, for the reviewer to decide;
+  - row 11: Marathi proofread queue, `open`, to the operator. It adds the new nqgohhjsku Marathi text to the queue in row 6.
