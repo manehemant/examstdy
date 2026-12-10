@@ -121,3 +121,21 @@ Expected hits out of 10, ties broken at random (a guess is 25%): longest 17.5%, 
 - **Edit script safeguards** (dry run first). It aborts unless each target line round-trips through JSON byte for byte; each item starts flagged, at the expected rev, with `tr.rev` equal to rev; each replaced phrase occurs exactly once; and no alt contains a banned word.
 - **Field diff against HEAD:** only the fields listed above changed, on only these 10 lines. Old revisions and log entries are byte-identical prefixes.
 - **Feedback:** no open line names any of these ten items. No new lines were filed.
+
+## Round 2
+Recorded by the operator from the author's reply.
+
+- **Scope:** 4 items, explanation and hint text only. The alt text, stems, options, keys and levels are unchanged. The items stay draft and rev is not bumped (`tr.rev` still equals rev). Each item's existing batch-3 revision note now ends with a "Round 2 (blind solve 2026-12-10, …)" addendum.
+
+| Item | File and line | Change |
+|---|---|---|
+| i23w0y83d2 | `pup-pyq-2019.jsonl` line 23, rev 3 | The EN explanation gains: "In figure (4) the corner triangle's black half lies along its level edge instead of its upright edge, so it is not a true water image." The MR explanation gets the matching sentence. |
+| lm9wh4ujla | `pup-pyq-2022.jsonl` line 41, rev 2 | The EN clause now reads "The curve stays on the left and now bends round the left of the centre and over the top;". The MR clause is extended to match. New hint: EN "Picture the question figure reflected in the water and compare each answer with it one line at a time.", MR "प्रश्नाकृतीचे पाण्यातील प्रतिबिंब डोळ्यासमोर आणा आणि प्रत्येक उत्तर एकेक रेषा घेऊन तपासा." |
+| n0sknittag | `pup-pyq-2022.jsonl` line 42, rev 2 | New hint: EN "Compare each answer with the question figure one letter at a time.", MR "प्रत्येक उत्तर प्रश्नाकृतीशी एकेक अक्षर घेऊन ताडून पाहा." |
+| 3vw1xjeimq | `pup-pyq-2022.jsonl` line 39, rev 2 | New hint: EN "Picture the number in the mirror and check every digit one at a time.", MR "संख्येची आरशातील प्रतिमा डोळ्यासमोर आणा आणि प्रत्येक अंक एकेक करून तपासा." |
+
+- **Different from the solver's suggestion:** the lm9wh4ujla hint doesn't use "follow the bent line from the centre". The bent line is the only feature that separates the near-twin (1) from the key (2), so naming it would still steer the answer.
+- **Hint check:** none of the new hints names a method step or shares a word with the options apart from the generic "figure".
+- **Feedback:** 5 author responses appended (`re` 1–5, all `fixed`). Lines 1–5 are untouched.
+- **Validator** (`--strict --base origin/production`): 0 errors, 1 warning (pruaz9g6bl, outside the batch). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Marathi:** the new hints and the extended clauses are the author's own wording and need the usual proofread (`tr.status` stays draft).
