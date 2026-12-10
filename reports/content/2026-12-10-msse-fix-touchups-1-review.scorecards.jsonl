@@ -1,0 +1,8 @@
+{"id":"msse-intel:habjtw237l","verdict":"pass","promotable":true,"reason":"Key (1) re-solved from figure; alt (2) 'almost touching both' true to figure; alt clauses 180/184/180/176 (key ties (3)); MR (2) clause and sentence-2 comma proofread OK; logs/revisions appended; tr.status reviewed may stand"}
+{"id":"msse-intel:9dx202nfwk","verdict":"pass","promotable":true,"reason":"Key (2) re-solved; (2) is (1) mirrored in the TL-BR diagonal (author's mapping verified), so 'changes'/'बदलते' is true of all four; no cue; star alt wording no action"}
+{"id":"msse-intel:m6m0cazra0","verdict":"pass","promotable":true,"reason":"Key (4) by place (MSCE), (3) by colour, already key_disputed; 'each filled cell'/'प्रत्येक भरलेल्या कप्प्यात' exact (two cells empty) and natural; 'usual reading' tidy-up optional (feedback line 6)"}
+{"id":"msse-intel:bx7q7zmoki","verdict":"pass-change-held","promotable":false,"reason":"Misprint note correct and appended; stays flagged for import key hold; key_dispute must record the candidate third-akshar ा rule before the hold is released (feedback line 5)"}
+{"id":"msse-intel:t3ch84850f","verdict":"pass","promotable":true,"reason":"Key (4); medium t1 MSCE-easy by design, excluded from practice by build floor; misprint note correct; English unchanged correctly"}
+{"id":"msse-intel:toh5wmlvx6","verdict":"pass","promotable":true,"reason":"Key (1) 341 = 7^3 - 2; misprint note correct; nothing else changed"}
+{"id":"msse-intel:xft1bewk1z","verdict":"pass","promotable":true,"reason":"Key (3) 243 only multiple of 3; misprint note correct; nothing else changed"}
+{"id":"msse-intel:ann2hodhb4","verdict":"pass","promotable":true,"reason":"Key (4) octagon 7 of 8 sides lined; misprint note correct; rev 4 / tr.rev 4 consistent"}
