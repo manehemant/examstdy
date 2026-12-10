@@ -177,3 +177,64 @@ On the other nine rows only `tr.rev` moved; their Marathi text is unchanged. Fee
   - 0xdewj438c (Q31, hard / 4) needs the corner-sum rule found with no hint in the figure, so hard stands.
 - **Release step:** content-dist is not rebuilt. The images ship under content-hashed names, so `node tools/build-content.js` must run in the release step.
 - **Feedback:** no open feedback line addressed to the author or generator concerns these 14 items (grep over `reports/content/feedback/`).
+
+## Round 2 (solver feedback, 2026-12-10)
+
+Source: `2026-12-10-msse-fix-crops-batch2-solve.md` (12 agree, 2 level-mismatch, 0 disagree) and its six solver→author rows (feedback rows 17-22). All six fixed; none disputed.
+
+**Rules applied:**
+- All six items stay draft.
+- Each item's existing batch `revisions` entry gets a "Round 2" sentence; no rev bump, so `content.mr.tr.rev` = rev = 2 still holds.
+- No stem, option, key, hint, image or provenance change.
+
+| Item | Change | Checked against |
+|---|---|---|
+| whqzf97eac (Q71) | Explanation (en, mr): "Look at N to see this: it is unchanged. Flipped upside down, N would show as И; only a half turn leaves it as N, so the bottom row is turned, not flipped." This replaces "(... N looks the same)". | crop: N in the second figure reads as N |
+| nr1lbxpcrc (Q48) | Explanation (en, mr): "the lower circle" → "the circle" (twice); the last sentence now reads "In the question figure the S-shaped curve does not meet the hexagon: it stays above the hexagon's top edge, and its lowest point is to the right of the hexagon's top right corner with a clear gap between them (easiest to see enlarged)." | `z48q` (3×), below |
+| 0xdewj438c (Q31) | Alt: "A square cut by its middle vertical line, an inner diamond and a level line across the diamond." | crop: the level line joins the diamond's left and right corners and, with the upright line, makes the four inner parts |
+| ux4uvtq53q (Q42) | Alt adds: "Each inner sector sits between two neighbouring outer sectors: 28 between 21 and 35, 19 between 35 and 16, and so on round the wheel." | crop: all eight inner sectors straddle an outer boundary (3 between 24 and 21) |
+| hkfefjv7ln (Q44) | Level medium-hard / 3 → **medium / 1** (packs.msse-7.level and difficulty). Notes end with the bank's MSCE-easy sentence, word for word. | below |
+| rkze7t8u3t (Q49) | Level hard / 4 → **medium-hard / 3**. Explanation (en, mr) adds why each wrong figure fails: figure 1 has the triangles on the side edges, figure 2 a diamond (a square standing on a corner) in the centre, figure 4 four circles instead of two. The centre square is now described as "with its sides level and upright". | crop |
+
+**Q48, enlarged.** The S-shaped curve is the lower edge of the blade shape. It runs from the blade's left point down to its lowest point, then back up to the bone.
+- It stays above the hexagon's top edge throughout.
+- Its lowest point lies to the right of the hexagon's top right corner.
+- At its nearest it is roughly 15-20 native px from that corner (40-60 px on the 3× view, estimated by eye; Bash was unavailable this round, so this was not measured).
+- So "does not touch the hexagon at all" was true, but it suggested a wider gap than there is. The new wording says what is there and points to the enlarged view.
+- Figures 1 and 3 are as described in round 1 (`z48a`).
+- There is one circle; the upper arc belongs to the blade shape.
+
+**Level decisions (the reviewer rules):**
+- **Q44 → medium / 1, MSCE-easy.**
+  - Writer, doctor and lecturer have no subset or exclusion relation to work out: any person can be any mix. So the key is the one-step "all overlap" picture.
+  - Each distractor needs a nesting or a separation that is plainly false.
+  - The solver played it easy, and I had flagged it in round 1.
+  - Toughness 1 takes it out of practice under the no-easy rule. It stays in full papers. Sentence: "MSCE-easy: an easy question in MSCE's own mix, recorded at the lowest served level (medium, toughness 1) under the owner's no-easy rule."
+- **Q49 → medium-hard / 3, not MSCE-easy.**
+  - Each wrong figure fails on one visible feature, and in the solver's consensus check the key is the majority choice on every feature.
+  - The closest call (square or diamond at the centre) is one mirror step, short of the multi-step reasoning hard needs.
+  - It is still a genuine unfolding task with three cuts to track, which is exam-medium work, not easy.
+
+**Not changed (noted by the solver as minor, not addressed to me as a row):**
+- Q44's explanation does not say why figures 1-3 fail.
+- Q50's alt says the dot is "near the top" (it is top left).
+- Q51's alt does not mention the side ticks.
+- Q75's alt is generic.
+- I left these alone to keep the Marathi proofread small; any can be done on request.
+
+**Marathi proofread:** feedback row `batch:msse-fix-crops-batch2:proofread-r2` (open, to the operator).
+- It adds whqzf97eac and rkze7t8u3t to the queue.
+- nr1lbxpcrc's Marathi changed again, so the proofread should use the current text.
+- With round 1's five rows, seven Marathi explanations now await proofreading.
+
+**Checks this round:**
+- Every edit was an exact-string replacement on the six rows. The only JSON escape added is `\"Lower circle\"` inside Q48's revisions note.
+- A field grep shows the right values:
+  - packs and difficulty: line 25 medium / 1, line 30 medium-hard / 3;
+  - rev and tr.rev unchanged: 2 and 2 on all six.
+- **Not run:** `node <tree>/tools/validate-content.js msse-intel --strict --sweep --base 736adbd6` and the commit. Bash is denied in this session (don't-ask mode), so the operator needs to run the validator and commit.
+
+**Changed files (round 2, uncommitted):**
+- `content/msse-intel/pss-pyq-2026.jsonl` (lines 10, 23, 25, 29, 30, 55)
+- `reports/content/feedback/msse-fix-crops-batch2.jsonl` (7 rows appended)
+- `reports/content/2026-12-10-msse-fix-crops-batch2-author.md` (this section)
