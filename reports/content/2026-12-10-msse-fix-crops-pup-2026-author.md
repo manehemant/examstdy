@@ -113,3 +113,18 @@ All eight items were already draft, so there was no new flag and no rev bump. Ea
   - `validate-content.js msse-en --base master`: 0 errors, 0 warnings.
 - **Feedback:** five rows appended to `reports/content/feedback/msse-en-fix-crops-pup-2026.jsonl`: Q23 fixed, Q17 disputed (with reasons), Q19 fixed, and two level notes closed as no change.
 - **content-dist** is still not rebuilt.
+
+## Round 3 (after the review, `2026-12-10-msse-fix-crops-pup-2026-review.md`; feedback rows 17-20)
+
+The items were still draft, so there was no new flag and no rev bump. Each change is a "Round 3" sentence added to the item's existing `revisions` entry from this batch. Keys, options, stems, `optionMarks`, levels, toughness and `_pyq-keys` are unchanged, and `resetProgress` is not set.
+
+| Item | Finding | Outcome |
+|---|---|---|
+| msse-en:15pgejdyss (P2 Q19), line 50 | Hint giveaway (major): "Put N at 12 on the clock and find where 10 is." With the stem and options, this gave North West without the figure | **Fixed.** The hint now reads "Line up the directions on the N sign with the clock face, then see which way the minute hand points from the centre." (the reviewer's wording). I ran the hint-plus-options test with the figure covered. The hint gives no clock number, no position for N and no direction word, so it does not pick out any of the four options. The item has no `tr` block, so there is no Marathi hint and nothing for the proofread. |
+| msse-en:3dsv8t5yf2 (P1 Q17), line 21 | The hint did not fit the options (they already begin with "Over"), and the revisions note gave line numbers where it meant question numbers | **Fixed.** The hint now reads "Like the three words in the tree, check which options are real words made by adding a word after ‘over’." It applies to all four options alike and fits both accepted answers. The note now cites "msse-intel pup-pyq-2025 P2 Q70 and Q61, lines 49 and 60". Feedback row 13 has the same mix-up; it is corrected by the new row, because rows are append only. Round 2's table above says "lines 49 and 60", which was already correct. |
+| msse-en:7ojhoegiic (P1 Q18), line 22 | The alt did not say where the across words cross the column (optional) | **Fixed.** Alt: "... Three across words cross the column at its blanks: C, blank, T at the 2nd cell; G, R, blank, P, E at the 4th; H, blank, T at the 6th." I checked it against the crop. It still names no letter and no completed word. |
+| msse-en:nxft4gp7dt (P2 Q6), msse-en:3dsv8t5yf2 (P1 Q17) | Level notes: consider toughness 3 → 2 | **No change (row status `disputed`, meaning declined for now).** In Q6, all four printed slogans are about the environment, so the globe-to-"Earth" match competes with plausible distractors. In Q17, "overtook" (irregular past) and "overbook" (rare) are still a vocabulary step at this age. The levels were set in the 2026-12-07 audit. `irt` is still a prior (n = 0), so this is left to the next level pass with response data. Toughness 2 or 3 keeps both above the practice floor, so serving would not change. |
+
+- **Validator:** `node <tree>/tools/validate-content.js msse-en --strict --sweep`: 1179 items (1149 approved, 8 draft, 10 flagged, 12 retired), 0 errors, 0 warnings.
+- **Feedback:** four rows appended after row 24: Q19 fixed, Q17 fixed, Q18 fixed, level notes disputed. Rows 1-24 are unchanged. Rows 21-23 (to the solver) and 24 (to the operator) are not mine and are left open.
+- **Next:** a change audit of lines 21, 22 and 50. content-dist is still not rebuilt.
