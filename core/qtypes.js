@@ -298,6 +298,24 @@
         mode = null;
       }, 0);
     }
+    // An entry left "manual" by a view this document never closed (r25 fix round 1, tester Low 1:
+    // a reload with the view open kept {figZoom:true} and "manual", and pushes from it inherited
+    // "manual"). Nothing else in the app sets "manual", so "auto" is the page's own setting. On
+    // load the stale flag goes too (a reloaded view is not open); a Back or Forward onto such an
+    // entry later only gets its setting back, as its flag still marks a view entry of this document.
+    function settle(strip) {
+      try {
+        const h = root.history;
+        const st = h.state;
+        if (strip && st && typeof st === "object" && st.figZoom) {
+          const rest = Object.assign({}, st);
+          delete rest.figZoom;
+          h.replaceState(Object.keys(rest).length ? rest : null, "", root.location.href);
+        }
+        if (h.scrollRestoration === "manual") h.scrollRestoration = "auto";
+      } catch (_) {}
+    }
+    settle(true);
     // The screen moved on under the view (tester, fix round 1: a timed paper's time ran out and
     // core/mock.js showed the results with the view still over them): its figure is gone or
     // hidden, so the view closes too and drops its history entry (closed()).
@@ -331,6 +349,7 @@
     // its history entry now (open() held it back).
     root.addEventListener("popstate", (e) => {
       if (mode !== null) unhold();
+      else if (!eat && !(dlg && dlg.open)) setTimeout(() => { if (mode === null && !(dlg && dlg.open)) settle(false); }, 0);
       if (eat > 0) { eat--; e.stopImmediatePropagation(); if (!eat && dlg && dlg.open && !pushed) push(); return; }
       if (dlg && dlg.open) { e.stopImmediatePropagation(); pushed = false; close(); return; }
       // Forward onto an old entry of ours: the same page, nothing to do.

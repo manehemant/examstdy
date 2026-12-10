@@ -90,9 +90,12 @@ function nodeChecks() {
     "close then reopen: closing drops the history entry at once, and the old Back is eaten before it can close the reopened view");
   // r25: the view's own Back put back the page's scroll from when it opened (undoing the results'
   // move to the top after a time-up); the entry under the view's is "manual" until that Back is past.
-  check(/h\.scrollRestoration = "manual";\s*h\.pushState\(/.test(qt) && /if \(mode !== null\) unhold\(\);\s*if \(eat > 0\)/.test(qt) &&
+  check(/h\.scrollRestoration = "manual";\s*h\.pushState\(/.test(qt) && /if \(mode !== null\) unhold\(\);\s*else if \(!eat && !\(dlg && dlg\.open\)\) setTimeout\([^\n]*settle\(false\)[^\n]*\n\s*if \(eat > 0\)/.test(qt) &&
     /function unhold\(\) \{\s*setTimeout\(\(\) => \{\s*if \(mode === null \|\| \(root\.history\.state && root\.history\.state\.figZoom\)\) return;\s*try \{ root\.history\.scrollRestoration = mode; \}/.test(qt),
     "the view's history entry: the entry under it has scroll restoration off, so its Back leaves the page's scroll alone; the page's own setting comes back after");
+  // r25 fix round 1 (tester Low 1 of r25): a reload with the view open left "manual" and {figZoom:true}.
+  check(/function settle\(strip\) \{[\s\S]{0,400}delete rest\.figZoom;\s*h\.replaceState\(Object\.keys\(rest\)\.length \? rest : null, "", root\.location\.href\);[\s\S]{0,80}if \(h\.scrollRestoration === "manual"\) h\.scrollRestoration = "auto";[\s\S]{0,40}\}\s*settle\(true\);/.test(qt),
+    "on load a stale view entry loses its figZoom flag (the rest of the state kept) and \"manual\" goes back to \"auto\"; a Back or Forward onto a \"manual\" entry gets \"auto\" back too");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
@@ -101,6 +104,8 @@ function nodeChecks() {
     "versions: strings v34, qtypes v18, qlink v12, landing v11, styles v86, mock v28, SHELL_VERSION 168 (or later)", sw && sw[1]);
   check(v(/core\/strings\.js\?v=(\d+)/) >= 35 && v(/core\/qtypes\.js\?v=(\d+)/) >= 19 && v(/core\/mock\.js\?v=(\d+)/) >= 29 && v(/core\/pyq\.js\?v=(\d+)/) >= 24 && Number(sw && sw[1]) >= 169,
     "r25 versions: strings v35, qtypes v19, mock v29, pyq v24, SHELL_VERSION 169 (or later)", sw && sw[1]);
+  check(v(/core\/qtypes\.js\?v=(\d+)/) >= 20 && Number(sw && sw[1]) >= 171,
+    "r25 fix round 1 versions: qtypes v20, SHELL_VERSION 171 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -380,6 +385,46 @@ async function signedIn(browser, base, errors, lang, size) {
   } catch (e) { check(false, `signed in ${tag0}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
+// r25 fix round 1 (tester Low 1 of r25): a reload (pull to refresh) with the view open left the
+// tab "manual" ({figZoom:true} kept), and every entry pushed from it inherited "manual". After
+// the reload: "auto", the flag gone and the rest of the state kept; a new push "auto"; Back onto
+// the entry under the old view's "auto" too.
+async function reloadOpen(browser, base, errors, lang, size) {
+  const tag = `reload with the view open ${size.width} ${lang}`;
+  const { ctx, page } = await fresh(browser, errors, tag, lang, size, { signedIn: true });
+  try {
+    await page.goto(base + PACK + "/", { waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+    if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+    await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, FULL_ID);
+    await page.waitForSelector("#pfQText .qt-fig .qt-fig-zoom", { timeout: 20000 });
+    await page.click("#pfQText .qt-fig .qt-fig-zoom");
+    const opened = await dlgOpen(page);
+    const before = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state }));
+    check(opened && before.sr === "manual" && before.st && before.st.figZoom === true, `${tag}: the view is open on its own "manual" history entry (the setup)`, before);
+    await page.reload({ waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack(), { timeout: 30000 }).catch(() => {});
+    await L.sleep(500);
+    const after = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state, open: !!(document.getElementById("figZoom") && document.getElementById("figZoom").open) }));
+    const rest = Object.assign({}, before.st);
+    delete rest.figZoom;
+    const kept = Object.keys(rest).every(k => after.st && JSON.stringify(after.st[k]) === JSON.stringify(rest[k]));
+    check(after.sr === "auto" && !(after.st && after.st.figZoom) && !after.open && kept,
+      `${tag}: after the reload the setting is "auto", the figZoom flag is gone and the rest of the state is kept`, { before, after });
+    const pushed = await page.evaluate(() => { history.pushState({ probe: 1 }, "", location.href); return history.scrollRestoration; });
+    check(pushed === "auto", `${tag}: a new entry pushed after the reload is "auto"`, pushed);
+    // Back over the probe entry, then Back onto the entry under the old view's (its old "manual").
+    await page.evaluate(() => history.back());
+    await L.sleep(400);
+    await page.evaluate(() => history.back());
+    await L.sleep(1500);
+    await page.waitForFunction(() => document.readyState === "complete", { timeout: 30000 }).catch(() => {});
+    const under = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state }));
+    check(under.sr === "auto" && !(under.st && under.st.figZoom), `${tag}: Back onto the entry under the old view's reads "auto"`, under);
+  } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
+}
+
 // Every image figure of msse-4 and msse-7 (content-dist, by the packs in each item's levels),
 // one entry per picture: { pack: [{ id, src, alt }] }.
 function packFigures() {
@@ -482,6 +527,7 @@ async function browserChecks() {
         if (part("out")) { try { await signedOut(browser, base, errors, lang, size); } catch (e) { check(false, `signed out ${size.width} ${lang}: ran to the end`, String(e.stack || e).slice(0, 600)); } }
         if (part("in")) await signedIn(browser, base, errors, lang, size);
       }
+      if (part("in")) await reloadOpen(browser, base, errors, lang, SIZES[0]);
     }
     // SCHOLAR_R22_ONLY="figs": every figure of both packs only.
     if (!only.length || only.includes("figs")) {
