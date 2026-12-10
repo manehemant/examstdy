@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "1aa42cd85bd4",
+    "version": "ad1d8b122cea",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -3338,15 +3338,15 @@
         "id": "msse-intel.water-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/water-image.786656d1d989.en.json",
+        "file": "msse-intel/water-image.6f19932a543b.en.json",
         "topics": [
           "msse-intel.water-image.figures",
           "msse-intel.water-image.numbers",
           "msse-intel.water-image.letters"
         ],
         "count": 36,
-        "bytes": 35134,
-        "sha256": "786656d1d989bddd63316cc678869e7c2d7c61d180c14856592cf26fc7a2c831",
+        "bytes": 41696,
+        "sha256": "6f19932a543bced0151f116866ee692325c2d49eec6113dbc5035ae8194b10cf",
         "langs": {
           "mr": {
             "file": "msse-intel/water-image.40c53a99fac4.mr.json",
@@ -3360,15 +3360,15 @@
         "id": "msse-intel.mirror-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/mirror-image.9db37a008609.en.json",
+        "file": "msse-intel/mirror-image.14a684bfd555.en.json",
         "topics": [
           "msse-intel.mirror-image.figures",
           "msse-intel.mirror-image.numbers",
           "msse-intel.mirror-image.letters"
         ],
         "count": 39,
-        "bytes": 38878,
-        "sha256": "9db37a008609bf1613484e45ed5c8bb2f2d1b72c5ce894fd2e44f7237fe9a842",
+        "bytes": 43811,
+        "sha256": "14a684bfd555ebbe3562f3dd9ff34f36f0f34d3fa7b3dcc914e52155f4185a2d",
         "langs": {
           "mr": {
             "file": "msse-intel/mirror-image.b47698610c81.mr.json",
