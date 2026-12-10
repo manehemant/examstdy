@@ -194,3 +194,58 @@ Every key is single and defensible, and every stored key matches the official ke
 - **To the solver:** the missed statement-subset cue on 4kvy4zj7ux, the missed stem-readable key and hint giveaway on yst1bt8p3q, and the "hint plus options leaves more than one option on every item" claim, which is wrong for yst1bt8p3q.
 - **To the operator:** the review row.
 - Proofread rows 3 and 14 stay open.
+
+## Re-check (round 3)
+
+- **Reviewer:** xp-quality-reviewer, 2026-12-11
+- **Tree:** detached at `origin/msse-fix-crops-batch5` ccd1408f (author round 3), against this review's commit e59bd2a5.
+- **Inputs:** the author report's "Round 3 (after the review)" section and the three new rows in `reports/content/feedback/msse-fix-crops-batch5.jsonl` (closure rows for 4kvy4zj7ux and yst1bt8p3q, and the new `proofread-r3` queue row).
+
+### Verdict: PASS (17 of 17 promotable)
+
+- **Scope confirmed:** `git diff e59bd2a5 -- content` touches exactly two rows: `content/msse-math/pss-pyq-2023.jsonl` (4kvy4zj7ux) and `content/msse-math/pup-pyq-2026.jsonl` (yst1bt8p3q). A field-by-field script diff of both files (51 and 52 rows) shows no other row changed, none added and none removed. Outside `content/`, only the author report and the feedback file changed.
+- **4kvy4zj7ux (PSS23 Q63): PASS.**
+  - The changed fields are `packs.msse-7.level` medium-hard → medium, `difficulty.label` medium-hard → medium, `difficulty.toughness` 3 → 1, a Round 3 paragraph added to the rev 2 revisions note, and `notes`. All three level fields agree: medium/1.
+  - `notes` now ends with the bank's standard sentence, word for word: "MSCE-easy: an easy question in MSCE's own mix, recorded at the lowest served level (medium, toughness 1) under the owner's no-easy rule." The same sentence appears 974 times across 75 content files.
+  - Stem, options, key (idx 1 = official 2), alt, explanation (en, mr) and hint are unchanged. I re-solved it: A is false, B and C are true, so the answer is "B and C". The hint ("Check each statement against the figure one by one") is method-only.
+- **yst1bt8p3q (PUP26 Q64): PASS.**
+  - The changed fields are `difficulty.toughness` 2 → 1 (label and `packs.msse-4.level` stay medium), the hint (en, mr), a Round 3 paragraph in the revisions note, and `notes`, which carries the same standard MSCE-easy sentence word for word.
+  - **New hint, en:** "Locate the stem's face on the drawing first, then see where each listed face lies relative to it." **mr:** "आधी प्रश्नातील पृष्ठ आकृतीत शोधा, मग दिलेले प्रत्येक पृष्ठ त्याच्या तुलनेत कुठे आहे ते पाहा." The mr hint matches the en hint (read, not proofread).
+  - **Hint-plus-options test:** the hint names no face and no corner letter. It states neither the shared-edge rule nor "opposite", and it shares no word or letter group with the key PJMS. With the options it tells a student nothing about which face is the answer, so all four stay open on the hint alone. The letter cue that remains (PJMS is the only option sharing no letter with QKLR) belongs to the printed item. It is priced into medium/1 and is not something the hint adds. The old giveaway is gone.
+  - Key (idx 0 = official 1), alt, explanation, stem and options are unchanged. I re-solved it: QKLR is the right end and PJMS is opposite it.
+- **Practice floor:** `packs/msse-4/pack.json` and `packs/msse-7/pack.json` both have `practice.pyq.floor: true`. `core/pyq.js` `belowFloor` returns true for `_toughness === 1`, so `inPractice` is false for both rows. They are kept out of topic, daily and mock practice and stay in their full papers (PSS 2023 Paper 1 and PUP 2026 Paper 1, old format) as printed. Neither row is labelled easy.
+- **Records:** no rev bump and no new log entry. Round 3 is folded into each row's rev 2 revisions entry, which matches the round-2 precedent in this batch. `tr.rev` = rev = 2 and `tr.status` is draft. Both rows are still `draft`. I changed no status.
+- **Tools:** `node tools/validate-content.js msse-math --strict --sweep --base e59bd2a5` reports 1092 items (1053 approved, 16 draft, 4 flagged, 19 retired), 0 errors and 0 warnings. These are printed papers with no generator, so no `--check` or seed sweep applies.
+- **No-solve cues:** the round-1 table stands. The two held cue rows (statement subset on 4kvy4zj7ux, stem-readable key on yst1bt8p3q) are now priced in at medium/1 and kept out of practice by the floor. The "hint settles the key with the options" row is now 0 of 15.
+- **Minor, no action:** the two author closure rows carry `"from":"xp-quality-reviewer"` (copied from the rows they close), while their notes say xp-content-author appended them. They are traceable, so this does not block anything.
+
+### Final promotable list for the whole batch (17)
+
+- msse-intel:x4hbhbdl8q
+- msse-math:2cqsgmj064
+- msse-math:4kvy4zj7ux (MSCE-easy medium/1; full papers only under `pyq.floor`)
+- msse-math:5hz5rj2zpb
+- msse-math:6dc11rr3bh
+- msse-math:6e31iieos6 (MSCE-easy medium/1; full papers only under `pyq.floor`)
+- msse-math:7xqqgo0op9
+- msse-math:ccj1ubb9ph
+- msse-math:elz5tqxaqe
+- msse-math:gbj1psq3sv
+- msse-math:m7h20d0k5d
+- msse-math:n99bfbffzd (set stimulus; members ee27ba719r and 2xrm2l0dhg are approved and unchanged)
+- msse-math:qxgmeeliw2
+- msse-math:v048fxm36q (set stimulus; members smm5zwf4f8 and c2p8y71w84 are approved and unchanged)
+- msse-math:v81upmmzzy
+- msse-math:wauu9viisk
+- msse-math:yst1bt8p3q (MSCE-easy medium/1; full papers only under `pyq.floor`)
+
+### Spot-check and error rates
+
+- **Spot-check:** 2% of the 17 passed rows, rounded up, is 1. Seed 20261211 mod 17 = 16, and index 16 of the sorted passed ids is **msse-math:yst1bt8p3q**. The round-1 sample, msse-math:ccj1ubb9ph, stays in the owner's sample too.
+- **Error rates (95% Wilson):**
+  - Key errors: 0 of 19 keyed questions, 0–16.8%.
+  - Crop errors: 0 of 16, 0–19.4%.
+  - Rows still held after round 3: 0 of 17, 0–18.4%.
+  - Rows held at the first review: 2 of 17 = 11.8%, 3.3–34.3%.
+- **Open but not blocking:** the Marathi proofread queues `batch:msse-fix-crops-batch5:proofread`, `:proofread-r2` and `:proofread-r3` (the yst1bt8p3q mr hint).
+- **Release step:** run `node tools/build-content.js` after promotion.
