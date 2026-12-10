@@ -63,3 +63,27 @@ The aspect ratios are 0.83 (Q14), 2.43 (Q15) and 1.81 (Q22). They are in line wi
   - Measured only, not opened: `pup-2026-p1-en-q17`; `pup-2026-p1-en-q18`, `pup-2026-p2-mr-q6` (ink reaches the right edge, likely the border); `pup-2026-p2-mr-q1`, `-q10` and `-q19` (ink reaches the left and top edges).
 
   Several of these are picture-option items (q23 "Sift", q1 punctuation boxes), where the options must stay in the figure. Only the number, stem and border would go. They need their own brief. The PSE and UPS 2026 figures are already diagram-tight (12 px margins, ink clear of the edges).
+
+## Round 2 (alt-text leaks, review `reports/content/2026-12-10-msse-fix-crops-2026-review.md`)
+
+Round 1 checked only that each alt matched its figure. I should also have run the alt-leak test against the key (does the alt, read with the options, give the key or a step the student must do?). Both items were already draft, so this was an alt-only edit. I re-read each alt against its key and its figure (both PNGs opened again).
+
+**msse-en:hxemkmbxf5 (Q22, key "o, r")**
+- Old: `Crossword: CHANDRAYAAN across; below it M O _ N (Moon) and V I K _ A M (Vikram) across; down through the R of Chandrayaan: R _ V E _ (rover); down through an A: L A N D.`
+- New: `Crossword grid. Across: 'Chandrayaan'; below it 'M o _ n'; at the bottom 'V i k _ am'. Down: 'L a n d' through the second a of Chandrayaan, and 'r _ v e _' from the r of Chandrayaan, with its two blanks in the rows 'M o _ n' and 'V i k _ am'.`
+- The three completed words are gone. Letters and blanks are given as printed: lower case as in the booklet, and "am" written together because the booklet prints it in one cell. Where the blanks sit is visible to a sighted student, so stating it is not a solving step. Neither "o" nor "r" appears in the alt as a filled letter in a blank.
+
+**msse-en:37an265nb4 (Q14, key Chef)**
+- Old: `A man in a tall white cook's cap and apron holding a sign that reads 'Increase my salary'.`
+- New: `A man in a tall, puffy white pleated cap and an apron with a smiley badge, holding a sign that reads 'Increase my salary'.`
+- No job word is left (cook, chef, kitchen, baker). The cap, apron, badge and sign are all in the drawing.
+
+**msse-en:fni3p2wiau (Q15, key Less):** the alt-leak test passes, and the alt is unchanged. It reads `Word web with 'Back' in the centre joined to 'Yard', 'drop', 'ground' and a box with a question mark.` It does not contain "backless" or "less". "backless" appears only in the explanation, which is shown after answering.
+
+**Marathi side:** none of these rows has a `tr` or `mr` block (`content` holds `en` only), and no other bank row uses these three images, so there is no other alt to fix.
+
+**Records:** no rev bump. Reviewers asked for one bump per batch, so I extended this batch's existing `revisions` entry on each item instead (Q14 rev 4, Q22 rev 3) with a "Round 2" sentence giving the alt change. The stale "alt text still matches" wording in those entries is replaced. Status stays draft. No stem, option, key, level or toughness change, and `resetProgress` is not set.
+
+**Validator:** `node <tree>/tools/validate-content.js --all` gives 0 errors and 1 warning, the known `pyq-accept` on msse-intel:pruaz9g6bl. msse-en shows 0/0 with 3 draft.
+
+**Main checkout:** Bash refused `git -C … status`. I grepped `C:\Users\anoop\Projects\SATPrep\content` instead: it has neither the new alt text nor any `msse-fix-crops-2026` string. The main checkout's `pss-pyq-2026.jsonl` still has its 57 rows with the old alt. All round-2 edits were made by absolute path in the tree.
