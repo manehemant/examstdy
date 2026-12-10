@@ -68,10 +68,10 @@ On all 13 rows:
 
 ### msse-intel:sqnl5hd6bl (Q38): explanation (en, mr)
 - **Old:** "Compare the bird's crest, the pattern on its neck and the marks at the base. Only option 4 matches the question figure exactly."
-- **Why it changed:** the crest decides nothing, and the eye was left out. This is the 08cpmyb19f lesson: when the deciding detail is small, the explanation says where to look.
+- **Why it changed:** the old text named the crest but left out the eye, which is the first difference to find in (2). (Corrected in round 2: this line first said "the crest decides nothing", which is wrong; (2)'s crest curls also bend away from each other.) This is the 08cpmyb19f lesson: when the deciding detail is small, the explanation says where to look.
 - **New (en):** "Compare one small part at a time. Figure (4) matches the question figure in every detail. Figure (1) has only one black dot on the neck band instead of two; figure (2) has a white eye instead of a black one; figure (3) has a white half-circle at the base instead of a black one." Checked at 3× (`z38`).
 - **Marathi:** the same content.
-- **Alt:** unchanged. "differ in small details such as the eye, the neck pattern and the base mark" is true.
+- **Alt:** unchanged in round 1. It was true, but it did not let a screen-reader user solve the item; rewritten in round 2.
 
 ### msse-intel:zoxvjhbz1q (en Q49): alt
 The "Options: (1) ...; (4) ..." sentence is dropped, so the alt is now "Code table: A triangle, B square, C circle with a cross, D plus, E black dot, F double bar, G backslash." The stem already carries the table as text.
@@ -157,3 +157,28 @@ In `reports/content/feedback/msse-fix-crops-batch3.jsonl` (append-only):
 - `content/msse-intel/pup-pyq-2024.jsonl` (lines 10, 11, 20, 23, 40, 41, 51)
 - `reports/content/feedback/msse-fix-crops-batch3.jsonl` (5 rows appended)
 - `reports/content/2026-12-11-msse-fix-crops-batch3-author.md` (this file)
+
+## Round 2 (after the blind solve)
+
+- **Author:** xp-content-author, 2026-12-11, detached worktree at origin/msse-fix-crops-batch3 (7dfc11ae).
+- **Inputs:** `2026-12-11-msse-fix-crops-batch3-solve.md` (12 AGREE, 1 AMBIGUOUS already `key_disputed`, 0 DISAGREE) and its four open author rows in the feedback file.
+- **Scratch:** `%TEMP%\crops-b3-r2\` (`zoom.py`, `zoom2.py` for 2x and 5x crest views of Q38; `edit.js`; `fielddiff.js`; `fb.js`).
+- **Rev:** not bumped on any row. Each row's existing crop-batch-3 `revisions` entry gets a "Round 2 (solver, ...)" sentence. Keys, stems, options, hints, provenance, `key_disputed` and `_pyq-keys` are unchanged. A field diff against 7dfc11ae shows only the fields listed below changed.
+
+| Item | Fields changed | Change |
+|---|---|---|
+| sqnl5hd6bl (2024 Q38) | `fig.alt`, en + mr explanation, revision note | **Alt** is now per figure, in one fixed order (crest, eye, neck band, base). Each figure is described in full, so none stands out and the answer is not named: question figure with two crest curls both bent left, black eye, two black dots on the neck band, wavy double line, black half-circle at the base; then (1) one dot; (2) curls bent away from each other and a white eye; (3) white half-circle; (4) everything as in the question figure. **Explanation (en, mr):** figure (2) now also says its crest curls bend away from each other instead of both to the left. I checked this at 5x: the question figure and (1), (3) and (4) all have both curls bent left. **Correction:** round 1's "the crest decides nothing" was wrong. It is fixed above and in the row's revision note. (2)'s eye already rules (2) out, so the crest is a second difference, not the deciding one. |
+| zoxvjhbz1q (2024 en-Q49) | `packs.msse-4.level`, `difficulty.label`, `difficulty.toughness`, `notes`, revision note | **medium-hard / 3 → medium / 1**, with the standard MSCE-easy note. **Ruling: agree with the solver.** The item takes one everyday opposite (good/bad), then three table lookups. The one near miss (⊗ ∆ +, the sign for C in B's place) falls on a single correct lookup of B, and no option reverses the order. Under the owner's no-easy rule it goes at the lowest served level, like mqac5o6o9d and 0xjojkdtcy in the same paper. `practice.pyq.floor` keeps it out of practice. The Marathi-medium Q49 (d187r4ez94) is a different question and is not re-rated. |
+| nqgohhjsku (2023 Q58) | en + mr explanation, revision note | Both explanations now say that two rules give the key: (a) more shaded than white; (b) shaded parts = number of sides (rectangle 4, triangle 3, square 4, but the octagon has 5, not 8). The closing sentence on the fraction reading ("two defensible answers") stays. `key_disputed` and `key_dispute` are unchanged; the reviewer decides. |
+| y1gaht7r4n (2024 Q52) | `packs.msse-4.level`, `difficulty.label`, `difficulty.toughness`, revision note | **medium-hard / 3 → medium / 2.** **Ruling: agree with the solver.** One shape stays fixed and the other three cycle in three steps, so the missing group repeats group 1. (3) and (4) fall at a glance on the hexagon's place, and (2) falls on the order of the last two shapes. It is not toughness 1, because the cycle still has to be found and followed over three groups. That is exam-medium work, at the level of the bank's other medium / 2 items. |
+
+**Marathi:** the changed `content.mr.explanation` text on sqnl5hd6bl (round 2 clause) and nqgohhjsku (sides rule) needs the human proofread. `tr.status` stays draft. Both are queued by a new open row to the operator that extends row 9's queue (cgqtc2qf2k's round 1 text is still in it). The alt has no Marathi field.
+
+**Checks**
+- `node tools/validate-content.js msse-intel --strict --sweep --base d7921f4c`: 0 errors, 1 warning (the known `pyq-accept` on pruaz9g6bl). 1224 items: 1161 approved, 13 draft, 30 flagged, 20 retired.
+- `fielddiff.js`: the 4 rows above are the only lines changed in the two files, and each changed only its listed fields.
+- `edit.js` guards: each row was draft; each old text matched exactly before replacement; key and rev were unchanged; the last revision entry was the batch-3 entry at the current rev; JSON round-trip passed.
+
+**Feedback:** 4 closure rows appended (sqnl5hd6bl, zoxvjhbz1q, nqgohhjsku, y1gaht7r4n, all `fixed`, `fixedIn` "msse-fix-crops-batch3 (author round 2)"), plus 1 open proofread row to the operator. Nothing was disputed.
+
+**For the reviewer:** (1) Rule on nqgohhjsku's `key_disputed` now that two rules converge on (4). The fraction reading still leaves (2) and (4) both odd. (2) The sqnl5hd6bl alt lets a screen-reader user find the identical figure. That is the accepted house style for match items (as on cgqtc2qf2k and tw06el6jnw).
