@@ -2967,9 +2967,9 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "4014e9d2046a",
+    "version": "81f830c09b71",
     "generator": "tools/build-content.js",
-    "asOf": "2026-12-10",
+    "asOf": "2026-12-11",
     "banks": {
       "msse-en": {
         "idPrefix": "msse-en:",
@@ -3333,7 +3333,7 @@
         "id": "msse-intel.classification",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/classification.27d82aec51ab.en.json",
+        "file": "msse-intel/classification.0697fb481818.en.json",
         "topics": [
           "msse-intel.classification.words",
           "msse-intel.classification.figures",
@@ -3341,8 +3341,8 @@
           "msse-intel.classification.alphabet"
         ],
         "count": 117,
-        "bytes": 93040,
-        "sha256": "27d82aec51ab44f1078f306c5690233e2888f9a54425d5ae32cf6def6749ffd4",
+        "bytes": 93293,
+        "sha256": "0697fb48181800cf39e8f813f8e30399bceea86d49cc8c4338fd636df8c3ee58",
         "langs": {
           "mr": {
             "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -3356,7 +3356,7 @@
         "id": "msse-intel.analogy",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/analogy.6a6718e094d9.en.json",
+        "file": "msse-intel/analogy.be84e4197962.en.json",
         "topics": [
           "msse-intel.analogy.words",
           "msse-intel.analogy.figures",
@@ -3364,8 +3364,8 @@
           "msse-intel.analogy.alphabet"
         ],
         "count": 114,
-        "bytes": 132976,
-        "sha256": "6a6718e094d95042e0d070b765798f8a81ab57d85f7b00cc9911e940ee175950",
+        "bytes": 132966,
+        "sha256": "be84e4197962dab697513767c052912f870c01e20f7afdb4d1a2ebe2b1299048",
         "langs": {
           "mr": {
             "file": "msse-intel/analogy.fc90c9bbaa0f.mr.json",
@@ -3379,7 +3379,7 @@
         "id": "msse-intel.series",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/series.762efbb97dc9.en.json",
+        "file": "msse-intel/series.83cac18b9279.en.json",
         "topics": [
           "msse-intel.series.numbers",
           "msse-intel.series.figures",
@@ -3388,8 +3388,8 @@
           "msse-intel.series.alphabet"
         ],
         "count": 107,
-        "bytes": 94954,
-        "sha256": "762efbb97dc9a671cd74da660c52a02bb3bf02fd047fcb6d9731083b3b5392da",
+        "bytes": 96351,
+        "sha256": "83cac18b9279394fdba3ea2f5cfd2e9f9ed3e6f4f0aa765f3122d2f198c3cd89",
         "langs": {
           "mr": {
             "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -3403,7 +3403,7 @@
         "id": "msse-intel.like-terms",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/like-terms.0c294716b1d9.en.json",
+        "file": "msse-intel/like-terms.bc936a70609c.en.json",
         "topics": [
           "msse-intel.like-terms.words",
           "msse-intel.like-terms.figures",
@@ -3411,8 +3411,8 @@
           "msse-intel.like-terms.alphabet"
         ],
         "count": 68,
-        "bytes": 68704,
-        "sha256": "0c294716b1d97186d1001e3958027880ea55117de460f891939cf063d84325eb",
+        "bytes": 69713,
+        "sha256": "bc936a70609c691dd3873f0429a662dc584d69df478055dc1880290fd95dcc94",
         "langs": {
           "mr": {
             "file": "msse-intel/like-terms.c72b55ed3ccf.mr.json",
@@ -3426,7 +3426,7 @@
         "id": "msse-intel.water-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/water-image.32a965862ba7.en.json",
+        "file": "msse-intel/water-image.efe7aa445b83.en.json",
         "topics": [
           "msse-intel.water-image.figures",
           "msse-intel.water-image.numbers",
@@ -3434,7 +3434,7 @@
         ],
         "count": 36,
         "bytes": 73262,
-        "sha256": "32a965862ba74b4bddb21c3ee9d041244505e96451013a5aa988a7e62a873470",
+        "sha256": "efe7aa445b8345a0b1b14e9c6d2c32593be2c96f34e61d3fa12e985c98af710f",
         "langs": {
           "mr": {
             "file": "msse-intel/water-image.6d43a9177315.mr.json",
@@ -3448,15 +3448,15 @@
         "id": "msse-intel.mirror-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/mirror-image.5852c626d1ef.en.json",
+        "file": "msse-intel/mirror-image.5ee06c839e1d.en.json",
         "topics": [
           "msse-intel.mirror-image.figures",
           "msse-intel.mirror-image.numbers",
           "msse-intel.mirror-image.letters"
         ],
         "count": 39,
-        "bytes": 71628,
-        "sha256": "5852c626d1ef955a1724929d587473938acfa87e9cf624ff78ee85dfdfecb6f5",
+        "bytes": 71946,
+        "sha256": "5ee06c839e1dbb7711245874ae53a6a53803633bb2dec3ec3eca783f7dc164bd",
         "langs": {
           "mr": {
             "file": "msse-intel/mirror-image.d532ddc421d5.mr.json",
@@ -3470,13 +3470,13 @@
         "id": "msse-intel.similar-figures",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/similar-figures.391e7032dba4.en.json",
+        "file": "msse-intel/similar-figures.b517df07772d.en.json",
         "topics": [
           "msse-intel.similar-figures.figures"
         ],
         "count": 23,
-        "bytes": 27433,
-        "sha256": "391e7032dba475af82e1cdece61199b9af311025a64ae924ec7fd5b0791a2d74",
+        "bytes": 30108,
+        "sha256": "b517df07772d0d0d8ce8e1169be242b7c26709078bf77fe42281d38eb7db9771",
         "langs": {
           "mr": {
             "file": "msse-intel/similar-figures.b6f0734a8c9e.mr.json",
@@ -3490,14 +3490,14 @@
         "id": "msse-intel.logic",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/logic.c960e28cff92.en.json",
+        "file": "msse-intel/logic.4ce5348cf062.en.json",
         "topics": [
           "msse-intel.logic.verbal",
           "msse-intel.logic.counting-figures"
         ],
         "count": 98,
-        "bytes": 85978,
-        "sha256": "c960e28cff922b2036f3b7c739891ef530efa7f5ccaef3fd94c1cc1693f1bdad",
+        "bytes": 86186,
+        "sha256": "4ce5348cf062c99b6c5249aa04eb760165db9b5ce2348874b30684410ce8d7b9",
         "langs": {
           "mr": {
             "file": "msse-intel/logic.55a20945283d.mr.json",
@@ -3511,7 +3511,7 @@
         "id": "msse-intel.puzzles",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/puzzles.08f77f7481bc.en.json",
+        "file": "msse-intel/puzzles.cbae2016a7f6.en.json",
         "topics": [
           "msse-intel.puzzles.queue-position",
           "msse-intel.puzzles.directions",
@@ -3522,8 +3522,8 @@
           "msse-intel.puzzles.number-rule"
         ],
         "count": 175,
-        "bytes": 152206,
-        "sha256": "08f77f7481bc3b57d635d283d17ae1585f88c3ad25d10c331cbb891486ad1e46",
+        "bytes": 152289,
+        "sha256": "cbae2016a7f636521467afe89b1066c3c21d2ee3c1aa0f4a80ad0ac342117465",
         "langs": {
           "mr": {
             "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",
@@ -3537,7 +3537,7 @@
         "id": "msse-intel.coding",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/coding.144e64dba742.en.json",
+        "file": "msse-intel/coding.2b665c78020d.en.json",
         "topics": [
           "msse-intel.coding.symbols-numbers-words",
           "msse-intel.coding.figures",
@@ -3545,8 +3545,8 @@
           "msse-intel.coding.letters"
         ],
         "count": 102,
-        "bytes": 99099,
-        "sha256": "144e64dba742c5528aefc6d0a884bc4f3da25aa06fcb35b59313e5ef1774ce34",
+        "bytes": 98960,
+        "sha256": "2b665c78020d717e8761b26da3d7221f1c2e3d6018c49517dde06235d5526066",
         "langs": {
           "mr": {
             "file": "msse-intel/coding.aa536f68d768.mr.json",
@@ -4481,8 +4481,11 @@
         "hard": {
           "mcq-single": 8
         },
+        "medium": {
+          "mcq-single": 1
+        },
         "medium-hard": {
-          "mcq-single": 9
+          "mcq-single": 8
         }
       },
       "msse-intel.analogy.numbers": {
@@ -4514,10 +4517,10 @@
           "mcq-single": 6
         },
         "medium": {
-          "mcq-single": 3
+          "mcq-single": 5
         },
         "medium-hard": {
-          "mcq-single": 8
+          "mcq-single": 6
         }
       },
       "msse-intel.classification.numbers": {
@@ -4544,10 +4547,10 @@
           "mcq-single": 26
         },
         "medium": {
-          "mcq-single": 4
+          "mcq-single": 5
         },
         "medium-hard": {
-          "mcq-single": 26
+          "mcq-single": 25
         }
       },
       "msse-intel.comprehension.alphabet": {
@@ -4593,10 +4596,10 @@
       },
       "msse-intel.like-terms.figures": {
         "hard": {
-          "mcq-single": 9
+          "mcq-single": 8
         },
         "medium-hard": {
-          "mcq-single": 6
+          "mcq-single": 7
         }
       },
       "msse-intel.like-terms.numbers": {
@@ -4623,10 +4626,10 @@
       },
       "msse-intel.logic.counting-figures": {
         "hard": {
-          "mcq-single": 26
+          "mcq-single": 24
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 3
         }
       },
       "msse-intel.logic.verbal": {
@@ -4721,10 +4724,10 @@
           "mcq-single": 5
         },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
         },
         "medium-hard": {
-          "mcq-single": 6
+          "mcq-single": 5
         }
       },
       "msse-intel.series.numbers": {
@@ -5653,22 +5656,22 @@
       "msse-en.tl-vocabulary.small-words": "medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium|MSCE PUP Class 5|2022|1|1|marathi-medium;medium|MSCE PUP Class 5|2024|1|1|marathi-medium",
       "msse-en.tl-vocabulary.word-register": "medium-hard|MSCE PUP Class 5|2023|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1|marathi-medium;medium|MSCE PUP Class 5|2018|1|1|marathi-medium;medium|MSCE PUP Class 5|2019|1|2|marathi-medium;medium|MSCE PUP Class 5|2020|1|1|marathi-medium;medium|MSCE PUP Class 5|2022|0|1|marathi-medium;medium|MSCE PUP Class 5|2022|1|1|marathi-medium;medium|MSCE PUP Class 5|2024|1|1|marathi-medium;medium|MSCE PUP Class 5|2025|1|1|marathi-medium;medium|MSCE PUP Class 5|2026|1|1|marathi-medium",
       "msse-intel.analogy.alphabet": "hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.analogy.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2019|0|2;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.analogy.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2019|0|2;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2026|0|1",
       "msse-intel.analogy.numbers": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2020|2|1;hard|MSCE PUP Class 5|2021|2|1|english-medium;hard|MSCE PUP Class 5|2022|2|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2024|2|1;medium-hard|MSCE PUP Class 5|2025|0|1",
       "msse-intel.analogy.words": "hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1|english-medium;hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2026|0|1|english-medium;medium-hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1|english-medium;medium|MSCE PUP Class 5|2017|1|1;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2020|1|2;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2024|1|1|english-medium;medium|MSCE PUP Class 5|2024|1|1|marathi-medium",
       "msse-intel.classification.alphabet": "hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.classification.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2025|2|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PUP Class 5|2020|0|1;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-intel.classification.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2025|2|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2020|0|1;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2026|1|2",
       "msse-intel.classification.numbers": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2017|0|2;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|2|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2024|2|1;medium-hard|MSCE PUP Class 5|2026|0|1",
       "msse-intel.classification.words": "hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2023|0|1|marathi-medium;hard|MSCE PUP Class 5|2026|2|1|english-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2017|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2018|0|1|english-medium;medium-hard|MSCE PUP Class 5|2018|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2023|2|1|english-medium;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2025|0|1|english-medium;medium-hard|MSCE PUP Class 5|2025|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1|english-medium;medium|MSCE PUP Class 5|2017|0|1|english-medium;medium|MSCE PUP Class 5|2019|1|1;medium|MSCE PUP Class 5|2020|1|1;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2024|1|1|english-medium;medium|MSCE PUP Class 5|2026|0|1",
-      "msse-intel.coding.symbols-numbers-words": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PSE Class 4|2026|0|1|marathi-medium;hard|MSCE PUP Class 5|2017|0|1|english-medium;hard|MSCE PUP Class 5|2017|0|2|marathi-medium;hard|MSCE PUP Class 5|2018|0|3;hard|MSCE PUP Class 5|2020|0|1;hard|MSCE PUP Class 5|2020|0|1|marathi-medium;hard|MSCE PUP Class 5|2021|0|2;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|3;hard|MSCE PUP Class 5|2023|0|1|english-medium;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2024|0|1|marathi-medium;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2026|0|2;hard|MSCE PUP Class 5|2026|2|1|marathi-medium;medium-hard|MSCE PSE Class 4|2026|0|1|english-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|2;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2019|0|1|english-medium;medium-hard|MSCE PUP Class 5|2019|0|3|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|2;medium-hard|MSCE PUP Class 5|2021|0|2;medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2023|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2024|0|1|english-medium;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2|english-medium;medium-hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1|english-medium;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2019|0|1|english-medium;medium|MSCE PUP Class 5|2022|1|1",
+      "msse-intel.coding.symbols-numbers-words": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PSE Class 4|2026|0|1|marathi-medium;hard|MSCE PUP Class 5|2017|0|1|english-medium;hard|MSCE PUP Class 5|2017|0|2|marathi-medium;hard|MSCE PUP Class 5|2018|0|3;hard|MSCE PUP Class 5|2020|0|1;hard|MSCE PUP Class 5|2020|0|1|marathi-medium;hard|MSCE PUP Class 5|2021|0|2;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|3;hard|MSCE PUP Class 5|2023|0|1|english-medium;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2024|0|1|marathi-medium;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2026|0|2;hard|MSCE PUP Class 5|2026|2|1|marathi-medium;medium-hard|MSCE PSE Class 4|2026|0|1|english-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|2;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2019|0|1|english-medium;medium-hard|MSCE PUP Class 5|2019|0|3|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|2;medium-hard|MSCE PUP Class 5|2021|0|2;medium-hard|MSCE PUP Class 5|2022|0|2;medium-hard|MSCE PUP Class 5|2023|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2023|2|1;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2|english-medium;medium-hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1|english-medium;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2019|0|1|english-medium;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1|english-medium",
       "msse-intel.comprehension.alphabet": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2021|0|1|marathi-medium;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|0|1|english-medium;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2024|0|1|marathi-medium;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2025|0|1|marathi-medium;hard|MSCE PUP Class 5|2026|0|1;hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2019|0|2|english-medium;medium-hard|MSCE PUP Class 5|2019|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2025|0|1|english-medium;medium-hard|MSCE PUP Class 5|2026|0|1|marathi-medium;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2017|0|1|english-medium;medium|MSCE PUP Class 5|2018|0|1;medium|MSCE PUP Class 5|2020|0|1|english-medium;medium|MSCE PUP Class 5|2020|0|1|marathi-medium;medium|MSCE PUP Class 5|2020|1|1|english-medium;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2021|0|1|english-medium;medium|MSCE PUP Class 5|2021|1|1|english-medium;medium|MSCE PUP Class 5|2021|1|1|marathi-medium;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2024|1|1|marathi-medium;medium|MSCE PUP Class 5|2025|1|1",
       "msse-intel.comprehension.instructions": "hard|MSCE PUP Class 5|2017|0|1|marathi-medium;hard|MSCE PUP Class 5|2018|0|1|marathi-medium;hard|MSCE PUP Class 5|2023|0|2|marathi-medium;medium-hard|MSCE PSE Class 4|2026|0|1|english-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|1|english-medium;medium-hard|MSCE PUP Class 5|2017|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2018|0|1|english-medium;medium-hard|MSCE PUP Class 5|2023|0|1|english-medium;medium-hard|MSCE PUP Class 5|2024|0|1|english-medium;medium|MSCE PUP Class 5|2022|1|1",
       "msse-intel.comprehension.number-sequence": "hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2026|1|1",
       "msse-intel.like-terms.alphabet": "hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PSE Class 4|2026|0|1",
-      "msse-intel.like-terms.figures": "hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2020|0|1|english-medium;hard|MSCE PUP Class 5|2020|0|1|marathi-medium;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
+      "msse-intel.like-terms.figures": "hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2020|0|1|english-medium;hard|MSCE PUP Class 5|2020|0|1|marathi-medium;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|2|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|2",
       "msse-intel.like-terms.numbers": "hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|2|english-medium;medium-hard|MSCE PUP Class 5|2020|0|2|marathi-medium;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2017|0|1",
       "msse-intel.like-terms.words": "hard|MSCE PUP Class 5|2019|0|1|marathi-medium;hard|MSCE PUP Class 5|2022|2|1|marathi-medium;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1|english-medium;medium-hard|MSCE PUP Class 5|2019|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|2;medium-hard|MSCE PUP Class 5|2022|0|1|english-medium;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2017|1|1;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2020|1|2|english-medium;medium|MSCE PUP Class 5|2020|1|2|marathi-medium;medium|MSCE PUP Class 5|2022|1|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2024|1|1|english-medium;medium|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2025|0|1|marathi-medium;medium|MSCE PUP Class 5|2025|1|1|english-medium",
-      "msse-intel.logic.counting-figures": "hard|MSCE PSE Class 4|2026|0|3;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|3;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2019|0|1|marathi-medium;hard|MSCE PUP Class 5|2020|0|1;hard|MSCE PUP Class 5|2021|0|3;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|3;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|3;medium-hard|MSCE PUP Class 5|2020|0|1",
+      "msse-intel.logic.counting-figures": "hard|MSCE PSE Class 4|2026|0|3;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|3;hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2019|0|1|marathi-medium;hard|MSCE PUP Class 5|2020|0|1;hard|MSCE PUP Class 5|2021|0|3;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|3;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|2;hard|MSCE PUP Class 5|2025|2|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2026|0|2",
       "msse-intel.logic.verbal": "hard|MSCE PSE Class 4|2026|0|1|marathi-medium;hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2020|0|1|marathi-medium;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2024|0|1|marathi-medium;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|3;medium-hard|MSCE PUP Class 5|2018|0|2;medium-hard|MSCE PUP Class 5|2019|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|2;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|2;medium-hard|MSCE PUP Class 5|2025|0|2;medium-hard|MSCE PUP Class 5|2026|0|2;medium|MSCE PSE Class 4|2026|1|3;medium|MSCE PSE Class 4|2026|1|1|english-medium;medium|MSCE PUP Class 5|2019|0|1;medium|MSCE PUP Class 5|2019|0|1|english-medium;medium|MSCE PUP Class 5|2019|0|1|marathi-medium;medium|MSCE PUP Class 5|2019|1|1;medium|MSCE PUP Class 5|2020|0|2;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|1|2;medium|MSCE PUP Class 5|2025|1|1",
       "msse-intel.mirror-image.figures": "medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2017|0|1;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2023|0|1;medium|MSCE PUP Class 5|2024|0|1",
       "msse-intel.mirror-image.letters": "medium-hard|MSCE PUP Class 5|2019|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2018|0|1;medium|MSCE PUP Class 5|2020|0|2;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2025|1|1",
@@ -5678,7 +5681,7 @@
       "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2024|2|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1|english-medium;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2019|0|1",
       "msse-intel.puzzles.queue-position": "hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|2;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|2;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2020|1|1",
       "msse-intel.puzzles.venn": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|2;medium-hard|MSCE PUP Class 5|2026|0|3;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2017|0|1;medium|MSCE PUP Class 5|2018|0|1;medium|MSCE PUP Class 5|2020|0|1|english-medium;medium|MSCE PUP Class 5|2020|0|1|marathi-medium;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
-      "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|2;medium|MSCE PUP Class 5|2017|0|1",
+      "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2017|0|1;medium|MSCE PUP Class 5|2024|0|1",
       "msse-intel.series.numbers": "hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2020|2|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2019|1|1;medium|MSCE PUP Class 5|2021|0|1;medium|MSCE PUP Class 5|2023|1|1;medium|MSCE PUP Class 5|2024|1|1",
       "msse-intel.series.symbols": "hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2020|0|1;medium|MSCE PUP Class 5|2022|0|1",
       "msse-intel.series.wrong-term": "hard|MSCE PUP Class 5|2017|0|1;hard|MSCE PUP Class 5|2020|0|1;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PSE Class 4|2026|1|1",
@@ -5787,10 +5790,10 @@
       "msse-mr.tl-vocabulary": "msse-mr:xgk2p3qkwj=medium-hard|MSCE PUP Class 5|2019|0||english-medium;msse-mr:w1qks2d04b=medium-hard|MSCE PUP Class 5|2020|0||english-medium"
     },
     "linkIds": {
-      "file": "links/msse-4.673d8554798b.json",
-      "count": 1202,
-      "bytes": 15689,
-      "sha256": "673d8554798b19fb18a9ea669477763452980a7c40bb80353403c2ff7b8fa810"
+      "file": "links/msse-4.a243470f10d4.json",
+      "count": 1199,
+      "bytes": 15650,
+      "sha256": "a243470f10d405f63874fa4dfe002eb6d56831a3d7769e7bc30b9049b417bfc0"
     },
     "pyq": {
       "papers": [
