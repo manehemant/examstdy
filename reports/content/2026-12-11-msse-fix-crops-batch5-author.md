@@ -225,3 +225,20 @@ Each figure was read on the crop (enlarged where small), and every key re-solved
 - **For the reviewer:**
   - qxgmeeliw2 stays labelled hard at toughness 4. Medium-hard would also be defensible if the auxiliary OB is not counted as a real step.
   - 6e31iieos6 is now at the MSCE-easy floor.
+
+## Round 3 (after the review)
+
+- **Input:** `reports/content/2026-12-11-msse-fix-crops-batch5-review.md` at e59bd2a5: FAIL, 15 of 17 promotable, 2 held on level. Two open `to: "author"` rows in `reports/content/feedback/msse-fix-crops-batch5.jsonl`.
+- **Scope:** only the two held rows. Keys, crops, alts, stems, options, explanations and provenance are unchanged; `resetProgress` is not set; `content/_pyq-keys/*` is untouched. The change is folded into each row's existing rev 2 revisions entry as a "Round 3" paragraph: no rev bump and no new log entry. `tr.rev` = rev = 2 and `tr.status` stays draft.
+
+| Item | Change | Level |
+|---|---|---|
+| 4kvy4zj7ux (PSS23 Q63) | Standard MSCE-easy sentence added to `notes`, word for word as on the other toughness-1 rows | **medium-hard/3 → medium/1** in `packs.msse-7.level` (medium), `difficulty.label` and `difficulty.toughness`. The key is the only option without statement A, and A is false by definition, so one fact decides it. I accept the ruling; there is no case for medium/2 |
+| yst1bt8p3q (PUP26 Q64) | Hint rewritten method-only. en: "Locate the stem's face on the drawing first, then see where each listed face lies relative to it." mr: "आधी प्रश्नातील पृष्ठ आकृतीत शोधा, मग दिलेले प्रत्येक पृष्ठ त्याच्या तुलनेत कुठे आहे ते पाहा." Standard MSCE-easy sentence added to `notes` | **medium/2 → medium/1** (`packs.msse-4.level` stays medium; difficulty medium / 1). The key is the only option sharing no letter with the stem's face |
+
+- **Hint check (yst1bt8p3q):** the new hint names no face, no corner letter and no rule (neither the shared-edge rule nor "opposite"). It shares no word with the key. With the options it leaves all four open; the letter cue that remains is the item's own and is priced into medium/1.
+- **Floors:** `packs/msse-4/pack.json` and `packs/msse-7/pack.json` both have `pyq.floor: true`, so both rows are served in full papers only.
+- **Marathi proofread:** new row `batch:msse-fix-crops-batch5:proofread-r3` (to operator, open) queues the yst1bt8p3q mr hint. The round-1 and round-2 queue rows stay open. No Marathi changed on 4kvy4zj7ux.
+- **Feedback:** closure rows appended with status `fixed` for 4kvy4zj7ux and yst1bt8p3q (none disputed). The original rows were not edited.
+- **Lines changed:** `content/msse-math/pss-pyq-2023.jsonl` line 39; `content/msse-math/pup-pyq-2026.jsonl` line 39.
+- **Checks:** `node tools/validate-content.js --all` gives 0 errors in every bank; the only warning is the known msse-intel pruaz9g6bl `pyq-accept`. `node tools/validate-content.js msse-math --strict` gives 0 errors and 0 warnings (16 draft, 4 flagged).
