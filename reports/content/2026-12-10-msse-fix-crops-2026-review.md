@@ -76,3 +76,45 @@ Agree it needs its own brief: re-crop the 8 `pup-2026-*` figures, removing only 
 - **Crop error rate:** 0 of 3 (95% Wilson interval 0–56%).
 - **Item fail rate:** 2 of 3 = 67% (95% Wilson interval 21–94%), all from alt texts that were already there.
 - **Release step:** `node tools/build-content.js` must run, because `content-dist` has not been rebuilt.
+
+## Round 2 re-check (2026-12-10, branch @ ab13308f, diff a1f84747..ab13308f)
+
+**Scope.** The diff touches 3 files: `content/msse-en/pss-pyq-2026.jsonl` (2 rows changed, lines 46 and 54), the author report (adds the Round 2 section) and `reports/content/feedback/msse-en-fix-crops-2026.jsonl`.
+- **Bank rows.** A word diff of both rows shows changes only in `fig.alt` and in the text of the existing msse-fix-crops-2026 `revisions` entry. The Round 2 sentence was added and the stale "alt text still matches" wording was replaced.
+- **Unchanged:** `rev` (Q14 still 4, Q22 still 3), `review.status` (draft), `review.log`, stem, options, key, level, toughness, provenance, `fig.src` and `resetProgress` (not set). No other row changed, and Q15 (line 47) is untouched.
+- **Batch-extension rule met.** The round 2 edit was folded into this batch's own revisions entry, with no rev bump and no new log entry. The status log was not touched. `revisions` was extended in place, which is what the round 1 feedback asked for.
+- **Feedback file.** The three reviewer rows (6–8) moved open → fixed, with `fixedIn` and `note` added. That is the normal close-out, the same form as author rows 1–4. Rows 1–5 are unchanged, and row 5 (PUP 2026 follow-up) stays open.
+
+**Q14 msse-en:37an265nb4 (key Chef): PASS.**
+- New alt: "A man in a tall, puffy white pleated cap and an apron with a smiley badge, holding a sign that reads 'Increase my salary'."
+- I opened `img/pss-2026-p2-mr-q14.png` and checked each part against the drawing. Tall puffy white cap: yes. Apron or bib with a smiley badge: yes. Sign reading "INCREASE MY SALARY": yes. The alt is true to the image.
+- Leak test: the alt names no job and no job word (chef, cook, kitchen, baker), and no option word appears. The pleated cap is only what a sighted student sees, so a screen-reader user still has to recognise the hat. That is the same task.
+
+**Q22 msse-en:hxemkmbxf5 (key "o, r"): PASS.**
+- New alt: "Crossword grid. Across: 'Chandrayaan'; below it 'M o _ n'; at the bottom 'V i k _ am'. Down: 'L a n d' through the second a of Chandrayaan, and 'r _ v e _' from the r of Chandrayaan, with its two blanks in the rows 'M o _ n' and 'V i k _ am'."
+- I opened `img/pss-2026-p2-mr-q22.png` and checked the alt cell by cell.
+  - L sits above the 7th letter of Chandrayaan, which is the second a. Correct.
+  - The r column runs r, blank (Moon row), v, e, blank (Vikram row). Correct.
+  - Lower case matches the print.
+- Leak test: no completed word (Moon, Vikram, rover) appears, and no blank is filled. Placing the blanks in their rows is what a sighted student sees, so it is not a solving step. The student still has to supply o and r.
+- Minor, non-blocking: the revisions note says "'am' shares one cell". At this resolution the bottom row looks like six cells of the same width as the Chandrayaan cells, with a and m in separate cells. The alt itself does not say how many cells there are, so neither the alt nor the key depends on this. If the author touches the row again, the wording could be checked. No feedback row was filed.
+
+**Q15 msse-en:fni3p2wiau:** unchanged since round 1 (pass), and it remains promotable.
+
+**Validator:** `node <tree>/tools/validate-content.js --all` gives 0 errors and 1 warning. The warning is the known `pyq-accept` on msse-intel:pruaz9g6bl (2018), which is outside this change. msse-en shows 0 errors, 0 warnings, 1179 items, 3 draft.
+
+**Solver row:** none. No solver report exists for this fix.
+
+### Round 2 scorecard
+| id | verdict | reason |
+|---|---|---|
+| msse-en:37an265nb4 | pass | crop OK; alt true to the image and names no job; key Chef verified |
+| msse-en:fni3p2wiau | pass | unchanged from round 1 |
+| msse-en:hxemkmbxf5 | pass | crop OK; alt gives the grid as printed, with no completed words; key "o, r" verified |
+
+### Round 2 result
+- **PASS.**
+- **May be promoted now:** msse-en:37an265nb4, msse-en:fni3p2wiau, msse-en:hxemkmbxf5.
+- **Spot-check id:** 2% of 3 passed items rounds up to 1. With a fixed seed of 20261210, which is 2 mod 3, the pick is index 2 of the sorted ids: **msse-en:hxemkmbxf5**.
+- **Error rate:** 0 of 3 (95% Wilson interval 0–56%).
+- **Release step:** `node tools/build-content.js` must run, because `content-dist` has not been rebuilt.
