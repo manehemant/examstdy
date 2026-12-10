@@ -255,3 +255,80 @@ Slot values are compared after the slot label. For 36r9ohm0r3 the slots are posi
   - `msse-intel-fix-alt-batch5.jsonl` line 6 (cue reporting, to author) → `fixed`: this report gives the near-twin pick rate beside membership, the unique closest pairs and the stoplist.
   - Line 5 (mm8wysqs29 style) stays open; that item is not in this batch. Line 7 is addressed to the solver.
   - No open author line names any of these ten items. The earlier lines on d37o85p7qn, umpu4gwwcj, du0mv4l6fu, xd02pi7stp and pk8cirhu5c are all closed (fixed).
+
+## Round 2
+
+- **Author:** xp-content-author, 2026-12-10. **Input:** `reports/content/2026-12-10-msse-fix-alt-batch6-solve.md` (10/10 agree) and feedback lines 1 to 3 in `reports/content/feedback/msse-intel-fix-alt-batch6.jsonl`.
+- **Touched:** three items (8swy6i26fs, eee37ond38, 7kv2d7vuvf). There is no rev bump: each item's round 1 `revisions` entry is extended with a "Round 2 (2026-12-10 …)" sentence. `review.log`, `review.status` (draft), stems, options, keys, images, hints, `tr` and `_pyq-keys` are unchanged.
+- **Scripts:** `%TEMP%\alt6\apply2.js` (dry run first, then write), `cues2.js` (the round 1 cue scoring, reading the alts from the files) and `diff2.js` (round 2 field diff against HEAD).
+
+### Level calls
+
+| Item | Round 1 | Round 2 | Reason |
+|---|---|---|---|
+| 8swy6i26fs | mh t3 | **medium t2** | I accept the solver's call. The answer triangle (upper left) already stands in the hexagon the way the answers do, so nothing has to be turned or carried over in the head. Every distractor also breaks the cross-beside-the-arc pairing that each of the six triangles shows at ×1: (4) has no arc, and (1) and (2) move the cross away from the arc. My round 1 precedent, hfwi98dtsx (mh t3), doesn't fit, because there every digit has to be reversed in the head. |
+| eee37ond38 | mh t3 | **medium t2** | I accept the solver's call. "Is the hatched rim on the black bar's side?" can be read in each coin on its own, with no turning one coin onto another and no order to trace, and (4) is the only coin where the answer is no. (1) and (4) are drawn at the same tilt, so the difference shows at a glance. My round 1 precedents, meb2pglgi9 and 7s5uyryn6k (mh t3), each need a cyclic order or a mirror traced. That is the real gap, and it puts this item a notch below them. |
+
+`difficulty.label`, `difficulty.toughness` and `packs.msse-7.level` agree on both. Neither plays t1: in 8swy6i26fs the pupil still has to find the one upright triangle among six, and in eee37ond38 the pupil has to see that (2) and (3) keep the rim-bar relation at a tilt.
+
+### 8swy6i26fs `notes`
+- **Appended, old sentence kept:** "Update 2026-12-10 (alt-text batch 6): every triangle has since been checked on the print, and all six agree with the alt; this replaces the sentence before."
+- `diff2.js` confirms that the new `notes` starts with the old text unchanged.
+
+### eee37ond38 alt (the solver's optional nit, taken)
+- **Change:** (2) "hatched part of the rim: the left half" → "the lower-left half".
+- **Print check:** on `q29a.png`, (2)'s hatching runs from about 10 o'clock round to about 5 o'clock. That is the lower-left half, which is consistent with its bar "along the lower-left side".
+- **Cue effect:** (1) and (2) no longer share the rim slot. Literal per-slot consensus on this item moves from a two-way tie (0.5) to the key alone (1.0). Batch total: consensus 8.0 → **8.5/10**.
+  - Rotation-aware scoring is unchanged: (1), (2) and (3) are one coin, as the solver scored it.
+  - The closest pair is still (1)-(4), the only one. The near-twin pick stays 4.08.
+  - I chose the truer wording over the half point on a literal-text rate. The rate is print-inherent: a sighted pupil sees (2) at its tilt too.
+
+### 7kv2d7vuvf base wording (alt, EN, MR)
+- **Print check (×2 crop `q48z.png` and the round 1 overlay `q48d.png`):** in Q, (3) and (4), the stick lines curve out into the base just under the inner loop, behind the outer loop. That makes a bottle with high, hidden shoulders. (1) and (2) have the shoulders well below the loops, with a long neck showing.
+- **Alt, question figure:**
+  - Before: "The base is a straight-sided block standing on the hexagon's bottom edge."
+  - After: "The stick widens into the base, which stands on the hexagon's bottom edge; the base's shoulders, where its sides curve out from the stick, sit just under the inner loop, behind the outer loop."
+- **Alt, base slot:**
+  - (1) and (2): "shoulders well below the loops, with a long neck showing".
+  - (3) and (4): "shoulders just under the inner loop, behind the outer loop".
+- **EN:**
+  - Q and (4): "…and the base's shoulders, where the stick widens into the base, sit just under the inner loop, behind the outer loop."
+  - (1) and (2): "Figures (1) and (2) have a stick that stops at the cup, loops that end above the base (in figure (2) they also rise into the cup), and the base's shoulders well below the loops, with a long neck showing."
+- **MR:**
+  - Q and (4): "…आणि तळाचे खांदे (जिथे दांडी रुंद होऊन तळ बनते) आतल्या फासाच्या लगेच खाली, बाहेरच्या फासामागे आहेत."
+  - (1) and (2): "आकृती (1) व (2) मध्ये दांडी कपापाशीच थांबते, फास तळाच्या वरच संपतात (आकृती (2) मध्ये ते कपाच्या आतही जातात), आणि तळाचे खांदे फासांच्या बरेच खाली असून लांब मान दिसते."
+- **Checks:**
+  - The script aborts if "straight-sided", "bottle-shaped", "ठोकळा" or "बाटली" is left in the alt or either explanation.
+  - The alt has no banned word.
+  - Clause lengths are now 197 / 198 / 238 / **212**, so the key is still rank 2.
+  - The key was already the top bigram and unigram share on this item in round 1, and the batch totals are unchanged (most bigram 2.17, most unigram 3.08).
+
+### d37o85p7qn: Marathi strings for the reviewer to proofread
+`content.mr.tr.status` stays "reviewed", as instructed. These two MR strings were changed in round 1 and haven't been proofread yet.
+- **`content.mr.explanation`:** "उजवीकडील आरशात डावी-उजवी बाजू बदलते: अंकांचा क्रम डावीकडून ६, ३, २ होतो आणि प्रत्येक अंक उलट दिशेला तोंड करतो, कोपऱ्यातील रेघा वर-डावीकडच्या कोपऱ्यात जातात आणि तीनच राहतात, आणि बाण खाली-उजवीकडच्या कोपऱ्यात जाऊन वर-डावीकडे दाखवतो. आकृती (4) मध्ये सर्व भाग असेच आहेत. आकृती (1) मध्ये बाण खाली-डावीकडेच राहून वर-उजवीकडे दाखवतो, आकृती (2) मध्ये प्रत्येक अंक उलट दिशेला आहे पण क्रम २, ३, ६ तसाच आहे, आणि आकृती (3) मध्ये कोपऱ्यात तीनऐवजी दोनच रेघा आहेत."
+- **`content.mr.hint`:** "प्रत्येक उत्तराकृती प्रश्नाकृतीशी एकेक भाग घेऊन तुलना करा."
+  - This is the same wording as on du0mv4l6fu, pk8cirhu5c and xd02pi7stp.
+- The Marathi stem and options are MSCE's printed text and were not touched.
+
+### Cue rates after round 2 (`cues2.js`, same scoring as round 1)
+- **Changed:** consensus 8.50 (was 8.00), from the eee37ond38 nit above.
+- **Unchanged:**
+  - longest 1.00, shortest 2.00;
+  - most bigram 2.17, least bigram 2.50;
+  - most unigram 3.08, "never least unigram" 1.75;
+  - odd one out 1.00;
+  - near-twin membership 8.17 and pick 4.08;
+  - unique closest pairs 3 of 3 holding the key.
+
+### Self-check
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **`diff2.js` against HEAD:** only three lines changed, and no other fields.
+  - 8swy6i26fs: level fields, `revisions`, `notes`.
+  - eee37ond38: level fields, `fig.alt`, `revisions`.
+  - 7kv2d7vuvf: `fig.alt`, EN and MR explanations, `revisions`.
+  - Revs are unchanged, `revisions` has the same length with only the last note extended, and `review` is identical.
+
+### Feedback
+`msse-intel-fix-alt-batch6.jsonl`:
+- **Lines 1 to 3 (to author)** → `fixed`, each with `fixedIn` and a note.
+- **Line 4** is the solver's line to the reviewer, already `fixed`, and was not touched.
