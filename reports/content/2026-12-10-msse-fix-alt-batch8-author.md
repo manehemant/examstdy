@@ -340,3 +340,19 @@ Input: solve report `reports/content/2026-12-10-msse-fix-alt-batch8-solve.md` (1
 - **Diff:** `git diff --stat` shows 3 changed lines in `pup-pyq-2017.jsonl` (2) and `pup-pyq-2018.jsonl` (1), plus the feedback file.
 - **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): **0 errors**, 1 warning (the existing `pyq-accept` on pruaz9g6bl). Counts are 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
 - **Alt-alone solve:** the two changed alts still leave exactly the key. On gfvgothel6, (1) still has its tick on the long arm. On fo8y8eao3p, only (3) has the arrow to the upper right.
+
+## Round 3 (2026-12-10)
+
+Input: review report `reports/content/2026-12-10-msse-fix-alt-batch8-review.md` and feedback line 5 (kkzkmd02r9, wording-caused length cue, major). One item was touched, and only its `fig.alt` and its rev 3 `revisions` note changed. There was no rev bump and no status change.
+
+1. **kkzkmd02r9 (feedback line 5) → `fixed`.** In answer clause (1), "top left: N written the usual way" became "top left: N facing forward".
+   - **True to the print:** answer figure (1) has the normal, unreversed N in the top-left part, as round 1 recorded. "Facing forward" says the same thing and pairs with the other clauses' "a backward N (И)". The question-figure sentence keeps "The letter N, written the usual way, ...".
+   - **Lengths:** "N facing forward" and "a backward N (И)" are both 16 characters, so the answer clauses are now **81/81/81/81** on the reviewer's basis (was 88/81/81/81). That is an exact tie, so "drop the strictly longest" no longer removes anything on this item. These were hand-counted, then confirmed by a node one-liner that reads the alt from the file.
+   - **Alt-alone solve:** still exactly (3). (1) has the N facing forward, (2) has W, and (4) has the letters in their old parts.
+   - **Explanation:** unchanged and still true. It says "(1) leaves the N facing the usual way", which matches the new alt.
+2. **Revisions:** a "Round 3" sentence was appended to the rev 3 note.
+3. **Feedback:** line 5 was set to `fixed` in place, with `fixedIn` and a note. Lines 6 to 8 were left as they are (line 6 asks for no edit beyond line 5, line 7 is for the coordinator, and line 8 is for the solver).
+
+**Self-check**
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): **0 errors**, 1 warning (the existing `pyq-accept` on pruaz9g6bl). Counts are 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Unchanged:** stems, options, key, explanations (EN/MR), hint, level, `notes` and `_pyq-keys`.
