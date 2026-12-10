@@ -342,6 +342,9 @@
     "q.leaveDone": { en: "Leave without seeing your results? This set won't be recorded.", mr: "निकाल न पाहता बाहेर पडायचे? हा संच नोंदवला जाणार नाही." },
     "q.leave": { en: "Leave this set and go back? It won't be recorded.", mr: "हा संच सोडून मागे जायचे? तो नोंदवला जाणार नाही." },
     "q.noQuestions": { en: "There are no questions for that choice.", mr: "या निवडीसाठी प्रश्न नाहीत." },
+    // A weak-spot review whose questions are all under the practice floor (core/runner.js start; r20,
+    // tester low 2 on 7aa18ac0: it used to call them easy). The English must stay the same as the runner's.
+    "q.weakSetAside": { en: "These weak spots aren't part of practice any more, so they're set aside.", mr: "हे कच्चे प्रश्न आता सरावात नाहीत, म्हणून ते बाजूला ठेवले आहेत." },
     // A ?q= link whose question can't show (core/qlink.js REFUSED: under the practice floor, retired, a
     // stale file): the landing's Q1 pill, and the home note signed in (r18, tester N1). Marathi as lp.fromLink.
     "q.linkRefused": { en: "The question in that link isn't part of practice.", mr: "लिंकमधला प्रश्न सरावात नाही." },

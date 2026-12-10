@@ -493,7 +493,8 @@
       // A question link loadLinked refuses (a file that got past QLINK.accept): said, not a bare fallback (tester N1).
       // Held (holdNote), so the home's own redraw after noteLevels keeps it (as tester B1 for QLINK.open).
       if (!questions.length && s.link) { const t = root.QLINK && root.QLINK.REFUSED || "There are no questions for that choice."; holdNote(pack.id, t); backHome(t); return; }
-      if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
+      // Never calls them easy (owner copy rules; tester low 2 on 7aa18ac0); core/strings.js q.weakSetAside in Marathi.
+      if (!questions.length && s.ids && s.floored) { backHome("These weak spots aren't part of practice any more, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
       // A plan task's line shows the count its set really served (taskLabel).

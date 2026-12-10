@@ -136,7 +136,8 @@ async function browserChecks() {
       }, id);
       check(r.bad.length === 0 && r.served > 0, `${id}: no easy question in ${r.runs} sets (Auto, Mixed, Medium, Hard and a saved easy per series, easy per chapter, a review by IDs, the guest sample, every mock paper): ${r.served} questions served`, r.bad.slice(0, 5));
       check(!r.selects.includes("easy") && r.selects.includes("medium") && r.selects.includes("hard"), `${id}: the difficulty select offers no Easy (${r.selects.join(", ")})`);
-      if (r.easyHeld) check(/easy questions/.test(r.easyOnlyReview || ""), `${id}: a review of only easy weak spots serves nothing and says they're set aside`, r.easyOnlyReview);
+      // r20: the line no longer calls them easy (owner copy rules; tester low 2 on 7aa18ac0).
+      if (r.easyHeld) check(/aren't part of practice any more, so they're set aside/.test(r.easyOnlyReview || "") && !/\beasy\b/i.test(r.easyOnlyReview || ""), `${id}: a review of only easy weak spots serves nothing and says they're set aside (not "easy")`, r.easyOnlyReview);
       info(`${id}: ${r.easyHeld} easy questions held back; mocks ${r.mocks.map(m => m.key + " " + m.n + " of " + m.want + (m.mini ? " (mini)" : " (full)") + (m.tile !== null ? ", tile " + m.tile : "")).join("; ")}`);
       if (r.empty.length) info(`${id}: sets with nothing to serve: ${r.empty.join(", ")}`);
       await page.evaluate(() => { const s = document.getElementById("mkIntroBack") || document.querySelector("[data-mk-back]"); if (s) s.click(); });
