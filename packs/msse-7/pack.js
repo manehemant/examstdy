@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "da2a25e295b7",
+    "version": "7ea9b58fe239",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-11",
     "banks": {
@@ -2933,7 +2933,7 @@
         "id": "msse-en.fl-vocabulary",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-vocabulary.afa430af9720.en.json",
+        "file": "msse-en/fl-vocabulary.b04badb9f5e7.en.json",
         "topics": [
           "msse-en.fl-vocabulary.word-formation",
           "msse-en.fl-vocabulary.homophones",
@@ -2958,8 +2958,8 @@
           "msse-en.fl-vocabulary.abbreviations"
         ],
         "count": 84,
-        "bytes": 56721,
-        "sha256": "afa430af9720d4f2cfd03cc90bc01e83e1a92be61b89afd92da2c6d41f7eaeb9"
+        "bytes": 56687,
+        "sha256": "b04badb9f5e7134fec814ceda8ca0b9c4b73b58f3df222f05fe510130b3513cc"
       },
       {
         "id": "msse-en.fl-word-games",
@@ -3245,7 +3245,7 @@
         "id": "msse-intel.classification",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/classification.0697fb481818.en.json",
+        "file": "msse-intel/classification.e3c91ca23b7c.en.json",
         "topics": [
           "msse-intel.classification.words",
           "msse-intel.classification.figures",
@@ -3253,8 +3253,8 @@
           "msse-intel.classification.alphabet"
         ],
         "count": 117,
-        "bytes": 93293,
-        "sha256": "0697fb48181800cf39e8f813f8e30399bceea86d49cc8c4338fd636df8c3ee58",
+        "bytes": 93556,
+        "sha256": "e3c91ca23b7cd9ccc7e953938facdc9b88ec5f5d14848fdf7aa1c37aeffee5e7",
         "langs": {
           "mr": {
             "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -3403,7 +3403,7 @@
         "id": "msse-intel.puzzles",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/puzzles.cbae2016a7f6.en.json",
+        "file": "msse-intel/puzzles.cd35e49960f3.en.json",
         "topics": [
           "msse-intel.puzzles.queue-position",
           "msse-intel.puzzles.directions",
@@ -3415,7 +3415,7 @@
         ],
         "count": 175,
         "bytes": 152289,
-        "sha256": "cbae2016a7f636521467afe89b1066c3c21d2ee3c1aa0f4a80ad0ac342117465",
+        "sha256": "cd35e49960f33ab99b8ee89a88f960d02fdae8c5685896711045e44ad9a635d1",
         "langs": {
           "mr": {
             "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",
@@ -3496,7 +3496,7 @@
         "id": "msse-intel.figure-analysis",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/figure-analysis.b3ca3e1ebb1c.en.json",
+        "file": "msse-intel/figure-analysis.a198dcdbfe96.en.json",
         "topics": [
           "msse-intel.figure-analysis.complete-figure",
           "msse-intel.figure-analysis.identical-figure",
@@ -3504,8 +3504,8 @@
           "msse-intel.figure-analysis.hidden-figure"
         ],
         "count": 51,
-        "bytes": 88513,
-        "sha256": "b3ca3e1ebb1c8bbc8ef852ee338a0538170d9b0823731e777e78cbe7f885e9ff",
+        "bytes": 88529,
+        "sha256": "a198dcdbfe9623552fa87ea5f2f87e2522350bdf7775f2ed7e572b5eea2adaf3",
         "langs": {
           "mr": {
             "file": "msse-intel/figure-analysis.a83a4cbcbe90.mr.json",
