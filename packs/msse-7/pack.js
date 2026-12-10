@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "258d452b14dc",
+    "version": "b221348667b5",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -2933,7 +2933,7 @@
         "id": "msse-en.fl-vocabulary",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-vocabulary.90b88814484f.en.json",
+        "file": "msse-en/fl-vocabulary.afa430af9720.en.json",
         "topics": [
           "msse-en.fl-vocabulary.word-formation",
           "msse-en.fl-vocabulary.homophones",
@@ -2958,14 +2958,14 @@
           "msse-en.fl-vocabulary.abbreviations"
         ],
         "count": 84,
-        "bytes": 56682,
-        "sha256": "90b88814484f77dace5001e0dac9de6761a33976c8279be7a51431b37197107b"
+        "bytes": 56721,
+        "sha256": "afa430af9720d4f2cfd03cc90bc01e83e1a92be61b89afd92da2c6d41f7eaeb9"
       },
       {
         "id": "msse-en.fl-word-games",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-word-games.385fee86f8df.en.json",
+        "file": "msse-en/fl-word-games.4c4311e99a23.en.json",
         "topics": [
           "msse-en.fl-word-games.puzzles",
           "msse-en.fl-word-games.word-register",
@@ -2978,8 +2978,8 @@
           "msse-en.fl-word-games.grid"
         ],
         "count": 29,
-        "bytes": 22534,
-        "sha256": "385fee86f8df1ff19c6df5a05279f93dc7877f2a79dc92a378311193249b85c7"
+        "bytes": 22609,
+        "sha256": "4c4311e99a239360b23b1211187b09b1ec354e6ddb9799e7fa2a0c1c2a7735f1"
       },
       {
         "id": "msse-en.fl-grammar",
@@ -3012,7 +3012,7 @@
         "id": "msse-en.fl-language-study",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/fl-language-study.cc5239a9bc18.en.json",
+        "file": "msse-en/fl-language-study.c0a145dc9d3b.en.json",
         "topics": [
           "msse-en.fl-language-study.punctuation",
           "msse-en.fl-language-study.contractions",
@@ -3031,7 +3031,7 @@
         ],
         "count": 63,
         "bytes": 46856,
-        "sha256": "cc5239a9bc18c685acbd5cb706386e4a8c7a0b44f7fa4e014dd205f38b20b362"
+        "sha256": "c0a145dc9d3b43b3a2cbc03287fb33ca14259f880ee6841fdc56868872f46fab"
       },
       {
         "id": "msse-en.fl-creative-writing",
@@ -3100,7 +3100,7 @@
         "id": "msse-en.tl-vocabulary",
         "bank": "msse-en",
         "idPrefix": "msse-en:",
-        "file": "msse-en/tl-vocabulary.3f0b333637dc.en.json",
+        "file": "msse-en/tl-vocabulary.16b8fd6346d2.en.json",
         "topics": [
           "msse-en.tl-vocabulary.picture-words",
           "msse-en.tl-vocabulary.rhyming",
@@ -3123,7 +3123,7 @@
         ],
         "count": 115,
         "bytes": 79453,
-        "sha256": "3f0b333637dc69521f1eac531a2f1bb24f968c19fc2d82ef29c42b58f4c8713a"
+        "sha256": "16b8fd6346d2264d531a1c5575814a7f40409b32fcc601e822c78ad164058887"
       },
       {
         "id": "msse-en.tl-grammar",
