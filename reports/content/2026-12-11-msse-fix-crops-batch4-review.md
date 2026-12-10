@@ -133,3 +133,26 @@ Every key is single and defensible. On Q52, a "straight lines only" reading woul
 - **To the author:** the four held rows (open); the t4cgpki4ps and s4g6fm2hs8 rulings and the t9tgxskdoj acceptance with its hint note (closed); round-2 fixes acknowledged, plus the report correction (closed).
 - **To the solver:** a checklist row for the missed 1jyqc0zoft hint giveaway, the missed alt-solvability and alt-leak on 8hx768b2iz and uebp1qiikk, and the missed plays-easy on almexxv59s.
 - Rows 2 and 16 (Marathi proofread) stay open.
+
+## Re-check (round 3)
+
+(Written by xp-quality-reviewer at 6e65c91a; the harness blocked its .md write, so the operator pasted its text verbatim. Feedback rows 35–41 and scorecards rows 15–19 are in commit 9bf3842e.)
+
+**Result: PASS. All 14 rows promotable.**
+
+Final promotable list (14): msse-intel:1jyqc0zoft, msse-intel:89dxa3scom, msse-intel:8hx768b2iz, msse-intel:9u47xuv61a, msse-intel:almexxv59s (MSCE-easy medium/1, full paper only), msse-intel:hh57or8cwy, msse-intel:hidiwn2k0f, msse-intel:ico8c4fef8, msse-intel:lff9mekwdy, msse-intel:npq13lzpzc, msse-intel:s4g6fm2hs8, msse-intel:t4cgpki4ps (MSCE-easy medium/1, full paper only), msse-intel:t9tgxskdoj, msse-intel:uebp1qiikk.
+
+Spot check: 2% of 14 rounded up = 1 row; seed 20261211 mod 14 = 5 → msse-intel:hh57or8cwy (the Q48–49 set stimulus). Round-1 sample 9u47xuv61a serves as an extra question sample.
+
+Error rates (95% Wilson): key errors 0 of 12 (0–24.2%); crop errors 0 of 14 (0–21.5%); rows held at first review 4 of 14 (11.7–54.6%); rows still wrong after round 3: 0 of 14 (0–21.5%).
+
+- **Tree:** detached at 6e65c91a, compared field by field with e8b6936a. Only five bank rows changed (lines 4, 16, 22, 33, 48 of `pup-pyq-2026.jsonl`); the other 54 rows are identical. Changes: two hints (t9tgxskdoj, 1jyqc0zoft), two alts (8hx768b2iz, uebp1qiikk), the almexxv59s level and notes, and a round-3 note in each row's revisions. No key, option, stem, crop, provenance or review field changed; `_pyq-keys` untouched.
+- **Validator:** `node tools/validate-content.js msse-intel --strict --sweep --base e8b6936a`: 0 errors, the known pruaz9g6bl warning; 14 draft, 30 flagged. No generator.
+- **1jyqc0zoft (hint): pass.** Each figure draws one of the three relations the hint names, so hint plus options settles nothing; the student still needs to know 2 is even and prime. No word or digit shared with the key; en matches mr. Proofread note: "काहीच सदस्य समान" is clearer as "फक्त काही सदस्य समान" (not a hold).
+- **8hx768b2iz (alt): pass.** Every clause matches the enlarged crop; solvable from the alt alone. Ruling: describing answer 2 in the same words as the question figure is acceptable; in a find-the-identical-figure item any true, solvable alt must. `fig.alt` only goes into `<img alt>` (`core/qtypes.js:188`, `core/qlink.js:210`, `core/landing.js:324`). Same standard as almexxv59s and t4cgpki4ps.
+- **uebp1qiikk (alt): pass.** No turn/flip word remains; shape, bend and dot ends of every figure match the crop. From the alt alone the 0°, 180°, 90° clockwise sequence gives (3); (4), the < with colours swapped, can be told apart.
+- **almexxv59s (level): pass.** medium/1 in all three level fields; MSCE-easy sentence word for word; `pyq.floor` keeps it out of practice.
+- **t9tgxskdoj (hint): pass.** No digit, no face named; en matches mr. Applied to face 6 the hint leaves 1 and 2, so it does not settle the key. Medium-hard/3 stands; alt and key re-checked on the crop.
+- **Records:** no rev bump, `tr.rev` = rev, `tr.status` draft, `resetProgress` not set. Marathi proofread rows 2, 16 and 34 stay open; they don't block promotion.
+- **No-solve cues on changed fields:** hint settles key 0/2; hint overlaps key 0/2; alt names rule or key 0/2; alt unsolvable 0/2; level mismatch 0/1.
+- Run `node tools/build-content.js` in the release step.
