@@ -450,7 +450,9 @@
     apply(box, l);
     const img = figOf(box), d = img && figSize(img);
     if (!d) { box.style.removeProperty("--lp-fig"); return over() <= 0; }
-    const ih = root.innerHeight || 0, col = (img.closest(".lp-stem") || box).clientWidth || d[0];
+    // The column less the enlarge button's lane (styles.css .qt-fig padding-right): the picture's room.
+    const fig = img.parentNode, pad = fig && fig.clientWidth ? parseFloat(root.getComputedStyle(fig).paddingRight) || 0 : 0;
+    const ih = root.innerHeight || 0, col = Math.max(1, ((img.closest(".lp-stem") || box).clientWidth || d[0]) - pad);
     const top = Math.floor(Math.min(d[1] * 2.5, ih * 0.45, col * d[1] / d[0]));
     box.style.setProperty("--lp-fig", top + "px");
     const o = over();

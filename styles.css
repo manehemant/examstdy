@@ -5115,23 +5115,26 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .qt-pyq { display: block; width: fit-content; margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-soft); background: var(--tint); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.6rem; }
 .qt-fig { display: block; margin: 0.75rem 0 0.25rem; }
 .qt-fig img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #fff; border: 1px solid var(--border); }
-/* Tap to enlarge (core/qtypes.js figZoom, r22): the button sits on the picture's top right
-   corner, absolute, so nothing on the page moves. It straddles the corner, half in the gap above
-   the picture and the column's edge, because the scans are cropped tight: inside the picture it
-   would hide a digit or a label (2017 PSS P2 Q64's last "7"). 1.75rem is above the 24 px target
-   minimum, and the whole picture opens the view too. Where the browser can anchor it to the
-   picture itself, it does: a figure narrower than its column (36rem on desktop, the landing's
-   height-fitted one) keeps the button on its own corner. Fixed light colours: the figures are
-   white in the dark theme too. */
-.qt-fig { position: relative; }
+/* Tap to enlarge (core/qtypes.js figZoom, r22): the button never sits on the picture. The scans
+   are cropped tight, so any corner of them can hold a table's last column, a series' last term or
+   an arrow's end (tester, fix round 1: at 360 px the corner button covered them). The figure keeps
+   a lane on its right, 2.25rem, the button's 1.75rem and a gap, which the picture can't grow into
+   (max-width: 100% is of the content box); the button sits in that lane at the picture's top, so
+   it is in the first paint and nothing moves. min-height: a strip shorter than the button still
+   holds it inside the figure. 1.75rem is 33 px in the scholarship pages (their 19 px root), and
+   the whole picture opens the view too. Where the browser can anchor it to the picture itself,
+   it does: a figure narrower than its column (36rem on desktop, the landing's height-fitted one)
+   has the button just right of its own edge; elsewhere (e.g. Firefox) it is at the lane's top,
+   the column's right edge. Fixed light colours: the figures are white in the dark theme too. */
+.qt-fig { position: relative; padding-right: 2.25rem; min-height: 1.75rem; }
 .qt-fig > img { cursor: zoom-in; }
-.qt-fig-zoom { position: absolute; top: -0.75rem; right: -0.5rem; z-index: 1; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c6dd; border-radius: 999px; background: #fff; color: #1e1b3a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); cursor: zoom-in; }
+.qt-fig-zoom { position: absolute; top: 0; right: 0; z-index: 1; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c6dd; border-radius: 999px; background: #fff; color: #1e1b3a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); cursor: zoom-in; }
 .qt-fig-zoom:hover { border-color: #6d28d9; }
 .qt-fig-zoom svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 @supports (anchor-scope: all) {
   .qt-fig { anchor-scope: --qt-fig; }
   .qt-fig > img { anchor-name: --qt-fig; }
-  .qt-fig-zoom { position-anchor: --qt-fig; top: calc(anchor(top) - 0.75rem); right: calc(anchor(right) - 0.5rem); }
+  .qt-fig-zoom { position-anchor: --qt-fig; top: anchor(top); right: auto; left: calc(anchor(right) + 0.5rem); }
 }
 /* The full-size view: a modal dialog over the whole screen. The picture is at least its own
    size and scrolls inside .figzoom-view (auto margins centre a small one without cutting off

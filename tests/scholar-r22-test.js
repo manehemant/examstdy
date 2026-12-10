@@ -19,6 +19,10 @@
  * to the figure's button; the address is unchanged; nothing is chosen, saved or submitted and
  * the screen stays (the paper's timer keeps running); no sideways scroll behind; no console
  * errors.
+ * Fix round 1 (tester on 0cfe591e): the button sits in a lane beside the picture, never over it
+ * (each place above, and every image figure of msse-4 and msse-7 at 360 and 1366, drawn as
+ * practice draws it); the paper's time running out with the view open closes it and drops its
+ * history entry; a close followed at once by a reopen leaves the reopened view open.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -61,13 +65,22 @@ function nodeChecks() {
   const zoomCss = css.slice(css.indexOf("/* Tap to enlarge"), css.indexOf(".figzoom-img"));
   check(zoomCss.length > 100 && !/touch-action/.test(zoomCss) && !/user-scalable\s*=\s*no|maximum-scale/.test(read("index.html")),
     "nothing stops the browser's pinch zoom (no touch-action on the dialog, no user-scalable=no)");
-  check(/\.qt-fig-zoom \{ position: absolute;/.test(css), "the button is absolute over the figure (no layout shift)");
+  // Fix round 1: in a lane of its own beside the picture (never over it), in the first paint.
+  check(/\.qt-fig \{ position: relative; padding-right: 2\.25rem; min-height: 1\.75rem; \}/.test(css) && /\.qt-fig-zoom \{ position: absolute; top: 0; right: 0;[^}]*width: 1\.75rem; height: 1\.75rem;/.test(css) &&
+    /left: calc\(anchor\(right\) \+ 0\.5rem\)/.test(css), "the button sits in the figure's 2.25rem lane beside the picture (absolute in the padding; anchored just right of the picture where supported)");
+  const lp = read("core/landing.js");
+  check(/col = Math\.max\(1, \(\(img\.closest\("\.lp-stem"\) \|\| box\)\.clientWidth \|\| d\[0\]\) - pad\)/.test(lp), "the landing's fit sizes the figure to the column less the button's lane");
+  const qt = read("core/qtypes.js");
+  check(/new root\.MutationObserver\(\(\) => \{\s*if \(dlg && dlg\.open && from && \(!from\.isConnected \|\| !from\.getClientRects\(\)\.length\)\) close\(\);/.test(qt),
+    "the view closes itself when its figure is gone or hidden (a paper's time running out)");
+  check(/function close\(\) \{ if \(dlg && dlg\.open\) \{ dlg\.close\(\); closed\(\); \} \}/.test(qt) && /if \(eat > 0\) \{ eat--;[^\n]*push\(\); return; \}\s*if \(dlg && dlg\.open\)/.test(qt),
+    "close then reopen: closing drops the history entry at once, and the old Back is eaten before it can close the reopened view");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
-  check(v(/core\/strings\.js\?v=(\d+)/) >= 34 && v(/core\/qtypes\.js\?v=(\d+)/) >= 17 && v(/core\/qlink\.js\?v=(\d+)/) >= 12 && v(/core\/landing\.js\?v=(\d+)/) >= 10 &&
-    v(/styles\.css\?v=(\d+)/) >= 84 && Number(sw && sw[1]) >= 166,
-    "versions: strings v34, qtypes v17, qlink v12, landing v10, styles v84, SHELL_VERSION 166 (or later)", sw && sw[1]);
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 34 && v(/core\/qtypes\.js\?v=(\d+)/) >= 18 && v(/core\/qlink\.js\?v=(\d+)/) >= 12 && v(/core\/landing\.js\?v=(\d+)/) >= 11 &&
+    v(/styles\.css\?v=(\d+)/) >= 85 && Number(sw && sw[1]) >= 167,
+    "versions: strings v34, qtypes v18, qlink v12, landing v11, styles v85, SHELL_VERSION 167 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -91,16 +104,17 @@ async function zoomRound(page, tag, lang, scope, snap, stay) {
   const s0 = await page.evaluate(snap);
   const before = await page.evaluate((s) => {
     const f = document.querySelector(s), img = f.querySelector(":scope > img"), b = f.querySelector(".qt-fig-zoom");
-    const ir = img.getBoundingClientRect(), br = b ? b.getBoundingClientRect() : null;
+    const ir = img.getBoundingClientRect(), br = b ? b.getBoundingClientRect() : null, fr = f.getBoundingClientRect();
     const el = document.documentElement;
     return { href: location.href, alt: img.alt, src: img.currentSrc || img.src, nat: img.naturalWidth, shown: Math.round(ir.width), label: b && b.getAttribute("aria-label"),
-      // On the picture's top right corner (straddling it; styles.css .qt-fig-zoom).
-      onPic: !!br && br.left < ir.right && br.bottom > ir.top && Math.abs((br.left + br.right) / 2 - ir.right) <= 8 && Math.abs((br.top + br.bottom) / 2 - ir.top) <= 8,
+      // Beside the picture's top right corner, never on it, and inside the figure (fix round 1).
+      beside: !!br && !(br.left < ir.right && br.right > ir.left && br.top < ir.bottom && br.bottom > ir.top) && br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 &&
+        br.right <= fr.right + 0.5 && br.bottom <= fr.bottom + 0.5 && br.right <= innerWidth,
       btn: br ? Math.round(Math.min(br.width, br.height)) : 0,
       hscroll: el.scrollWidth - el.clientWidth };
   }, fig);
-  check(before.label === W.enlarge && before.onPic && before.btn >= 24 && before.alt.length > 20 && before.hscroll <= 0,
-    `${tag}: the figure (shown ${before.shown} of ${before.nat} px) has the "${W.enlarge}" button on its corner; its alt stays; no sideways scroll`, before);
+  check(before.label === W.enlarge && before.beside && before.btn >= 33 && before.alt.length > 20 && before.hscroll <= 0,
+    `${tag}: the figure (shown ${before.shown} of ${before.nat} px) has the "${W.enlarge}" button (${before.btn} px) beside its corner, off the picture; its alt stays; no sideways scroll`, before);
 
   // How the dialog looks while open.
   const inside = async (how) => {
@@ -166,6 +180,16 @@ async function zoomRound(page, tag, lang, scope, snap, stay) {
   await inside("a click on the button");
   await page.evaluate(() => history.back());
   await after("the browser's Back");
+
+  // 5. Close, then the button again at once (fix round 1): the first close's Back must not close
+  // the reopened view, which then has its own entry, so Back closes it and nothing else.
+  const n0 = await page.evaluate(() => history.length);
+  await page.evaluate((s) => { document.querySelector("#figZoom .figzoom-close").click(); document.querySelector(s + " .qt-fig-zoom").click(); }, fig);
+  await L.sleep(500);
+  const re = await page.evaluate(() => ({ open: document.getElementById("figZoom").open, state: !!(history.state && history.state.figZoom), n: history.length }));
+  check(re.open && re.state && re.n === n0, `${tag}: close then reopen at once: the view stays open with one history entry of its own`, { re, n0 });
+  await page.evaluate(() => history.back());
+  await after("Back after a close and reopen");
 }
 
 // A fresh profile. signedIn: the mock backend's test account; noLanding: the plain ?q= card.
@@ -195,7 +219,8 @@ async function signedOut(browser, base, errors, lang, size) {
       const s = LANDING.state(), el = document.scrollingElement || document.documentElement, box = document.getElementById("lpFive");
       return s ? { first: s.ids[0], over: el.scrollHeight - innerHeight, hs: el.scrollWidth - el.clientWidth, cls: box.className, fig: box.style.getPropertyValue("--lp-fig"), fs: box.style.getPropertyValue("--lp-fs") } : null;
     });
-    // The button takes no room: the same fit with it hidden (the landing fits again on resize).
+    // The button takes no room of its own (its lane is the figure's padding, there with or
+    // without it): the same fit with it hidden (the landing fits again on resize).
     const bare = await page.evaluate(async () => {
       const el = document.scrollingElement || document.documentElement, css = document.createElement("style");
       const fitNow = async () => { dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 300)); return el.scrollHeight - innerHeight; };
@@ -288,11 +313,20 @@ async function signedIn(browser, base, errors, lang, size) {
       const t1 = await page.evaluate(() => ({ left: document.getElementById("mkTimer").textContent, timer: !!MOCK.state().timer }));
       check(t0.timer && t1.timer && t1.left !== t0.left, `${tag}: the paper's timer kept running through it (${t0.left} → ${t1.left})`, { t0, t1 });
 
-      // Submit (nothing answered), then the review item of Q64.
-      await page.click("#mkSubmitBtn");
-      await page.waitForFunction(() => document.getElementById("mkDialog").open, { timeout: 5000 });
-      await page.click("#mkDlgSubmit");
+      // The time runs out with the view open (fix round 1: it stayed over the results with its
+      // history entry): the paper submits itself, the view closes and its entry goes, and the
+      // page stays on the results. Then the review item of Q64.
+      const href0 = await page.evaluate(() => location.href);
+      await page.click(`${scope} .qt-fig-zoom`);
+      const openNow = await dlgOpen(page);
+      await page.evaluate(() => { MOCK.state().live.endsAt = Date.now() - 1; });
       await page.waitForFunction(() => { const r = document.getElementById("mkResults"); return r && !r.hidden; }, { timeout: 15000 });
+      const shut = await dlgShut(page);
+      await L.sleep(600);
+      const tu = await page.evaluate(() => ({ href: location.href, state: !!(history.state && history.state.figZoom), results: !document.getElementById("mkResults").hidden && !MOCK.state(),
+        open: [...document.querySelectorAll("dialog[open]")].map(d => d.id) }));
+      check(openNow && shut && tu.href === href0 && !tu.state && tu.results && tu.open.length === 0,
+        `${tag}: the time runs out with the view open: the paper submits, the view closes and drops its history entry, the results stay`, { openNow, shut, tu });
       await L.sleep(300);
       const rtag = `paper review ${tag0}`;
       const item = `.mk-review-list .pf-review-item[data-mk-item="${idx}"]`;
@@ -305,6 +339,80 @@ async function signedIn(browser, base, errors, lang, size) {
       }
     }
   } catch (e) { check(false, `signed in ${tag0}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
+}
+
+// Every image figure of msse-4 and msse-7 (content-dist, by the packs in each item's levels),
+// one entry per picture: { pack: [{ id, src, alt }] }.
+function packFigures() {
+  const out = { "msse-4": new Map(), "msse-7": new Map() };
+  const dist = path.join(ROOT, "content-dist");
+  for (const bank of fs.readdirSync(dist).filter(d => /^msse-/.test(d))) {
+    for (const f of fs.readdirSync(path.join(dist, bank)).filter(f => f.endsWith(".json") && !/^ids\./.test(f))) {
+      const j = JSON.parse(fs.readFileSync(path.join(dist, bank, f), "utf8"));
+      for (const q of j.questions || []) {
+        if (!q.fig || q.fig.kind !== "img" || typeof q.fig.src !== "string") continue;
+        for (const p of Object.keys(q.lv || {})) if (out[p] && !out[p].has(q.fig.src)) out[p].set(q.fig.src, { id: q.id, src: q.fig.src, alt: q.fig.alt || "" });
+      }
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([p, m]) => [p, [...m.values()]]));
+}
+
+// Fix round 1: the button never covers the picture. Every figure of the pack, drawn the way
+// practice draws it (QTYPES.stemHtml in #pfQText, the scholarship page's large type), 30 at a
+// time: the button's box must not meet the picture's, and must stay inside the figure.
+async function everyFigure(browser, base, errors, pack, figs, size) {
+  const tag = `every figure ${pack} ${size.width}`;
+  const { ctx, page } = await fresh(browser, errors, tag, "mr", size, { signedIn: true });
+  try {
+    await page.goto(base + pack + "/", { waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+    if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+    // A one-question set opens the practice screen; its figure gives the address of content-dist.
+    // (Not every item opens alone in this medium: the first few candidates are tried.)
+    const cands = [figs.find(f => f.id === FULL_ID), ...figs.filter(f => /^msse-(intel|math)\//.test(f.src) && /-(both|mr)-/.test(f.src))].filter(Boolean).slice(0, 8);
+    let first = cands[0] || figs[0], shown = "";
+    for (const c of cands) {
+      first = c;
+      await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, c.id);
+      shown = await page.waitForFunction(() => { const i = document.querySelector("#pfQText .qt-fig img"); return i && i.src ? i.src : false; }, { timeout: 6000 }).then(h => h.jsonValue()).catch(() => "");
+      if (shown) break;
+    }
+    const dir = shown && shown.endsWith(first.src) ? shown.slice(0, shown.length - first.src.length) : "";
+    const why = dir ? null : await page.evaluate(() => { const r = RUNNER.state(); return { pack: RUNNER.pack() && RUNNER.pack().id, ids: r && r.questions ? r.questions.map(q => q._id) : null, quiz: !document.getElementById("pfQuiz").hidden, text: (document.querySelector("main") || document.body).innerText.replace(/\s+/g, " ").slice(0, 300) }; }).catch(e => String(e));
+    check(!!dir, `${tag}: the practice screen opens with ${first.id}'s figure`, { shown, why });
+    if (!dir) return;
+    const bad = [], unloaded = [];
+    let measured = 0, minBtn = Infinity;
+    for (let k = 0; k < figs.length; k += 30) {
+      const batch = figs.slice(k, k + 30).map(f => ({ id: f.id, url: dir + f.src, alt: f.alt }));
+      const res = await page.evaluate(async (batch) => {
+        const box = document.getElementById("pfQText");
+        box.innerHTML = batch.map(f => `<div data-fig-id="${f.id}">${QTYPES.stemHtml({ _bank: "msse-intel", question: "", fig: { kind: "img", url: f.url, alt: f.alt } })}</div>`).join("");
+        const imgs = [...box.querySelectorAll(".qt-fig > img")];
+        await Promise.all(imgs.map(i => { i.loading = "eager"; return i.complete && i.naturalWidth ? null : new Promise(r => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); setTimeout(r, 8000); }); }));
+        return [...box.querySelectorAll("[data-fig-id]")].map(w => {
+          const f = w.querySelector(".qt-fig"), img = f.querySelector(":scope > img"), b = f.querySelector(".qt-fig-zoom");
+          const ir = img.getBoundingClientRect(), br = b.getBoundingClientRect(), fr = f.getBoundingClientRect();
+          const hit = br.left < ir.right && br.right > ir.left && br.top < ir.bottom && br.bottom > ir.top;
+          const inFig = br.left >= fr.left - 0.5 && br.right <= fr.right + 0.5 && br.top >= fr.top - 0.5 && br.bottom <= fr.bottom + 0.5;
+          return { id: w.dataset.figId, loaded: img.naturalWidth > 0, hit, inFig, btn: Math.min(br.width, br.height),
+            img: [Math.round(ir.left), Math.round(ir.top), Math.round(ir.right), Math.round(ir.bottom)], b: [Math.round(br.left), Math.round(br.top), Math.round(br.right), Math.round(br.bottom)] };
+        });
+      }, batch);
+      for (const r of res) {
+        measured++;
+        if (!r.loaded) unloaded.push(r.id);
+        minBtn = Math.min(minBtn, r.btn);
+        if (r.hit || !r.inFig || !r.loaded) bad.push(r);
+      }
+    }
+    const hs = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(measured === figs.length && bad.length === 0 && minBtn >= 33 && hs <= 0,
+      `${tag}: all ${measured} figures loaded, and on every one the button (${Math.floor(minBtn)} px) is beside the picture, inside the figure, never over the picture; no sideways scroll`,
+      { bad: bad.slice(0, 6), unloaded: unloaded.slice(0, 6), minBtn, hs });
+  } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
 async function browserChecks() {
@@ -321,10 +429,19 @@ async function browserChecks() {
     const only = (process.env.SCHOLAR_R22_ONLY || "").split(",").filter(Boolean);
     const want = (x) => !only.some(o => o === "mr" || o === "en") || only.includes(x);
     const part = (x) => !only.some(o => o === "in" || o === "out") || only.includes(x);
-    for (const lang of ["mr", "en"].filter(want)) {
+    for (const lang of ["mr", "en"].filter(want).filter(() => only.join() !== "figs")) {
       for (const size of SIZES.filter(s => !only.some(o => /^\d+$/.test(o)) || only.includes(String(s.width)))) {
         if (part("out")) { try { await signedOut(browser, base, errors, lang, size); } catch (e) { check(false, `signed out ${size.width} ${lang}: ran to the end`, String(e.stack || e).slice(0, 600)); } }
         if (part("in")) await signedIn(browser, base, errors, lang, size);
+      }
+    }
+    // SCHOLAR_R22_ONLY="figs": every figure of both packs only.
+    if (!only.length || only.includes("figs")) {
+      const F = packFigures();
+      info(`every figure: msse-4 ${F["msse-4"].length}, msse-7 ${F["msse-7"].length} pictures`);
+      for (const p of ["msse-4", "msse-7"]) {
+        check(F[p].length > 100, `${p}: its image figures are listed (${F[p].length})`);
+        for (const size of [SIZES[0], SIZES[2]]) await everyFigure(browser, base, errors, p, F[p], size);
       }
     }
   } finally { await browser.close(); }

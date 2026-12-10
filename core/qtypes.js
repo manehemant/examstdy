@@ -191,14 +191,15 @@
   // The scholarship papers' wide strips (mirror, water-image, series, analogy items) shrink to
   // 5-8 px digits on a 360 px phone (tester B4 of combined-r17; crop review 2026-12-10). Every
   // figure (.qt-fig: here, core/landing.js's five, core/qlink.js's card) carries this button,
-  // drawn over the picture's corner (styles.css .qt-fig-zoom), so nothing on the page moves.
+  // drawn beside the picture's top right corner, never on it (styles.css .qt-fig-zoom).
   // The button, or a click on the picture, opens the same image, and only it, in a modal dialog
   // at no less than its own size, scrolling where the screen is narrower; the browser's pinch
   // zoom stays on. A modal dialog is what core/runner.js and core/mock.js already check for
   // (dialog[open]) before acting on a key, so no key reaches the question while it is open,
   // and the clicks on the figure stop here: nothing is chosen or submitted, timers run on.
   // Closes with its button, Escape, a tap beside the picture, or Back (one history entry of
-  // its own, eaten here so the workspace and the runner never see that Back).
+  // its own, eaten here so the workspace and the runner never see that Back), and by itself
+  // when the screen moves on under it (a timed paper's time running out).
   const ZOOM_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21M10.5 7.6v5.8M7.6 10.5h5.8"/></svg>`;
   function figWord(key, en) {
     const I = root.I18N;
@@ -213,7 +214,7 @@
     const doc = root.document;
     if (!doc || typeof doc.addEventListener !== "function" || typeof root.addEventListener !== "function") return;
     const UP = 2.5;   // a small figure may grow to fill a big screen, up to this many times its size
-    let dlg = null, from = null, pushed = false, eat = 0;
+    let dlg = null, from = null, pushed = false, eat = 0, live = false;
     const part = (sel) => dlg.querySelector(sel);
     function build() {
       dlg = doc.createElement("dialog");
@@ -223,8 +224,10 @@
       dlg.innerHTML = `<div class="figzoom-bar"><button type="button" class="figzoom-close"><span aria-hidden="true">✕</span> <span class="figzoom-close-text"></span></button></div>` +
         `<div class="figzoom-view" tabindex="0"><img class="figzoom-img" alt=""></div>`;
       doc.body.appendChild(dlg);
-      // Every way out (close(), Escape, Android's back gesture closing the dialog) ends here.
-      dlg.addEventListener("close", closed);
+      // The ways out the browser takes itself (Escape, Android's back gesture closing the dialog)
+      // end here; close() has already run closed(). The event comes a task later: a view
+      // reopened by then is not this close's.
+      dlg.addEventListener("close", () => { if (!dlg.open) closed(); });
       dlg.addEventListener("click", (e) => {
         e.stopPropagation();
         if (e.target.closest(".figzoom-close") || !e.target.closest(".figzoom-img")) close();
@@ -265,16 +268,37 @@
       // The same picture again: kept as it is (setting the same src would load it again, at 0 px meanwhile).
       if (img.getAttribute("src") !== url) { img.style.width = ""; img.src = url; }
       dlg.showModal();
+      live = true;
       part(".figzoom-view").scrollTo(0, 0);
       if (img.complete && img.naturalWidth) size();
       part(".figzoom-close").focus();
-      // Not while an earlier close's Back is still on its way (it would land on this entry).
-      if (!eat) {
-        try { root.history.pushState(Object.assign({}, root.history.state, { figZoom: true }), "", root.location.href); pushed = true; } catch (_) { pushed = false; }
-      }
+      // Not while an earlier close's Back is still on its way (it would land on this entry; the
+      // popstate listener pushes it once that Back has come).
+      if (!eat) push();
+      watchFig();
     }
-    function close() { if (dlg && dlg.open) dlg.close(); }
+    function push() {
+      try { root.history.pushState(Object.assign({}, root.history.state, { figZoom: true }), "", root.location.href); pushed = true; } catch (_) { pushed = false; }
+    }
+    // The screen moved on under the view (tester, fix round 1: a timed paper's time ran out and
+    // core/mock.js showed the results with the view still over them): its figure is gone or
+    // hidden, so the view closes too and drops its history entry (closed()).
+    let gone = null;
+    function watchFig() {
+      if (gone || typeof root.MutationObserver !== "function") return;
+      gone = new root.MutationObserver(() => {
+        if (dlg && dlg.open && from && (!from.isConnected || !from.getClientRects().length)) close();
+      });
+      gone.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style", "open"] });
+    }
+    // closed() at once, not on the close event: a tap on the button straight after must find the
+    // history entry already on its way out (tester, fix round 1: that entry's Back closed the
+    // reopened view).
+    function close() { if (dlg && dlg.open) { dlg.close(); closed(); } }
     function closed() {
+      if (!live) return;
+      live = false;
+      if (gone) { gone.disconnect(); gone = null; }
       if (pushed) {
         pushed = false;
         // Its own Back is eaten below; should it never come, a later real Back isn't.
@@ -282,12 +306,14 @@
       }
       const to = from;
       from = null;
-      if (to && to.isConnected) to.focus({ preventScroll: true });
+      if (to && to.isConnected && to.getClientRects().length) to.focus({ preventScroll: true });
     }
     // Capture on window runs before every other popstate listener (core/workspace.js, core/runner.js, track.js).
+    // An earlier close's own Back comes first: reopened meanwhile, the view stays open and gets
+    // its history entry now (open() held it back).
     root.addEventListener("popstate", (e) => {
+      if (eat > 0) { eat--; e.stopImmediatePropagation(); if (!eat && dlg && dlg.open && !pushed) push(); return; }
       if (dlg && dlg.open) { e.stopImmediatePropagation(); pushed = false; close(); return; }
-      if (eat > 0) { eat--; e.stopImmediatePropagation(); return; }
       // Forward onto an old entry of ours: the same page, nothing to do.
       if (e.state && e.state.figZoom) e.stopImmediatePropagation();
     }, true);

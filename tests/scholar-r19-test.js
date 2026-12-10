@@ -36,10 +36,16 @@ function nodeChecks() {
   // 1. The rebuild.
   const files = fs.readdirSync(QDIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(QDIR, f), "utf8")));
   const bad = files.filter(j => !Number.isInteger(j.toughness) || !j.levels || typeof j.levels !== "object" || j.keyDisputed);
-  // 4,761 in r18, minus the items the alt-text batches relabelled toughness 1 (their link files are gone):
-  // 8a36xzh9t7 (batch 2, r19) and a6mpw6sf1x (batch 3, r20)
-  check(files.length === 4759 && bad.length === 0, `1: all ${files.length} content-dist/q files keep toughness and levels (4,759: r18's 4,761 minus 8a36xzh9t7 and a6mpw6sf1x, now toughness 1)`, bad.slice(0, 3).map(j => j.id));
-  for (const id of ['8a36xzh9t7', 'a6mpw6sf1x'])
+  // The count follows the build: exactly the IDs on the packs' link lists (content-dist/links, r21),
+  // no more, no fewer. The alt-text batches relabel items toughness 1 and their link files go:
+  // 8a36xzh9t7 (batch 2, r19), a6mpw6sf1x (batch 3, r20), fo8y8eao3p and z8blkxn0n5 (batch 8, r22).
+  const LDIR = path.join(ROOT, "content-dist", "links");
+  const listed = new Set();
+  for (const f of fs.readdirSync(LDIR).filter(f => f.endsWith(".json"))) for (const id of JSON.parse(fs.readFileSync(path.join(LDIR, f), "utf8")).ids || []) listed.add(id);
+  const names = new Set(files.map(j => String(j.id || "").replace(/^[^:]*:/, "")));
+  const sameSet = names.size === files.length && listed.size === files.length && [...listed].every(id => names.has(id));
+  check(files.length > 4000 && sameSet && bad.length === 0, `1: all ${files.length} content-dist/q files keep toughness and levels, one for each ID on the packs' link lists (${listed.size})`, { bad: bad.slice(0, 3).map(j => j.id), files: files.length, listed: listed.size, names: names.size });
+  for (const id of ['8a36xzh9t7', 'a6mpw6sf1x', 'fo8y8eao3p', 'z8blkxn0n5'])
     check(!fs.existsSync(path.join(ROOT, `content-dist/q/${id}.json`)), `1: no link file for ${id} (toughness 1 since its alt-text batch)`);
   const src = new Map();
   for (const l of read("content/msse-intel/pss-pyq-2017.jsonl").split("\n")) { if (!l.trim()) continue; const it = JSON.parse(l); src.set(it.id, it); }
