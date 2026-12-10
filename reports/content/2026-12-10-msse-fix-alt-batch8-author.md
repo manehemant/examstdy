@@ -312,3 +312,31 @@ Precedents were pulled with `prec.js` by syllabus topic.
   - **Line 6 (length cue, to author) → `fixed` on asks (1) and (2):** no key-only tuning, and the counts are reported pooled. Ask (3), blocking at 0, is the reviewer's call; the count is 0 of 20 pooled.
   - **Line 7** is addressed to the solver.
   - **Older lines:** msse-pyq-old-2017 line 87 (gfvgothel6) and msse-pyq-old-2019 line 79 (2itdfpf0l6) are already `fixed`. No open author line names these ten items.
+
+## Round 2 (2026-12-10)
+
+Input: solve report `reports/content/2026-12-10-msse-fix-alt-batch8-solve.md` (10/10 agree, imnun8qud1 ambiguous minor) and `reports/content/feedback/msse-intel-fix-alt-batch8.jsonl`. Three items were touched. There was no rev bump: each item's round 1 `revisions` entry was extended with a "Round 2 (2026-12-10, solve report ...)" note. No stem, option, key, image, level, hint, `notes` or `_pyq-keys` changed.
+
+1. **imnun8qud1 (feedback line 1, ambiguous) → `fixed`.** The key stays MSCE's (1) at hard t4, and there is no `key_disputed`. The existing clause about (4) was kept. One sentence was added after it.
+   - EN: "No answer keeps both the free corner and the counts, so the counts decide: they hold in two separate ways in every group figure (as many rectangles as inner lines, and two more circles), and only figure (1) fits them."
+   - MR has the matching sentence (needs the usual Marathi proofread).
+   - Holding the item out of practice is left to the reviewer.
+2. **Length cue (feedback line 2, addressed to the reviewer, handled here at the operator's request) → `fixed`.** This was parallel wording in alt answer clauses only. Nothing was added to any key clause.
+   - **gfvgothel6:** in clause (1), "tick: at the top end of the long arm" became "tick: at the top of the long arm". It is the same fact, since that long arm goes up. Lengths went from 137/134/135/135 to **133/134/135/135**: key (4) now ties (3) for longest.
+   - **fo8y8eao3p:** clauses (2), (3) and (4) drop ", on its left" / ", on its right" after "dash: under the plain line". The plain line is a slanting radius, so "under" already fixes the side, and nothing is lost. The question-figure sentence keeps "on its left side". Lengths went from 160/173/174/175 to **160/160/161/161**: key (3) ties (4) for longest, and no clause is uniquely shortest.
+   - **Explanations:** both still read true. They describe the question figure's dash and say that (4)'s line and dash "moved to the upper right".
+   - **New counts** (script count, same clause basis as the solver):
+     - Key strictly longest: 0 of 10 items, or 0 of 6 with a unique longest clause. Pooled on the unique-longest basis that is **0 of 18** (batch 6 0/5, batch 7 0/7, batch 8 0/6). Chance is 0.75^18 = 0.56%.
+     - Key strictly shortest: 2 of 7 unique (imnun8qud1, inc0ud9rbu). Pooled that is 5 of 23 (21.7% against 25% chance), so no cue.
+     - Gain from "drop the strictly longest": it removes a distractor on 6 items, so the expected score is 3.0/10 against 2.5 (**+5.0 points**, down from +6.7).
+   - **Left alone:** cyeewog8vy (100 against 105). A tie there would need the coding clauses reworded. The remaining unique-longest distractors (kkzkmd02r9, imnun8qud1, vbd5b8381f, 3fiqf2pngx, cyeewog8vy, inc0ud9rbu) are long because they carry the altered print part. Whether this blocks is still the reviewer's call.
+3. **Feedback statuses:** lines 1 and 2 were set to `fixed` in place, with `fixedIn` and a note. Lines 3 and 4 were already `fixed` (solver to reviewer).
+
+**Self-check**
+- **Edit script:** `%TEMP%\alt8\r2.js` (dry run first). It aborts unless:
+  - each replaced phrase occurs exactly once;
+  - the item is draft, with the last revision at the current rev dated 2026-12-10;
+  - the key, the EN/MR stems and options, `fig.src`, `notes`, `packs` and `difficulty` are unchanged.
+- **Diff:** `git diff --stat` shows 3 changed lines in `pup-pyq-2017.jsonl` (2) and `pup-pyq-2018.jsonl` (1), plus the feedback file.
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): **0 errors**, 1 warning (the existing `pyq-accept` on pruaz9g6bl). Counts are 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Alt-alone solve:** the two changed alts still leave exactly the key. On gfvgothel6, (1) still has its tick on the long arm. On fo8y8eao3p, only (3) has the arrow to the upper right.
