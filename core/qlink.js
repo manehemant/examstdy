@@ -34,7 +34,9 @@
  * toughness, i.e. a stale file an older build wrote). No chunk of the bank, so
  * no explanation, hint or notes. An unknown, retired, disputed or otherwise
  * unlisted ID has no file: the exam page shows as usual, with one line saying
- * the linked question isn't part of practice (REFUSED; tester N1, 2cd3938b).
+ * the linked question isn't part of practice (REFUSED; tester N1, 2cd3938b). So does an ID missing
+ * from the pack's build-time list of link files (fetchFor, r21): a file the host still serves after
+ * a build deleted it.
  *
  * Signed in: the intent (or a signed-in visit of the link itself) opens the
  * exam's practice, then a one-question set (core/runner.js start({ link })):
@@ -48,12 +50,14 @@
  * still opens the question answered (account.js returnIntent). ?qa= leaves
  * the address with ?q=. A pack that asks the school medium first (msse-4, msse-7) keeps the link
  * pending under its medium picker; after the pick it opens if the question is that medium's (or
- * shared), else the exam home says REFUSED (r19). An answered one from sign-up opens either way.
+ * shared), else the exam home says REFUSED (r19). One answered signed out (a choice, from the
+ * sign-up intent or ?qa=0-3) opens either way; an unanswered return (?qa=n) is checked (r21).
  *
  *   QLINK.param(search)            the ?q= ID when well formed, else null
  *   QLINK.answerParam(search)      the ?qa= choice: 0-3, null ("n"), or undefined (absent or malformed)
  *   QLINK.wanted(examId)           that ID when the page is on that exam's path
  *   QLINK.fetchItem(q)             Promise of the payload (or null)
+ *   QLINK.fetchFor(pack, q)        the same, null when the pack's build-time ID list (linkIds) lacks q
  *   QLINK.accept(pack, payload, q) the payload when it may show in this pack, else null
  *   QLINK.renderGuest(pack, q)     the signed-out card (Promise: true, or false after
  *                                  falling back to the usual sign-up card)
@@ -109,6 +113,29 @@
         .then(j => { if (!j) loads.delete(q); return j; }));
     }
     return loads.get(q);
+  }
+  // The IDs this build wrote a link file for in this pack (r21; tools/build-content.js writes the
+  // list, the pack's manifest names it as linkIds, a new name each build). The host goes on serving
+  // a file a later build deleted (8a36xzh9t7, a6mpw6sf1x still say their old toughness), so an ID
+  // not on the list is refused. No list (an older manifest, or it didn't load): null, and accept's
+  // own checks (toughness, levels) decide, as before, rather than refusing every link.
+  const lists = new Map();
+  function linkIds(pack) {
+    let m = null;
+    try { m = pack && root.LOADER ? root.LOADER.forPack(pack.id).manifest : null; } catch (_) { m = null; }
+    const url = m && m.linkIds && typeof m.linkIds.file === "string" && m.linkIds.file ? m.dir + m.linkIds.file : null;
+    if (!url) return Promise.resolve(null);
+    if (!lists.has(url)) {
+      lists.set(url, root.LOADER.fetchJson(url)
+        .then(j => (j && j.kind === "question-link-ids" && j.pack === pack.id && Array.isArray(j.ids) ? new Set(j.ids) : null))
+        .catch(() => null)
+        .then(s => { if (!s) lists.delete(url); return s; }));
+    }
+    return lists.get(url);
+  }
+  // fetchItem for this pack: null for an ID its list doesn't have.
+  function fetchFor(pack, q) {
+    return Promise.all([fetchItem(q), linkIds(pack)]).then(([j, ids]) => (j && ids && !ids.has(q) ? null : j));
   }
   // The payload, when it is this ID's and may show in this pack: the pack
   // takes it, has practice, and lists its exam among its past papers.
@@ -211,7 +238,7 @@
     box.innerHTML = `<p class="pf-home-note ql-loading" role="status">Loading the question…</p>`;
     box.hidden = false;
     const still = () => root.WORKSPACE && root.WORKSPACE.current() === pack.id && signedOut();
-    return Promise.all([fetchItem(q), root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([j]) => {
+    return Promise.all([fetchFor(pack, q), root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([j]) => {
       if (!still()) return false;
       const ok = accept(pack, j, q);
       if (!ok) { root.RUNNER.renderGuest(pack); sayRefused(); return false; }
@@ -272,7 +299,7 @@
   // ── Signed in: the question in a one-question set ──
   function open(pack, x) {
     dropParam();
-    return fetchItem(x && x.q).then(j => {
+    return fetchFor(pack, x && x.q).then(j => {
       const ok = accept(pack, j, x && x.q);
       if (signedOut()) return false;
       // x.medium: the link waited for the medium picker (core/workspace.js renderExam); another
@@ -286,6 +313,6 @@
     });
   }
 
-  root.QLINK = { param, answerParam, wanted, fetchItem, accept, asQuestion, renderGuest, open, intent, choose, dropParam, firstOnPage, Q_RE, DIR, REFUSED };
+  root.QLINK = { param, answerParam, wanted, fetchItem, fetchFor, linkIds, accept, asQuestion, renderGuest, open, intent, choose, dropParam, firstOnPage, Q_RE, DIR, REFUSED };
   if (typeof module !== "undefined" && module.exports) module.exports = root.QLINK;
 })(typeof self !== "undefined" ? self : globalThis);

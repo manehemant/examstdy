@@ -487,7 +487,7 @@
     // {t} the rest: longer than "{label} · Mixed", so "Plan" never ends up alone (and a bare
     // "Plan" entry would also turn the subscription "Plan" legend into this word).
     "set.plan": { en: "Plan · {label} · {t}", mr: "नियोजन · {label} · {t}" },
-    "set.weak": { en: "Review weak spots", mr: "कच्चे भाग पुन्हा सोडवा" },
+    "set.weak": { en: "Review weak spots", mr: "कच्चे प्रश्न पुन्हा सोडवा" },
     // Streaks and goals (core/runner.js celebrate).
     "streak.started": { en: "Your streak has started, across all your exams.", mr: "सलग सरावाला सुरुवात झाली, सर्व परीक्षांत मिळून." },
     "streak.days": { en: "That's a {n}-day streak, across all your exams.", mr: "सलग {n} दिवस सराव, सर्व परीक्षांत मिळून." },

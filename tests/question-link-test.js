@@ -317,7 +317,8 @@ scenarios.guest = async () => {
       // key and explanation are in no file served; no question chunk; one question-link file.
       const served = SRV.requests.filter(r => r.file).map(r => r.file);
       const holding = [...new Set(served)].filter(f => { const t = fs.readFileSync(path.join(SRV.dir, f), "utf8"); return SECRETS.some(x => t.includes(x)); });
-      const chunks = served.filter(f => /^content-dist\/(?!q\/)/.test(f));
+      // r21: the pack's list of link IDs (content-dist/links/<pack>.<hash>.json, IDs only) isn't question data.
+      const chunks = served.filter(f => /^content-dist\/(?!q\/|links\/[a-z0-9-]+\.[0-9a-f]{12}\.json$)/.test(f));
       const qfiles = [...new Set(served.filter(f => /^content-dist\/q\//.test(f)))];
       check(served.length > 10 && holding.length === 0, `guest ${tag}: no file served to this visit (${served.length}) holds the explanation, hint or notes`, holding);
       check(chunks.length === 0 && qfiles.length === 1 && qfiles[0] === "content-dist/q/" + ID + ".json", `guest ${tag}: the only question data fetched is content-dist/q/${ID}.json`, { chunks, qfiles });

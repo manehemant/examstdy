@@ -178,9 +178,10 @@ async function landing(browser, base, lang, vp, errors) {
     check(r.note === REFUSED[lang], `4 ${tag}: ${what}: Q1 says "${REFUSED[lang]}"`, r.note);
     check(fits(r), `4 ${tag}: ${what}: still one screen, nothing sideways`, { sh: r.sh, ih: r.ih, sw: r.sw, iw: r.iw });
   }
-  // Only the floor (and staleness) refuses it: the same file at toughness 3 leads.
+  // r21: the same file at toughness 3 is refused too now: this build wrote no file for it, so it isn't
+  // on msse-4's link list (core/qlink.js fetchFor). Before r21 it led (only the floor refused).
   const t3 = await open("?q=" + STALE_Q, "t3");
-  check(t3.ids[0] === STALE_Q && t3.fromAd && !t3.refused && t3.note === null, `1 ${tag}: the same question's file at toughness 3 leads as a link question (only the floor refuses)`, t3);
+  check(!t3.ids.includes(STALE_Q) && t3.refused && !t3.fromAd && t3.note === REFUSED[lang], `1 ${tag}: the same question's file at toughness 3 is refused as well (r21: not on the build's link list)`, t3);
   // A language switch relabels the line.
   const s = await open("?q=" + STALE_Q, "stale");
   await switchTo(page, OTHER[lang]);

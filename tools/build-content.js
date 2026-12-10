@@ -46,6 +46,10 @@
  *                                                  page of /<exam>/?q=<id> (<id> without the bank
  *                                                  prefix). Only the allow-listed items: see
  *                                                  linkPayload below
+ *   content-dist/links/<pack>.<hash>.json          the IDs of the pack's question-link files (r21;
+ *                                                  the manifest's linkIds names it): core/qlink.js
+ *                                                  refuses a file the host still serves after a
+ *                                                  build deleted it
  *
  * (<chapter> without the "<bank>." prefix, <hash> the first 12 hex digits of
  * the file's sha256), and for every pack that items name in `packs`:
@@ -55,7 +59,8 @@
  *                              counts per topic x level x qtype, total, and asOf (the latest review
  *                              date of its items: the content date admin.html shows); for packs
  *                              with practice.pyq, "practice" (practiceBucket); for passages whose
- *                              questions mix set difficulties, "units" (mixedUnits)
+ *                              questions mix set difficulties, "units" (mixedUnits); for packs with
+ *                              question links, "linkIds" (file, count, bytes, sha256 of their ID list)
  *
  * When packs/<id>/pack.js has a "// BEGIN manifest.json" block, tools/build-packs.js
  * then copies the manifest into it. Output is deterministic (same input, same
@@ -547,9 +552,24 @@ function compile(root, opts) {
 
   // Question links: one file per allow-listed item, named by its ID without
   // the bank prefix; an ID two banks share gets no link (neither file).
+  // Each pack's list of the IDs that got a file here (r21): the host goes on serving a file a later
+  // build deleted (8a36xzh9t7, a6mpw6sf1x, with their old toughness), so core/qlink.js refuses an ID
+  // that isn't on its pack's list. Named by its hash, so a new build is a new name; the manifest's
+  // linkIds says which.
+  const packLinks = {};
   for (const short of [...links.keys()].sort()) {
     const l = links.get(short);
-    if (!l.clash) files.set(distRel + "/q/" + short + ".json", Buffer.from(JSON.stringify(l.payload)));
+    if (l.clash) continue;
+    files.set(distRel + "/q/" + short + ".json", Buffer.from(JSON.stringify(l.payload)));
+    for (const p of l.payload.packs) (packLinks[p] = packLinks[p] || []).push(short);
+  }
+  const linkIdsMeta = {};
+  for (const p of Object.keys(packLinks).sort()) {
+    const lb = Buffer.from(JSON.stringify({ format: 1, kind: "question-link-ids", pack: p, ids: packLinks[p] }));
+    const lh = sha256(lb);
+    const lf = `links/${p}.${lh.slice(0, 12)}.json`;
+    files.set(distRel + "/" + lf, lb);
+    linkIdsMeta[p] = { file: lf, count: packLinks[p].length, bytes: lb.length, sha256: lh };
   }
 
   const manifests = new Map();
@@ -575,6 +595,7 @@ function compile(root, opts) {
     }
     const units = packSets[p] ? mixedUnits(packSets[p]) : null;
     if (units) m.units = units;
+    if (linkIdsMeta[p]) m.linkIds = linkIdsMeta[p];
     if (packPyq[p]) {
       m.pyq = {
         papers: Object.keys(packPyq[p].papers).sort().map(k => {

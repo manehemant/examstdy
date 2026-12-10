@@ -333,7 +333,8 @@ scenarios.leak = async (browser) => {
   const { page, log } = await newPage(ctx);
   check(await landed(page, "upsc-pre/?q=hs8k43xuyy"), "leak: landing");
   for (let k = 0; k < 5; k++) { await tap(page, 0); if (k < 4) await next(page); }
-  const chunks = log.requests.filter(p => /^\/content-dist\//.test(p) && !/^\/content-dist\/q\/[a-z0-9]+\.json$/.test(p));
+  // r21: the pack's list of link IDs (content-dist/links/<pack>.<hash>.json, IDs only) isn't a bank chunk.
+  const chunks = log.requests.filter(p => /^\/content-dist\//.test(p) && !/^\/content-dist\/q\/[a-z0-9]+\.json$/.test(p) && !/^\/content-dist\/links\/[a-z0-9-]+\.[0-9a-f]{12}\.json$/.test(p));
   const qs = log.requests.filter(p => /^\/content-dist\/q\//.test(p));
   check(chunks.length === 0 && qs.length >= 5, "leak: signed out, only content-dist/q/<id>.json is fetched (no bank chunk with explanations)", { chunks: chunks.slice(0, 3), qs: qs.length });
   const html = await page.content();

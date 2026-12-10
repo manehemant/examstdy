@@ -207,10 +207,12 @@ scenarios.network = async () => {
     const content = q.reqs.filter(p => /^\/(content-dist|data)\//.test(p));
     info("link page: content/data requests: " + JSON.stringify([...new Set(content)]));
     info("link page: manifest-ish requests: " + JSON.stringify([...new Set(q.reqs.filter(p => /manifest|chunk|ids\./.test(p)))]));
-    check(content.every(p => p === "/content-dist/q/" + ID + ".json"), "network: the only content-dist/data request is content-dist/q/<id>.json (page + SW, with reload)", [...new Set(content)]);
+    // r21: plus the pack's list of link IDs (content-dist/links/<pack>.<hash>.json, IDs only, core/qlink.js fetchFor).
+    const payloadOrList = (p) => p === "/content-dist/q/" + ID + ".json" || /^\/content-dist\/links\/upsc-pre\.[0-9a-f]{12}\.json$/.test(p);
+    check(content.every(payloadOrList), "network: the only content-dist/data requests are content-dist/q/<id>.json and the pack's link-ID list (page + SW, with reload)", [...new Set(content)]);
     const extra = [...new Set(q.reqs)].filter(p => !base.reqs.includes(p) && !p.startsWith("/upsc-pre/"));
     info("link page requests not on the plain exam page: " + JSON.stringify(extra));
-    check(extra.every(p => p === "/content-dist/q/" + ID + ".json"), "network: no requests beyond the plain signed-out exam page except the payload", extra);
+    check(extra.every(payloadOrList), "network: no requests beyond the plain signed-out exam page except the payload and the link-ID list", extra);
     const leak = q.bodies.filter(b => SECRETS.some(s => b.body.includes(s)) || /"(correct|explanation|statementsTrue)"\s*:/.test(b.body) && /content-dist|data\//.test(b.url));
     check(leak.length === 0, "network: no response body contains the key or explanation text", leak.map(b => b.url));
     const payload = q.bodies.find(b => b.url.includes("/content-dist/q/"));

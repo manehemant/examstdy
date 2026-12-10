@@ -2713,7 +2713,8 @@ function nothingToReview(topic) {
   showScreen("landing");
   if (floored && !left) {
     celebrate("🎯", topicName ? "Nothing to review in " + topicName : "Nothing due to review",
-      "The questions you missed " + (topicName ? "here " : "") + "are easy ones, and practice now starts at medium, so they're set aside. New misses will show up here again.");
+      // No "easy" label on screen (owner rule); same wording as core/runner.js's q.weakSetAside.
+      "The questions you missed " + (topicName ? "here " : "") + "aren't part of practice any more, so they're set aside. New misses will show up here again.");
     renderMistakeBank();
   } else if (left) {
     celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
@@ -3788,7 +3789,8 @@ function enterModule() {
   }
   if (floored > 0) {
     celebrate("🔄", "Your test was updated",
-      plural(floored, "easy question") + " in this module " + (floored === 1 ? "was" : "were") + " replaced with " + (floored === 1 ? "a medium or hard one" : "medium or hard ones") +
+      // No "easy" label on screen (owner rule): the count says what changed, not how hard the old ones were.
+      plural(floored, "question") + " in this module " + (floored === 1 ? "was" : "were") + " replaced with " + (floored === 1 ? "a medium or hard one" : "medium or hard ones") +
       ", because practice now starts at medium. " + (floored === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
   }
   testMode = true;

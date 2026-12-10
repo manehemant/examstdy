@@ -518,10 +518,11 @@
     box.hidden = false;
     const still = () => root.WORKSPACE && root.WORKSPACE.current() === pack.id && signedOut();
     // ?q= first only when its payload may show in this pack; otherwise the five.
-    const want = q ? root.QLINK.fetchItem(q).then(j => (root.QLINK.accept(pack, j, q) ? q : null)) : Promise.resolve(null);
+    // fetchFor: an ID not in this build's list of link files is refused too (a stale file, r21).
+    const want = q ? root.QLINK.fetchFor(pack, q).then(j => (root.QLINK.accept(pack, j, q) ? q : null)) : Promise.resolve(null);
     return Promise.all([want, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([lead]) => {
       const ids = pool(c.five, c.spare, lead);
-      return Promise.all(ids.map(id => root.QLINK.fetchItem(id).then(j => root.QLINK.accept(pack, j, id)).catch(() => null))).then(list => ({ lead, ids, list }));
+      return Promise.all(ids.map(id => root.QLINK.fetchFor(pack, id).then(j => root.QLINK.accept(pack, j, id)).catch(() => null))).then(list => ({ lead, ids, list }));
     }).then(({ lead, ids, list }) => {
       if (!still()) return false;
       const byId = new Map();

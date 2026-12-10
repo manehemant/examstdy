@@ -34,7 +34,9 @@ for (const f of ["reading", "writing", "math"]) for (const r of JSON.parse(fs.re
   // (A question of the fixture's module that a content release retired gets its own "retired from the
   // question bank" toast; only the easy swap is counted here.)
   const sw = st.toasts.filter(t => /updated/i.test(t) && !/retired from the question bank/.test(t));
-  check(sw.length === 1 && new RegExp(easyIdx.length + " easy questions").test(sw[0]) && /medium or hard/.test(sw[0]), `one toast saying ${easyIdx.length} easy questions were replaced with medium or hard ones`, st.toasts);
+  // r21: the toast counts the swapped questions without calling them "easy" (owner rule).
+  check(sw.length === 1 && new RegExp("\\b" + easyIdx.length + " questions in this module were replaced").test(sw[0]) && /medium or hard/.test(sw[0]) && !/easy/i.test(sw[0]),
+    `one toast saying ${easyIdx.length} questions were replaced with medium or hard ones, with no "easy" label`, st.toasts);
   check(JSON.stringify(st.saved) === JSON.stringify(st.ids), "the swap is saved");
   await L.shot(page, "no-easy/sat-1280-resumed-test-r2", false);
   // Reload mid-test: same ids, no second toast.

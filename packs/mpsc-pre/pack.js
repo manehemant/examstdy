@@ -3407,6 +3407,12 @@
       "csat.mental-ability": "csat:42a80ywbok=medium-hard|UPSC CSE Prelims|2017|2,medium-hard|UPSC CSE Prelims|2017|0,medium|UPSC CSE Prelims|2017|0;csat:nev6e0n87g=medium-hard|UPSC CSE Prelims|2018|0,medium-hard|UPSC CSE Prelims|2018|0,medium|UPSC CSE Prelims|2018|0",
       "csat.reasoning": "csat:2n5vtotkev=medium|UPSC CSE Prelims|2019|0,medium-hard|UPSC CSE Prelims|2019|0,medium-hard|UPSC CSE Prelims|2019|0"
     },
+    "linkIds": {
+      "file": "links/mpsc-pre.da6016f03b4b.json",
+      "count": 2452,
+      "bytes": 31941,
+      "sha256": "da6016f03b4bef85f09da5dc2225f01137795d8f15d2f099795731d6da74bd40"
+    },
     "pyq": {
       "papers": [
         {

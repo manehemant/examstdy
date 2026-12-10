@@ -53,7 +53,8 @@ function nodeChecks() {
 
   // 2. Source: the pending link and the medium check.
   const ws = read("core/workspace.js"), ql = read("core/qlink.js"), rn = read("core/runner.js"), pq = read("core/pyq.js");
-  check(/pendingQuestion\.exam === pack\.id && !pendingQuestion\.reveal\) pendingQuestion\.medium = true/.test(ws), "2: workspace marks a pending plain link that waits for the medium picker");
+  // r21 narrowed the exemption from any sign-up return (reveal) to an answered one (a choice).
+  check(/pendingQuestion\.exam === pack\.id && !(?:pendingQuestion\.reveal|Number\.isInteger\(pendingQuestion\.choice\))\) pendingQuestion\.medium = true/.test(ws), "2: workspace marks a pending plain link that waits for the medium picker");
   check(/root\.PYQ\.otherMedium\(pack, \{ _pyq: ok\.pyq \}\)/.test(ql) && /link: \{ reveal: !!x\.reveal, medium,/.test(ql), "2: QLINK.open refuses another medium's question after the pick and passes link.medium");
   check(/loadLinked\(C, chunks, s\.link\)/.test(rn) && /medium && root\.PYQ\.otherMedium\(pack, q\)/.test(rn) && /holdNote\(pack\.id, t\); backHome\(t\)/.test(rn), "2: the runner checks the item's medium and holds the refused line");
   check(/root\.PYQ = \{[^}]*\botherMedium\b/.test(pq), "2: core/pyq.js exports otherMedium");

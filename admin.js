@@ -1272,7 +1272,24 @@
     const tagCols = (first) => [{ key: "key", label: first, fmt: v => label(v) }, { key: "events", label: "Visits", num: true, fmt: v => int(v) }, { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) }];
     table($("trRefs"), "trRefsTable", tagCols("Site"), top(tr, "ref"), { sort: { key: "events", dir: -1 }, empty: "No visits from other sites yet." });
     table($("trContents"), "trContentsTable", tagCols("Ad"), top(tr, "content"), { sort: { key: "events", dir: -1 }, empty: "No visits with an ad tag yet." });
-    table($("trMediums"), "trMediumsTable", tagCols("Medium"), top(tr, "medium"), { sort: { key: "events", dir: -1 }, empty: "No visits with a medium tag yet." });
+    table($("trMediums"), "trMediumsTable", tagCols("Medium"), mediumRows(top(tr, "medium")), { sort: { key: "events", dir: -1 }, empty: "No visits with a medium tag yet." });
+  }
+
+  // Campaign v2 tags its ads utm_medium=paid_social, the starter ads use paid
+  // (core/landing.js PAID_MEDIA): both are paid ads, so the Medium table shows
+  // one "paid" row with their visits and sign-ups added together.
+  function mediumRows(rows) {
+    const out = [];
+    let paid = null;
+    for (const r of rows) {
+      const k = String(r && r.key == null ? "" : r.key).toLowerCase();
+      if (k !== "paid" && k !== "paid_social") { out.push(r); continue; }
+      if (!paid) out.push(paid = { key: "paid", events: 0, value: 0 });
+      paid.events += num(r.events);
+      paid.value += num(r.value);
+      if (r.sessions != null) paid.sessions = num(paid.sessions) + num(r.sessions);
+    }
+    return out;
   }
 
   // ── Team accounts (More reports): emails come masked from the server; every
