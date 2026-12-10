@@ -202,3 +202,54 @@
 4. **bga15vxht4:** angles were measured from line end points at ×2.5: V arm 45°, (2) 52.8°, (4) 27.8°. The explanation's distractor faults are angle and collinearity facts, so they do not depend on where a piece is placed.
 5. **jeowzi0mge:** (2)'s fault is the 12 px gap between the eye shape's points and the circle (`q47a`, ×3). The fit overlay `q47fit2` shows it.
 6. **Levels to rule on:** keeping hard t4 on 5fk08io75f (bank folding norm, against one-detail distractors) and on bga15vxht4.
+
+## Round 2 (after the blind solve)
+
+- **Input:** `reports/content/2026-12-10-msse-fix-alt-batch11-solve.md` and feedback lines 2 to 5. Keys matched 10/10; four items touched.
+- **Method:** `%TEMP%\alt11\r2apply.js` (exact replacements, each found once; dry run, then `--write`), with crops from `r2z.js` (Q51 ×5, Q52 ×7, Q68 ×2). `r2diff.js` gave the field diff against HEAD 5b17dbe8.
+- **Rules kept:**
+  - no rev bump: each item's batch 11 `revisions` entry has a "Round 2 (...)" note added at its end, and earlier entries are untouched;
+  - `review.log` is not touched (the items stay draft);
+  - `tr.rev` and `tr.status` are unchanged;
+  - no `_pyq-keys` change;
+  - the other 228 lines in the four files are byte-identical.
+- **Correction to round 1:** the 1yskrw9sgr entry above says the alt gave the triangle's third side. It did not, and the solver was right.
+
+| Item | Field | Before | After |
+|---|---|---|---|
+| 1yskrw9sgr | `fig.alt` | "a small triangle at the centre, with one side on the level line and one on the slanting line;" | "... with one side on the level line, one on the slanting line, and its third side meeting the slanting line at a right angle;" |
+| 1yskrw9sgr | EN / MR explanation | "figure 3", "Figures 1 and 2", "figure 4" / "आकृती 3", "आकृती 1 व 2", "आकृती 4" | bracketed: "figure (3)", "Figures (1) and (2)", "figure (4)" / "आकृती (3)", "आकृती (1) व (2)", "आकृती (4)" |
+| 5fk08io75f | `fig.alt` | "a flat rectangle, wider than tall"; "a rounded piece against the left edge, sitting on the level line." | "a flat rectangle, about twice as wide as tall"; "a rounded piece against the left edge, most of a round disc, resting on the level line on a narrower base than its widest part." |
+| m6m0cazra0 | `provenance.pyq.key_disputed` / `key_dispute` | absent | `true` / the note quoted below |
+| m6m0cazra0 | EN / MR explanation, last sentence | (3) "follows colour, not place" | (3) also fits the first pair under the colour reading, so the item can be read two ways; MSCE's key follows place (the column reason kept) |
+| bga15vxht4 | `fig.alt` | upper wave "dips to its lowest just right of the middle line"; (1) "dipping in the middle" | "dips to its lowest about two fifths of the way from the middle line to the right upright line, near the V's right arm,"; (1) "dipping to its lowest right of the middle" |
+
+- **Checks against the print:**
+  - **Q51 (×5):** the triangle's third side runs at 45°, down to the right, square to the slanting fold, so it opens into a square on a corner, which is (3).
+  - **Q52 (×7):** the rectangle is about 2.1 : 1. The rounded piece is about 175 px at its widest and about 130 px at its foot.
+  - **Q68 (×2):** the upper wave is lowest about 0.4 of the way from the middle line to the right upright, where the V's right arm crosses it. (1)'s wave is the same line, so its clause was changed to match. Without that, a reader could take (1)'s "in the middle" as a difference from the question.
+- **m6m0cazra0 key dispute:**
+  - **Why:** the bank sets `key_disputed` when a second option is as defensible as the key, for example 97twqy3o6q ("So 6 is defensible too ... the official key stays").
+  - **What stays the same:** `key`, `key_note`, level (hard t4) and the hint.
+  - **Scoring:** full papers still score by MSCE's (4).
+  - **Practice:** the item is a reserved 2026 item, so it is already out of practice. With the flag it stays out after the reserve ends.
+  - **key_dispute text:** "A colour reading fits the first pair as well: in each filled cell of the second figure the black shape sits above the white one. Applied to the third figure it gives figure (3) (black bar above white circle, black circle above white bar), so (3) is defensible too. MSCE's final key gives figure (4), which follows each shape by its place; the official key stays. Kept in the full past paper as printed and scored there by the official key, but left out of practice."
+  - **New EN last sentences:** "Figure (3) also fits the first pair if you follow colour instead of place (each cell of the second figure has its black shape on top), so the item can be read two ways. MSCE's key follows place, the usual reading in these papers; because the black shapes are in the right-hand column in the first figure but in the left-hand column in the third, moving each shape by its place puts the white shapes on top."
+- **Marathi changed on the five UPS 2026 items (`tr.status` reviewed; please proofread):**
+  - **Only m6m0cazra0's explanation.** The last sentence is replaced by: "जागेऐवजी रंग पाहिला (दुसऱ्या आकृतीतील प्रत्येक कप्प्यात काळा आकार वर आहे) तर आकृती (3) सुद्धा पहिल्या जोडीशी जुळते, म्हणून हा प्रश्न दोन प्रकारे सोडवता येतो. MSCE ची उत्तरसूची जागेनुसार आहे, आणि या प्रश्नपत्रिकांत आकार सहसा जागेनुसारच पाहिले जातात; पहिल्या आकृतीत दोन्ही काळे आकार उजव्या स्तंभात आहेत, तर तिसऱ्या आकृतीत ते डाव्या स्तंभात आहेत, म्हणून प्रत्येक आकार त्याच्या जागेनुसार हलवल्यास पांढरे आकार वर येतात."
+  - **No other Marathi changed in round 2.** bga15vxht4's change is to the English-only alt. The round 1 Marathi on all five (explanations, and the ie3q8ex5qh and bga15vxht4 hints) still needs the proofread asked for in item 1 above.
+- **Cue lengths (answer clauses, same basis as round 1):**
+  - 1yskrw9sgr 82/127/77/71 and 5fk08io75f 99/133/132/132 are unchanged; the edits are in the question part.
+  - bga15vxht4 is now 504/454/513/546. The key (1) is neither longest nor shortest.
+  - The banned-word checks on the alts and explanations found 0 hits.
+- **Self-check:**
+  - Field diff: 4 lines changed, all compact.
+  - Changed fields:
+    - 1yskrw9sgr: alt, EN and MR explanation, revisions;
+    - 5fk08io75f: alt, revisions;
+    - m6m0cazra0: EN and MR explanation, `key_disputed`, `key_dispute`, revisions;
+    - bga15vxht4: alt, revisions.
+  - Nothing outside the allowed set changed, and every revision entry was only extended.
+  - Solve from the alt alone: 1yskrw9sgr now gives (3) only (an upright third side would be needed for (4)). 5fk08io75f gives (3) from the stated ratio and the narrow base.
+  - Validator (`node tools/validate-content.js msse-intel --strict --base origin/production`): **0 errors, 1 warning** (the existing `pyq-accept` on pruaz9g6bl). It counts 1224 items: 1163 approved, 10 draft, 31 flagged, 20 retired.
+- **Feedback:** author responses appended as lines 7 to 10 (`status: fixed`), one each for lines 2 (m6m0cazra0), 3 (1yskrw9sgr), 4 (5fk08io75f) and 5 (bga15vxht4). Lines 1, 2 and 6 are addressed to the reviewer and are left open for the reviewer to rule on.
