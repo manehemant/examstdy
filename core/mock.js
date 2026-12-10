@@ -969,7 +969,20 @@
     renderResults(p, entry, byId);
     root.showScreen("mkResults");
     const h = $("mkResTitle");
-    if (h) h.focus({ preventScroll: true });
+    if (!h) return;
+    h.focus({ preventScroll: true });
+    // Time ran out with a figure's full-size view open (r24, tester Low 2 of r22): the modal made
+    // the page inert, so that focus didn't take; the view closes itself once its figure is hidden
+    // (core/qtypes.js figZoom), and focus comes here then, unless something else already has it.
+    // Still on the view's close button counts as nobody's: the browser moves focus off a closed
+    // dialog only at its next style update, after this event.
+    const zoom = document.getElementById("figZoom");
+    if (zoom && zoom.open) {
+      zoom.addEventListener("close", () => {
+        const a = document.activeElement;
+        if ((!a || a === document.body || zoom.contains(a)) && h.isConnected && h.getClientRects().length) h.focus({ preventScroll: true });
+      }, { once: true });
+    }
   }
   // A language switch with a paper's results open, just finished or a saved one reopened
   // (core/i18n.js redraw, r13): drawn again in the new language, open answers kept open, as

@@ -5136,6 +5136,20 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
   .qt-fig > img { anchor-name: --qt-fig; }
   .qt-fig-zoom { position-anchor: --qt-fig; top: anchor(top); right: auto; left: calc(anchor(right) + 0.5rem); }
 }
+/* Phones (r24, tester Low 1 of r22): the lane cost a column-wide strip about 15% of its width at
+   360 px (276 -> 234 px). Up to 480 px the button sits in a slim row above the figure instead,
+   right-aligned (to the picture's own right edge where it can be anchored), so the picture has
+   the whole column; still never on it, still in the first paint. 2rem: the 1.75rem button and a
+   gap. Not on the landing's five: there the figure is fitted to the screen's height, a row would
+   cost it the one-screen fit (a column-wide strip at 360x740 went 20 px over), and its lane is
+   read by core/landing.js tryLevel. */
+@media (max-width: 480px) {
+  .qt-fig:not(.lp-stem .qt-fig) { padding-right: 0; padding-top: 2rem; }
+  .qt-fig:not(.lp-stem .qt-fig) > .qt-fig-zoom { top: 0; right: 0; left: auto; }
+  @supports (anchor-scope: all) {
+    .qt-fig:not(.lp-stem .qt-fig) > .qt-fig-zoom { top: 0; left: auto; right: anchor(right); }
+  }
+}
 /* The full-size view: a modal dialog over the whole screen. The picture is at least its own
    size and scrolls inside .figzoom-view (auto margins centre a small one without cutting off
    a wide one's left edge); nothing here stops the browser's pinch zoom. */

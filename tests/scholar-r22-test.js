@@ -23,6 +23,9 @@
  * (each place above, and every image figure of msse-4 and msse-7 at 360 and 1366, drawn as
  * practice draws it); the paper's time running out with the view open closes it and drops its
  * history entry; a close followed at once by a reopen leaves the reopened view open.
+ * Release 24 (tester Lows 1 and 2 of r22): up to 480 px wide the button is in a row above the
+ * figure, right-aligned, and the picture has the full column (the lane stays wider); after that
+ * time-up, focus is on the results heading.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -68,6 +71,14 @@ function nodeChecks() {
   // Fix round 1: in a lane of its own beside the picture (never over it), in the first paint.
   check(/\.qt-fig \{ position: relative; padding-right: 2\.25rem; min-height: 1\.75rem; \}/.test(css) && /\.qt-fig-zoom \{ position: absolute; top: 0; right: 0;[^}]*width: 1\.75rem; height: 1\.75rem;/.test(css) &&
     /left: calc\(anchor\(right\) \+ 0\.5rem\)/.test(css), "the button sits in the figure's 2.25rem lane beside the picture (absolute in the padding; anchored just right of the picture where supported)");
+  // r24: up to 480 px, a row above the figure instead of the lane (the picture gets the full column).
+  const F = "\\.qt-fig:not\\(\\.lp-stem \\.qt-fig\\)";
+  check(new RegExp(`@media \\(max-width: 480px\\) \\{\\s*${F} \\{ padding-right: 0; padding-top: 2rem; \\}\\s*${F} > \\.qt-fig-zoom \\{ top: 0; right: 0; left: auto; \\}\\s*@supports \\(anchor-scope: all\\) \\{\\s*${F} > \\.qt-fig-zoom \\{ top: 0; left: auto; right: anchor\\(right\\); \\}`).test(css) &&
+    css.indexOf("@media (max-width: 480px) {\n  .qt-fig:not(") > css.indexOf("left: calc(anchor(right) + 0.5rem)"),
+    "phones (480 px and below): the button in a 2rem row above the figure, right-aligned (to the picture where anchored), no lane, except the landing's height-fitted five; after the lane rules");
+  const mk = read("core/mock.js");
+  check(/const zoom = document\.getElementById\("figZoom"\);\s*if \(zoom && zoom\.open\) \{\s*zoom\.addEventListener\("close", \(\) => \{[^}]*h\.focus\(\{ preventScroll: true \}\);\s*\}, \{ once: true \}\);/.test(mk),
+    "mock results: with the figure view open (time-up), the results heading takes focus once the view closes");
   const lp = read("core/landing.js");
   check(/col = Math\.max\(1, \(\(img\.closest\("\.lp-stem"\) \|\| box\)\.clientWidth \|\| d\[0\]\) - pad\)/.test(lp), "the landing's fit sizes the figure to the column less the button's lane");
   const qt = read("core/qtypes.js");
@@ -79,8 +90,8 @@ function nodeChecks() {
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(v(/core\/strings\.js\?v=(\d+)/) >= 34 && v(/core\/qtypes\.js\?v=(\d+)/) >= 18 && v(/core\/qlink\.js\?v=(\d+)/) >= 12 && v(/core\/landing\.js\?v=(\d+)/) >= 11 &&
-    v(/styles\.css\?v=(\d+)/) >= 85 && Number(sw && sw[1]) >= 167,
-    "versions: strings v34, qtypes v18, qlink v12, landing v11, styles v85, SHELL_VERSION 167 (or later)", sw && sw[1]);
+    v(/styles\.css\?v=(\d+)/) >= 86 && v(/core\/mock\.js\?v=(\d+)/) >= 28 && Number(sw && sw[1]) >= 168,
+    "versions: strings v34, qtypes v18, qlink v12, landing v11, styles v86, mock v28, SHELL_VERSION 168 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -106,15 +117,22 @@ async function zoomRound(page, tag, lang, scope, snap, stay) {
     const f = document.querySelector(s), img = f.querySelector(":scope > img"), b = f.querySelector(".qt-fig-zoom");
     const ir = img.getBoundingClientRect(), br = b ? b.getBoundingClientRect() : null, fr = f.getBoundingClientRect();
     const el = document.documentElement;
+    // r24: up to 480 px wide, a row above the picture (the landing's five keep the lane: their
+    // figure is fitted to the screen's height).
+    const row = innerWidth <= 480 && !f.closest(".lp-stem"), pad = parseFloat(getComputedStyle(f).paddingRight) || 0;
     return { href: location.href, alt: img.alt, src: img.currentSrc || img.src, nat: img.naturalWidth, shown: Math.round(ir.width), label: b && b.getAttribute("aria-label"),
-      // Beside the picture's top right corner, never on it, and inside the figure (fix round 1).
-      beside: !!br && !(br.left < ir.right && br.right > ir.left && br.top < ir.bottom && br.bottom > ir.top) && br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 &&
+      // Beside the picture's top right corner, never on it, and inside the figure (fix round 1);
+      // in the row: above it, right-aligned with it, the picture the column's full width.
+      beside: !!br && !(br.left < ir.right && br.right > ir.left && br.top < ir.bottom && br.bottom > ir.top) &&
+        (row ? br.bottom <= ir.top + 0.5 && br.top >= fr.top - 0.5 && Math.abs(br.right - ir.right) <= 1.5 && pad === 0 && Math.abs(ir.width - fr.width) <= 1
+          : br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 && pad > 30) &&
         br.right <= fr.right + 0.5 && br.bottom <= fr.bottom + 0.5 && br.right <= innerWidth,
+      where: row ? "above" : "beside", col: Math.round(fr.width),
       btn: br ? Math.round(Math.min(br.width, br.height)) : 0,
       hscroll: el.scrollWidth - el.clientWidth };
   }, fig);
   check(before.label === W.enlarge && before.beside && before.btn >= 33 && before.alt.length > 20 && before.hscroll <= 0,
-    `${tag}: the figure (shown ${before.shown} of ${before.nat} px) has the "${W.enlarge}" button (${before.btn} px) beside its corner, off the picture; its alt stays; no sideways scroll`, before);
+    `${tag}: the figure (shown ${before.shown} of ${before.nat} px, in a ${before.col} px figure box) has the "${W.enlarge}" button (${before.btn} px) ${before.where} its top right corner, off the picture; its alt stays; no sideways scroll`, before);
 
   // How the dialog looks while open.
   const inside = async (how) => {
@@ -324,9 +342,11 @@ async function signedIn(browser, base, errors, lang, size) {
       const shut = await dlgShut(page);
       await L.sleep(600);
       const tu = await page.evaluate(() => ({ href: location.href, state: !!(history.state && history.state.figZoom), results: !document.getElementById("mkResults").hidden && !MOCK.state(),
-        open: [...document.querySelectorAll("dialog[open]")].map(d => d.id) }));
+        open: [...document.querySelectorAll("dialog[open]")].map(d => d.id), focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : null }));
       check(openNow && shut && tu.href === href0 && !tu.state && tu.results && tu.open.length === 0,
         `${tag}: the time runs out with the view open: the paper submits, the view closes and drops its history entry, the results stay`, { openNow, shut, tu });
+      // r24 (tester Low 2 of r22): focus on the results heading, as after Submit, not on <body>.
+      check(tu.focus === "mkResTitle", `${tag}: after the time-up with the view open, focus is on the results heading`, tu.focus);
       await L.sleep(300);
       const rtag = `paper review ${tag0}`;
       const item = `.mk-review-list .pf-review-item[data-mk-item="${idx}"]`;
@@ -384,7 +404,7 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
     check(!!dir, `${tag}: the practice screen opens with ${first.id}'s figure`, { shown, why });
     if (!dir) return;
     const bad = [], unloaded = [];
-    let measured = 0, minBtn = Infinity;
+    let measured = 0, minBtn = Infinity, widest = { iw: 0, fw: 0 };
     for (let k = 0; k < figs.length; k += 30) {
       const batch = figs.slice(k, k + 30).map(f => ({ id: f.id, url: dir + f.src, alt: f.alt }));
       const res = await page.evaluate(async (batch) => {
@@ -397,7 +417,14 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
           const ir = img.getBoundingClientRect(), br = b.getBoundingClientRect(), fr = f.getBoundingClientRect();
           const hit = br.left < ir.right && br.right > ir.left && br.top < ir.bottom && br.bottom > ir.top;
           const inFig = br.left >= fr.left - 0.5 && br.right <= fr.right + 0.5 && br.top >= fr.top - 0.5 && br.bottom <= fr.bottom + 0.5;
-          return { id: w.dataset.figId, loaded: img.naturalWidth > 0, hit, inFig, btn: Math.min(br.width, br.height),
+          // r24: up to 480 px, the button in a row above the picture, right-aligned with it, and the
+          // picture the figure's full width (no lane); wider, the lane: the button right of the
+          // picture, level with its top, and the picture short of the figure's right edge by the lane.
+          const pad = parseFloat(getComputedStyle(f).paddingRight) || 0;
+          const place = innerWidth <= 480
+            ? br.bottom <= ir.top + 0.5 && Math.abs(br.right - ir.right) <= 1.5 && pad === 0 && Math.abs(ir.width - fr.width) <= 1
+            : br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 && pad > 30 && ir.right <= fr.right - pad + 0.5;
+          return { id: w.dataset.figId, loaded: img.naturalWidth > 0, hit, inFig, place, pad, btn: Math.min(br.width, br.height), iw: ir.width, fw: fr.width,
             img: [Math.round(ir.left), Math.round(ir.top), Math.round(ir.right), Math.round(ir.bottom)], b: [Math.round(br.left), Math.round(br.top), Math.round(br.right), Math.round(br.bottom)] };
         });
       }, batch);
@@ -405,12 +432,14 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
         measured++;
         if (!r.loaded) unloaded.push(r.id);
         minBtn = Math.min(minBtn, r.btn);
-        if (r.hit || !r.inFig || !r.loaded) bad.push(r);
+        if (r.hit || !r.inFig || !r.loaded || !r.place) bad.push(r);
+        if (r.iw > widest.iw) widest = r;
       }
     }
     const hs = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const where = size.width <= 480 ? "above the picture (right-aligned), the picture the column's full width" : "beside the picture in its lane";
     check(measured === figs.length && bad.length === 0 && minBtn >= 33 && hs <= 0,
-      `${tag}: all ${measured} figures loaded, and on every one the button (${Math.floor(minBtn)} px) is beside the picture, inside the figure, never over the picture; no sideways scroll`,
+      `${tag}: all ${measured} figures loaded, and on every one the button (${Math.floor(minBtn)} px) is ${where}, inside the figure, never over the picture; no sideways scroll (widest picture ${Math.round(widest.iw)} of a ${Math.round(widest.fw)} px figure)`,
       { bad: bad.slice(0, 6), unloaded: unloaded.slice(0, 6), minBtn, hs });
   } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
