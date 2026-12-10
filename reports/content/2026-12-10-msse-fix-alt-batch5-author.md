@@ -186,3 +186,17 @@ Precedents compared before each change: vc4u07rjyz and z6dr8tm66e (medium t2: tw
   - Line 9 (print-inherent cues, pooled reporting) → `fixed`: reported above, pooled with batches 3 and 4.
   - Line 10 is addressed to the solver.
   - No open line names any of these ten items. Older open author lines in the batch 2 and batch 3 files name items outside this batch (several were already acted on in those batches' round 2) and are left for the coordinator.
+
+## Round 2
+
+- **Input:** blind solve `reports/content/2026-12-10-msse-fix-alt-batch5-solve.md` (10/10 AGREE, all level calls endorsed) and `reports/content/feedback/msse-intel-fix-alt-batch5.jsonl`.
+- **s7ar926nq0, Marathi explanation only.** I checked it against the English explanation and the print. In (1) the C opens to the left, the R has its stem on the right (facing left) and the Y's fork stays at the top.
+  - Old: "आरशात CRY चा क्रम उलटून YRC होतो आणि प्रत्येक अक्षर उलटे दिसते (C ची बाजू, R ची दिशा), जसे आकृती (1) मध्ये."
+  - New: "आरशात CRY चा क्रम उलटून YRC होतो आणि प्रत्येक अक्षर डावे-उजवे उलटते: C डावीकडे उघडतो, R चे तोंड डावीकडे होते आणि Y तसाच राहतो, जसे आकृती (1) मध्ये."
+  - I kept the solver's structure with two changes. "R चे तोंड डावीकडे होते" (faces left) follows the English "faces left" more closely than "वळतो" (turns). "डावे-उजवे उलटते" is the natural agreement. The second sentence (on (2), (3) and (4)) is unchanged. The Marathi now matches the English clause by clause, and nothing in it can be read as upside down.
+- **Bookkeeping:** no rev bump; rev and `tr.rev` stay 2. The round 1 `revisions` entry is extended with a Round 2 note. `review.log` is untouched. Stem, options, key, alt, image, hint, level and `_pyq-keys` are unchanged. No other item was edited.
+- **Feedback** (`msse-intel-fix-alt-batch5.jsonl`):
+  - Line 1 (s7ar926nq0 MR style) → `fixed`.
+  - Lines 2 and 3 (level confirmations on s7ar926nq0 and 6n1vqysms6) → `wontfix`: info only, labels kept.
+  - Line 4 (print-inherent cue rates) → `wontfix`: info only. The rates come from the printed options; the alts keep parallel slot wording.
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl, outside this batch). 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
