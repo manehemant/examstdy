@@ -205,3 +205,31 @@ I worked through the seven solver lines (rows 4-9 of the feedback file, plus the
 - **open, to the operator:** `batch:msse-fix-crops-batch4:proofread-r2`, for the two new Marathi hints (npq13lzpzc line 34, uebp1qiikk line 33)
 
 **Checks:** `node tools/validate-content.js msse-intel --strict --sweep --base a1e69086` gives 0 errors and 1 warning (the known pruaz9g6bl `pyq-accept`). msse-intel shows 14 draft and 30 flagged, as in round 1. All 16 feedback lines parse as JSON.
+
+
+## Round 3 (after the review, base e8b6936a)
+
+The review held four rows, each for one field, and asked for a small hint change on t9tgxskdoj. Keys, stems, options, crops and provenance are unchanged. Each change is folded into that row's existing batch-4 revisions entry: no rev bump, `tr.rev` = rev, `tr.status` stays draft, `resetProgress` not set, and `content/_pyq-keys/*` was not touched.
+
+| id (Q) | Field | Change | Marathi |
+|---|---|---|---|
+| 1jyqc0zoft (Q36) | **hint** | "Is there a number that is both even and prime?" → "For each pair of groups, ask whether one lies inside the other, whether they share only some members, or whether they share none." This is method only, with no number and no even/prime pairing. Every option draws one of those three relations, so hint plus figure settles nothing. Level medium-hard/3 kept, as the reviewer ruled. | hint mirrored; to the proofread |
+| 8hx768b2iz (Q42) | **alt** | It no longer says "four nearly identical answer figures that differ in small details". The parts are named once (flower shape, bow, strip, black spot). Then the question figure and each answer figure are described in the same order and words: bow tail ends up or down, ring at the bow's centre or not, strip long and wavy or short and almost straight, strip tip plain or black, black spot notched on the right or drop-shaped. I checked every detail on the crop enlarged to 2x. The alt does not say which answer figure matches. | `fig.alt` has no Marathi copy |
+| uebp1qiikk (Q51) | **alt** | "shown in three turned positions" is gone. Each of the three question figures and each of the four answer figures is now described alike: the shape (V, Λ, <, >), where the bend is, and which end has the black dot and which the white dot (or, in answer 1, a circle with a dot inside). There is no word for turning or flipping. A screen-reader user can now tell answer 3 (> with white at the upper left) from answer 4 (< with white at the upper right). I checked this on the crop. | `fig.alt` has no Marathi copy |
+| almexxv59s (Q64) | **level** | **medium-hard/3 → medium/1, MSCE-easy** (`packs.msse-4.level`, `difficulty.label`, `difficulty.toughness`). The bank's MSCE-easy sentence is added to `notes` word for word, as on t4cgpki4ps. I agree with the reviewer and am not arguing for medium/2. Figure 1 is the only mostly white figure (2 of 8 parts shaded), and the other three are visibly half dark, so one glance decides it without counting. Medium/2 would need a second check that the student must make, and there is none: the three distractors agree on the one feature that matters. `msse-4` has `pyq.floor: true`, so toughness 1 keeps the item out of practice, and it stays in the full paper. Text and alt unchanged. | n/a |
+| t9tgxskdoj (Q26) | **hint** (passed row, small change) | en "Find the faces that touch 6 (or 3) in the pictures; opposite faces never show together." → "Opposite faces never show together in one view, so list the faces seen beside a face and find the one never seen with it." The mr hint now says the same thing: before, it held only the second clause, and it now has both. Neither hint has a digit, and neither names a face. Applied to the face asked about (6), the hint still leaves two candidates (1 and 2), so it does not settle the key. | hint aligned; to the proofread |
+
+**Correction to round 1 (not rewritten above).** The round-1 section "Alt texts, explanations, levels" says that "no hint contains a digit or 'Figure'". That was wrong. At the time, the English hint of t9tgxskdoj read "Find the faces that touch 6 (or 3) in the pictures; …", and 3 is the text of one of its options. Round 3 replaced that hint. A script check of the 14 batch rows (en and mr hints) now finds no digit in any hint. One hint has a number word: 8hx768b2iz's "Check one small part across all four options …", where "four" counts the options and is not an option's text. Round 2's statement about its two new hints still stands.
+
+**Hint-plus-options test (round 3 hints).** The options of 1jyqc0zoft are "Figure (n)". Those of t9tgxskdoj are 2, 3, 1 and 4. Neither new hint shares a word with its key, and neither settles an option.
+
+**Feedback.** I appended closure rows to `reports/content/feedback/msse-fix-crops-batch4.jsonl` and edited no earlier line:
+- **fixed:** 1jyqc0zoft (row 18), 8hx768b2iz (row 19), uebp1qiikk (row 20), almexxv59s (row 21);
+- **done:** the t9tgxskdoj hint note (row 24) and the report correction (row 27), recorded as notes;
+- **open, to the operator:** a new proofread row for the two Marathi hints (1jyqc0zoft line 16, t9tgxskdoj line 4).
+
+Proofread rows 2 and 16 stay open.
+
+**Checks.** `node tools/validate-content.js msse-intel --strict --sweep --base a1e69086` gives 0 errors and 1 warning (the known pruaz9g6bl `pyq-accept`). msse-intel shows 14 draft and 30 flagged, as before. `git diff` against e8b6936a touches only lines 4, 16, 22, 33 and 48 of `content/msse-intel/pup-pyq-2026.jsonl`, plus this report and the feedback file.
+
+**For the re-check (four held rows only).** One thing to look at on 8hx768b2iz: the alt describes answer 2 in the same words as the question figure. That is unavoidable in a "find the identical figure" item if the alt is to be solvable, and it is the same standard as almexxv59s. Even so, a listener gets the answer by matching words, not by looking.
