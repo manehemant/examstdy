@@ -210,3 +210,13 @@ Each item's alt was read with its options and key and against the new PNG, and s
 ### For the Marathi proofread (adds to round 1)
 - is34mpwipm (line 13): `content.mr.stem` gains the printed instruction, and `content.mr.explanation` has अंडाकृती आकार in place of अर्धवर्तुळ, plus one added sentence.
 - 08cpmyb19f (line 52): the figure-1 sentence in `content.mr.explanation` was rewritten.
+
+## Round 3 (2026-12-10): reviewer ruling on c55s8dhgu5
+
+- **Input:** the review report `reports/content/2026-12-10-msse-fix-crops-batch1-review.md`, feedback row 28. The reviewer did not uphold my dispute (row 26).
+- **Change:** msse-intel:c55s8dhgu5 (PSS P2 Q49, `content/msse-intel/pss-pyq-2023.jsonl` line 31) moves from hard / 4 to medium-hard / 3. That is `packs.msse-7.level` and `difficulty.label` set to `medium-hard`, and `difficulty.toughness` set to 3. The field pattern copies the medium-hard / 3 siblings (Q27, Q28, aui2lmzf17).
+- **Revisions:** I added a "Round 3" sentence to the existing rev-2 entry. `rev` stays 2, `resetProgress` is not set, and `content.mr.tr.rev` stays 2. Nothing else on the row changed: no key, option, text, alt, hint, review or provenance field.
+- **Feedback:** I appended one row closing row 28 (`status: fixed`). Earlier rows are untouched.
+- **Checks:** a grep confirms that line 31 holds the new level, label and toughness, keeps rev 2 and tr.rev 2, and ends its revisions note with the Round 3 sentence. I made the edits with exact-string replacement, so the JSON structure is unchanged.
+- **Validator and commit: not done.** Bash was refused again, so the operator needs to run `node tools/validate-content.js --all` and the `--strict --sweep` pass, and then commit. The changed files are `content/msse-intel/pss-pyq-2023.jsonl`, `reports/content/feedback/msse-fix-crops-batch1.jsonl` and this report.
+- **Next:** the reviewer's change audit of line 31.
