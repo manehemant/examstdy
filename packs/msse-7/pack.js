@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "b09e6d299926",
+    "version": "3ce60d77d79c",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -2906,9 +2906,9 @@
       "msse-intel": {
         "idPrefix": "msse-intel:",
         "ids": {
-          "file": "msse-intel/ids.d7131bb0a155.json",
-          "bytes": 15490,
-          "sha256": "d7131bb0a155234c1ee85dbf15e4264a0dae2d8467fc4fdf98b5bf73b0bfcfb1"
+          "file": "msse-intel/ids.798b2b85c931.json",
+          "bytes": 15503,
+          "sha256": "798b2b85c931a63f969e02be8dfd0ced0ec050fdf47607a631c166e89ff0010f"
         }
       },
       "msse-math": {
@@ -3245,7 +3245,7 @@
         "id": "msse-intel.classification",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/classification.8300f1990ce4.en.json",
+        "file": "msse-intel/classification.1236016f0fe0.en.json",
         "topics": [
           "msse-intel.classification.words",
           "msse-intel.classification.figures",
@@ -3253,8 +3253,8 @@
           "msse-intel.classification.alphabet"
         ],
         "count": 117,
-        "bytes": 93038,
-        "sha256": "8300f1990ce43428933d6cdf892c089f7616a0ecf5f904d0d18c142d812fc826",
+        "bytes": 93040,
+        "sha256": "1236016f0fe0339147d074c3799cb9afdfdc5847332ca60d92fee54de2b20144",
         "langs": {
           "mr": {
             "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -3268,7 +3268,7 @@
         "id": "msse-intel.analogy",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/analogy.cbe46f2b3ded.en.json",
+        "file": "msse-intel/analogy.3afbf8f97ae0.en.json",
         "topics": [
           "msse-intel.analogy.words",
           "msse-intel.analogy.figures",
@@ -3276,14 +3276,14 @@
           "msse-intel.analogy.alphabet"
         ],
         "count": 114,
-        "bytes": 132834,
-        "sha256": "cbe46f2b3ded3d8b3c39f22ad597dfc5dc55df3e0d21e7bfcabc84067edb23b9",
+        "bytes": 132841,
+        "sha256": "3afbf8f97ae0beb39f53cd59f1f2d69b5515b854e95791e9146051d6ebf0d4c8",
         "langs": {
           "mr": {
-            "file": "msse-intel/analogy.fbcdfdd985a2.mr.json",
+            "file": "msse-intel/analogy.fc90c9bbaa0f.mr.json",
             "count": 9,
-            "bytes": 13059,
-            "sha256": "fbcdfdd985a2ef45f5c74c05a595e202ad3909185891cf584444761e241315ee"
+            "bytes": 13084,
+            "sha256": "fc90c9bbaa0febfb9364ccd289908d84a8456c4fd450ecde889d355429adbc8e"
           }
         }
       },
@@ -3315,16 +3315,16 @@
         "id": "msse-intel.like-terms",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/like-terms.73c5a2899bc6.en.json",
+        "file": "msse-intel/like-terms.0c294716b1d9.en.json",
         "topics": [
           "msse-intel.like-terms.words",
           "msse-intel.like-terms.figures",
           "msse-intel.like-terms.numbers",
           "msse-intel.like-terms.alphabet"
         ],
-        "count": 67,
-        "bytes": 64879,
-        "sha256": "73c5a2899bc6669cc25495a3ca7cc2265c32af7a9ab40525e07a52392dcb2395",
+        "count": 68,
+        "bytes": 68704,
+        "sha256": "0c294716b1d97186d1001e3958027880ea55117de460f891939cf063d84325eb",
         "langs": {
           "mr": {
             "file": "msse-intel/like-terms.c72b55ed3ccf.mr.json",
@@ -3338,21 +3338,21 @@
         "id": "msse-intel.water-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/water-image.0aacc3b86e56.en.json",
+        "file": "msse-intel/water-image.32a965862ba7.en.json",
         "topics": [
           "msse-intel.water-image.figures",
           "msse-intel.water-image.numbers",
           "msse-intel.water-image.letters"
         ],
         "count": 36,
-        "bytes": 73248,
-        "sha256": "0aacc3b86e56277178453e1923ba0017513c28d3421a54baea6027e6d08dcc12",
+        "bytes": 73262,
+        "sha256": "32a965862ba74b4bddb21c3ee9d041244505e96451013a5aa988a7e62a873470",
         "langs": {
           "mr": {
-            "file": "msse-intel/water-image.09b703d5cb5a.mr.json",
+            "file": "msse-intel/water-image.6d43a9177315.mr.json",
             "count": 4,
-            "bytes": 5920,
-            "sha256": "09b703d5cb5a8ff49390a34a04627e84354efad1362db4476e154e7ee14ece7d"
+            "bytes": 5971,
+            "sha256": "6d43a9177315cabfb2ce3d41ef260075232cd2b3ed26d701db5d868c82459dda"
           }
         }
       },
