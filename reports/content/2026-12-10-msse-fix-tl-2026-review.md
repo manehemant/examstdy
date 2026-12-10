@@ -85,3 +85,72 @@ dw1j5mlodv, f8sgi4osl1, nfbnd887w5, t3j1yfms9d, rcflushjt8, 4a15l3ay0e, 791folkd
   - The wrong guess about the reserved year and what actually enters practice (info, to author).
   - gx1dh0cvhj: voice item tagged tenses, out of batch (minor, to author).
   - No solver feedback, because no solver ran on this batch.
+
+## Round 2 re-check
+
+**Verdict: PASS.** Both round 2 changes are exactly what was asked, and nothing else changed. All 29 ids may be promoted and approved: the 27 from round 1, plus `msse-en:ckqbznw4q3` (hold cleared) and `msse-en:gx1dh0cvhj` (re-tagged).
+
+### Scope and method
+- **Reviewer:** xp-quality-reviewer, 2026-12-10.
+- **Tree:** `.claude/worktrees/tl2026`, branch `msse-fix-tl-2026` @ c30f2cc6. Diff base 58efc390.
+- **Read:** the author report's Round 2 section, the feedback log diff, and the two changed rows.
+- **Script** (scratch, `%TEMP%\r2fielddiff.js`, not committed): this parses both files at both commits (`git show`) and flattens each row to leaf paths. For every changed row it lists each differing path, and it checks that `revisions` and `review.log` keep their old entries as an unchanged prefix. It also compares the feedback file line by line by key.
+
+### Files changed (58efc390..c30f2cc6)
+- `content/msse-en/pss-pyq-2022.jsonl`: 1 row
+- `content/msse-en/pss-pyq-2026.jsonl`: 1 row
+- the author report (Round 2 appended)
+- the feedback log
+
+No other content, code or report file changed. This review file was not touched by the author.
+
+### Field diff
+- **pss-pyq-2026.jsonl:** 57 rows before and after, in the same order. One row changed, `msse-en:ckqbznw4q3`:
+  - `rev` 2 → 3;
+  - `difficulty.toughness` 2 → 1;
+  - `revisions` 1 → 2 entries, with the old entry kept unchanged.
+  - Nothing else differs. `difficulty.label` is still medium and `packs.msse-7.level` is still medium. `review.status` stays draft and `review.log` is unchanged (6 entries). Key, options, fixedOrder, topic (tl-creative-writing.news) and text are untouched, so `resetProgress` is correctly not needed.
+- **pss-pyq-2022.jsonl:** 58 rows before and after, in the same order. One row changed, `msse-en:gx1dh0cvhj`:
+  - `rev` 2 → 3;
+  - `syllabus.topic` `msse-en.tl-language-study.tenses` → `msse-en.tl-language-study.sentence-formation`;
+  - `review.status` approved → draft;
+  - `review.log` 4 → 6 entries, with the old 4 kept as an unchanged prefix. The two appended entries are approved → flagged by examstdy-operator (the note says the author ran it on the operator's brief, as in round 1) and flagged → draft by xp-content-author;
+  - `revisions` 1 → 2 entries, with the old entry kept unchanged.
+  - Nothing else differs.
+
+### Feedback log
+- 33 lines → 35. No line was deleted or reordered.
+- Lines 31–33, my round 1 reviewer lines: each changed only `status` (open → fixed), with `fixedIn` and `note` added. `issue`, `fix` and every other key are byte-identical. PIPELINE.md line 31 sets out exactly this ("sets status fixed and adds fixedIn and a note. It never deletes lines"), so it is a compliant update, not a rewrite.
+- Lines 34–35 are new author → reviewer entries for ckqbznw4q3 and gx1dh0cvhj.
+- The author report's correction of follow-up 4 is right. With ckqbznw4q3 now at t1, 10 re-tagged questions enter practice (Q3, Q6, Q7, Q13, Q15, Q16, Q21, Q22, Q24, Q25) and 15 stay full-paper only.
+
+### Item judgements
+- **ckqbznw4q3: PASS, hold cleared.** medium/t1 is the house MSCE-easy form, matching the other tl news questions and the 2026-12-07 verbatim-line items. With `practice.pyq.floor` true it stays out of practice, and the full paper is unchanged.
+- **gx1dh0cvhj: PASS.**
+  - The leaf `msse-en.tl-language-study.sentence-formation` exists with `in: ["msse-7"]`. It matches the five other tl voice items, and it stays in the same tl-language-study chapter chunk.
+  - Key re-checked: [3] "The door was opened by the porter." is the only option that keeps the simple past and makes the receiver the subject. That agrees with the official key (set A: 4).
+  - The item is at t1, so it stays full-paper only. Practice is unaffected.
+  - Its existing `[outside-syllabus msse-7]` note is unchanged and still accurate.
+
+### Validator
+- `node tools/validate-content.js --all`: 0 errors and 1 warning in all banks. The warning is the known `msse-intel:pruaz9g6bl` `pyq-accept`, as in round 1.
+- msse-en: 1,179 items, 1,128 approved, 29 draft, 10 flagged, 12 retired. That is round 1's 1,129 / 28 with gx1dh0cvhj moved from approved to draft, which reconciles.
+
+### Error rate
+- **Round 2 changes:** 0 errors in 2 rows (95% Wilson upper bound 65.8%, because the sample is tiny).
+- **Whole batch, change level (topic re-tag):** 0 errors in 29 rows. 95% Wilson upper bound 11.7%.
+- **Whole batch, item level:** 1 in 26 questions was found at fault in review (the ckqbznw4q3 level, now fixed) = 3.8%. 95% Wilson interval 0.7%–18.9%. There are no open faults.
+
+### Spot-check
+This stays at **msse-en:u2rgm1rhnh** (round 1, seed 20261210). Both round 2 rows were checked in full above.
+
+### May be promoted and approved now (29, all `msse-en:`)
+dw1j5mlodv, f8sgi4osl1, nfbnd887w5, t3j1yfms9d, rcflushjt8, 4a15l3ay0e, 791folkdht, 0if4fzph71, 3x08ihowd3, 52tf04ecl8, o2zqle1egy, j0s6y387sd, xtzsy78lcu, yd0uxzqu13, edt8n841th, 37an265nb4, fni3p2wiau, v6z1pn3dvh, v2zr35t1iq, dkq98jgdvo, 769edv4ed4, 1bvwx4p5oa, u2rgm1rhnh, hxemkmbxf5, pyqz3j45wg, su10fvwtj1, v4y0jaksvf, ckqbznw4q3, gx1dh0cvhj.
+
+### Release order (unchanged)
+1. Promote and approve all 29 together.
+2. Then rebuild `content-dist`.
+3. Then remove the KNOWN entry 'msse-7 mr MSCE PSS Class 8 2026 Paper 2' from `tests/msse-fullpaper-count-test.js`. Expect 75 of 75.
+
+### Feedback
+No new feedback lines were filed in round 2. My three round 1 lines are correctly closed.
