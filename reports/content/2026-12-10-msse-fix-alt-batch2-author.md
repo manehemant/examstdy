@@ -334,3 +334,42 @@ The other six explanations agree with the print and pick out the key alone. I le
   - **The only line naming one:** `reports/content/feedback/msse-pyq-old-2019.jsonl` line 157 (5sane7s40r, level), already `fixed` in 4cb33748.
   - **Open batch notes, followed here:** line 10 (zikcve4gms) and line 15 (p9p3gu4wqa) in `msse-intel-fix-alt-2017.jsonl`. This batch used the same feature list in every clause, padded no key, and reports the rank spread above. Both notes are about the remaining template batches, so they stay open.
 - Not committed; no promote or approve run.
+
+## Round 2
+
+- **Author:** xp-content-author, 2026-12-10, on `msse-fix-alt-batch2` @ 62184e64.
+- **Input:** the blind solve (`2026-12-10-msse-fix-alt-batch2-solve.md`, 10/10 AGREE) and lines 1 to 4 of `reports/content/feedback/msse-intel-fix-alt-batch2.jsonl`.
+
+### Changes
+
+Four items move to rev 4. `content.mr.tr.rev` moves with `rev` on all four, as in round 1. All four stay `draft`, and the keys are unchanged.
+
+| Item | Feedback line | Change |
+|---|---|---|
+| 8a36xzh9t7 (2017 PUP Q57) | 1 | medium-hard, toughness 3 → **medium, toughness 1** (`difficulty.label`, `difficulty.toughness`, `packs.msse-4.level`) |
+| sma7n00jph (2017 PUP Q47) | 2 | hard, toughness 4 → **medium-hard, toughness 3** |
+| b0hu1jz5dy (2017 PUP Q49) | 3 | hard, toughness 4 → **medium-hard, toughness 3**; explanation wording fixed in EN and MR |
+| ja5e6eanno (2019 PSS Q55) | 4 | alt option (2): "in the right half" → "on the right" |
+
+- **8a36xzh9t7:** this follows the convention for easy MSCE past-paper items. Other examples in the same file are z5ltjiy8qu, 6jplszvxbv, utxjy8hxr3 and mv8zuv4jrm, which are all `medium` with toughness 1.
+  - **Practice:** the practice floor in `core/pyq.js` (toughness 1) leaves the item out of practice.
+  - **Full papers:** the item stays in the 2017 paper.
+  - `content/PYQ.md` only says "medium, medium-hard or hard". The toughness-1 floor is in `core/pyq.js`, not in that doc.
+- **sma7n00jph:** I looked at the figure and agree with the relabel. Each wrong option fails on one visible feature: (1) the letters are not swapped, (2) the letters are not reversed, and (3) the triangle and half circle are flipped.
+- **b0hu1jz5dy:** I looked at the figure and agree with the relabel. (1) is the question figure unchanged and (4) closes off no box, so only the (2) versus (3) half-turn trap is left.
+  - **English explanation:** "the curved edge moves to the bottom" now reads "the inward-curved edge moves to the bottom".
+  - **Marathi explanation:** "वक्र कड खाली" now reads "आत वळलेली वक्र कड खाली".
+- **ja5e6eanno:** the level stays hard. The solver called it defensible, because the near-twin (4) decides it.
+
+### Self-check
+
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: **0 errors, 1 warning.**
+  - **The warning:** the same `pyq-accept` warning on pruaz9g6bl (2018 PSS Q36), outside scope.
+  - **Counts:** 1224 items, 1163 approved, 10 draft, 31 flagged, 20 retired.
+- **Edit script** (`%TEMP%\alt2\r2.js`, dry run first). It aborts unless all of these hold:
+  - each target line round-trips through JSON byte for byte;
+  - each item is in `draft`;
+  - each replaced phrase occurs exactly once.
+- **`git diff --stat`:** `pup-pyq-2017.jsonl` 3 lines and `pss-pyq-2019.jsonl` 1 line, 4 insertions and 4 deletions.
+- **Feedback:** I appended four author lines (status `fixed`, with `re` set to lines 1 to 4). The existing lines are untouched.
+- Not committed; no promote or approve run.
