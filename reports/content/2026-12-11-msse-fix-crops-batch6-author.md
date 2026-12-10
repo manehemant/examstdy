@@ -221,3 +221,49 @@ Status is approved unless marked otherwise. "Row" is file and line in `content/<
 - **0clu08tjc1.** The labels "प्रश्नाकृती" and "उत्तराकृत्या" stay, as figure labels. If the convention is to drop them too, it is a 2-line change.
 - **Faint backgrounds.** q57 and q58 keep the grey scan patches of the old crops. They are not booklet text.
 - **Release step.** content-dist is not rebuilt. Run `node tools/build-content.js` after promotion.
+
+## Round 2 (2026-12-11, fix round after the blind solve)
+
+- **Branch:** `msse-fix-crops-batch6-r2`, from `origin/msse-fix-crops-batch6-solve` (98cd1aa3).
+- **Input:** `reports/content/2026-12-11-msse-fix-crops-batch6-solve.md` and the 7 open solver → author lines in `reports/content/feedback/msse-fix-crops-batch6.jsonl`.
+- **How edits were made:** all items were already flagged and in draft. Each edit extends the item's existing crop-sweep-6 revision entry with a "Round 2" sentence. No rev bump, no `tr.rev` change, no review-log edits, nothing in `content/_pyq-keys/`.
+
+| Id | Q | Outcome |
+|---|---|---|
+| 4u7fnqxorh | PSS 2018 Q72 | **Case (b): only (4) fits. Key kept, no dispute.** Explanation (en and mr), alt and notes rewritten. |
+| fo0pa63gtm | PSS 2018 Q38 | Level hard t4 → medium-hard t3 |
+| vsji01frz6 | PSS 2018 Q52 | Level hard t4 → medium-hard t3 |
+| dsyczf4p5s | PSS 2017 Q69 | Level medium-hard t3 → medium t1 (MSCE-easy; out of practice, kept in the full paper) |
+| 8sfz9dzp1s | PSS 2018 Q63 | Alt and explanation (en and mr): the paired numbers sit outside the triangle, upper left and upper right |
+| jzekgpgh9s | PSS 2018 Q69 | Explanation (en and mr): MSCE's key prints 48, the rule gives 50, both earn full marks. Key, optionMarks and key_dispute unchanged. |
+| 0clu08tjc1 | PSS 2017 Q71 | No change. The labels प्रश्नाकृती / उत्तराकृत्या stay, as the brief says (feedback line `closed`). |
+
+**4u7fnqxorh in detail.** I enlarged the four options 4× (nearest-neighbour, scratch only) and traced each line.
+
+- Every option has the short tilted edge from about 0.6 along the top side to about 0.6 down the left side.
+- (1) adds both full corner-to-corner diagonals.
+- (2) adds the bottom-right diagonal stopping at the edge, **plus a full diagonal from bottom-left to top-right**. The solver's reading left this line out.
+- (3) adds the top-left to bottom-right diagonal, running through the edge to the corner.
+- (4) has only the bottom-right diagonal stopping at the edge. Its top-left corner is cut away along that edge.
+
+In the big figure, each complete quarter has exactly one diagonal: it runs in from the outer corner and stops at the tilted square. No quarter has a second diagonal. That rules out (2), so (2) and (4) do not complete the figure the same way.
+
+The cut corner of (4) is harmless. That small triangle lies inside the tilted square, and its other two sides are the dividing lines the big figure already draws. So MSCE's (4) is the one defensible answer, and `key_disputed` was not set. The explanation now goes through each option, and the old notes sentence "We did not trace every line at pixel level" is replaced by the tracing result.
+
+The new alt describes each option's lines without saying which one fits. Level stays hard t4: the options differ by a single line each, and the solver's own miss shows the trap. The hint is unchanged. It names a method, and read with the options it does not settle the item.
+
+**Level reasoning.**
+- **fo0pa63gtm:** two rules are read from one pair (one cell clockwise, shading reversed) and applied to two marks, and the frame changes from a square to a circle. That is more than one step but one concept, so medium-hard t3, not hard.
+- **vsji01frz6:** one period-6 cycle, with 5 of 15 places blank and look-alike signs (square vs divided square, triangle vs divided triangle). It needs care, but it is a single rule, so medium-hard t3.
+- **dsyczf4p5s:** one fact (an earthworm is an invertebrate, a snake is not) gives the Venn shape directly. That is MSCE-easy, so t1 and level medium, following the house rule that practice excludes t1. Precedent: the existing t1/medium rows in pss-pyq-2018.
+
+**Arithmetic re-checked:**
+- 8sfz9dzp1s: 36+63+59+86 = 244, 24+42+37+55 = 158, 16+61+49+94 = 220.
+- jzekgpgh9s: 10+30−4 = 36, 16+32−6 = 42, 20+34−4 = 50.
+
+**Checks (round 2):**
+- `node tools/validate-content.js --all`: 0 errors, 1 warning (the allowed msse-intel:pruaz9g6bl `pyq-accept`).
+- `node tools/figure-crop-check.js`: "697 figure files, 53 wider than 1500 px, 0 warning(s), 0 skipped".
+- `git diff`: one changed line per edited row (5 in pss-pyq-2018, 1 in pss-pyq-2017). No image changed.
+
+**For the re-solve:** 4u7fnqxorh should get a second look at (2)'s bottom-left-to-top-right diagonal on an enlarged crop. If a reviewer still reads (2) as having no such line, the item goes to the owner.
