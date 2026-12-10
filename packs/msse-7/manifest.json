@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "a64883d45088",
+  "version": "258d452b14dc",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-10",
   "banks": {
@@ -213,7 +213,7 @@
       "id": "msse-en.tl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-vocabulary.4f84d04a5ff2.en.json",
+      "file": "msse-en/tl-vocabulary.3f0b333637dc.en.json",
       "topics": [
         "msse-en.tl-vocabulary.picture-words",
         "msse-en.tl-vocabulary.rhyming",
@@ -235,8 +235,8 @@
         "msse-en.tl-vocabulary.homophones"
       ],
       "count": 115,
-      "bytes": 79421,
-      "sha256": "4f84d04a5ff25d70b6474e8bde35c3ae7203131ea12c6e57b9c69b8830215dfb"
+      "bytes": 79453,
+      "sha256": "3f0b333637dc69521f1eac531a2f1bb24f968c19fc2d82ef29c42b58f4c8713a"
     },
     {
       "id": "msse-en.tl-grammar",
@@ -275,14 +275,14 @@
       "id": "msse-en.tl-word-puzzles",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-word-puzzles.7f34e1c3c2f5.en.json",
+      "file": "msse-en/tl-word-puzzles.420a1c268582.en.json",
       "topics": [
         "msse-en.tl-word-puzzles.crosswords-riddles",
         "msse-en.tl-word-puzzles.grid"
       ],
       "count": 20,
-      "bytes": 16749,
-      "sha256": "7f34e1c3c2f565676f26a38a79dcbe133233221d96511a6d0b4fef7a0f4658dc"
+      "bytes": 16822,
+      "sha256": "420a1c26858232995053c2e74b82a3297148657be068f0ba78a1d385e94ab1d7"
     },
     {
       "id": "msse-en.tl-language-study",
