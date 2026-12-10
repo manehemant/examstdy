@@ -140,3 +140,7 @@ So the stem was **not** printed with the words inline, and the duplicates were r
   - row 9: nqgohhjsku, `fixed`, addressed to the solver;
   - row 10: dlz59ja4ee level opinion, `open`, for the reviewer to decide;
   - row 11: Marathi proofread queue, `open`, to the operator. It adds the new nqgohhjsku Marathi text to the queue in row 6.
+
+## Round 3
+
+- **msse-intel:dlz59ja4ee** (reviewer row 12, level-mismatch ruling; closes rows 8 and 10): `difficulty.toughness` 5 -> 4. The label stays hard and `packs.msse-7.level` stays hard. The rev 3 revisions note is extended; this is the same round, so rev stays 3 and there is no resetProgress. A field diff against 7b4f66ff shows that only `difficulty.toughness` and `revisions[1].note` changed. `node tools/validate-content.js --all`: 0 errors, 1 known warning (`pruaz9g6bl`). The closure is row 14 of `reports/content/feedback/msse-fix-touchups-2.jsonl`, status `fixed`.
