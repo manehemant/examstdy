@@ -175,3 +175,33 @@ Q26 2 (option 1), Q29 3, Q36 4, Q42 2, Q51 3, Q52 2, Q54 2, Q55 1, Q64 1, Q65 3,
 - `content/msse-intel/pup-pyq-2026.jsonl`
 - `reports/content/feedback/msse-fix-crops-batch4.jsonl` (new)
 - `reports/content/2026-12-11-msse-fix-crops-batch4-author.md` (this file)
+
+## Round 2 (after the blind solve, base 96b5c3a8)
+
+I worked through the seven solver lines (rows 4-9 of the feedback file, plus the batch line). All 12 keys agreed, so no key, option, stem or explanation changed.
+
+**How the rows were recorded:**
+- Each change is appended to the row's existing batch-4 `revisions` entry ("Round 2 (blind-solve feedback): ..."), so `rev` is not bumped a second time.
+- `content.mr.tr.rev` still equals `rev`, and `tr.status` stays draft.
+- `review.status` stays draft.
+- No other row changed.
+
+| Item | Change | Marathi |
+|---|---|---|
+| almexxv59s (Q64) | **Alt** now gives the part and shaded counts for each figure, checked on the crop: (1) square, 8 triangles, 2 shaded; (2) octagon, 8 sectors, 4 shaded; (3) triangle, 4 small triangles, 2 shaded; (4) hexagon, 6 sectors, 3 shaded. All four are worded alike, the odd one is not named, and the student still has to compare the fractions. | `fig.alt` has no Marathi copy |
+| npq13lzpzc (Q52) | **Hint** changed from "Fold each letter along a horizontal line: do the halves match?" to "Ask what kind of symmetry E, X and H all share, then look for the option whose letters share it too." The options show three other kinds of symmetry (the P pair is a mirror pair, M has an upright axis, N looks the same after a half turn), so the hint with the figure no longer settles the key. | hint mirrored; to the proofread |
+| uebp1qiikk (Q51) | **Hint** changed from "Turn the first figure in your mind without flipping it." to "Work out how the drawings before the ? in the top row are related to one another, then test each option against that relation." It names neither the turn nor the flip, so the rule and the mirror trap are left to the student. | hint mirrored; to the proofread |
+| t4cgpki4ps (Q65) | **No change (disputed).** The × in place of the + is the only difference between the figures. An alt a screen-reader user can solve from has to tell the two signs apart, which is the standard the solver applied to almexxv59s. Writing "a sign" for all four would make the alt untrue. All four figures are already described in the same form. The item is MSCE-easy medium/1 and out of practice. | n/a |
+| t9tgxskdoj (Q26) | **Level hard/4 → medium-hard/3** (accepted). 6 shows beside 4, 5 and 3, so the distractors 3 and 4 fall at a glance. One step settles 1 against 2: 5's neighbours are 3, 2, 4 and 6, so 5 is opposite 1. That is one deduction, the same shape as the uebp1qiikk ruling. It stays above medium because cube adjacency is outside the Class 4 syllabus. | n/a |
+| s4g6fm2hs8 (Q54) | **Level kept at medium-hard/3 (disputed).** Only figure 3 (the half turn) falls at a glance. Figures 1 and 4 each pass one of the two mirror checks: figure 1 reverses the order but leaves the 5 unflipped, and figure 4 flips each digit but keeps the order. So both the order and the direction of each digit have to be checked. hidiwn2k0f dropped to medium for a single count with one trap, which is less work. The five msse-4 mirror-number siblings (PUP 2022-2025) are all medium-hard. | n/a |
+
+**Hints:** both new hints pass the hint-plus-options test. The options are only "Figure (n)", and the hints contain no digit, no number word and no "Figure"/"आकृती".
+
+**Consistency note for the reviewer:** the 2022 PUP cube-opposite sibling msse-intel:x4hbhbdl8q (pup-pyq-2022 line 17) is still hard. Its shape is like Q26's, so the reviewer may want to align the two. It is outside this batch, and I did not touch it.
+
+**Feedback:** I appended seven lines to `reports/content/feedback/msse-fix-crops-batch4.jsonl`; no earlier line was edited.
+- **fixed:** almexxv59s, npq13lzpzc, uebp1qiikk, t9tgxskdoj
+- **disputed:** t4cgpki4ps, s4g6fm2hs8
+- **open, to the operator:** `batch:msse-fix-crops-batch4:proofread-r2`, for the two new Marathi hints (npq13lzpzc line 34, uebp1qiikk line 33)
+
+**Checks:** `node tools/validate-content.js msse-intel --strict --sweep --base a1e69086` gives 0 errors and 1 warning (the known pruaz9g6bl `pyq-accept`). msse-intel shows 14 draft and 30 flagged, as in round 1. All 16 feedback lines parse as JSON.
