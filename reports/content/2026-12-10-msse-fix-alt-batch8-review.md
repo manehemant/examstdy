@@ -205,3 +205,23 @@ I appended four lines (5 to 8) to `msse-intel-fix-alt-batch8.jsonl`; lines 1 to 
   - Level errors: 0 of 10 (five relabels, five kept). Hint giveaways: 0 of 10.
   - Cue faults: 1 item-level (kkzkmd02r9, wording-caused length cue); the batch-level remainder ruled print-inherent.
   - Every item was checked in full, so the interval reflects only the small n. The zoom and the validator are the weak points of this review (Bash refused); see "Limits".
+
+## Re-check (round 3): msse-intel:kkzkmd02r9, head 76f24ea2
+
+(Recorded by the operator from the reviewer's reply; the reviewer was briefed read-only.)
+
+**Verdict: PASS.** Feedback line 5 is closed.
+
+1. **True to the print and natural: yes.** Clause (1) now reads "top left: N facing forward; top right: empty; bottom left: empty; bottom right: M". The print fact is unchanged: figure (1)'s N is the normal, unreversed N, matching section 3 and the explanation's "Figure (1) leaves the N facing the usual way". "Facing forward" reads naturally against "a backward N (И)". The question-figure sentence still says "written the usual way".
+2. **The alt still leaves only the key: yes.** Key (3) is the only figure with a backward N at top left and M at bottom right; (1) fails on the N, (2) on the W, (4) leaves both letters in place. Lengths 81/81/81/81 (hand count), an exact tie. Pooled over batches 6–8 the remaining "never strictly longest" cases are print-caused (section 7). No new cue.
+3. **Only allowed fields changed: yes.** a0f3aa77 → 76f24ea2 changes only this item's line: the `fig.alt` clause (1) phrase and an appended "Round 3" sentence in the rev 3 `revisions` note. rev 3, `tr` draft rev 3, key, explanations, hint, level (medium t2), provenance, review status and log unchanged. Feedback line 5 `fixed`.
+4. **Validator:** `node tools/validate-content.js msse-intel --strict --sweep`: 0 errors, 1 warning (existing pruaz9g6bl pyq-accept).
+
+**Promotable now, batch 8 (10 of 10):** msse-intel:fo8y8eao3p, gfvgothel6, z8blkxn0n5, imnun8qud1, vbd5b8381f, 3fiqf2pngx, cyeewog8vy, 2itdfpf0l6, inc0ud9rbu, kkzkmd02r9.
+
+Conditions from the main review: the coordinator records a clean validator run and the field diff, and adds 2itdfpf0l6 (Marathi held in `content.en`, no `tr` gate) to the Marathi proofread list. Lines 6–8 stay open as process notes.
+
+### Operator record (2026-12-10)
+- Field diff ad4389d6..76f24ea2 over `content/`: only `content/msse-intel/pup-pyq-2017.jsonl`, `pup-pyq-2018.jsonl`, `pup-pyq-2019.jsonl`, `pup-pyq-2020.jsonl`, on the ten batch-8 lines (see the approval commit's `git diff --stat`).
+- Validator before approval: 0 errors (run by the operator; output in the cycle report).
+- 2itdfpf0l6 added to the Marathi proofread list in `ops/backlog.md`.
