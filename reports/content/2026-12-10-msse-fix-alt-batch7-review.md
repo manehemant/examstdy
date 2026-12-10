@@ -403,3 +403,36 @@ I appended four lines (4 to 7) to `msse-intel-fix-alt-batch7.jsonl`. Lines 1 to 
   - **Cue faults:** one batch-level length anti-cue, minor and non-blocking, with a fix due from batch 8.
   - Every item was checked in full, so the interval only reflects the small n.
 - **Built output:** `content-dist/` is not rebuilt on this branch.
+
+## Re-review (round 3)
+
+(Recorded by the operator from the reviewer's reply; the reviewer's shell append was refused.)
+
+- **Scope:** msse-intel:tl0qaqe70y only, at f9dd8197 (author round 3), diffed against 853de6e7 (the head I reviewed) and against dcddb96e (this review's commit).
+- **Fields changed on line 17 of `pss-pyq-2023.jsonl`** (token diff): `content.en.explanation`, `content.mr.explanation`, and the rev 3 `revisions` note. Nothing else.
+  - EN: three removals ("(a left-right mirror image)", "is flipped but", "(it is the question figure turned half a turn)"). The last sentence now reads exactly as I gave it in feedback line 4.
+  - MR: the matching three removals, plus "मध्ये" added for (2). The last sentence now reads exactly as I gave it.
+  - Revisions: the rev 3 entry keeps its `rev`, `at`, `by` and its whole earlier note byte for byte, then adds "Round 3 correction (2026-12-10, reviewer feedback line 4) …". That sentence states the fault at the stem's point correctly.
+  - Unchanged: `rev` 3, `tr.rev` 3, `tr.status` draft, `review.status` draft, the review log, key, alt, hint, level, options, stem, notes and provenance.
+  - The rest of the round 3 commit: the author report gets an appended "Round 3" section (0 lines removed). Feedback line 4 changes from `open` to `fixed`, adding `fixedIn` and `note`; no other field on it changed.
+- **Explanation against the print** (my crops q38a1 to q38a4, plus the tip crops):
+  - The first three sentences are unchanged, and I passed them before. (3) has the bar at the bottom, the stem's point at the top, the stepped edge on the left, the arrow pointing up, and the bumps near the top. True.
+  - "(1) keeps the bar at the top and moves the stepped edge to the right": true.
+  - "(2) leaves the arrow pointing down": true.
+  - "(4) has the stepped edge on the right": true.
+  - The MR clauses say the same, clause by clause.
+  - No clause claims a figure is an exact transform any more, so the slanting point is no longer at issue.
+  - Each reason rules out only its own option, and none of them fits (3). Applied as written, the explanation leads only to the key.
+- **Validator:** `node tools/validate-content.js msse-intel --strict` gives 0 errors and 1 warning. The warning is the old `pyq-accept` warning on pss-pyq-2018 pruaz9g6bl, which is outside this batch.
+- **The other nine:** untouched. Since 853de6e7, the only content change is line 17 of `pss-pyq-2023.jsonl`. No other bank file or line differs, so all nine items are byte for byte what I passed.
+- **Process note:** feedback line 4 asked for the solver to re-check this item as well. I have seen no solver note for round 3, so the coordinator should record whether one was done. I checked the item in full myself (print, diff, validator). The fix is my wording, unchanged, and touches no key, alt or hint, so I do not hold the item for it. (Operator: no solver re-run was done for round 3; the change is explanation-only, in the reviewer's own wording.)
+
+**Verdict (round 3): PASS.** tl0qaqe70y passes, and the batch now passes 10 of 10.
+
+- **Final promotable list (10):** msse-intel:meb2pglgi9, msse-intel:1n3siof5t4, msse-intel:tl0qaqe70y, msse-intel:fj7ev3iaw4, msse-intel:btsjxm7wq9, msse-intel:gqedg8itwv, msse-intel:qj4g8fb3ld, msse-intel:pbqxnbp7iq, msse-intel:ehms5lunh1, msse-intel:vj69ssbq7b.
+  - All ten are `draft`, and the coordinator promotes them.
+  - `tr.status` stays draft on all ten until the Marathi proofread, which now includes tl0qaqe70y's new MR last sentence.
+- **Error rate in scope:** 0 of 10 items with an open blocking fault (95% Clopper-Pearson 0% to 30.8%).
+  - One explanation fault was found at review and fixed in round 3.
+  - Across the whole batch, 1 of 10 items reached review with a blocking fault (0.3% to 44.5%).
+- **Feedback:** no new line. Line 4 is correctly `fixed`. The minor lines 6 and 7 stay open, for batch 8 and the solver checklist.
