@@ -70,7 +70,7 @@ const SIZES = [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width
 const SHORT = [{ width: 740, height: 360 }, { width: 640, height: 360 }];
 const TALL_ID = "msse-math:xbkpalfmel";
 // r31: the results' time-up line (mk.res.auto).
-const AUTO = { en: "Submitted automatically when time ran out", mr: "वेळ संपल्यावर प्रश्नपत्रिका आपोआप जमा झाली" };
+const AUTO = { en: "Submitted automatically when time ran out", mr: "वेळ संपल्यावर उत्तरपत्रिका आपोआप जमा झाली" };
 
 // ── Node ──
 function nodeChecks() {
