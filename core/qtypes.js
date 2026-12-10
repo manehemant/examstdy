@@ -1383,10 +1383,17 @@
   // stimulus (paragraphs, maths) wherever a page shows it; the other methods
   // say "nothing to answer". stimulusHtml(o) is the same for a question or its
   // answer record.
+  // A set's own figure (the set row's fig, core/loader.js q.passageFig: a Venn diagram, a
+  // pictograph, an advert) goes under its text, as figHtml draws an item's, so it gets the same
+  // alt, size caps and enlarge button. It used to be loaded and never drawn (r33 tester B1:
+  // 58 sets whose questions asked about a picture nobody could see). Every page that shows the
+  // passage shows it through here, once per passage box; never twice if the item carries it too.
   function stimulusHtml(o) {
     const field = o.stimulus !== undefined ? "stimulus" : "passage";
     if (!o[field]) return "";
-    return bothHtml(o, field, undefined, (text) => String(text || "").split(/\n\s*\n/).map(p => `<p class="qt-para">${textHtml(o, p.trim())}</p>`).join(""));
+    const pf = o.passageFig, same = pf && o.fig && o.fig.url && o.fig.url === pf.url;
+    return bothHtml(o, field, undefined, (text) => String(text || "").split(/\n\s*\n/).map(p => `<p class="qt-para">${textHtml(o, p.trim())}</p>`).join("")) +
+      (same ? "" : figHtml(pf));
   }
   register("set", {
     typed: false,
@@ -1635,6 +1642,8 @@
     const x = { qtype: t.name, bank: q._bank, whyText: Array.isArray(q.why) ? q.why : null };
     if (q._math === "none") x.math = "none";
     if (q._set) x.set = q._set;
+    // The set's figure, for a review drawn from the record (script.js reviewItemHtml; in memory only).
+    if (q.passageFig) x.passageFig = q.passageFig;
     for (const f of PART_FIELDS) if (q[f] !== undefined) x[f] = q[f];
     if (t.recordOptions) x.options = t.recordOptions(q);
     if (q.numeric) x.numeric = q.numeric;
