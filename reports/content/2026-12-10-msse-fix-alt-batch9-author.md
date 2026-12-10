@@ -234,3 +234,28 @@
 3. **q2g14on5jz** is kept at hard t4 on the series precedent. If the reviewer applies relation-plus-one-trap here, mh t3 is the alternative, and nothing else depends on it.
 4. **903xabc686:** the hint was replaced, which is outside the alt itself. The reason is in the revisions note.
 5. **Marathi:** eight changed MR explanations (two of them a single sentence or clause) need the usual proofread, and the changed MR hint is shipped wording. `tr.status` stays draft.
+
+## Round 2 (2026-12-10)
+
+Input: solve report `reports/content/2026-12-10-msse-fix-alt-batch9-solve.md` (10/10 agree) and line 1 of `reports/content/feedback/msse-intel-fix-alt-batch9.jsonl` (84bzjww8il, explanation style). One item was touched, and only two things changed: its last explanation sentence (EN and MR) and its rev 3 `revisions` note. There was no rev bump: `tr.rev` stays 3, `review.status` stays draft, and no `review.log` entry was added (the batch 8 round 2 practice). No stem, option, key, alt, image, level, hint, `notes` or `_pyq-keys` changed.
+
+1. **84bzjww8il (feedback line 1) → `fixed`.** The solver is right. Turns are allowed, so the dot's side alone does not rule anything out: an anticlockwise quarter turn also puts the dot on the left, and a half turn puts it at the bottom.
+   - **Check:** I checked the print (`img/pup-2020-p2-both-q57.png`) against the question figure turned by script (x right, y up).
+     - An anticlockwise quarter turn sends the line from the dot to the top-right corner. Figure (1) has it going to the bottom-right.
+     - A half turn sends it to the top-left. Figure (3) has it going to the top-right.
+     - The clockwise quarter turn (the key) ends both lines at the bottom corners. Figure (4) ends them at the top corners.
+   - **Before (EN):** "Figure 1 puts the dot on the left, figure 3 at the bottom, and figure 4 joins the lines to the top corners."
+   - **After (EN):** "Figure 1 has the dot on the left, as an anticlockwise quarter turn would, but the line from the dot goes to the bottom-right corner instead of the top-right. Figure 3 has the dot at the bottom, as a half turn would, but the line from the dot goes to the top-right corner instead of the top-left. Figure 4 has the dot on the right, as in figure 2, but joins its lines to the top corners instead of the bottom ones. These three are flipped copies, not turned ones."
+   - **One change from the suggested wording:** for (3) I wrote "the line from the dot goes to the top-right corner" rather than "its lines go to the top-right corner", because (3)'s other line runs from the top middle to the bottom-right.
+   - **MR:** the matching four sentences replace "आकृती 1 मध्ये टिंब डावीकडे, आकृती 3 मध्ये खाली, आणि आकृती 4 मध्ये रेषा वरच्या कोपऱ्यांना जोडल्या आहेत." They need the usual Marathi proofread.
+2. **Revisions:** a "Round 2" sentence was appended to the rev 3 note.
+3. **Feedback:** I appended a response line (`from: author`, `re` line 1, `status: fixed`, `fixedIn`, note). Line 2 is for the reviewer and was left alone.
+
+**Self-check**
+- **Edit script:** `%TEMP%\alt9\r2.js` (dry run first). It aborts unless:
+  - the line round-trips;
+  - the item is draft at rev 3, and its last revision is rev 3 dated 2026-12-10;
+  - each replaced sentence occurs exactly once;
+  - the key, stems, options, `fig`, hints, `notes`, `packs`, `difficulty`, `review`, `rev` and `tr` are all unchanged.
+- **Diff:** `git diff --stat` shows 1 changed line in `pup-pyq-2020.jsonl`, plus the feedback file and this report.
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): **0 errors**, 1 warning (the existing `pyq-accept` on pruaz9g6bl). Counts are 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
