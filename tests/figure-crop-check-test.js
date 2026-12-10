@@ -10,8 +10,8 @@
  * a transparent background reads as white; retired items are left out; a missing file is
  * listed as skipped.
  * Real content: the check reads every figure (none skipped), warns only about wide figures,
- * and exits 0 without --strict (warnings only); its warnings are printed as info (the 2026
- * PUP English crops are being re-cropped on another branch).
+ * and exits 0 without --strict (warnings only); its warnings are printed as info, with the
+ * eight 2026 PUP English figures counted apart (re-cropped and merged, so 0 is expected).
  *
  *   node tests/figure-crop-check-test.js
  */
@@ -158,7 +158,7 @@ function real() {
   check(r.warnings.every(w => w.width > C.MIN_WIDTH && w.edges.length > 0 && w.ids.length > 0), "real content: every warning is a figure over 1500 px with ink at an edge, and names its items");
   info(`real content: ${r.warnings.length} warning(s)`);
   const pup26 = r.warnings.filter(w => /^msse-en\/img\/pup-2026-/.test(w.src)).map(w => w.src.replace("msse-en/img/", ""));
-  info(`2026 PUP English figures warned (being re-cropped on another branch): ${pup26.length}${pup26.length ? ": " + pup26.join(", ") : ""}`);
+  info(`2026 PUP English figures warned (re-cropped and merged, 0 expected): ${pup26.length}${pup26.length ? ": " + pup26.join(", ") : ""}`);
   // The command line: warnings alone exit 0; --strict exits 1 when there is any.
   const cli = path.join(L.ROOT, "tools", "figure-crop-check.js");
   let code = 0, out = "";

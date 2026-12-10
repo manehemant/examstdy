@@ -368,12 +368,17 @@
     // A Back from a reloaded entry onto the same page under it (same address, same state): not a
     // step the user can see, so it goes one further, unseen by the workspace and the runner (that
     // Back ends no set; the next entry's popstate does what a Back from the page would). Not where
-    // the browser says there is nothing further back (Navigation API): that Back stays as it was.
+    // there is nothing further back: that Back stays as it was, seen by the workspace and the runner.
+    // r29 (tester Low 1 of r28): the Navigation API's canGoBack and entries() count only this
+    // site's run of entries, so canGoBack is false on the site's first entry even with another
+    // site's page before it (a student from the ad, a search or a shared link). A history longer
+    // than that run means such a page exists, and the Back goes on there, as a Back from this page
+    // would. A fresh tab (the ad's in-app browser) has no entry outside the run and still stops.
     function skip(was) {
       try {
         const h = root.history, nav = root.navigation;
         if (!was || h.length !== was.n || root.location.href !== was.href || JSON.stringify(own(h.state)) !== was.st) return false;
-        if (nav && nav.canGoBack === false) return false;
+        if (nav && nav.canGoBack === false && !(typeof nav.entries === "function" && h.length > nav.entries().length)) return false;
         h.back();
         return true;
       } catch (_) { return false; }

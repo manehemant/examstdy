@@ -5206,10 +5206,14 @@ body[data-workspace^="msse-"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }
    image's own size: core/qtypes.js sets --fig-w (its natural width) and --fig-r (width/height)
    on the img once it has loaded; until then the fallbacks leave the old rule in force. Phones
    stay as they were (the picture fills the column; tap to enlarge for more), and so does the
-   landing's five (core/landing.js fits that one to the screen itself). */
+   landing's five (core/landing.js fits that one to the screen itself).
+   r29 (tester Low 2 of r28): on a landscape phone 60% of a 360 px screen is 216 px, and a tall
+   options figure came out 109x214, its printed labels too small to read. The height cap now has
+   a floor of 440 px: a short screen scrolls past a tall figure, as a phone held upright does.
+   440 px is under 60vh from a 734 px high screen up, so 1366x768 and tablets keep r28's sizes. */
 @media (min-width: 481px) {
   body[data-workspace^="msse-"] .qt-fig:not(.lp-stem .qt-fig) > img,
-  body[data-workspace^="msse-"] #pfQuiz .qt-fig > img { width: min(100%, 36rem, calc(var(--fig-w, 36rem) * 1.75), calc(60vh * var(--fig-r, 100))); }
+  body[data-workspace^="msse-"] #pfQuiz .qt-fig > img { width: min(100%, 36rem, calc(var(--fig-w, 36rem) * 1.75), calc(max(60vh, 440px) * var(--fig-r, 100))); }
 }
 
 /* Both languages together (core/qtypes.js bothHtml): Marathi, then English under it. */

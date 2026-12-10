@@ -37,6 +37,10 @@
  * at 360 and 390 every figure still fills the column; the enlarge view is never smaller than the
  * picture on the page (the Q64 strip everywhere above, and each pack's most stretched and tallest
  * figures at each size).
+ * Release 29 (tester Lows 1 and 2 of r28): that reload-then-Back also leaves the page when the tab
+ * came from another site (the site's first entry: canGoBack false), and still stays put in a
+ * fresh tab with nothing under it; on landscape phones (740x360, 640x360, every figure) the
+ * height cap has a 440 px floor, so a tall figure isn't shrunk to a third of its portrait size.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -59,6 +63,9 @@ const WORDS = {
   mr: { enlarge: "आकृती मोठी करा", dialog: "आकृती, पूर्ण आकारात", close: "बंद करा" },
 };
 const SIZES = [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 1366, height: 768 }];
+// r29: landscape phones (every figure only).
+const SHORT = [{ width: 740, height: 360 }, { width: 640, height: 360 }];
+const TALL_ID = "msse-math:xbkpalfmel";
 
 // ── Node ──
 function nodeChecks() {
@@ -114,8 +121,12 @@ function nodeChecks() {
     /h\.pushState\(Object\.assign\(own\(h\.state\), \{ figZoom: true \}\)/.test(qt) &&
     /const was = below;\s*below = mark\(\);\s*if \(mode !== null\) unhold\(\);/.test(qt) &&
     /if \(e\.state && e\.state\.figZoom\) \{ e\.stopImmediatePropagation\(\); return; \}\s*if \(skip\(was\)\) e\.stopImmediatePropagation\(\);\s*\}, true\);/.test(qt) &&
-    /if \(!was \|\| h\.length !== was\.n \|\| root\.location\.href !== was\.href \|\| JSON\.stringify\(own\(h\.state\)\) !== was\.st\) return false;\s*if \(nav && nav\.canGoBack === false\) return false;\s*h\.back\(\);/.test(qt),
+    /if \(!was \|\| h\.length !== was\.n \|\| root\.location\.href !== was\.href \|\| JSON\.stringify\(own\(h\.state\)\) !== was\.st\) return false;\s*if \(nav && nav\.canGoBack === false[^\n]*\) return false;\s*h\.back\(\);/.test(qt),
     "r28: a reloaded view entry is marked figBelow (the entry under it, same address and state); a Back from it onto that entry goes one further, unless something was pushed since or nothing is further back; the view's own push doesn't copy the mark");
+  // r29 (tester Low 1 of r28): canGoBack is false on the site's first entry even with another
+  // site's page under it; a history longer than the Navigation API's entries means there is one.
+  check(/if \(nav && nav\.canGoBack === false && !\(typeof nav\.entries === "function" && h\.length > nav\.entries\(\)\.length\)\) return false;/.test(qt),
+    "r29: where canGoBack is false, the skip still goes on when the history holds an entry outside the site's (another site before it), and stops only when it doesn't (a fresh tab)");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
@@ -129,16 +140,19 @@ function nodeChecks() {
   check(v(/core\/qtypes\.js\?v=(\d+)/) >= 21 && Number(sw && sw[1]) >= 172,
     "r28 versions: qtypes v21, SHELL_VERSION 172 (or later)", sw && sw[1]);
   // r28 round 2 (tester Low 1 of r27): the growth cap, above 480 px only and not the landing's five.
-  check(/@media \(min-width: 481px\) \{\s*body\[data-workspace\^="msse-"\] \.qt-fig:not\(\.lp-stem \.qt-fig\) > img,\s*body\[data-workspace\^="msse-"\] #pfQuiz \.qt-fig > img \{ width: min\(100%, 36rem, calc\(var\(--fig-w, 36rem\) \* 1\.75\), calc\(60vh \* var\(--fig-r, 100\)\)\); \}/.test(css) &&
+  check(/@media \(min-width: 481px\) \{\s*body\[data-workspace\^="msse-"\] \.qt-fig:not\(\.lp-stem \.qt-fig\) > img,\s*body\[data-workspace\^="msse-"\] #pfQuiz \.qt-fig > img \{ width: min\(100%, 36rem, calc\(var\(--fig-w, 36rem\) \* 1\.75\), calc\(max\(60vh, 440px\) \* var\(--fig-r, 100\)\)\); \}/.test(css) &&
     css.indexOf("@media (min-width: 481px) {\n  body[data-workspace^=\"msse-\"] .qt-fig") > css.indexOf("body[data-workspace^=\"msse-\"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }"),
-    "r28: above 480 px a scholarship figure grows to at most 1.75x its own width and 60% of the screen's height (not the landing's five; after the column-wide rule)");
-  check(/doc\.addEventListener\("load", \(e\) => \{[\s\S]{0,400}figDims\[img\.getAttribute\("src"\)\] = d;\s*img\.style\.setProperty\("--fig-w", d\[0\] \+ "px"\);\s*img\.style\.setProperty\("--fig-r", \(d\[0\] \/ d\[1\]\)\.toFixed\(4\)\);\s*\}, true\);/.test(qt) &&
+    "r28: above 480 px a scholarship figure grows to at most 1.75x its own width and 60% of the screen's height, r29: that height never under 440 px (not the landing's five; after the column-wide rule)");  check(/doc\.addEventListener\("load", \(e\) => \{[\s\S]{0,400}figDims\[img\.getAttribute\("src"\)\] = d;\s*img\.style\.setProperty\("--fig-w", d\[0\] \+ "px"\);\s*img\.style\.setProperty\("--fig-r", \(d\[0\] \/ d\[1\]\)\.toFixed\(4\)\);\s*\}, true\);/.test(qt) &&
     /const d = figDims\[f\.url\];\s*return `<span class="qt-fig"><img src="\$\{esc\(f\.url\)\}" alt="\$\{esc\(f\.alt \|\| ""\)\}"\$\{d \? ` style="\$\{figVars\(d\)\}"` : ""\}/.test(qt),
     "r28: a figure's natural size goes to --fig-w/--fig-r when it loads (capture listener), and from the first paint when it is drawn again");
   check(/const inline = pic \? Math\.ceil\(pic\.getBoundingClientRect\(\)\.width\) : 0;\s*img\.style\.width = Math\.max\(nw, inline, Math\.floor\(Math\.min\(aw, ah \* nw \/ nh, nw \* UP\)\)\) \+ "px";/.test(qt),
     "r28: the enlarge view is never narrower than the picture on the page");
   check(v(/styles\.css\?v=(\d+)/) >= 87 && v(/core\/qtypes\.js\?v=(\d+)/) >= 22 && Number(sw && sw[1]) >= 173,
     "r28 round 2 versions: styles v87, qtypes v22, SHELL_VERSION 173 (or later)", sw && sw[1]);
+  const pages = ["index.html", "admin.html", "checkout.html", "confirm.html", "privacy.html", "auth/confirm/index.html", "trademarks/index.html"];
+  const stale = pages.filter(f => !(Number((/styles\.css\?v=(\d+)/.exec(read(f)) || [])[1]) >= 88));
+  check(stale.length === 0 && v(/core\/qtypes\.js\?v=(\d+)/) >= 23 && Number(sw && sw[1]) >= 174,
+    "r29 versions: styles v88 on every page that links it, qtypes v23, SHELL_VERSION 174 (or later)", { stale, sw: sw && sw[1] });
 }
 
 // ── Browser ──
@@ -502,6 +516,77 @@ async function reloadOpen(browser, base, errors, lang, size) {
   } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
+// r29 (tester Low 1 of r28): the same reload, in a tab whose first entry on the site is msse-7.
+// The Navigation API's canGoBack counts only the site's entries, so it is false there, and r28
+// didn't skip. how "ext": another site's page first (a data: page; the ad, a search, a shared
+// link): the first Back now leaves for it, and Forward comes back to msse-7, "auto". how
+// "fresh": a tab opened on the site, nothing under it (the ad's in-app browser): the Back stays
+// on msse-7 as before (nothing to leave for), the home shown, nothing broken.
+async function enteredFrom(browser, base, errors, lang, size, how) {
+  const tag = `reload with the view open, entered from ${how === "ext" ? "another site" : "a fresh tab"} ${size.width} ${lang}`;
+  const ctx = await browser.createBrowserContext();
+  let page;
+  if (how === "fresh") {
+    // Created with the site's address, so no about:blank entry sits under it (newPage leaves one).
+    const s = await browser.target().createCDPSession();
+    await s.send("Target.createTarget", { url: base + "privacy.html", browserContextId: ctx.id });
+    page = await (await ctx.waitForTarget(t => t.url().startsWith(base))).page();
+    await s.detach().catch(() => {});
+  } else page = await ctx.newPage();
+  watch(page, tag, errors);
+  page.on("dialog", d => d.accept().catch(() => {}));
+  await page.evaluateOnNewDocument((lg) => {
+    window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { paused: false, backend: "mock", autologin: "9" });
+    try { if (!sessionStorage.getItem("s")) { sessionStorage.setItem("s", "1"); localStorage.setItem("examstdy.lang", lg); } } catch (_) {}
+  }, lang);
+  await page.setBypassServiceWorker(true);
+  await page.setViewport(size);
+  const outside = () => page.url().startsWith("data:");
+  const where = () => page.evaluate(() => ({ path: location.pathname, sr: history.scrollRestoration, st: history.state, n: history.length, canGoBack: window.navigation ? navigation.canGoBack : null,
+    exam: window.WORKSPACE ? WORKSPACE.current() : null, home: !!document.getElementById("examHome") && !document.getElementById("examHome").hidden, run: !!(window.RUNNER && RUNNER.state()) }));
+  try {
+    if (how === "ext") {
+      await page.goto("data:text/html,<title>before</title>another site", { waitUntil: "load" });
+      await page.goto(base + PACK + "/", { waitUntil: "load", timeout: 90000 });
+    } else {
+      // replace: the site's first entry stays the tab's only one.
+      await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 90000 }), page.evaluate((p) => location.replace("/" + p + "/"), PACK)]);
+    }
+    const n0 = await page.evaluate(() => history.length);
+    if (how === "fresh") check(n0 === 1, `${tag}: the tab has one entry, msse-7 (the setup)`, n0);
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden && window.WORKSPACE; }, { timeout: 30000 });
+    if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+    await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, FULL_ID);
+    await page.waitForSelector("#pfQText .qt-fig .qt-fig-zoom", { timeout: 20000 });
+    await page.click("#pfQText .qt-fig .qt-fig-zoom");
+    const opened = await dlgOpen(page);
+    await page.reload({ waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack(), { timeout: 30000 }).catch(() => {});
+    await L.sleep(800);
+    const after = await where();
+    check(opened && after.path === "/" + PACK + "/" && after.st && after.st.figBelow && !after.st.figZoom && after.sr === "auto",
+      `${tag}: after the reload the entry is marked figBelow, "auto", no view (the setup)`, after);
+    await page.evaluate(() => history.back());
+    if (how === "ext") {
+      const left = await page.waitForFunction(() => location.protocol === "data:", { timeout: 8000 }).then(() => true).catch(() => false);
+      await L.sleep(800);
+      check(left && outside(), `${tag}: the first Back leaves for the site before (the same page under the old view's entry is passed over)`, page.url().slice(0, 60));
+      await page.goForward({ waitUntil: "load", timeout: 90000 }).catch(() => {});
+      await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden && window.WORKSPACE; }, { timeout: 30000 }).catch(() => {});
+      await L.sleep(800);
+      const back = await where();
+      check(back.path === "/" + PACK + "/" && back.exam === PACK && back.home && back.sr === "auto" && !(back.st && (back.st.figZoom || back.st.figBelow)),
+        `${tag}: Forward comes back to msse-7's own entry, its home shown, "auto"`, back);
+    } else {
+      await L.sleep(1500);
+      const stay = await where();
+      check(!outside() && stay.path === "/" + PACK + "/" && stay.exam === PACK && stay.home && !stay.run && stay.n === 2 && stay.canGoBack === false && stay.sr === "auto" && !(stay.st && (stay.st.figZoom || stay.st.figBelow)),
+        `${tag}: nothing is under the site's first entry, so the Back stays on msse-7 (as in r28): its home shown, "auto"`, stay);
+    }
+  } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
+}
+
 // Every image figure of msse-4 and msse-7 (content-dist, by the packs in each item's levels),
 // one entry per picture: { pack: [{ id, src, alt }] }.
 function packFigures() {
@@ -572,11 +657,13 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
             : br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 && pad > 30 && ir.right <= fr.right - pad + 0.5;
           // r28 round 2: above 480 px the picture is drawn at its cap, min(the column, 36rem, 1.75x
           // its own width, 60% of the screen's height in its shape); --fig-w is on it.
+          // r29: that height is never under 440 px (a landscape phone).
           const nw = img.naturalWidth, nh = img.naturalHeight;
           const col = f.clientWidth - (parseFloat(getComputedStyle(f).paddingLeft) || 0) - pad;
-          const cap = nw && nh ? Math.min(col, 36 * rem, 1.75 * nw, 0.6 * innerHeight * nw / nh) : 0;
+          const capH = Math.max(0.6 * innerHeight, 440);
+          const cap = nw && nh ? Math.min(col, 36 * rem, 1.75 * nw, capH * nw / nh) : 0;
           return { id: w.dataset.figId, url: w.dataset.figUrl, loaded: img.naturalWidth > 0, hit, inFig, place, pad, btn: Math.min(br.width, br.height), iw: ir.width, ih: ir.height, fw: fr.width,
-            nw, nh, cap, vh: innerHeight, vars: !!img.style.getPropertyValue("--fig-w"),
+            nw, nh, cap, capH, vh: innerHeight, vars: !!img.style.getPropertyValue("--fig-w"),
             img: [Math.round(ir.left), Math.round(ir.top), Math.round(ir.right), Math.round(ir.bottom)], b: [Math.round(br.left), Math.round(br.top), Math.round(br.right), Math.round(br.bottom)] };
         });
       }, batch);
@@ -604,10 +691,18 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
     const over15 = loaded.filter(r => scale(r) > 1.5).length, over34 = loaded.filter(r => r.ih > 0.75 * r.vh).length;
     info(`${tag}: ${over15} figures drawn past 1.5x their own width, ${over34} taller than 3/4 of the screen; most grown ${most ? scale(most).toFixed(2) : "-"}x (${most && most.id}), tallest ${tallest ? Math.round(tallest.ih) : "-"} of ${size.height} px (${tallest && tallest.id})`);
     if (size.width > 480) {
-      const off = loaded.filter(r => !r.vars || r.iw > r.cap + 1 || r.iw < r.cap - 1.5 || r.ih > 0.6 * r.vh + 2.5);
-      check(off.length === 0 && over34 === 0 && (!most || scale(most) <= 1.76),
-        `${tag}: every figure is drawn at its cap (the column, 36rem, 1.75x its own width, 60% of the screen's height): none wider, none taller than ${Math.round(0.6 * size.height)} px, none past 1.75x`,
+      // r29: a short screen (a landscape phone) has the 440 px floor, so there a figure may be
+      // taller than 3/4 of it (it scrolls past); from 734 px high the 60% cap is unchanged.
+      const capH = Math.max(0.6 * size.height, 440), short = capH > 0.6 * size.height;
+      const off = loaded.filter(r => !r.vars || r.iw > r.cap + 1 || r.iw < r.cap - 1.5 || r.ih > r.capH + 2.5);
+      check(off.length === 0 && (short || over34 === 0) && (!most || scale(most) <= 1.76),
+        `${tag}: every figure is drawn at its cap (the column, 36rem, 1.75x its own width, ${short ? "440 px high (the floor on a short screen)" : "60% of the screen's height"}): none wider, none taller than ${Math.round(capH)} px, none past 1.75x`,
         off.slice(0, 6).map(r => ({ id: r.id, nat: [r.nw, r.nh], drawn: [Math.round(r.iw), Math.round(r.ih)], cap: Math.round(r.cap), vars: r.vars })));
+      // r29 (tester Low 2 of r28): msse-math:xbkpalfmel (510x1012, printed labels (1)-(4)) was
+      // drawn 109x214 at 740x360. On a short screen it now keeps the floor's height.
+      const tall = short && loaded.find(r => r.id === TALL_ID);
+      if (tall) check(tall.ih >= 430 && tall.iw >= 215,
+        `${tag}: ${TALL_ID} (${tall.nw}x${tall.nh}) is drawn ${Math.round(tall.iw)}x${Math.round(tall.ih)}, readable (it was 109x214 at 740x360 in r28)`, { drawn: [tall.iw, tall.ih], cap: tall.cap });
     }
     // The enlarge view is never smaller than the picture on the page: the most grown and the
     // tallest figure, each alone in the practice screen.
@@ -661,6 +756,7 @@ async function browserChecks() {
         if (part("in")) await signedIn(browser, base, errors, lang, size);
       }
       if (part("in")) await reloadOpen(browser, base, errors, lang, SIZES[0]);
+      if (part("in")) for (const how of ["ext", "fresh"]) await enteredFrom(browser, base, errors, lang, SIZES[lang === "mr" ? 0 : 2], how);
     }
     // SCHOLAR_R22_ONLY="figs": every figure of both packs only.
     if (!only.length || only.includes("figs")) {
@@ -668,8 +764,8 @@ async function browserChecks() {
       info(`every figure: msse-4 ${F["msse-4"].length}, msse-7 ${F["msse-7"].length} pictures`);
       for (const p of ["msse-4", "msse-7"]) {
         check(F[p].length > 100, `${p}: its image figures are listed (${F[p].length})`);
-        // r28 round 2: 390 too (the figures still fill the column there).
-        for (const size of SIZES) await everyFigure(browser, base, errors, p, F[p], size);
+        // r28 round 2: 390 too (the figures still fill the column there). r29: landscape phones.
+        for (const size of SIZES.concat(SHORT)) await everyFigure(browser, base, errors, p, F[p], size);
       }
     }
   } finally { await browser.close(); }
