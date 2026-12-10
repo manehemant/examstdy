@@ -138,3 +138,75 @@ Each item's alt was read with its options and key and against the new PNG, and s
 - **aui2lmzf17 (PSS P2 Q26), level:** hard / 4. The hint "groups of four" names the method, but the student still has to see the shifted order in each group and fill three gaps. I left it; a level pass could consider medium-hard / 3.
 - **content-dist is not rebuilt.** The images ship under content-hashed names, so `node tools/build-content.js` must run in the release step.
 - **Remaining crop-check warnings (57):** these are the 2026 PSS/PUP, 2024 PUP and 2023 PUP msse-intel figures and the msse-math list. They were not opened here.
+
+## Round 2 (2026-12-10): blind-solve findings
+
+- **Input:** `reports/content/2026-12-10-msse-fix-crops-batch1-solve.md` and its six rows (lines 15-20 of `reports/content/feedback/msse-fix-crops-batch1.jsonl`).
+- **Scope:** four rows in `content/msse-intel/pss-pyq-2023.jsonl` (lines 4, 13, 45, 52). No image changed. All four stay draft, and none had a rev bump. Each row's existing batch `revisions` entry (rev 2) was extended with a "Round 2" paragraph, so `content.mr.tr.rev` stays 2 = `rev`. The other 8 items are untouched.
+
+| Item | Finding | What I did |
+|---|---|---|
+| is34mpwipm (Q34) | **Medium.** The crop removed the printed instruction. | **Fixed.** The instruction is now the first stem line, as printed and laid out like Q49/Q60 (see below). |
+| is34mpwipm (Q34) | **Minor.** "Half-oval" is wrong, and the alt's option summary is loose. | **Fixed:** "oval" (mr अंडाकृती आकार) in the alt and both explanations. New option summary (see below). |
+| 1bfot1qlsz (Q60) | **Minor.** The alt omits the lower level line and misplaces the upright line. | **Fixed:** alt rewritten against an enlarged view (see below). |
+| 08cpmyb19f (Q67) | Blind miss: (1) against the official (4). | **Fixed.** The difference is visible enlarged, and the explanation now says where to look (see below). Key unchanged; no dispute needed. |
+| aui2lmzf17 (Q26) | Level note: hard / 4 plays medium-hard. | **Changed** to medium-hard / 3. The reviewer rules (see below). |
+| c55s8dhgu5 (Q49) | Level note: hard / 4 plays medium. | **Disputed.** Kept hard / 4 (see below). |
+
+**is34mpwipm (Q34): instruction restored in the stem**
+- en: "Choose the correct alternative to complete the question figure." This is the English-medium booklet's line, which is visible in the old crop (`%TEMP%\crops-b1\old\pss-2023-p2-both-q34.png`) and on page 10 of the Marathi-medium PDF, where Q32-Q35 are printed in English.
+- mr: "खालील प्रश्नाकृती पूर्ण करण्यासाठीचा योग्य पर्याय निवडा." I read it off the Marathi-medium booklet, page 11 of 32, Q34. This is the provenance URL `CCC_0122_Std. 8th_Marathi_Paper II_A.pdf`, opened as page images. It is the same wording as msse-intel 2024 PSS (`pss-pyq-2024.jsonl` line 49).
+- The Marathi row is a draft `tr`, so I added the stem to the proofread queue.
+
+**is34mpwipm (Q34): oval and option summary**
+- Checked against the crop: the oval is drawn in the top-left, top-right and bottom-left quarters, and its bottom-right quarter is the curve in the correct answer figure. Both explanations now say this, in the second sentence.
+- New alt: "Question figure: a square divided into four quarters; each filled quarter has slanting lines running in from its corners and an upright line, and an oval sits across the centre of the square with three of its quarters drawn. The bottom-right quarter of the square is blank. Answer figures: four small squares, each with slanting lines and a curve near one top corner; three of them also have a short straight line."
+  - This is true of all four answer figures: (1) and (3) have an upright line, (2) a level line, and (4) none.
+  - I did not use the solver's suggested "most with an upright line", because only two of the four have one.
+  - The alt names no answer figure and gives no solving step.
+
+**1bfot1qlsz (Q60): alt**
+- New alt: "Question figure: a square with both diagonals; a level line joins the diagonals near the top, wing-shaped curves spread across the middle, a small wavy shape sits below the centre, and beneath it a second level line joins the diagonals, with an upright line running from its middle down to the bottom edge. Four answer figures show different groups of lines and curves."
+- Checked on `z60.png`, an enlarged view from round 1:
+  - The upright line runs from the lower level line to the square's bottom edge, so the alt does not call it short.
+  - The old "trapezium-like line" is the top level line joining the diagonals.
+- The alt describes the question figure only (which is on screen anyway) and still says the same of all four answer figures, so it does not leak the key.
+
+**08cpmyb19f (Q67): figure-1 difference**
+- **What the enlarged views show:** I re-opened round 1's nearest-neighbour enlargements (`z67a.png` whole figures; `z67d.png` and `z67e.png`, the five wavy shapes side by side in the order question, 1, 2, 3, 4).
+  - In the question figure and figure 4, the line from the taller left point dips and turns back up well above the round outline.
+  - In figure 1 it runs on down until it meets the outline, and the second lobe starts from there, so the two points rise separately from the outline.
+  - Figure 1's cross, neck, base and corner lines match the question figure (`z67a.png`, `z67c.png`), so this is figure 1's only difference.
+- **Where it can be seen:** the difference is plain at native pixels. The tap-to-enlarge dialog opens the image at no less than its natural 1237 px width (`core/qtypes.js` `size()`), so a student can see it there. It cannot be seen at the inline phone width (about 0.25x), which explains the blind miss.
+- **New explanation (en):** "... Answer figure 4 matches every part. Figure 1 differs only in the wavy shape at the top right, so enlarge the figure and look there: in the question figure the line coming down from the taller, left-hand point turns back up about halfway down to make the second point, but in figure 1 that line carries on down until it meets the round outline, so the two points rise separately from the outline. Figure 2 has a curved bottom instead of the flat base, and figure 3 has an extra bulge under the cross."
+- The mr explanation has the same content and goes to the proofread.
+- **No ruling proposed:** the key (official 4) is supported by the figure, so I don't think `key_disputed` is warranted. Spotting this one small detail is the task itself, which is why the item is hard.
+
+**aui2lmzf17 (Q26): level changed, for the reviewer to rule**
+- Changed hard / 4 to medium-hard / 3 (`packs.msse-7.level`, `difficulty.label`, `difficulty.toughness`).
+- **Reason:** Q27 and Q28 (lines 5 and 6) are the same task under the same printed directions and are labelled medium-hard / 3. All three have a short group of terms repeated in a regular order, three gaps and 3-term options. Q26 only draws its terms as line boxes, and the stem gives them as text too.
+- In round 1 I had noted this as an option. The solver's note together with the sibling rows makes the change warranted.
+
+**c55s8dhgu5 (Q49): kept hard / 4, disputed**
+- Each wrong figure does fail on one feature, but naming that feature needs the unfolding.
+  - The deciding pair is (3) against (4). The student has to see that a square cut at the corner of two perpendicular folds opens into a square with its sides along the folds, not a diamond, which is the usual misconception.
+  - Ruling out (1) needs the half-circle copied to all four slanted edges, while the triangle on the top fold appears only at the top and bottom.
+- Two folds of a hexagon with three different cuts is multi-step work for Class 7, and the 2026-12-07 audit passed the level.
+- If the reviewer disagrees, I would lower it to medium-hard / 3 at most, not medium.
+
+### Round 2 checks
+- **JSON:** I re-read each edited row in full after editing, and each still parses by eye: escapes are intact and there are no raw newlines.
+  - Fields changed: `content.en.stem`, `content.mr.stem`, `fig.alt` and both explanations on line 13; `fig.alt` on line 45; both explanations on line 52; level, label and toughness on line 4.
+  - Every row also got its `revisions[0].note` extension.
+  - No key, option, `rev`, `review` or provenance field changed.
+- **Hints:** unchanged. I re-checked the hint-plus-options test against the new text, and none of the hints settles an option.
+- **Leak check:** none of the three changed alts names an answer figure or a solving step. The is34mpwipm summary says the same of all four answer figures.
+- **Validator: not run.** Bash was refused in this session (don't-ask mode), so `node <tree>/tools/validate-content.js --all` and `--strict --sweep --base 59e7f8c4` must be run by the operator. I expect 0 errors and the known `pyq-accept` warning on msse-intel:pruaz9g6bl. One thing to check: whether the level change on aui2lmzf17 trips a rule that compares levels against the base.
+- **Not committed:** Bash was refused, so I could not commit.
+  - Changed files: `content/msse-intel/pss-pyq-2023.jsonl`, `reports/content/feedback/msse-fix-crops-batch1.jsonl` (seven rows appended; rows 1-20 untouched) and this report.
+  - Main checkout: untouched; every write used the worktree path.
+- **Scratch:** the Marathi booklet PDF was fetched once (WebFetch) into the session's tool-results folder and only viewed as page images. No new scratch scripts were written.
+
+### For the Marathi proofread (adds to round 1)
+- is34mpwipm (line 13): `content.mr.stem` gains the printed instruction, and `content.mr.explanation` has अंडाकृती आकार in place of अर्धवर्तुळ, plus one added sentence.
+- 08cpmyb19f (line 52): the figure-1 sentence in `content.mr.explanation` was rewritten.
