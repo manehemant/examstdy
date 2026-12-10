@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "656c6ba48cfc",
+    "version": "0c5e1fa57366",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -3245,7 +3245,7 @@
         "id": "msse-intel.classification",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/classification.ab178e4489c4.en.json",
+        "file": "msse-intel/classification.5221dad92632.en.json",
         "topics": [
           "msse-intel.classification.words",
           "msse-intel.classification.figures",
@@ -3253,8 +3253,8 @@
           "msse-intel.classification.alphabet"
         ],
         "count": 117,
-        "bytes": 89165,
-        "sha256": "ab178e4489c4364d854bf0b05f1404b217cb3a15ff02d7219668abeb50518ae6",
+        "bytes": 90767,
+        "sha256": "5221dad9263285b9098c96c12f9b365aea6152e92d5a5e0f59645de70aa79d84",
         "langs": {
           "mr": {
             "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -3291,7 +3291,7 @@
         "id": "msse-intel.series",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/series.75829e9cc61c.en.json",
+        "file": "msse-intel/series.7a24c17db257.en.json",
         "topics": [
           "msse-intel.series.numbers",
           "msse-intel.series.figures",
@@ -3300,8 +3300,8 @@
           "msse-intel.series.alphabet"
         ],
         "count": 107,
-        "bytes": 88006,
-        "sha256": "75829e9cc61ca578aaec7d574047898a024c1ef3ed75bfde74315c90aa142b7c",
+        "bytes": 90126,
+        "sha256": "7a24c17db257a25bb29d5655fb8f4cce061ba63803ce7fc63cf007a78e91a7e7",
         "langs": {
           "mr": {
             "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -3315,7 +3315,7 @@
         "id": "msse-intel.like-terms",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/like-terms.21a6be82b748.en.json",
+        "file": "msse-intel/like-terms.26dadd6ba517.en.json",
         "topics": [
           "msse-intel.like-terms.words",
           "msse-intel.like-terms.figures",
@@ -3323,8 +3323,8 @@
           "msse-intel.like-terms.alphabet"
         ],
         "count": 67,
-        "bytes": 60278,
-        "sha256": "21a6be82b7487757cf78d1866469eb363661a4c17ebb9b8ed79275e45717d931",
+        "bytes": 63799,
+        "sha256": "26dadd6ba517e58f6fc4523a397067cc3f51cb710c98d309142ea75ec0cabe4c",
         "langs": {
           "mr": {
             "file": "msse-intel/like-terms.c72b55ed3ccf.mr.json",
@@ -3360,15 +3360,15 @@
         "id": "msse-intel.mirror-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/mirror-image.162ea29858da.en.json",
+        "file": "msse-intel/mirror-image.b77efd2ef92b.en.json",
         "topics": [
           "msse-intel.mirror-image.figures",
           "msse-intel.mirror-image.numbers",
           "msse-intel.mirror-image.letters"
         ],
         "count": 39,
-        "bytes": 65277,
-        "sha256": "162ea29858da79c953b2200fedf3e44887116438d23f90facb117e6f0a8a38e2",
+        "bytes": 67214,
+        "sha256": "b77efd2ef92b18e405b9e23662bde50de985524bec8e9be3393ac0a5b83e8641",
         "langs": {
           "mr": {
             "file": "msse-intel/mirror-image.63d68a8877d0.mr.json",
@@ -3429,7 +3429,7 @@
         "id": "msse-intel.coding",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/coding.ade5970a9f02.en.json",
+        "file": "msse-intel/coding.144e64dba742.en.json",
         "topics": [
           "msse-intel.coding.symbols-numbers-words",
           "msse-intel.coding.figures",
@@ -3437,8 +3437,8 @@
           "msse-intel.coding.letters"
         ],
         "count": 102,
-        "bytes": 97525,
-        "sha256": "ade5970a9f02e4d479f11b404972719d915513b1018483a9620a44c95a07d479",
+        "bytes": 99099,
+        "sha256": "144e64dba742c5528aefc6d0a884bc4f3da25aa06fcb35b59313e5ef1774ce34",
         "langs": {
           "mr": {
             "file": "msse-intel/coding.aa536f68d768.mr.json",
