@@ -163,3 +163,106 @@ All rows were appended to `reports/content/feedback/msse-fix-touchups-3.jsonl` (
 2. **Alts:** oppr15yc23 and n9n3w6od7b. Is the n9n3w6od7b wording enough for a screen-reader user without giving Q62 away?
 3. **Disputed item:** heoq8ixvky above.
 4. **Release step:** content-dist is not rebuilt. Run `node tools/build-content.js` after promotion.
+
+## Part C (fix round)
+
+- **Author:** xp-content-author, 2026-12-11.
+- **Branch:** `msse-fix-touchups-3c` from `origin/msse-fix-touchups-3-solve` (0a65cb61).
+- **Input:** the blind solve, `reports/content/2026-12-11-msse-fix-touchups-3-solve.md` (12 agree, 1 ambiguous, 1 major and 3 minor figure or alt findings, 2 level mismatches), and the operator's Part C brief.
+- **Method:**
+  - Items already flagged in parts A and B stay at their round-3 rev; their existing round-3 `revisions` entry was extended with a "Round 3c, same rev" sentence, and their review logs were left alone (already draft).
+  - Only p760ar7clk was newly flagged (`node tools/review.js flag msse-intel:p760ar7clk --by xp-content-author`, dry run first: 1 moved approved → flagged, 0 refused). It got rev 1 → 2, `tr.rev` 2, one `revisions` entry and one flagged → draft log entry after the flag entry.
+  - Edits were made by `%TEMP%\touchups3c\edit.js` (dry run, then `--write`). It checks JSON round-trip, that every replaced text occurs exactly once, and that key, options, stems, sources, `pyq` (except `key_dispute`), set, syllabus, `fig.src` and `tr.status` stay the same.
+  - Not changed: keys, options, `optionMarks`, `fixedOrder`, stems, `content/_pyq-keys/*`, review logs (only the flag tool and the one appended draft entry), content-dist. No `resetProgress`.
+
+### 1. msse-math:vgm9cd45lj (UPS 2026 P1 Q56, number line), rev 2 (extended)
+
+| Field | Before | After |
+|---|---|---|
+| `fig.alt` | "A number line marked in thirds from −2 to 3. O is at 0; −2/3, −1/3, 1/3 and 2/3 are labelled. P is one third of a unit to the right of 2." | "A horizontal number line with an arrowhead at each end and evenly spaced ticks, two ticks between each pair of consecutive whole numbers. Printed below the line: −2, −1, 0, 1, 2 and 3 under their ticks, and −2/3, −1/3, 1/3 and 2/3 under the ticks between −1 and 1. Printed above the line: O over the tick labelled 0, and P over one of the unlabelled ticks between 2 and 3." |
+| EN hint | "Count the small parts between 2 and P." | "Use the labelled fractions near 0 to work out what one gap between neighbouring ticks is worth." |
+| MR hint | "2 आणि P मधील लहान भाग मोजा." | "0 जवळच्या अपूर्णांकांवरून दोन शेजारच्या खुणांमधील एक अंतर किती आहे ते ठरवा." |
+| Level | msse-7 medium-hard, label medium-hard, toughness 3 | msse-7 medium, label medium, toughness 1 |
+
+- **Alt:** it now gives what is drawn (ticks, printed numbers, O and P) and places P only as "one of the unlabelled ticks between 2 and 3". That does not state the value, but it narrows the options. Which of the two ticks P sits over is left to the picture. The trade-off is that a screen-reader user cannot settle 7/3 against 8/3 from the alt alone; that follows from the checklist rule (old5:4).
+- **Hint:** it points to the method (find the value of one gap from the printed fractions). It has no word in common with the key and leaves the counting to the student.
+- **Level, judged on the printed question:** the figure already labels −2/3 to 2/3, so the unit is visibly split into thirds. The task is then to read one tick past 2, and the distractors 8/3 and 9/3 are only one and two ticks further on. That is an easy question in MSCE's own mix, not exam medium. So, by the house rule for easy past-paper items: medium / toughness 1, with the "MSCE-easy" note added to `notes`. Practice excludes it; full papers keep it.
+- **Unchanged:** stem, options, key (7/3), explanation, image, `tr.status` (reviewed; the new Marathi hint is queued for the proofread).
+
+### 2. msse-intel:bx7q7zmoki (PUP 2022 P2 Q56, Marathi like-terms), rev 4 (extended)
+
+- **Explanation (content.en, Marathi text; no `tr` block):** before the closing sentence I added the solver's third reading:
+  - "तिसरा संभाव्य नियम अक्षरसंख्येचा आहे: दिलेल्या प्रत्येक शब्दात चार अक्षरे आहेत आणि तो दोन-दोन अक्षरांच्या दोन शब्दांत विभागतो (बोल + भांड, लग्न + कार्य, शेती + वाडी). पर्यायांपैकी फक्त ‘जर-तर’ (जर + तर) असा आहे; ‘बेलभांडार’, ‘कामचुकार’ आणि ‘पुर्नभरण’ यांत पाच अक्षरे आहेत (दोन + तीन)."
+  - The closing sentence now reads "… त्यामुळे यांपैकी कोणताही नियम निश्चित नाही, आणि ‘कामचुकार’ व ‘जर-तर’ ही उत्तरेही समर्थनीय राहतात."
+- **Akshar count checked:** बो-ल-भां-ड, ल-ग्न-का-र्य and शे-ती-वा-डी have 4 each; बे-ल-भां-डा-र, का-म-चु-का-र and पु-र्न-भ-र-ण have 5 each; ज-र-त-र has 4.
+- **`key_dispute` (English):** it gets the same third reading and now ends "none of these rules is confirmed, and options 3 and 4 remain defensible. The official key (option 2) stays." I changed it so that the dispute record and the explanation list the same alternatives.
+- **Unchanged:** key (option 2, MSCE), `key_disputed` true (full papers only), stem, options, hint, level.
+
+### 3. msse-intel:vyrzqbmm5k (PUP 2023 P2 Q48-49 set), rev 2 (extended)
+
+- **Symbol:** the drawn symbol is a triangle with a vertical line from its top corner to its base. I found no Unicode character that draws exactly that, so it is written in words.
+- **Changes:**
+  - EN stimulus: `Symbol: ⊞ ⊕ ⚠ |` → `Symbol: ⊞ ⊕ [triangle with a vertical line] |`
+  - MR stimulus: `चिन्ह: ⊞ ⊕ ⚠ |` → `चिन्ह: ⊞ ⊕ [उभी रेषा असलेला त्रिकोण] |` (queued for the proofread)
+  - Alt: "triangle with a line" → "triangle with a vertical line", so the alt and the stimulus use the same words.
+  - Notes: the ⚠ entry is gone, and a sentence explains the words in brackets.
+- **Not changed (needs a flag):** the Q48 child **msse-intel:taxxdasqvf** (approved, `pup-pyq-2023.jsonl:25`) types ⚠ in its EN and MR stems ("★ ⚠ ⊞") and explanations. The brief named no flag for it, so I left it alone and logged an `open` row (feedback row 34). Until it is changed, the child's ⚠ does not match the set's words. It should be fixed before vyrzqbmm5k is promoted. Options and key (952) are not affected.
+
+### 4. msse-intel:p760ar7clk (PSS 2022 P2 Q34, symbol series), rev 1 → 2 (new flag)
+
+| | Before | After |
+|---|---|---|
+| Image | `img/pss-2022-p2-both-q34.png` 1120×238, 12,574 B: right edge cut through answer figure (4)'s striped right half-circle | 1116×238, 21,795 B: series with its three question marks, four answer figures and (1)–(4) labels whole, 12 px white margin |
+
+- **Source:** `0522_VIII_English_II_A.pdf` (round 3's copy, SHA-256 `1560aa28…6d8b`, re-hashed), page 7.
+- **Render:** `render4.py` region x 80–560, y 520–700 pt at 200 dpi, with no notes logged.
+- **Crop:** `crop.py` search box x 106–535, y 552–655 pt. No ink touched the search window's edges and nothing was painted white. There is no question number ("34." lies left of the box), no stem and no option text; the figure has no printed headings.
+- **Fidelity:** `align3.py` against the old crop gives a mean of 3.27/255 and 1.4 % of pixels differing by more than 64, which is antialiased edges only.
+- **Unchanged:** alt (it still matches), stem, options, key (1), `optionMarks` [2,0,0,2], explanation, hint, level. The explanation's "figure 4 (the same with the shading of the two halves swapped)" can now be seen in full.
+
+### 5. msse-en:5h876q60cu (PSS 2018 P1 Q22-23 inbox): no change
+
+- **The children:** the brief's "Q23" is msse-en:pvp9f9veve, which asks who sent the payment reminder. The sender and subject columns answer it, and both are whole. Q22 (c2w3gtectq) counts paper clips.
+- **Result:** neither child uses the dates column, so the crop is not widened. I did not re-open the booklet; the solve report and the brief both take the cut to be as printed.
+
+### 6. No change needed
+
+- **msse-en:c2w3gtectq:** already medium / toughness 1 with the MSCE-easy note (since rev 2).
+- **msse-intel:n9n3w6od7b:** I re-checked the alt against the booklet page render (page 12) and the bank image enlarged 2×.
+  - The back section's top is one plane. Its front edge runs straight from the left face across to the notch behind the front block, and its grid lines run unbroken to the back.
+  - So the middle-back is at the same 6 as the back-left: two cubes above the 4-high front block, as the face at the far left and the notch's inner face both show.
+  - The only lower part is the back-right step (4 high); its right face shows to the right of the 6-high block.
+  - The alt does not overstate, so its wording is unchanged.
+
+### Checks (Part C)
+
+- **`node tools/validate-content.js --all`:** 0 errors. The only warning is the known `msse-intel:pruaz9g6bl` `pyq-accept`.
+- **`node tools/validate-content.js msse-intel msse-en msse-math --strict --base origin/msse-fix-touchups-3`:** 0 errors, the same 1 warning. Drafts: msse-intel 17 (16 + p760ar7clk), msse-en 3, msse-math 1.
+- **`node tools/figure-crop-check.js`:** 697 figure files, 53 wider than 1500 px, 0 warnings, 0 skipped.
+- **Keys re-solved:**
+  - vgm9cd45lj: 7/3. Ticks every third, and P is one tick past 2.
+  - p760ar7clk: (1), with (4) also accepted. It repeats in blocks of five, and the fourth block ends black triangle, striped left half, white right half.
+  - Neither key changed.
+- **Hint-plus-options test:** the vgm9cd45lj hint no longer settles the item.
+
+### Feedback (Part C)
+
+Rows 27–35 were appended to `reports/content/feedback/msse-fix-touchups-3.jsonl`; no existing line was edited.
+
+- **27–30:** `fixed` (vgm9cd45lj, bx7q7zmoki, vyrzqbmm5k, p760ar7clk; row 30 closes row 26).
+- **31–33:** `wontfix` with the reason (5h876q60cu, c2w3gtectq, n9n3w6od7b).
+- **34:** `open` to the operator, for taxxdasqvf's ⚠, which needs a flag.
+- **35:** `open`, the Marathi proofread queue:
+  - the vgm9cd45lj hint;
+  - the vyrzqbmm5k Marathi symbol words;
+  - the bx7q7zmoki third-rule sentences.
+
+### Round 3 items (parts A–C)
+
+- **Part A (4):** msse-intel:tf80f7cqdw, msse-math:vgm9cd45lj, msse-intel:m6m0cazra0, msse-intel:bx7q7zmoki.
+- **Part B (16):**
+  - msse-intel:df3wa44z2m, msse-intel:vyrzqbmm5k, msse-intel:id6m1avzq7, msse-en:uzv6hzwve3;
+  - msse-intel:4jhugb2nbl, msse-intel:to1yqk2nlt, msse-intel:vc4u07rjyz, msse-intel:2jxkn65fuz, msse-intel:3zwe407njj, msse-intel:8h8gx56n7o, msse-intel:q953e39x8c, msse-intel:8u7hgqclvr;
+  - msse-intel:oppr15yc23, msse-intel:n9n3w6od7b, msse-en:5h876q60cu, msse-en:c2w3gtectq.
+- **Part C (1 new):** msse-intel:p760ar7clk. Part C also edited vgm9cd45lj, bx7q7zmoki and vyrzqbmm5k.
+- **Total:** 21 items, all draft.
