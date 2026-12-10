@@ -164,3 +164,117 @@ Each of the 8 rows was compared with the main checkout's approved row.
 ## For round 2
 
 Edit only the hint of 15pgejdyss (and, optionally, the Q17 hint and its revisions note) in this branch. Fold the change into the batch's existing revisions entry, with no rev bump and no resetProgress. Then send it back for a change audit of those rows plus the validator run.
+
+## Round 2 re-check (after the author's round 3)
+
+- **Reviewer:** xp-quality-reviewer, 2026-12-10
+- **Tree:** `.claude/worktrees/crops-pup`, branch `msse-fix-crops-pup-2026` @ 730f07a4
+- **Scope:** `content/msse-en/pup-pyq-2026.jsonl` lines 21 (3dsv8t5yf2), 22 (7ojhoegiic) and 50 (15pgejdyss); the author's "Round 3" section; feedback rows 25-28. I also ruled on the declined level notes (Q6, Q17).
+- **Tooling limit:** Bash was refused again (don't-ask mode), so I ran no validator, git or script. I took the "3 lines plus reports" diff on the operator's word. I checked it as far as files allow: the string "Round 3" appears in this bank file only on lines 21, 22 and 50. The two msse-intel "Round 3" hits (pss-pyq-2023 line 17, pup-pyq-2017 line 24) come from the earlier alt-text batches, whose feedback files are already in the tree, so they are not part of this batch.
+
+### Result
+
+**FAIL (round 2).** Q19 and Q18 are now clean. Q17 is now **held**. The round-3 hint on Q17 is my own round-1 suggestion, and it fails the hint-plus-options test. Re-checking it also showed that I under-called the Q17 level note in round 1.
+
+- **May be promoted now (7):** msse-en:15pgejdyss, msse-en:7ojhoegiic, msse-en:9p8jwqznbo, msse-en:mjuab43a4e, msse-en:nqyyoqmgue, msse-en:nxft4gp7dt, msse-en:v31gebe8qc.
+  - **Condition:** the operator's re-run of `validate-content.js msse-en --strict --sweep` and `--base afcb2990` at 730f07a4 must give 0 errors and 0 warnings.
+- **Held (1):** msse-en:3dsv8t5yf2 (P1 Q17). It needs a level change and a hint edit, then a change audit (see below).
+  - **Operator note:** this item is draft in the branch. If the branch merges before the fix, the 2026 PUP P1 English-medium full paper loses Q17. Either hold the merge for a round-4 change audit, or merge with Q17's row left at its approved base state.
+- **Spot-check sample for the owner:** 2% of the 7 passed items, rounded up to 1. With the fixed seed 20261210, 20261210 mod 7 = 4. Index 4 of the sorted passed ids is **msse-en:nqyyoqmgue**, the same item as in round 1.
+- **Error rates (8 items):**
+  - Key errors: 0 of 8 (95% Wilson interval 0-32.4%).
+  - Item fail rate: 1 of 8 = 12.5% (2.2-47.1%).
+  - The one failure is a hint that came from the reviewer's own suggestion, on a printed item whose difficulty dropped when MSCE accepted two answers.
+- **Release step:** content-dist is still not rebuilt, so `node tools/build-content.js` must run.
+
+### Records (lines 21, 22 and 50 against the round-1 table)
+
+| Item | rev | key | optionMarks | level / toughness | revisions | log tail / status |
+|---|---|---|---|---|---|---|
+| 3dsv8t5yf2 | 3 (no bump) | [0] | [2,2,0,0] | medium-hard / 3 | the one rev-3 entry, Round 3 sentence appended | unchanged / draft |
+| 7ojhoegiic | 2 (no bump) | [3] | none | medium-hard / 3 | the one rev-2 entry, Round 3 sentence appended | unchanged / draft |
+| 15pgejdyss | 2 (no bump) | [0] | none | medium-hard / 3 | the one rev-2 entry, Round 3 sentence appended | unchanged / draft |
+
+- `resetProgress` is not set on any of them, which is correct.
+- On all three, the stem, options, explanation and fixedOrder match round 1.
+- The fig `src` is unchanged on all three.
+- Q17's revisions note now says "msse-intel pup-pyq-2025 P2 Q70 and Q61, lines 49 and 60". That is correct.
+- Row 26 corrects row 13's citation without rewriting it, which is right for an append-only file.
+
+### msse-en:15pgejdyss (P2 Q19): PASS
+
+- **Hint:** "Line up the directions on the N sign with the clock face, then see which way the minute hand points from the centre."
+- **Hint-plus-options test, figure covered:** the hint gives no clock number and no position for N or for the hand. All four options (North West, South West, West, North East) stay open, so the figure is needed.
+- **Word overlap with the key:** only "N", which leans equally towards options 1 and 4. "Minute hand" is already in the stem.
+- **Fit with the figure:** I opened the crop. The sign has one arrowhead, on the upward line, so "line up the directions" leads the student to north at 12 and then to 10, which is the intended two steps.
+- **Explanation and key:** consistent. The alt and crop are unchanged from round 1, and the alt is still true and has no direction word.
+- **Level:** medium-hard / 3 fits the two steps (orient the sign, then map the clock position to a compass point).
+
+### msse-en:7ojhoegiic (P1 Q18): PASS
+
+- **Alt:** "... a vertical column of six cells reading B, blank, N, blank, N, blank. Three across words cross the column at its blanks: C, blank, T at the 2nd cell; G, R, blank, P, E at the 4th; H, blank, T at the 6th."
+- **Against the crop (opened):** the grid has 14 cells. The column is B, _, N, _, N, _. The C _ T, G R _ P E and H _ T rows each meet the column at its 2nd, 4th and 6th cells. Every blank is in the column. Every word of the alt is true.
+- **Leaks:** it names no letter for the blanks and no completed word, so the student still has to test H, O, I and A.
+- **Hint and key:** unchanged ("Try each letter in all the blanks at once"). Key A is still the only answer.
+
+### msse-en:3dsv8t5yf2 (P1 Q17): FAIL, hint giveaway (major), with level-mismatch as the cause
+
+- **New hint:** "Like the three words in the tree, check which options are real words made by adding a word after ‘over’."
+- **Hint-plus-options test, figure covered:**
+  - Apply the hint to the options (Overtook, Overbook, Over, None of these).
+  - "Over" has no word added, so it is out.
+  - "took" and "book" are plainly words, so Overtook and Overbook pass. That makes "None of these" false.
+  - What is left is exactly the accepted set {1, 2}, and both score full marks (optionMarks [2,2,0,0]).
+  - The student does not need to know either word. This meets the test's wording ("the hint, with the options, leaves only the key"). The hint is ours, so it is a fault.
+- **This wording is mine.** Round 1 suggested "Check which options are real words made by adding a word after ‘over’." The author adopted it and added the tree clause. The old hint ("Join ‘over’ to the front …") was malformed but did not settle the item. The fault came in with my suggestion, so I am recording the miss here.
+- **Level note: the author's decline is not upheld for Q17.**
+  - The decline says that "overtook" (an irregular past) and "overbook" (rare) still need a vocabulary step. That step can be skipped. MSCE accepts both, and both are the only options that look like the tree words (Over plus a word). "Over" is the root itself, and "None of these" falls once any option fits.
+  - The stem carries the tree as text, so even with the figure covered, one obvious marker (the form) decides the item.
+  - In round 1 I wrote "knowing either word is enough". The true position is that knowing **neither** is needed. Under the owner's rule (2026-11-20), this item plays easy, and with toughness 3 it is served in practice.
+- **Fix (round 4, records only):**
+  1. Apply the house MSCE-easy treatment, as on P2 Q1 (mjuab43a4e) and P2 Q10 (v31gebe8qc): `difficulty.label` "medium", `difficulty.toughness` 1, `packs.msse-4.level` "medium".
+     - `practice.pyq.floor` then keeps it out of practice, and it stays in its full paper as printed.
+     - Key, options and optionMarks are unchanged, so there is no rev bump and no resetProgress. Fold this into the existing rev-3 entry.
+  2. Change the hint so it does not state the form rule. Example: "Read each option aloud and decide whether you have met it as a word you could use in a sentence." "Over" is a real word too, so this hint rules nothing out by form.
+  3. Then do a change audit of line 21.
+  - If the owner would rather keep Q17 served at toughness 3, that is the owner's call to make against the 2026-11-20 rule. It is not mine or the author's.
+
+### msse-en:nxft4gp7dt (P2 Q6): decline accepted, not blocking
+
+- The globe matching "One Earth" is a real cue. But the other three slogans (Reuse, Recycle, Reduce; Save fuel, Save Resources; Best out of Waste) are environment slogans a Class 4 student would also link to a planet picture.
+- Picking option 1 still takes either recognising the G20 logo or an inference from the globe to "One Earth" against plausible rivals.
+- That plays at medium, not easy. Medium-hard / 3 against medium-hard / 2 changes nothing about serving.
+- I accept the author's "declined for now" and leave the note for the next level pass with response data. Row 28 stays `disputed`, and I add a closing row for Q6.
+
+### No-solve cues (changed rows only)
+
+| Rule | Q17 | Q18 | Q19 |
+|---|---|---|---|
+| Hint-plus-options settles the key | **yes** (leaves the accepted set {1,2}) | no | no |
+| Hint-to-key word overlap | "over" (in every option, no signal) | none | "N" (options 1 and 4, no unique signal) |
+| Alt leak | n/a (alt unchanged) | none | none (unchanged) |
+| Stem-readable options | **yes** (form of the tree words; see level) | no | no |
+
+No numeric, statement or match-list rules apply, and there is no generator, so no seed sweep applies.
+
+### Scorecard (round 2, tree 730f07a4)
+
+| id | verdict | reason |
+|---|---|---|
+| msse-en:9p8jwqznbo | pass | unchanged since round 1 pass |
+| msse-en:3dsv8t5yf2 | fail | round-3 hint (reviewer's own round-1 wording) with the options leaves exactly the accepted set {Overtook, Overbook} without knowing either word; root cause is a level-mismatch: with both forms accepted the item plays easy but is served at toughness 3; fix: medium / toughness 1 (MSCE-easy treatment) and a hint that does not state the form rule |
+| msse-en:7ojhoegiic | pass | alt now states the crossings at the 2nd, 4th, 6th cells, true to the crop, no letter or word leaked; key A unchanged and unique |
+| msse-en:mjuab43a4e | pass | unchanged since round 1 pass |
+| msse-en:nxft4gp7dt | pass | unchanged; level note declined by author, accepted (plays medium, serving unaffected) |
+| msse-en:v31gebe8qc | pass | unchanged since round 1 pass |
+| msse-en:15pgejdyss | pass | hint now method-only; figure-covered hint-plus-options leaves all four options open; key, alt, explanation, level unchanged; records extended without a rev bump |
+| msse-en:nqyyoqmgue | pass | unchanged since round 1 pass |
+
+### Feedback appended (rows 29-33)
+
+- **29, to author (major, open):** 3dsv8t5yf2. The hint is a giveaway, and the level must move to medium / 1.
+- **30, closed:** 15pgejdyss fix verified. This closes rows 17 and 25.
+- **31, closed:** 3dsv8t5yf2 revisions citation verified. This closes the records half of rows 18 and 26. The hint half is reopened by row 29.
+- **32, closed:** 7ojhoegiic alt verified. This closes rows 19 and 27.
+- **33, closed:** nxft4gp7dt level decline accepted, which closes the Q6 half of rows 20 and 28. The Q17 half goes to row 29.
+- No row goes to the solver. The solver did not see round 3, and the Q17 miss is the reviewer's own, recorded above.
