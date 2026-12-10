@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "5ff204c17111",
+  "version": "1e061bad1c5e",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-10",
   "banks": {
@@ -78,7 +78,7 @@
       "id": "msse-en.fl-word-games",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-word-games.4c4311e99a23.en.json",
+      "file": "msse-en/fl-word-games.61fa8999679b.en.json",
       "topics": [
         "msse-en.fl-word-games.puzzles",
         "msse-en.fl-word-games.word-register",
@@ -92,7 +92,7 @@
       ],
       "count": 29,
       "bytes": 22609,
-      "sha256": "4c4311e99a239360b23b1211187b09b1ec354e6ddb9799e7fa2a0c1c2a7735f1"
+      "sha256": "61fa8999679bdc5063a84f504bbae1699e5bedb670cb7ffcf041451a51d9a1d6"
     },
     {
       "id": "msse-en.fl-grammar",
@@ -196,7 +196,7 @@
       "id": "msse-en.fl-misc",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-misc.a08fb5b3a1a6.en.json",
+      "file": "msse-en/fl-misc.c79291330e69.en.json",
       "topics": [
         "msse-en.fl-misc.numbers",
         "msse-en.fl-misc.non-english-words",
@@ -207,7 +207,7 @@
       ],
       "count": 31,
       "bytes": 23086,
-      "sha256": "a08fb5b3a1a633fdd03bbe61429cd75c04a27751a81800d3abc03f496a3fc978"
+      "sha256": "c79291330e698f0e379a081966d8b2c2d510972ceb72de582442b3acba2f8474"
     },
     {
       "id": "msse-en.tl-alphabet",
@@ -226,7 +226,7 @@
       "id": "msse-en.tl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-vocabulary.16b8fd6346d2.en.json",
+      "file": "msse-en/tl-vocabulary.0788d7889530.en.json",
       "topics": [
         "msse-en.tl-vocabulary.picture-words",
         "msse-en.tl-vocabulary.rhyming",
@@ -249,7 +249,7 @@
       ],
       "count": 115,
       "bytes": 79453,
-      "sha256": "16b8fd6346d2264d531a1c5575814a7f40409b32fcc601e822c78ad164058887"
+      "sha256": "0788d78895301a2e63fc1e73a22fe0ad8e66cb21a810ef634dd50c5773ad6f03"
     },
     {
       "id": "msse-en.tl-punctuation",
@@ -315,7 +315,7 @@
       "id": "msse-en.tl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-grammar.8d7dbe731b7f.en.json",
+      "file": "msse-en/tl-grammar.c2af2369d03d.en.json",
       "topics": [
         "msse-en.tl-grammar.nouns",
         "msse-en.tl-grammar.pronouns",
@@ -330,7 +330,7 @@
       ],
       "count": 53,
       "bytes": 36406,
-      "sha256": "8d7dbe731b7f728fd964e910afd94141e25a9d10152d754d9d43f779f0348ecf"
+      "sha256": "c2af2369d03dc09011f363284b51b1dcc4f4acd89edb0fcb83a3e00dab503f10"
     },
     {
       "id": "msse-en.tl-reading",
@@ -370,7 +370,7 @@
       "id": "msse-intel.classification",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/classification.1236016f0fe0.en.json",
+      "file": "msse-intel/classification.27d82aec51ab.en.json",
       "topics": [
         "msse-intel.classification.words",
         "msse-intel.classification.figures",
@@ -379,7 +379,7 @@
       ],
       "count": 117,
       "bytes": 93040,
-      "sha256": "1236016f0fe0339147d074c3799cb9afdfdc5847332ca60d92fee54de2b20144",
+      "sha256": "27d82aec51ab44f1078f306c5690233e2888f9a54425d5ae32cf6def6749ffd4",
       "langs": {
         "mr": {
           "file": "msse-intel/classification.8f8680fd158d.mr.json",
@@ -416,7 +416,7 @@
       "id": "msse-intel.series",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/series.72ad4648c97a.en.json",
+      "file": "msse-intel/series.71b8deaf97ea.en.json",
       "topics": [
         "msse-intel.series.numbers",
         "msse-intel.series.figures",
@@ -426,7 +426,7 @@
       ],
       "count": 107,
       "bytes": 94954,
-      "sha256": "72ad4648c97a08f8346dd251ab474c66d53c9b551d1762d31db057b3a43933d0",
+      "sha256": "71b8deaf97eabf06fd3e2df9aecec7877590112bb7261d405222fb946c36ad98",
       "langs": {
         "mr": {
           "file": "msse-intel/series.5ccb97c06821.mr.json",
