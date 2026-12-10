@@ -629,6 +629,9 @@
     "mk.res.topic": { en: "Topic", mr: "प्रकरण" },
     // A mock's results title (core/mock.js renderResults); a past paper's is r.title (r14 F3).
     "mk.res.title": { en: "{set} · mock results", mr: "{set} · सराव परीक्षेचा निकाल" },
+    // A part of the results' meta line (core/mock.js renderResults, " · " parts) after a time-up;
+    // "जमा" as mk.rule.end and mk.yesSubmit say submit (r31, tester I2 of r29).
+    "mk.res.auto": { en: "Submitted automatically when time ran out", mr: "वेळ संपल्यावर प्रश्नपत्रिका आपोआप जमा झाली" },
     // A review heading for a section the pack no longer has and the saved entry doesn't name (r14 F4).
     "mk.sectionN": { en: "Section {n}", mr: "विभाग {n}", dom: false },
     // The Review button of a saved paper under Your mocks: its own word, since the English "Review"

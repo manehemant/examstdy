@@ -41,11 +41,14 @@
  * came from another site (the site's first entry: canGoBack false), and still stays put in a
  * fresh tab with nothing under it; on landscape phones (740x360, 640x360, every figure) the
  * height cap has a 440 px floor, so a tall figure isn't shrunk to a third of its portrait size.
+ * Release 31 (tester Low 1 and Info 2 of r29): that reload-then-Back skip also runs when the
+ * reloaded page comes back from the back/forward cache (out by a link, then Back), from another
+ * site, in-site and with the timed paper; the results after a time-up say so in Marathi too.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
  *
- * Port: SCHOLAR_R22_UI_PORT (default 5992).
+ * Ports: SCHOLAR_R22_UI_PORT (default 5992); the other site on SCHOLAR_R22_EXT_PORT (default the next one).
  */
 "use strict";
 const fs = require("fs");
@@ -66,6 +69,8 @@ const SIZES = [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width
 // r29: landscape phones (every figure only).
 const SHORT = [{ width: 740, height: 360 }, { width: 640, height: 360 }];
 const TALL_ID = "msse-math:xbkpalfmel";
+// r31: the results' time-up line (mk.res.auto).
+const AUTO = { en: "Submitted automatically when time ran out", mr: "वेळ संपल्यावर प्रश्नपत्रिका आपोआप जमा झाली" };
 
 // ── Node ──
 function nodeChecks() {
@@ -153,6 +158,16 @@ function nodeChecks() {
   const stale = pages.filter(f => !(Number((/styles\.css\?v=(\d+)/.exec(read(f)) || [])[1]) >= 88));
   check(stale.length === 0 && v(/core\/qtypes\.js\?v=(\d+)/) >= 23 && Number(sw && sw[1]) >= 174,
     "r29 versions: styles v88 on every page that links it, qtypes v23, SHELL_VERSION 174 (or later)", { stale, sw: sw && sw[1] });
+  // r31 (tester Low 1 of r29): a back/forward-cache restore runs no load, so below is taken again
+  // on pageshow (it kept the length from before the student left, and the skip failed).
+  check(/root\.addEventListener\("pageshow", \(e\) => \{ if \(e\.persisted\) below = mark\(\); \}\);/.test(qt),
+    "r31: a page restored from the back/forward cache takes the reloaded entry's mark again (pageshow, persisted)");
+  // r31 (tester I2 of r29): the time-up part of the results' meta line, in Marathi too.
+  const auto = S["mk.res.auto"];
+  check(!!auto && auto.en === AUTO.en && auto.mr === AUTO.mr && auto.dom !== false && read("core/mock.js").includes(`bits.push("${AUTO.en}")`),
+    `r31: strings: mk.res.auto is "${AUTO.en}" / "${AUTO.mr}", matched on the page (core/mock.js writes that English part)`, auto);
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 37 && v(/core\/qtypes\.js\?v=(\d+)/) >= 24 && Number(sw && sw[1]) >= 175,
+    "r31 versions: strings v37, qtypes v24, SHELL_VERSION 175 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -404,11 +419,16 @@ async function signedIn(browser, base, errors, lang, size) {
       const shut = await dlgShut(page);
       await L.sleep(600);
       const tu = await page.evaluate(() => ({ href: location.href, state: !!(history.state && history.state.figZoom), results: !document.getElementById("mkResults").hidden && !MOCK.state(),
-        open: [...document.querySelectorAll("dialog[open]")].map(d => d.id), focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : null }));
+        open: [...document.querySelectorAll("dialog[open]")].map(d => d.id), focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : null,
+        meta: document.getElementById("mkResMeta").textContent }));
       check(openNow && shut && tu.href === href0 && !tu.state && tu.results && tu.open.length === 0,
         `${tag}: the time runs out with the view open: the paper submits, the view closes and drops its history entry, the results stay`, { openNow, shut, tu });
       // r24 (tester Low 2 of r22): focus on the results heading, as after Submit, not on <body>.
       check(tu.focus === "mkResTitle", `${tag}: after the time-up with the view open, focus is on the results heading`, tu.focus);
+      // r31 (tester I2 of r29): the meta line's time-up part in the page's language.
+      const other = lang === "mr" ? AUTO.en : AUTO.mr;
+      check(tu.meta.split(" · ").includes(AUTO[lang]) && !tu.meta.includes(other),
+        `${tag}: the results say "${AUTO[lang]}" (the time-up part of the meta line, in the page's language)`, tu.meta);
       // r25 (tester Low 1 of r24): the results start at the top, the focused heading on screen, as
       // after Submit (they stayed at the figure's scroll, the heading hundreds of px above the
       // screen). Measured again a little later: nothing scrolls them back down.
@@ -587,6 +607,69 @@ async function enteredFrom(browser, base, errors, lang, size, how) {
   } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
+// r31 (tester Low 1 of r29, from the tester's probe-bfc.js): the same reload, then the student
+// leaves by a link and comes Back, so the reloaded page is restored from the back/forward cache
+// (no load: pageshow, persisted). The next Back must still pass over the same page under it:
+// "ext" (another origin's page clicked through to msse-7) leaves for that origin; "insite"
+// (msse-4, then msse-7 chosen) goes to msse-4; "paper" is "ext" with the timed paper on Q64.
+// The other origin is a real one (localhost, while the app is on 127.0.0.1), reached by a link.
+async function outAndBack(browser, base, ext, errors, lang, size, how) {
+  const tag = `reload with the view open, out and Back (back/forward cache), ${how} ${size.width} ${lang}`;
+  const { ctx, page } = await fresh(browser, errors, tag, lang, size, { signedIn: true });
+  await page.evaluateOnNewDocument(() => { addEventListener("pageshow", (e) => { window.__ps = (window.__ps || "") + (e.persisted ? "P" : "N"); }); });
+  const site = new URL(base).origin;
+  const where = () => page.evaluate((o) => (location.origin !== o ? { outside: location.origin } :
+    { path: location.pathname, st: history.state, n: history.length, ps: window.__ps || "", sr: history.scrollRestoration, exam: window.WORKSPACE ? WORKSPACE.current() : null,
+      home: !!document.getElementById("examHome") && !document.getElementById("examHome").hidden }), site).catch(e => ({ err: String(e).slice(0, 100) }));
+  const back = async () => { await page.evaluate(() => history.back()).catch(() => {}); await L.sleep(2000); return where(); };
+  try {
+    await page.goto(ext + "?to=" + encodeURIComponent(base + (how === "insite" ? "msse-4/" : PACK + "/")), { waitUntil: "load" });
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 90000 }), page.click("#go")]);
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden && window.WORKSPACE; }, { timeout: 30000 });
+    if (how === "insite") {
+      await page.evaluate((p) => WORKSPACE.choose(p), PACK);
+      await page.waitForFunction((p) => location.pathname === "/" + p + "/", { timeout: 15000 }, PACK);
+    }
+    if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+    let scope = "#pfQText";
+    if (how === "paper") {
+      const key = await page.evaluate(() => { const s = PYQ.sittings(RUNNER.pack()).find(x => x.exam === "MSCE PSS Class 8" && x.year === 2017 && x.paper === "Paper 2"); return s ? s.key : null; });
+      await page.click(`[data-pyq-start="${key}"]`);
+      await page.waitForFunction(() => MOCK.state(), { timeout: 30000 });
+      const idx = await page.evaluate((id) => MOCK.state().questions.findIndex(q => q._id === id), FULL_ID);
+      await page.evaluate((i) => { const s = document.querySelector(`[data-mk-sec="${MOCK.state().live.sec[i]}"]`); if (s) s.click(); }, idx);
+      await L.sleep(200);
+      await page.evaluate((i) => document.querySelector(`#mkPalette [data-mk-q="${i}"]`).click(), idx);
+      scope = "#mkQText";
+    } else {
+      await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, FULL_ID);
+    }
+    await page.waitForSelector(scope + " .qt-fig .qt-fig-zoom", { timeout: 20000 });
+    await page.evaluate((s) => document.querySelector(s + " .qt-fig .qt-fig-zoom").click(), scope);
+    const opened = await dlgOpen(page);
+    await page.reload({ waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack(), { timeout: 30000 }).catch(() => {});
+    await L.sleep(1000);
+    const after = await where();
+    check(opened && after.path === "/" + PACK + "/" && after.st && after.st.figBelow && !after.st.figZoom,
+      `${tag}: after the reload the entry is marked figBelow, no view (the setup)`, after);
+    // Out by a link on the page, then Back onto the reloaded entry.
+    await page.evaluate((u) => { const a = document.createElement("a"); a.href = u; a.id = "r31out"; a.textContent = "out"; a.style.cssText = "position:fixed;top:0;left:0;z-index:99999;background:#fff;padding:20px"; document.body.appendChild(a); }, ext + "?to=x");
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 30000 }), page.click("#r31out")]);
+    const onIt = await back();
+    check(onIt.path === "/" + PACK + "/" && onIt.st && onIt.st.figBelow && /P$/.test(onIt.ps),
+      `${tag}: Back from the other site restores the reloaded entry from the back/forward cache (the setup; pageshow ${onIt.ps})`, onIt);
+    const b1 = await back();
+    if (how === "insite") {
+      check(b1.path === "/msse-4/" && b1.exam === "msse-4" && b1.home && b1.sr === "auto" && !(b1.st && (b1.st.figZoom || b1.st.figBelow)),
+        `${tag}: the next Back goes straight to msse-4 (the same page under the reloaded entry is passed over), "auto"`, b1);
+    } else {
+      check(b1.outside === new URL(ext).origin, `${tag}: the next Back leaves for the site before (the same page under the reloaded entry is passed over)`, b1);
+    }
+  } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
+}
+
 // Every image figure of msse-4 and msse-7 (content-dist, by the packs in each item's levels),
 // one entry per picture: { pack: [{ id, src, alt }] }.
 function packFigures() {
@@ -743,6 +826,15 @@ async function browserChecks() {
   const { server } = await RS.start({ port, dir: pub });
   const base = "http://127.0.0.1:" + port + "/";
   info("serving " + base);
+  // r31: another site (another origin: localhost, not 127.0.0.1) with a link to the app.
+  const extPort = Number(process.env.SCHOLAR_R22_EXT_PORT || port + 1);
+  const ext = "http://localhost:" + extPort + "/";
+  const extServer = require("http").createServer((req, res) => {
+    const to = new URL(req.url, ext).searchParams.get("to") || base;
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end(`<!doctype html><title>other</title><a id="go" href="${to.replace(/[^\w:/.?=&%-]/g, "")}">go</a>`);
+  });
+  await new Promise(r => extServer.listen(extPort, "127.0.0.1", r));
   const errors = [];
   const { browser } = await L.launch({ exam: null, autologin: false });
   try {
@@ -757,6 +849,8 @@ async function browserChecks() {
       }
       if (part("in")) await reloadOpen(browser, base, errors, lang, SIZES[0]);
       if (part("in")) for (const how of ["ext", "fresh"]) await enteredFrom(browser, base, errors, lang, SIZES[lang === "mr" ? 0 : 2], how);
+      // r31: the tester's three at 390 in Marathi; practice from another site at 1366 in English.
+      if (part("in")) for (const how of (lang === "mr" ? ["ext", "insite", "paper"] : ["ext"])) await outAndBack(browser, base, ext, errors, lang, SIZES[lang === "mr" ? 1 : 2], how);
     }
     // SCHOLAR_R22_ONLY="figs": every figure of both packs only.
     if (!only.length || only.includes("figs")) {
@@ -770,6 +864,7 @@ async function browserChecks() {
     }
   } finally { await browser.close(); }
   await new Promise(r => server.close(r));
+  await new Promise(r => extServer.close(r));
   const d = path.dirname(pub);
   if (path.basename(pub) === "public" && /^satprep-routes-/.test(path.basename(d))) fs.rmSync(d, { recursive: true, force: true });
   check(errors.length === 0, "browser: no console errors or page errors", errors.slice(0, 8));

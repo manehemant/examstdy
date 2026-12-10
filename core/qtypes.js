@@ -425,6 +425,10 @@
       if (e.state && e.state.figZoom) { e.stopImmediatePropagation(); return; }
       if (skip(was)) e.stopImmediatePropagation();
     }, true);
+    // r31 (tester Low 1 of r29): a page restored from the back/forward cache runs no load, and its
+    // old below still has the length from before the student left (the site they went to added an
+    // entry), so the next Back's skip failed its first test. Taken again from the entry on show.
+    root.addEventListener("pageshow", (e) => { if (e.persisted) below = mark(); });
     // Before any app click listener: the figure's button, or the picture itself.
     root.addEventListener("click", (e) => {
       const t = e.target && e.target.closest ? e.target : null;
