@@ -287,3 +287,42 @@ Precedents were pulled with `prec.js` and `peek.js`, by syllabus topic, from the
   - **Line 7 (d37o85p7qn shape words) stays open:** that item is not in this batch. Its point was applied to ehms5lunh1 and vj69ssbq7b, whose shape words carry through the mirror.
   - **Line 8** is addressed to the solver.
   - No open author line names any of these ten items.
+
+## Round 2 (2026-12-10)
+
+- **Input:** blind solve `reports/content/2026-12-10-msse-fix-alt-batch7-solve.md` (10/10 AGREE, every level call endorsed) and `reports/content/feedback/msse-intel-fix-alt-batch7.jsonl` lines 1 and 2.
+- **Changed:** one item, gqedg8itwv (`pss-pyq-2024.jsonl` line 13). Fields: EN and MR hint, EN and MR explanation (one sentence added), and the rev 3 `revisions` entry (one sentence appended). No rev bump, no status change (still draft), no `review.log` entry. Stems, options, key, image, alt, levels, `notes` and `content/_pyq-keys/*` are untouched. `git diff --stat` shows that one line only.
+
+### gqedg8itwv: strip ends (correction to the item section and the reviewer note above)
+- **The solver is right, and my round 1 record was wrong.** Checked on the print (`content/msse-intel/img/pss-2024-p2-both-q37.png`) and the q37a/q37b crops, corner by corner. Slanted corners:
+  - first figure: top left, top right, bottom left;
+  - second figure: top left, bottom left, bottom right (a quarter turn anticlockwise of the first);
+  - third figure: top left, bottom right (top strip slanted at its left end, bottom strip at its right end);
+  - (3): bottom left, top right (left strip slanted at its bottom end, right strip at its top end). This is the third figure's pair after a quarter turn either way;
+  - (1) and (4): top left, bottom right. (2): top right, bottom left, with the strips still at the top and bottom.
+- **Where round 1 went wrong:** I mapped strip to strip by type ("both ends slanted" goes to the left strip). The third figure has no strip with both ends slanted, so that mapping found no answer. Mapped corner by corner, the frame confirms (3).
+- **So these statements above are wrong:** in the item section, "Applied to the third figure, that would give a left strip with both ends slanted, and no answer has one" and "The ends follow no single move and decide nothing". In "For the reviewer", "they follow no single move" and "no answer continues the frame's change ... which MSCE's key ignores". The ends do follow one move and agree with MSCE's key. The text above is left as written; this section corrects it.
+- **Record:** the rev 3 revisions note keeps its round 1 sentence and gains a "Round 2 correction" sentence that states the corner mapping and the reason for the error.
+- **Explanation (EN and MR):** one sentence added after the key sentence, giving the strip ends as confirmation:
+  - EN: "The slanted strip ends agree: they turn a quarter turn anticlockwise from the first figure to the second, and that turn takes the third figure's slanted corners (top left, bottom right) to figure (3)'s (bottom left, top right)."
+  - MR: "पट्ट्यांची तिरकी टोकेही हेच सांगतात: पहिल्या आकृतीतून दुसरीत ती घड्याळाच्या उलट दिशेने पाव फेरा फिरतात, आणि तसाच फेरा तिसऱ्या आकृतीतील तिरकी टोके (वर डावीकडे, खाली उजवीकडे) आकृती (3) मधील जागी (खाली डावीकडे, वर उजवीकडे) नेतो." ("पाव फेरा" as on pup-pyq-2017 and pse-pyq-2026 approved items.)
+- **Alt: left unchanged.** The signs decide (3) on their own, so a blind solver loses nothing. Describing the ends would mean a clause in all three question figures and all four answers, about 30 to 40 more characters each, and would have to be re-scored for cues. No solving gain justifies that. The current answer lengths (161/161/163/163, key tied longest with (4), never strictly longest) stay as they are.
+
+### gqedg8itwv: hint
+- **Old:** "Follow where the top symbol of the first picture goes in the second." / "पहिल्या चित्रातील वरचे चिन्ह दुसऱ्या चित्रात कुठे गेले ते पाहा." It points at one part (the triangle goes top → right), which puts the plus in the right strip, and only (3) has that. In round 1 I kept it as a "method" hint. That was wrong.
+- **New:** "Compare the first two figures one part at a time, then make the same changes to the third." / "पहिल्या दोन आकृत्या एकेक भाग घेऊन तुलना करा आणि तेच बदल तिसऱ्या आकृतीत करा." This is byte-identical to the generic analogy hint on six approved `msse-intel.analogy.figures` items (counted by script across the bank).
+- **Hint-plus-options test:** the options are "Figure (n)" / "आकृती (n)". The hint names no part, side or direction, and it settles no option. So the round 1 "Hints" list above ("gqedg8itwv: follow where the top symbol goes") is now out of date: six of the ten items carry a replaced hint.
+
+### Level
+- **mh t3 kept,** as the solver endorsed. With the generic hint, the item is no longer played below its label. The solver's class-norm question (is "relation plus one trap" medium t2 or mh t3, for 1n3siof5t4 and gqedg8itwv together) is for the reviewer. I made no change.
+
+### Feedback lines
+- **Line 1 (gqedg8itwv, to author) → `fixed`:** (a) the record is corrected (revisions note extended, this section added), and the explanation gains one confirming sentence; the alt is unchanged, with the reason given. (b) The hint is replaced in EN and MR.
+- **Line 2 (cue rates, info, to author) → `wontfix`:** this line is for the record and asks for no change. The alts are untouched this round, so the rates stand. The ask (report the medoid and name the slot granularity per item) is noted for the next cue script.
+- **Line 3** is addressed to the reviewer and was already `fixed`.
+
+### Self-check
+- **Edit script:** `%TEMP%\alt7\r2.js`, dry run first. It aborts unless the line round-trips through JSON, rev and `tr.rev` are 3, status is draft, the key is (3), the old hints match exactly, each explanation anchor occurs once, and the last revisions entry is rev 3 with the expected tail. It also checks that the line count is unchanged.
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Feedback file:** all three lines parse, with statuses fixed, wontfix and fixed.
+- **Marathi:** the new MR hint is shipped wording. The new MR explanation sentence needs the usual proofread. `tr.status` stays draft.
