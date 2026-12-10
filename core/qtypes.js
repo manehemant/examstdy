@@ -282,12 +282,19 @@
     // the top after a paper's time ran out under the view (core/mock.js showResults). The page's
     // own setting comes back a task after that Back, once the browser has passed its restore.
     let mode = null;
+    // A history state without this view's own keys (figZoom, and figBelow below).
+    function own(st) {
+      const o = Object.assign({}, st && typeof st === "object" ? st : null);
+      delete o.figZoom;
+      delete o.figBelow;
+      return o;
+    }
     function push() {
       try {
         const h = root.history;
         if (mode === null) mode = h.scrollRestoration || "auto";
         h.scrollRestoration = "manual";
-        h.pushState(Object.assign({}, h.state, { figZoom: true }), "", root.location.href);
+        h.pushState(Object.assign(own(h.state), { figZoom: true }), "", root.location.href);
         pushed = true;
       } catch (_) { pushed = false; }
     }
@@ -303,19 +310,45 @@
     // "manual"). Nothing else in the app sets "manual", so "auto" is the page's own setting. On
     // load the stale flag goes too (a reloaded view is not open); a Back or Forward onto such an
     // entry later only gets its setting back, as its flag still marks a view entry of this document.
+    // r28 (tester Info 1 of r25): the reloaded entry is still one more than the page has, and the
+    // first Back went to the same page under it (nothing visible). It now says so (figBelow: the
+    // address and state of the entry under it, which push() copied), and that Back goes on past it
+    // (skip below).
     function settle(strip) {
       try {
         const h = root.history;
         const st = h.state;
         if (strip && st && typeof st === "object" && st.figZoom) {
-          const rest = Object.assign({}, st);
-          delete rest.figZoom;
-          h.replaceState(Object.keys(rest).length ? rest : null, "", root.location.href);
+          const rest = own(st);
+          rest.figBelow = { href: root.location.href, st: JSON.stringify(own(st)) };
+          h.replaceState(rest, "", root.location.href);
         }
         if (h.scrollRestoration === "manual") h.scrollRestoration = "auto";
       } catch (_) {}
     }
     settle(true);
+    // The entry on show, if it is such a reloaded one: its figBelow, and the history's length then
+    // (a push from it since makes the length differ, and the entry under is no longer the next Back).
+    function mark() {
+      try {
+        const b = root.history.state && root.history.state.figBelow;
+        return b && typeof b === "object" && typeof b.st === "string" ? { href: b.href, st: b.st, n: root.history.length } : null;
+      } catch (_) { return null; }
+    }
+    let below = mark();
+    // A Back from a reloaded entry onto the same page under it (same address, same state): not a
+    // step the user can see, so it goes one further, unseen by the workspace and the runner (that
+    // Back ends no set; the next entry's popstate does what a Back from the page would). Not where
+    // the browser says there is nothing further back (Navigation API): that Back stays as it was.
+    function skip(was) {
+      try {
+        const h = root.history, nav = root.navigation;
+        if (!was || h.length !== was.n || root.location.href !== was.href || JSON.stringify(own(h.state)) !== was.st) return false;
+        if (nav && nav.canGoBack === false) return false;
+        h.back();
+        return true;
+      } catch (_) { return false; }
+    }
     // The screen moved on under the view (tester, fix round 1: a timed paper's time ran out and
     // core/mock.js showed the results with the view still over them): its figure is gone or
     // hidden, so the view closes too and drops its history entry (closed()).
@@ -348,12 +381,15 @@
     // An earlier close's own Back comes first: reopened meanwhile, the view stays open and gets
     // its history entry now (open() held it back).
     root.addEventListener("popstate", (e) => {
+      const was = below;
+      below = mark();
       if (mode !== null) unhold();
       else if (!eat && !(dlg && dlg.open)) setTimeout(() => { if (mode === null && !(dlg && dlg.open)) settle(false); }, 0);
       if (eat > 0) { eat--; e.stopImmediatePropagation(); if (!eat && dlg && dlg.open && !pushed) push(); return; }
       if (dlg && dlg.open) { e.stopImmediatePropagation(); pushed = false; close(); return; }
       // Forward onto an old entry of ours: the same page, nothing to do.
-      if (e.state && e.state.figZoom) e.stopImmediatePropagation();
+      if (e.state && e.state.figZoom) { e.stopImmediatePropagation(); return; }
+      if (skip(was)) e.stopImmediatePropagation();
     }, true);
     // Before any app click listener: the figure's button, or the picture itself.
     root.addEventListener("click", (e) => {

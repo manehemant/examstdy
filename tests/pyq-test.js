@@ -333,5 +333,8 @@ async function browserChecks(dir) {
     check(false, "suite crashed", String(e && e.stack || e));
   }
   fs.rmSync(dir, { recursive: true, force: true });
-  L.summary();
+  // Exit with the result (r28, backlog "Test hygiene"): the bare summary left the exit code 0 on a
+  // failure, and under a runner that serves from this process (wrap.js --serve) its server kept
+  // the suite alive after the summary.
+  process.exit(L.summary() ? 1 : 0);
 })();

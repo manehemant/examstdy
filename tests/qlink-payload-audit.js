@@ -9,7 +9,13 @@
  *    marked as such) appears anywhere in the file, except the teaser (the
  *    explanation's first words, at most 140 characters, under half of it;
  *    landing release 2026-11-29); only allowed fields (answer and keySource
- *    since 2026-11-27, topic and teaser since 2026-11-29);
+ *    since 2026-11-27, topic and teaser since 2026-11-29, tr since 2026-12-07);
+ *  - no option marks itself as the right one (a tick, a star, "(correct)");
+ *  - tr (r28): each language is a reviewed translation at the item's rev, with
+ *    only stem, options, statements, listI, listII and teaser, copied exactly
+ *    from it (options in the English order, so answer names the same option);
+ *    its teaser is the same short start of its own explanation, and no text of
+ *    its explanation, hint or why, nor a marked option, appears;
  *  - stem and options equal the shipped chunk's (same order), for every file;
  *  - eligible source items missing a file are listed;
  *  - prints counts and one sample ID per fallback category for the browser probe.
@@ -56,7 +62,24 @@ for (const p of fs.readdirSync(path.join(ROOT, "packs"))) {
 }
 
 // toughness and levels since r18 (2026-12-10): the practice floor's inputs, checked against the item below.
-const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq", "answer", "keySource", "topic", "teaser", "toughness", "levels"]);
+// tr since 2026-12-07 (tester B3: the landing in Marathi): { <lang>: { stem, options, statements..., teaser } },
+// checked per language below (r28: the audit failed every file that had it).
+const ALLOWED = new Set(["format", "kind", "id", "bank", "rev", "packs", "qtype", "stem", "options", "statements", "listI", "listII", "math", "fig", "pyq", "answer", "keySource", "topic", "teaser", "toughness", "levels", "tr"]);
+const TR_ALLOWED = new Set(["stem", "options", "statements", "listI", "listII", "teaser"]);
+const TR_SHIP = require(path.join(ROOT, "tools", "content-schema.js")).TR_SHIP;
+// An option that marks itself as the right one (a tick, a star, "(correct)", "(बरोबर)", "(सही)").
+const MARKED = /[✓✔✅]|^\s*\*|\*\s*$|\((correct|right|ans(wer)?|बरोबर|योग्य|सही|उत्तर)\)/i;
+// The teaser rule (tools/build-content.js teaserOf): at most 140 characters, under half of the explanation, its start.
+function teaserBad(teaser, explanation) {
+  const ex = String(explanation || "").replace(/\s+/g, " ").trim();
+  return typeof teaser !== "string" || teaser.length > 140 || !ex.startsWith(teaser) || teaser.length > ex.length / 2;
+}
+// The strings that would give the answer away before answering: an explanation, hint or why of the
+// content, other than a text the student sees anyway.
+function secretsOf(c) {
+  const visible = new Set([c.stem].concat(c.options || [], c.statements || [], c.listI || [], c.listII || []));
+  return [c.explanation, c.hint].concat(Array.isArray(c.why) ? c.why : []).filter(s => typeof s === "string" && s.trim().length > 12 && !visible.has(s));
+}
 const QT = ["mcq-single", "statement-count", "match-list"];
 const files = fs.readdirSync(QDIR).filter(f => f.endsWith(".json"));
 const byQt = {}, byPack = {}, byExam = {};
@@ -86,9 +109,7 @@ for (const f of files) {
   for (const f of ["stem", "options", "statements", "listI", "listII"]) {
     if (JSON.stringify(j[f]) !== JSON.stringify(c[f])) bad(f + ": field " + f + " differs from the source item's visible text");
   }
-  const visible = new Set([c.stem].concat(c.options || [], c.statements || [], c.listI || [], c.listII || []));
-  const secrets = [c.explanation, c.hint].concat(Array.isArray(c.why) ? c.why : []).filter(s => typeof s === "string" && s.trim().length > 12 && !visible.has(s));
-  for (const s of secrets) if (text.includes(JSON.stringify(s).slice(1, -1))) bad(f + ": whole explanation/hint/why string present");
+  for (const s of secretsOf(c)) if (text.includes(JSON.stringify(s).slice(1, -1))) bad(f + ": whole explanation/hint/why string present");
   if (/"(correct|key|explanation|hint|why|statementsTrue|match|answers|key_source)"\s*:/.test(text)) bad(f + ": key-like field");
   // The answer is the key's one option (since 2026-11-27); the teaser only the explanation's opening words.
   if (!Number.isInteger(j.answer) || !it.key || !Array.isArray(it.key.correct) || it.key.correct.length !== 1) bad(f + ": answer missing or the key isn't one option");
@@ -96,11 +117,33 @@ for (const f of files) {
   if (j.topic !== (it.syllabus && it.syllabus.topic)) bad(f + ": topic differs from the item's");
   if (j.toughness !== (it.difficulty && it.difficulty.toughness)) bad(f + ": toughness missing or differs from the item's", j.toughness);
   if (!j.levels || JSON.stringify(Object.keys(j.levels).sort()) !== JSON.stringify([...j.packs].sort()) || j.packs.some(p => j.levels[p] !== (it.packs[p] && it.packs[p].level))) bad(f + ": levels don't match the item's levels in its packs", j.levels);
-  if (j.teaser !== undefined) {
-    const ex = String(c.explanation || "").replace(/\s+/g, " ").trim();
-    if (j.teaser.length > 140 || !ex.startsWith(j.teaser) || j.teaser.length > ex.length / 2) bad(f + ": teaser isn't a short start of the explanation", j.teaser.slice(0, 60));
-  }
+  if (j.teaser !== undefined && teaserBad(j.teaser, c.explanation)) bad(f + ": teaser isn't a short start of the explanation", String(j.teaser).slice(0, 60));
   if (/\b(answer|ans)\s*[:\-(]\s*\(?[a-d1-4]\)?/i.test(j.stem + " " + j.options.join(" "))) bad(f + ": answer-like text in stem/options", j.stem.slice(0, 80));
+  if (j.options.some(o => MARKED.test(String(o)))) bad(f + ": an option marked as the right one", j.options);
+  // tr: each language a reviewed translation of this rev, its visible fields copied exactly (options
+  // in the English order, so "answer" names the same option), its teaser the same short start of its
+  // own explanation, and nothing of its explanation, hint or why, nor a marked option.
+  if (j.tr !== undefined) {
+    if (!j.tr || typeof j.tr !== "object" || Array.isArray(j.tr) || !Object.keys(j.tr).length) bad(f + ": tr isn't an object of languages", j.tr);
+    else for (const lang of Object.keys(j.tr)) {
+      const t = j.tr[lang], m = it.content && it.content[lang];
+      const at = f + ": tr." + lang;
+      if (lang === "en" || !m) { bad(at + ": no such translation in the source item"); continue; }
+      if (!m.tr || !TR_SHIP.includes(m.tr.status) || m.tr.rev !== it.rev) bad(at + ": the source translation isn't reviewed at this rev", m.tr);
+      if (!t || typeof t !== "object") { bad(at + ": not an object"); continue; }
+      for (const k of Object.keys(t)) if (!TR_ALLOWED.has(k)) bad(at + ": unexpected field " + k);
+      for (const k of ["stem", "options", "statements", "listI", "listII"]) {
+        if (JSON.stringify(t[k]) !== JSON.stringify(m[k])) bad(at + ": field " + k + " differs from the source translation's visible text");
+        if ((j[k] === undefined) !== (t[k] === undefined)) bad(at + ": field " + k + " is in one of the English and the translation only");
+      }
+      if (!Array.isArray(t.options) || t.options.length !== 4 || new Set(t.options).size !== 4 || t.options.some(o => !String(o).trim())) bad(at + ": options not 4 distinct non-empty", t.options);
+      else if (t.options.some(o => MARKED.test(String(o)))) bad(at + ": an option marked as the right one", t.options);
+      if (typeof t.stem !== "string" || !t.stem.trim()) bad(at + ": no stem");
+      else if (/\b(answer|ans)\s*[:\-(]\s*\(?[a-d1-4]\)?|उत्तर\s*[:\-]\s*\(?[a-d1-4१-४अ-ड]\)?/i.test(t.stem + " " + (t.options || []).join(" "))) bad(at + ": answer-like text in stem/options", t.stem.slice(0, 80));
+      if (t.teaser !== undefined && teaserBad(t.teaser, m.explanation)) bad(at + ": teaser isn't a short start of its explanation", String(t.teaser).slice(0, 60));
+      for (const s of secretsOf(m)) if (text.includes(JSON.stringify(s).slice(1, -1))) bad(at + ": whole explanation/hint/why string present");
+    }
+  }
   const sh = shipped.get(j.id);
   if (!sh) bad(f + ": not in any shipped chunk");
   else {

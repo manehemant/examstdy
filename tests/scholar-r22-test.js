@@ -28,6 +28,9 @@
  * time-up, focus is on the results heading.
  * Release 25 (tester Low 1 of r24): after that time-up the results are scrolled to the top, with
  * the focused heading on screen.
+ * Release 28 (tester Info 1 of r25): after a reload with the view open, the first Back leaves the
+ * page (the entry under the old view's, the same page, is passed over), and Back still closes a
+ * view opened again without ending the set.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -94,8 +97,19 @@ function nodeChecks() {
     /function unhold\(\) \{\s*setTimeout\(\(\) => \{\s*if \(mode === null \|\| \(root\.history\.state && root\.history\.state\.figZoom\)\) return;\s*try \{ root\.history\.scrollRestoration = mode; \}/.test(qt),
     "the view's history entry: the entry under it has scroll restoration off, so its Back leaves the page's scroll alone; the page's own setting comes back after");
   // r25 fix round 1 (tester Low 1 of r25): a reload with the view open left "manual" and {figZoom:true}.
-  check(/function settle\(strip\) \{[\s\S]{0,400}delete rest\.figZoom;\s*h\.replaceState\(Object\.keys\(rest\)\.length \? rest : null, "", root\.location\.href\);[\s\S]{0,80}if \(h\.scrollRestoration === "manual"\) h\.scrollRestoration = "auto";[\s\S]{0,40}\}\s*settle\(true\);/.test(qt),
+  // (r28: own() drops the flag, and the entry is marked figBelow; checked just below.)
+  check(/function settle\(strip\) \{[\s\S]{0,400}const rest = own\(st\);[\s\S]{0,120}h\.replaceState\(rest, "", root\.location\.href\);[\s\S]{0,80}if \(h\.scrollRestoration === "manual"\) h\.scrollRestoration = "auto";[\s\S]{0,40}\}\s*settle\(true\);/.test(qt) &&
+    /function own\(st\) \{[\s\S]{0,120}delete o\.figZoom;\s*delete o\.figBelow;/.test(qt),
     "on load a stale view entry loses its figZoom flag (the rest of the state kept) and \"manual\" goes back to \"auto\"; a Back or Forward onto a \"manual\" entry gets \"auto\" back too");
+  // r28 (tester Info 1 of r25): after that reload the first Back went to the same page under the
+  // old view's entry (nothing visible). The entry is marked with what is under it, and that Back
+  // goes on past it, before the workspace and the runner see it.
+  check(/rest\.figBelow = \{ href: root\.location\.href, st: JSON\.stringify\(own\(st\)\) \};/.test(qt) &&
+    /h\.pushState\(Object\.assign\(own\(h\.state\), \{ figZoom: true \}\)/.test(qt) &&
+    /const was = below;\s*below = mark\(\);\s*if \(mode !== null\) unhold\(\);/.test(qt) &&
+    /if \(e\.state && e\.state\.figZoom\) \{ e\.stopImmediatePropagation\(\); return; \}\s*if \(skip\(was\)\) e\.stopImmediatePropagation\(\);\s*\}, true\);/.test(qt) &&
+    /if \(!was \|\| h\.length !== was\.n \|\| root\.location\.href !== was\.href \|\| JSON\.stringify\(own\(h\.state\)\) !== was\.st\) return false;\s*if \(nav && nav\.canGoBack === false\) return false;\s*h\.back\(\);/.test(qt),
+    "r28: a reloaded view entry is marked figBelow (the entry under it, same address and state); a Back from it onto that entry goes one further, unless something was pushed since or nothing is further back; the view's own push doesn't copy the mark");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
@@ -106,6 +120,8 @@ function nodeChecks() {
     "r25 versions: strings v35, qtypes v19, mock v29, pyq v24, SHELL_VERSION 169 (or later)", sw && sw[1]);
   check(v(/core\/qtypes\.js\?v=(\d+)/) >= 20 && Number(sw && sw[1]) >= 171,
     "r25 fix round 1 versions: qtypes v20, SHELL_VERSION 171 (or later)", sw && sw[1]);
+  check(v(/core\/qtypes\.js\?v=(\d+)/) >= 21 && Number(sw && sw[1]) >= 172,
+    "r28 versions: qtypes v21, SHELL_VERSION 172 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -389,19 +405,35 @@ async function signedIn(browser, base, errors, lang, size) {
 // tab "manual" ({figZoom:true} kept), and every entry pushed from it inherited "manual". After
 // the reload: "auto", the flag gone and the rest of the state kept; a new push "auto"; Back onto
 // the entry under the old view's "auto" too.
+// r28 (tester Info 1 of r25): the first Back after that reload went to the same page under the
+// old view's entry and showed nothing. Now (msse-4's home, then msse-7 chosen from it, so the
+// entry under msse-7's is the app's own): a push since the reload still stops on the page (the
+// skip is off once something was pushed); the view opened again closes on Back, the set still
+// running; the next Back leaves the page for msse-4 in one step, the set ended, "auto"; Forward
+// comes back to msse-7's entry under the old view's, "auto".
 async function reloadOpen(browser, base, errors, lang, size) {
   const tag = `reload with the view open ${size.width} ${lang}`;
   const { ctx, page } = await fresh(browser, errors, tag, lang, size, { signedIn: true });
-  try {
-    await page.goto(base + PACK + "/", { waitUntil: "load", timeout: 90000 });
-    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+  const medium = async () => {
     if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
-    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+    await page.waitForFunction((p) => window.RUNNER && RUNNER.pack && RUNNER.pack() && RUNNER.pack().id === p && document.querySelector("[data-pf-auto]"), { timeout: 30000 }, PACK);
+  };
+  const figSet = async () => {
     await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, FULL_ID);
     await page.waitForSelector("#pfQText .qt-fig .qt-fig-zoom", { timeout: 20000 });
+  };
+  const where = () => page.evaluate(() => ({ path: location.pathname, sr: history.scrollRestoration, st: history.state, run: !!(window.RUNNER && RUNNER.state()), quiz: !!document.getElementById("pfQuiz") && !document.getElementById("pfQuiz").hidden,
+    exam: window.WORKSPACE ? WORKSPACE.current() : null, home: !!document.getElementById("examHome") && !document.getElementById("examHome").hidden, open: !!(document.getElementById("figZoom") && document.getElementById("figZoom").open) }));
+  try {
+    await page.goto(base + "msse-4/", { waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden && window.WORKSPACE; }, { timeout: 30000 });
+    await page.evaluate((p) => WORKSPACE.choose(p), PACK);
+    await page.waitForFunction((p) => location.pathname === "/" + p + "/", { timeout: 15000 }, PACK);
+    await medium();
+    await figSet();
     await page.click("#pfQText .qt-fig .qt-fig-zoom");
     const opened = await dlgOpen(page);
-    const before = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state }));
+    const before = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state, n: history.length }));
     check(opened && before.sr === "manual" && before.st && before.st.figZoom === true, `${tag}: the view is open on its own "manual" history entry (the setup)`, before);
     await page.reload({ waitUntil: "load", timeout: 90000 });
     await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack(), { timeout: 30000 }).catch(() => {});
@@ -412,16 +444,43 @@ async function reloadOpen(browser, base, errors, lang, size) {
     const kept = Object.keys(rest).every(k => after.st && JSON.stringify(after.st[k]) === JSON.stringify(rest[k]));
     check(after.sr === "auto" && !(after.st && after.st.figZoom) && !after.open && kept,
       `${tag}: after the reload the setting is "auto", the figZoom flag is gone and the rest of the state is kept`, { before, after });
+    const fb = after.st && after.st.figBelow;
+    check(!!fb && fb.st === JSON.stringify(rest) && fb.href === base + PACK + "/",
+      `${tag}: the reloaded entry is marked as one over the same page (figBelow: its address and the state under it)`, fb);
+    // A push since the reload: Back from it stops on the reloaded entry (msse-7 still), not past it.
     const pushed = await page.evaluate(() => { history.pushState({ probe: 1 }, "", location.href); return history.scrollRestoration; });
     check(pushed === "auto", `${tag}: a new entry pushed after the reload is "auto"`, pushed);
-    // Back over the probe entry, then Back onto the entry under the old view's (its old "manual").
     await page.evaluate(() => history.back());
-    await L.sleep(400);
+    await L.sleep(800);
+    const onIt = await where();
+    check(onIt.path === "/" + PACK + "/" && onIt.st && onIt.st.figBelow && onIt.sr === "auto", `${tag}: Back from that pushed entry stops on the reloaded entry (msse-7, "auto")`, onIt);
+    // The view again on the reloaded entry: Back closes it, the set still on.
+    await medium();
+    await figSet();
+    await page.click("#pfQText .qt-fig .qt-fig-zoom");
+    const again = await dlgOpen(page);
+    const pre = await page.evaluate(() => ({ st: history.state }));
+    check(again && pre.st && pre.st.figZoom === true && !("figBelow" in pre.st), `${tag}: the view opens again on its own entry, which doesn't carry the mark`, { again, pre });
     await page.evaluate(() => history.back());
-    await L.sleep(1500);
-    await page.waitForFunction(() => document.readyState === "complete", { timeout: 30000 }).catch(() => {});
-    const under = await page.evaluate(() => ({ sr: history.scrollRestoration, st: history.state }));
-    check(under.sr === "auto" && !(under.st && under.st.figZoom), `${tag}: Back onto the entry under the old view's reads "auto"`, under);
+    const shut = await dlgShut(page);
+    await L.sleep(600);
+    const closedBy = await where();
+    check(shut && closedBy.path === "/" + PACK + "/" && closedBy.run && closedBy.quiz && closedBy.sr === "auto" && closedBy.st && !closedBy.st.figZoom,
+      `${tag}: Back closes that view and only it: msse-7, the set still running, "auto"`, closedBy);
+    // The first Back from the page now: msse-4, in one step, the set ended.
+    await page.evaluate(() => history.back());
+    const left = await page.waitForFunction(() => location.pathname === "/msse-4/", { timeout: 8000 }).then(() => true).catch(() => false);
+    await L.sleep(1200);
+    const out = await where();
+    check(left && out.path === "/msse-4/" && out.exam === "msse-4" && out.home && !out.run && !out.quiz && out.sr === "auto" && !(out.st && (out.st.figZoom || out.st.figBelow)),
+      `${tag}: the next Back goes straight to msse-4 (the page under the old view's entry is passed over), the set ended, "auto"`, out);
+    // Forward: msse-7's own entry (the one under the old view's), "auto".
+    await page.evaluate(() => history.forward());
+    const fwd = await page.waitForFunction((p) => location.pathname === "/" + p + "/", { timeout: 8000 }, PACK).then(() => true).catch(() => false);
+    await L.sleep(1200);
+    const under = await where();
+    check(fwd && under.path === "/" + PACK + "/" && under.sr === "auto" && !(under.st && (under.st.figZoom || under.st.figBelow)),
+      `${tag}: Forward comes back to msse-7's entry under the old view's, "auto"`, under);
   } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
