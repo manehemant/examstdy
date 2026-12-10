@@ -266,3 +266,39 @@ Rows 27–35 were appended to `reports/content/feedback/msse-fix-touchups-3.json
   - msse-intel:oppr15yc23, msse-intel:n9n3w6od7b, msse-en:5h876q60cu, msse-en:c2w3gtectq.
 - **Part C (1 new):** msse-intel:p760ar7clk. Part C also edited vgm9cd45lj, bx7q7zmoki and vyrzqbmm5k.
 - **Total:** 21 items, all draft.
+
+## Part D (taxxdasqvf symbol words)
+
+- **Author:** xp-content-author, 2026-12-11.
+- **Branch:** `msse-fix-touchups-3d` from `origin/msse-fix-touchups-3c` (5fa56732).
+- **Input:** feedback row 34, which the operator decided: go ahead with msse-intel:taxxdasqvf.
+- **Flag:** `node tools/review.js flag msse-intel:taxxdasqvf --by xp-content-author --note "..."` (1 moved approved → flagged, 0 refused).
+
+### msse-intel:taxxdasqvf (PUP 2023 P2 Q48, child of vyrzqbmm5k), rev 1 → 2
+
+- **Change:** ⚠ is replaced in all six places by the words the set stimulus uses:
+  - EN stem (1) and explanation (2): `[triangle with a vertical line]`. The stem now reads "… the symbol ★ [triangle with a vertical line] ⊞".
+  - MR stem (1) and explanation (2): `[उभी रेषा असलेला त्रिकोण]` (queued for the proofread; the same words as the set's entry in row 35).
+- **Record:** `content.mr.tr.rev` 2 (`tr.status` unchanged), one `revisions` entry, one flagged → draft log entry after the flag entry.
+- **Method:** `%TEMP%\touchups3d\edit.js` (dry run, then `--write`). It checks the JSON round-trip and the round's own flag entry. It also checks that each field held exactly the expected number of ⚠ (1, 2, 1, 2), that none are left in `content`, and that key, options, hints, packs, difficulty, syllabus, provenance, set, fig, notes and `tr.status` stay the same.
+- **Unchanged:** options, key (952, third option), hint, level. Re-solved: ⊕ = 6, ★ = 9, ⊞ = 2, so the triangle = 5.
+
+### Other uses checked
+
+- **Q49 child msse-intel:mos6xcu0tt:** no ⚠ anywhere (its stem and options use only ⊕ ⊞ ● ★ ✳). Not changed.
+- **`grep -n "⚠" content/msse-intel/*.jsonl`:** only lines 1 (vyrzqbmm5k) and 25 (taxxdasqvf). In both, ⚠ now appears only in history (`revisions` notes and review log notes that describe the old text). No other bank row uses it.
+- **Elsewhere (listed, not changed):**
+  - `content-dist/msse-intel/coding.2b665c78020d.en.json`: the built copy still has the old Q48 text. Not rebuilt here; run `node tools/build-content.js` after promotion.
+  - `reports/content/solver/msse-pyq-2026-2026-12-06.jsonl` lines 404-405: a solver's working notes for UPS 2026 Q66-67 (msse-intel:4auon8ndut, eqon1vtwf0), mirror-image items. The ⚠ there is the solver's shorthand, not bank text.
+  - `account.js`, `confirm.html`: UI warning icons (⚠️), unrelated.
+  - Earlier reports and feedback rows quote the old text.
+
+### Checks (Part D)
+
+- **`node tools/validate-content.js --all`:** 0 errors. The only warning is the known `msse-intel:pruaz9g6bl` `pyq-accept`.
+- **`node tools/validate-content.js msse-intel --strict --base origin/msse-fix-touchups-3c`:** 0 errors, the same 1 warning. msse-intel drafts: 18 (17 + taxxdasqvf).
+
+### Feedback (Part D)
+
+- Row 36 was appended to `reports/content/feedback/msse-fix-touchups-3.jsonl`: `fixed`, it closes row 34. No existing line was edited.
+- **Round 3 total:** 22 items (Part D adds taxxdasqvf), all draft.
