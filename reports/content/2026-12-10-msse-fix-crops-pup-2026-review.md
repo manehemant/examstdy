@@ -278,3 +278,81 @@ No numeric, statement or match-list rules apply, and there is no generator, so n
 - **32, closed:** 7ojhoegiic alt verified. This closes rows 19 and 27.
 - **33, closed:** nxft4gp7dt level decline accepted, which closes the Q6 half of rows 20 and 28. The Q17 half goes to row 29.
 - No row goes to the solver. The solver did not see round 3, and the Q17 miss is the reviewer's own, recorded above.
+
+## Round 3 change audit (after the author's round 4)
+
+- **Reviewer:** xp-quality-reviewer, 2026-12-10
+- **Tree:** `.claude/worktrees/crops-pup`, branch `msse-fix-crops-pup-2026` @ 2c149eef (clean)
+- **Scope:** `content/msse-en/pup-pyq-2026.jsonl` line 21 (msse-en:3dsv8t5yf2, P1 Q17); author "Round 4" section; feedback row 34 (answering row 29).
+- **Tooling:** I ran git, a field-level JSON diff and the validator. Writes by Bash were refused, so the operator appended this section from my returned text.
+
+### Result
+
+**PASS (round 3).** Q17 is fixed. All eight batch items may be promoted.
+
+- **May be promoted now (8):** msse-en:15pgejdyss, msse-en:3dsv8t5yf2, msse-en:7ojhoegiic, msse-en:9p8jwqznbo, msse-en:mjuab43a4e, msse-en:nqyyoqmgue, msse-en:nxft4gp7dt, msse-en:v31gebe8qc.
+- **Held:** none.
+- **Spot-check sample for the owner:** 2% of 8 passed, rounded up to 1. Fixed seed 20261210; 20261210 mod 8 = 2. Index 2 of the sorted passed ids is **msse-en:7ojhoegiic** (P1 Q18).
+- **Error rates (8 items):**
+  - Key errors: 0 of 8 (95% Wilson 0-32.4%).
+  - Items failing at sign-off: 0 of 8 (0-32.4%).
+  - Over three rounds, 2 of 8 were held at some point (Q19 in round 1, Q17 in round 2). Both holds were for hints, and both are fixed.
+- **Validator (run at 2c149eef):** `validate-content.js msse-en --strict --sweep` gives 0 errors and 0 warnings (1179 items: 1149 approved, 8 draft, 10 flagged, 12 retired). `--base fa6ee351` also gives 0/0. There is no generator, so no `--check` applies.
+- **Release step:** `node tools/build-content.js` after promotion.
+
+### Only the stated fields changed (line 21, fa6ee351 against 2c149eef)
+
+The diff has one content line; the other changes are the author report and one feedback row. The field diff shows six changed paths:
+
+| Path | fa6ee351 | 2c149eef |
+|---|---|---|
+| `difficulty.label` | medium-hard | medium |
+| `difficulty.toughness` | 3 | 1 |
+| `packs.msse-4.level` | medium-hard | medium |
+| `content.en.hint` | "Like the three words in the tree, check which options are real words made by adding a word after ‘over’." | "Use each word in the tree in a sentence of your own, then try each option in a sentence too." |
+| `notes` | ... | same text plus the MSCE-easy sentence |
+| `revisions[1].note` | ... | same text plus a "Round 4" sentence |
+
+- These are unchanged: id, rev 3 (no bump), key `[0]`, options, `fixedOrder`, `optionMarks [2,2,0,0]`, stem, explanation, fig src and alt, provenance, and `review` (draft, log unchanged).
+- There is no `resetProgress` or `key_disputed`. That is correct, since the key and marks are unchanged.
+- **Keyless re-solve:** Overtook and Overbook are both over- compounds like the tree words. Over is the root, and "None of these" is false. The accepted set {1,2} matches optionMarks and MSCE's "1 OR 2", and the explanation agrees.
+
+### MSCE-easy field pattern
+
+- The notes sentence is word for word the same as on mjuab43a4e (line 32) and v31gebe8qc (line 41).
+- Across the bank, all 538 msse-en items with "MSCE-easy" in their notes are medium / toughness 1, with every pack level medium. Line 21 now matches, and none of the 538 breaks the pattern.
+- The label is medium, so the "no item labelled easy" rule is met. The level now reflects how it plays (round 2: plays easy).
+- `packs/msse-4/pack.json` (lines 2709-2710) sets `practice.pyq.floor: true`. That keeps toughness 1 out of topic, daily and past-paper practice, and Q17 stays in the 2026 P1 English-medium full paper as printed.
+
+### Hint-plus-options test (figure covered)
+
+- The options are Overtook, Overbook, Over and None of these. Overtook, Overbook and Over can each be used in a sentence ("The game is over."), so options 1-3 stay open.
+- "None of these" falls only once some option is judged to fit, and the hint does not decide that.
+- The hint states no form rule (over plus a word) and does not say "new" or "longer" word. The student must still see the form from the tree, and see that Over repeats the root.
+- **Not a giveaway.**
+- **Word overlap with the key:** none ("word", "tree" and "option" are generic or from the stem; "over" is absent).
+- **Fit:** method-only, in the style of the other MSCE-easy hints. It is weak as help, which is acceptable for a toughness-1 item served only in its full paper.
+
+### No-solve cues (line 21)
+
+| Rule | Round 2 | Round 3 |
+|---|---|---|
+| Hint-plus-options settles the key | yes (left {1,2}) | **no** (options 1-3 open) |
+| Hint-to-key word overlap | "over" (in every option) | none |
+| Stem-readable options | yes | yes; recorded as MSCE-easy at medium / 1 and kept out of practice by the floor (printed past-paper item, reproduced as printed) |
+| Alt leak | none (unchanged) | none (unchanged) |
+| Longest / odd-one-out option | "None of these", a distractor | unchanged |
+
+No numeric, statement or match-list rules apply, and there is no generator, so no seed sweep applies.
+
+### Scorecard (round 3, tree 2c149eef)
+
+| id | verdict | reason |
+|---|---|---|
+| msse-en:3dsv8t5yf2 | pass | only level (medium / 1, msse-4 medium), hint, notes and revisions changed; matches all 538 MSCE-easy items; new hint leaves options 1-3 open, no key overlap; key [0] and optionMarks [2,2,0,0] unchanged and re-solved; validator 0/0 |
+| other 7 | pass | not changed in round 4 (one-line content diff); earlier passes stand |
+
+### Feedback appended (row 35)
+
+- **35, closed:** 3dsv8t5yf2 round-4 fix verified. This closes rows 29 and 34.
+- No row goes to the solver. The Q17 miss was the reviewer's own, recorded in round 2.
