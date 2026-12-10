@@ -31,6 +31,12 @@
  * Release 28 (tester Info 1 of r25): after a reload with the view open, the first Back leaves the
  * page (the entry under the old view's, the same page, is passed over), and Back still closes a
  * view opened again without ending the set.
+ * Release 28 round 2 (tester Low 1 of r27): a figure isn't stretched to the column any more. Above
+ * 480 px every msse figure is drawn at min(column, 36rem, 1.75x its own width, 60% of the screen's
+ * height in its shape), so never wider than that cap nor taller than 60% of the screen (1366x768);
+ * at 360 and 390 every figure still fills the column; the enlarge view is never smaller than the
+ * picture on the page (the Q64 strip everywhere above, and each pack's most stretched and tallest
+ * figures at each size).
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -122,6 +128,17 @@ function nodeChecks() {
     "r25 fix round 1 versions: qtypes v20, SHELL_VERSION 171 (or later)", sw && sw[1]);
   check(v(/core\/qtypes\.js\?v=(\d+)/) >= 21 && Number(sw && sw[1]) >= 172,
     "r28 versions: qtypes v21, SHELL_VERSION 172 (or later)", sw && sw[1]);
+  // r28 round 2 (tester Low 1 of r27): the growth cap, above 480 px only and not the landing's five.
+  check(/@media \(min-width: 481px\) \{\s*body\[data-workspace\^="msse-"\] \.qt-fig:not\(\.lp-stem \.qt-fig\) > img,\s*body\[data-workspace\^="msse-"\] #pfQuiz \.qt-fig > img \{ width: min\(100%, 36rem, calc\(var\(--fig-w, 36rem\) \* 1\.75\), calc\(60vh \* var\(--fig-r, 100\)\)\); \}/.test(css) &&
+    css.indexOf("@media (min-width: 481px) {\n  body[data-workspace^=\"msse-\"] .qt-fig") > css.indexOf("body[data-workspace^=\"msse-\"] #pfQuiz .qt-fig img { width: min(100%, 36rem); }"),
+    "r28: above 480 px a scholarship figure grows to at most 1.75x its own width and 60% of the screen's height (not the landing's five; after the column-wide rule)");
+  check(/doc\.addEventListener\("load", \(e\) => \{[\s\S]{0,400}figDims\[img\.getAttribute\("src"\)\] = d;\s*img\.style\.setProperty\("--fig-w", d\[0\] \+ "px"\);\s*img\.style\.setProperty\("--fig-r", \(d\[0\] \/ d\[1\]\)\.toFixed\(4\)\);\s*\}, true\);/.test(qt) &&
+    /const d = figDims\[f\.url\];\s*return `<span class="qt-fig"><img src="\$\{esc\(f\.url\)\}" alt="\$\{esc\(f\.alt \|\| ""\)\}"\$\{d \? ` style="\$\{figVars\(d\)\}"` : ""\}/.test(qt),
+    "r28: a figure's natural size goes to --fig-w/--fig-r when it loads (capture listener), and from the first paint when it is drawn again");
+  check(/const inline = pic \? Math\.ceil\(pic\.getBoundingClientRect\(\)\.width\) : 0;\s*img\.style\.width = Math\.max\(nw, inline, Math\.floor\(Math\.min\(aw, ah \* nw \/ nh, nw \* UP\)\)\) \+ "px";/.test(qt),
+    "r28: the enlarge view is never narrower than the picture on the page");
+  check(v(/styles\.css\?v=(\d+)/) >= 87 && v(/core\/qtypes\.js\?v=(\d+)/) >= 22 && Number(sw && sw[1]) >= 173,
+    "r28 round 2 versions: styles v87, qtypes v22, SHELL_VERSION 173 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -174,8 +191,9 @@ async function zoomRound(page, tag, lang, scope, snap, stay) {
         close: g.querySelector(".figzoom-close").textContent.replace(/\s+/g, " ").trim(), focusIn: g.contains(a), hscroll: el.scrollWidth - el.clientWidth,
         text: g.innerText.replace(/\s+/g, " ").trim(), state: history.state && history.state.figZoom === true };
     });
-    check(ok && d.label === W.dialog && d.alt === before.alt && d.src === before.src && d.nat > 0 && d.w >= d.nat - 1 && d.focusIn && d.hscroll <= 0 && d.close === "✕ " + W.close && d.state &&
-      d.text === d.close, `${tag}: ${how} opens it: the same image and alt only, ${d.w} px for its ${d.nat} px; focus inside; no sideways scroll behind`, d);
+    // r28 round 2: never smaller than the picture on the page either.
+    check(ok && d.label === W.dialog && d.alt === before.alt && d.src === before.src && d.nat > 0 && d.w >= d.nat - 1 && d.w >= before.shown - 1 && d.focusIn && d.hscroll <= 0 && d.close === "✕ " + W.close && d.state &&
+      d.text === d.close, `${tag}: ${how} opens it: the same image and alt only, ${d.w} px for its ${d.nat} px (${before.shown} px on the page); focus inside; no sideways scroll behind`, d);
     return d;
   };
   const after = async (how) => {
@@ -504,6 +522,8 @@ function packFigures() {
 // Fix round 1: the button never covers the picture. Every figure of the pack, drawn the way
 // practice draws it (QTYPES.stemHtml in #pfQText, the scholarship page's large type), 30 at a
 // time: the button's box must not meet the picture's, and must stay inside the figure.
+// r28 round 2: and above 480 px each picture is drawn at its growth cap; the enlarge view of the
+// most grown and the tallest is no smaller than the picture on the page.
 async function everyFigure(browser, base, errors, pack, figs, size) {
   const tag = `every figure ${pack} ${size.width}`;
   const { ctx, page } = await fresh(browser, errors, tag, "mr", size, { signedIn: true });
@@ -528,13 +548,16 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
     if (!dir) return;
     const bad = [], unloaded = [];
     let measured = 0, minBtn = Infinity, widest = { iw: 0, fw: 0 };
+    const all = [];
     for (let k = 0; k < figs.length; k += 30) {
       const batch = figs.slice(k, k + 30).map(f => ({ id: f.id, url: dir + f.src, alt: f.alt }));
       const res = await page.evaluate(async (batch) => {
         const box = document.getElementById("pfQText");
-        box.innerHTML = batch.map(f => `<div data-fig-id="${f.id}">${QTYPES.stemHtml({ _bank: "msse-intel", question: "", fig: { kind: "img", url: f.url, alt: f.alt } })}</div>`).join("");
+        box.innerHTML = batch.map(f => `<div data-fig-id="${f.id}" data-fig-url="${f.url}">${QTYPES.stemHtml({ _bank: "msse-intel", question: "", fig: { kind: "img", url: f.url, alt: f.alt } })}</div>`).join("");
         const imgs = [...box.querySelectorAll(".qt-fig > img")];
         await Promise.all(imgs.map(i => { i.loading = "eager"; return i.complete && i.naturalWidth ? null : new Promise(r => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); setTimeout(r, 8000); }); }));
+        await new Promise(r => setTimeout(r, 50));   // a load event still queued (a cached picture) has run
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
         return [...box.querySelectorAll("[data-fig-id]")].map(w => {
           const f = w.querySelector(".qt-fig"), img = f.querySelector(":scope > img"), b = f.querySelector(".qt-fig-zoom");
           const ir = img.getBoundingClientRect(), br = b.getBoundingClientRect(), fr = f.getBoundingClientRect();
@@ -547,7 +570,13 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
           const place = innerWidth <= 480
             ? br.bottom <= ir.top + 0.5 && Math.abs(br.right - ir.right) <= 1.5 && pad === 0 && Math.abs(ir.width - fr.width) <= 1
             : br.left >= ir.right - 0.5 && Math.abs(br.top - ir.top) <= 1.5 && pad > 30 && ir.right <= fr.right - pad + 0.5;
-          return { id: w.dataset.figId, loaded: img.naturalWidth > 0, hit, inFig, place, pad, btn: Math.min(br.width, br.height), iw: ir.width, fw: fr.width,
+          // r28 round 2: above 480 px the picture is drawn at its cap, min(the column, 36rem, 1.75x
+          // its own width, 60% of the screen's height in its shape); --fig-w is on it.
+          const nw = img.naturalWidth, nh = img.naturalHeight;
+          const col = f.clientWidth - (parseFloat(getComputedStyle(f).paddingLeft) || 0) - pad;
+          const cap = nw && nh ? Math.min(col, 36 * rem, 1.75 * nw, 0.6 * innerHeight * nw / nh) : 0;
+          return { id: w.dataset.figId, url: w.dataset.figUrl, loaded: img.naturalWidth > 0, hit, inFig, place, pad, btn: Math.min(br.width, br.height), iw: ir.width, ih: ir.height, fw: fr.width,
+            nw, nh, cap, vh: innerHeight, vars: !!img.style.getPropertyValue("--fig-w"),
             img: [Math.round(ir.left), Math.round(ir.top), Math.round(ir.right), Math.round(ir.bottom)], b: [Math.round(br.left), Math.round(br.top), Math.round(br.right), Math.round(br.bottom)] };
         });
       }, batch);
@@ -557,6 +586,7 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
         minBtn = Math.min(minBtn, r.btn);
         if (r.hit || !r.inFig || !r.loaded || !r.place) bad.push(r);
         if (r.iw > widest.iw) widest = r;
+        all.push(r);
       }
     }
     const hs = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -564,6 +594,50 @@ async function everyFigure(browser, base, errors, pack, figs, size) {
     check(measured === figs.length && bad.length === 0 && minBtn >= 33 && hs <= 0,
       `${tag}: all ${measured} figures loaded, and on every one the button (${Math.floor(minBtn)} px) is ${where}, inside the figure, never over the picture; no sideways scroll (widest picture ${Math.round(widest.iw)} of a ${Math.round(widest.fw)} px figure)`,
       { bad: bad.slice(0, 6), unloaded: unloaded.slice(0, 6), minBtn, hs });
+
+    // r28 round 2 (tester Low 1 of r27: 134 msse figures stretched past 1.5x, 83 taller than 3/4 of
+    // the screen at 1366x768).
+    const loaded = all.filter(r => r.loaded && r.nw && r.nh);
+    const scale = (r) => r.iw / r.nw;
+    const most = loaded.reduce((a, r) => (!a || scale(r) > scale(a) ? r : a), null);
+    const tallest = loaded.reduce((a, r) => (!a || r.ih > a.ih ? r : a), null);
+    const over15 = loaded.filter(r => scale(r) > 1.5).length, over34 = loaded.filter(r => r.ih > 0.75 * r.vh).length;
+    info(`${tag}: ${over15} figures drawn past 1.5x their own width, ${over34} taller than 3/4 of the screen; most grown ${most ? scale(most).toFixed(2) : "-"}x (${most && most.id}), tallest ${tallest ? Math.round(tallest.ih) : "-"} of ${size.height} px (${tallest && tallest.id})`);
+    if (size.width > 480) {
+      const off = loaded.filter(r => !r.vars || r.iw > r.cap + 1 || r.iw < r.cap - 1.5 || r.ih > 0.6 * r.vh + 2.5);
+      check(off.length === 0 && over34 === 0 && (!most || scale(most) <= 1.76),
+        `${tag}: every figure is drawn at its cap (the column, 36rem, 1.75x its own width, 60% of the screen's height): none wider, none taller than ${Math.round(0.6 * size.height)} px, none past 1.75x`,
+        off.slice(0, 6).map(r => ({ id: r.id, nat: [r.nw, r.nh], drawn: [Math.round(r.iw), Math.round(r.ih)], cap: Math.round(r.cap), vars: r.vars })));
+    }
+    // The enlarge view is never smaller than the picture on the page: the most grown and the
+    // tallest figure, each alone in the practice screen.
+    for (const r of [most, tallest].filter((x, i, a) => x && a.findIndex(y => y && y.url === x.url) === i)) {
+      const z = await page.evaluate(async (fr) => {
+        const box = document.getElementById("pfQText");
+        box.innerHTML = QTYPES.stemHtml({ _bank: "msse-intel", question: "", fig: { kind: "img", url: fr.url, alt: "x" } });
+        const pic = box.querySelector(".qt-fig > img");
+        if (!(pic.complete && pic.naturalWidth)) await new Promise(res => { pic.addEventListener("load", res, { once: true }); pic.addEventListener("error", res, { once: true }); setTimeout(res, 8000); });
+        await new Promise(res => setTimeout(res, 50));
+        pic.scrollIntoView({ block: "center" });
+        const inl = pic.getBoundingClientRect();
+        pic.click();
+        const t0 = Date.now();
+        let zi = null;
+        while (Date.now() - t0 < 5000) {
+          const g = document.getElementById("figZoom");
+          zi = g && g.open ? g.querySelector(".figzoom-img") : null;
+          if (zi && zi.complete && zi.naturalWidth && zi.style.width) break;
+          await new Promise(res => setTimeout(res, 50));
+        }
+        const zr = zi ? zi.getBoundingClientRect() : null;
+        return { inline: [Math.round(inl.width), Math.round(inl.height)], zoom: zr ? [Math.round(zr.width), Math.round(zr.height)] : null };
+      }, r);
+      check(!!z.zoom && z.zoom[0] >= z.inline[0] - 1 && z.zoom[1] >= z.inline[1] - 2,
+        `${tag}: ${r.id} (${r === most ? "the most grown" : "the tallest"}): the enlarge view (${z.zoom ? z.zoom.join("x") : "-"}) is no smaller than the picture on the page (${z.inline.join("x")})`, z);
+      await page.keyboard.press("Escape");
+      await dlgShut(page);
+      await L.sleep(400);
+    }
   } catch (e) { check(false, `${tag}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
 }
 
@@ -594,7 +668,8 @@ async function browserChecks() {
       info(`every figure: msse-4 ${F["msse-4"].length}, msse-7 ${F["msse-7"].length} pictures`);
       for (const p of ["msse-4", "msse-7"]) {
         check(F[p].length > 100, `${p}: its image figures are listed (${F[p].length})`);
-        for (const size of [SIZES[0], SIZES[2]]) await everyFigure(browser, base, errors, p, F[p], size);
+        // r28 round 2: 390 too (the figures still fill the column there).
+        for (const size of SIZES) await everyFigure(browser, base, errors, p, F[p], size);
       }
     }
   } finally { await browser.close(); }

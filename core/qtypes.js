@@ -184,8 +184,32 @@
   // that opens it full size (figZoom below).
   function figHtml(f) {
     if (!f || f.kind !== "img" || typeof f.url !== "string") return "";
-    return `<span class="qt-fig"><img src="${esc(f.url)}" alt="${esc(f.alt || "")}" loading="lazy" decoding="async">${figZoomBtn()}</span>`;
+    const d = figDims[f.url];
+    return `<span class="qt-fig"><img src="${esc(f.url)}" alt="${esc(f.alt || "")}"${d ? ` style="${figVars(d)}"` : ""} loading="lazy" decoding="async">${figZoomBtn()}</span>`;
   }
+
+  // ── How far a figure may grow (r28, tester Low 1 of r27) ──
+  // styles.css caps a scholarship figure at a multiple of its own width and a share of the
+  // screen's height, which CSS can't know: every .qt-fig picture (here, core/landing.js's,
+  // core/qlink.js's) gets --fig-w and --fig-r once it loads (a capture listener: load doesn't
+  // bubble). The sizes are kept by address, so a figure drawn again (the next visit to the
+  // question, its review) carries them from the first paint and doesn't change size on load.
+  const figDims = {};   // url -> [naturalWidth, naturalHeight]
+  function figVars(d) { return `--fig-w:${d[0]}px;--fig-r:${(d[0] / d[1]).toFixed(4)}`; }
+  (function figNatural() {
+    const doc = root.document;
+    if (!doc || typeof doc.addEventListener !== "function") return;
+    doc.addEventListener("load", (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== "IMG" || !img.parentNode || !img.parentNode.classList || !img.parentNode.classList.contains("qt-fig")) return;
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return;
+      const d = [nw, nh];
+      figDims[img.getAttribute("src")] = d;
+      img.style.setProperty("--fig-w", d[0] + "px");
+      img.style.setProperty("--fig-r", (d[0] / d[1]).toFixed(4));
+    }, true);
+  })();
 
   // ── Tap to enlarge (r22) ──
   // The scholarship papers' wide strips (mirror, water-image, series, analogy items) shrink to
@@ -244,7 +268,10 @@
       part(".figzoom-img").addEventListener("load", size);
       root.addEventListener("resize", () => { if (dlg.open) size(); });
     }
-    // Its own size, or larger up to what fits the screen (UP at most); never smaller.
+    // Its own size, or larger up to what fits the screen (UP at most); never smaller, and never
+    // smaller than the page draws it (r28, tester Low 1 of r27: a tall figure stretched to the
+    // column was 828 px high inline and 548 px "enlarged"; a phone's column can stretch a small
+    // one past UP too). Larger than the screen scrolls, as a wide strip already does.
     function size() {
       const img = part(".figzoom-img"), view = part(".figzoom-view");
       const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -252,7 +279,9 @@
       const cs = root.getComputedStyle(view);
       const aw = view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const ah = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      img.style.width = Math.max(nw, Math.floor(Math.min(aw, ah * nw / nh, nw * UP))) + "px";
+      const fig = from && from.closest(".qt-fig"), pic = fig && fig.querySelector(":scope > img");
+      const inline = pic ? Math.ceil(pic.getBoundingClientRect().width) : 0;
+      img.style.width = Math.max(nw, inline, Math.floor(Math.min(aw, ah * nw / nh, nw * UP))) + "px";
     }
     function open(btn) {
       const pic = btn.closest(".qt-fig") && btn.closest(".qt-fig").querySelector("img");
