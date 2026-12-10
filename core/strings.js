@@ -639,7 +639,7 @@
     // "प्रश्न" is the same for one or many, so no singular entry (r31 tester note, r33).
     "mk.miniCount": { en: "Mini mock: {n} questions", mr: "छोटी सराव परीक्षा: {n} प्रश्न" },
     "mk.miniCountLead": { en: "Mini mock: {n} questions.", mr: "छोटी सराव परीक्षा: {n} प्रश्न." },
-    "mk.miniTag": { en: "Mini · {n} questions", mr: "छोटी · {n} प्रश्न" },
+    "mk.miniTag": { en: "Mini · {n} questions", mr: "छोटी सराव परीक्षा · {n} प्रश्न" },
     // A review heading for a section the pack no longer has and the saved entry doesn't name (r14 F4).
     "mk.sectionN": { en: "Section {n}", mr: "विभाग {n}", dom: false },
     // The Review button of a saved paper under Your mocks: its own word, since the English "Review"

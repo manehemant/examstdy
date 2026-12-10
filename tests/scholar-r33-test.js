@@ -38,7 +38,7 @@ const RULE_END_MR = "वेळ संपल्यावर जतन केल�
 const MINI = {
   "mk.miniCount": { en: "Mini mock: {n} questions", mr: "छोटी सराव परीक्षा: {n} प्रश्न" },
   "mk.miniCountLead": { en: "Mini mock: {n} questions.", mr: "छोटी सराव परीक्षा: {n} प्रश्न." },
-  "mk.miniTag": { en: "Mini · {n} questions", mr: "छोटी · {n} प्रश्न" },
+  "mk.miniTag": { en: "Mini · {n} questions", mr: "छोटी सराव परीक्षा · {n} प्रश्न" },
 };
 const ascii = (s) => String(s).replace(/[०-९]/g, d => String("०१२३४५६७८९".indexOf(d)));
 
@@ -216,7 +216,7 @@ async function marathi(browser, base, errors) {
       meta: I18N.translate("10 Dec 2026 · Mini mock: 12 questions · Submitted automatically when time ran out"),
     }));
     check(tr.end === RULE_END_MR, `${tag}: the paper's rule reads "${RULE_END_MR}"`, tr.end);
-    check(tr.count === "छोटी सराव परीक्षा: १२ प्रश्न" && tr.lead === "छोटी सराव परीक्षा: १२ प्रश्न." && tr.tag === "छोटी · १२ प्रश्न",
+    check(tr.count === "छोटी सराव परीक्षा: १२ प्रश्न" && tr.lead === "छोटी सराव परीक्षा: १२ प्रश्न." && tr.tag === "छोटी सराव परीक्षा · १२ प्रश्न",
       `${tag}: a mini mock's count in Marathi: tag, start screen lead, history tag`, tr);
     check(typeof tr.meta === "string" && tr.meta.includes(" · छोटी सराव परीक्षा: १२ प्रश्न · वेळ संपल्यावर उत्तरपत्रिका आपोआप जमा झाली"),
       `${tag}: the results' meta line has the mini mock part in Marathi`, tr.meta);
