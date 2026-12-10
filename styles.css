@@ -5115,6 +5115,36 @@ body[data-preview] .mk-bar { top: var(--preview-h); }
 .qt-pyq { display: block; width: fit-content; margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-soft); background: var(--tint); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.6rem; }
 .qt-fig { display: block; margin: 0.75rem 0 0.25rem; }
 .qt-fig img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #fff; border: 1px solid var(--border); }
+/* Tap to enlarge (core/qtypes.js figZoom, r22): the button sits on the picture's top right
+   corner, absolute, so nothing on the page moves. It straddles the corner, half in the gap above
+   the picture and the column's edge, because the scans are cropped tight: inside the picture it
+   would hide a digit or a label (2017 PSS P2 Q64's last "7"). 1.75rem is above the 24 px target
+   minimum, and the whole picture opens the view too. Where the browser can anchor it to the
+   picture itself, it does: a figure narrower than its column (36rem on desktop, the landing's
+   height-fitted one) keeps the button on its own corner. Fixed light colours: the figures are
+   white in the dark theme too. */
+.qt-fig { position: relative; }
+.qt-fig > img { cursor: zoom-in; }
+.qt-fig-zoom { position: absolute; top: -0.75rem; right: -0.5rem; z-index: 1; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c6dd; border-radius: 999px; background: #fff; color: #1e1b3a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); cursor: zoom-in; }
+.qt-fig-zoom:hover { border-color: #6d28d9; }
+.qt-fig-zoom svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+@supports (anchor-scope: all) {
+  .qt-fig { anchor-scope: --qt-fig; }
+  .qt-fig > img { anchor-name: --qt-fig; }
+  .qt-fig-zoom { position-anchor: --qt-fig; top: calc(anchor(top) - 0.75rem); right: calc(anchor(right) - 0.5rem); }
+}
+/* The full-size view: a modal dialog over the whole screen. The picture is at least its own
+   size and scrolls inside .figzoom-view (auto margins centre a small one without cutting off
+   a wide one's left edge); nothing here stops the browser's pinch zoom. */
+.figzoom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(15, 14, 30, 0.97); color: #fff; overflow: hidden; }
+.figzoom[open] { display: flex; flex-direction: column; }
+.figzoom::backdrop { background: rgba(15, 14, 30, 0.6); }
+.figzoom-bar { flex: none; display: flex; justify-content: flex-end; padding: 0.5rem 0.75rem; }
+.figzoom-close { min-height: 3rem; min-width: 3rem; padding: 0.4rem 1.2rem; font: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1.2; border: 2px solid #fff; border-radius: 999px; background: #fff; color: #1e1b3a; cursor: pointer; }
+.figzoom-close:hover { background: #ede9fe; }
+.figzoom-close:focus-visible, .figzoom-view:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 2px; }
+.figzoom-view { flex: 1 1 auto; min-height: 0; display: flex; overflow: auto; padding: 0.75rem; overscroll-behavior: contain; }
+.figzoom-img { display: block; flex: none; margin: auto; max-width: none; height: auto; background: #fff; border-radius: 4px; }
 /* normal, not the header row's nowrap: a paper's name ("Paper 2 (Third language and Intelligence
    test)") and its facts ("75 questions · 1 hour 30 min · +2 correct, no negative marking") wrap,
    so the table fits its wrapper at 1024-1440 instead of scrolling inside it (more specific than

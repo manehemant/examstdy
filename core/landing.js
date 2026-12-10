@@ -321,7 +321,7 @@
     const parts = t.partsHtml ? t.partsHtml(q, false) : "";
     // Its size (preloaded in render()) goes on the tag, so fit() can size it before it paints.
     const dim = q.fig ? figDims[q.fig.url] : null;
-    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}"${dim ? ` width="${dim[0]}" height="${dim[1]}"` : ""} decoding="async"></span>` : "";
+    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}"${dim ? ` width="${dim[0]}" height="${dim[1]}"` : ""} decoding="async">${Q.figZoomBtn ? Q.figZoomBtn() : ""}</span>` : "";
     const done = Number.isInteger(st.picks[st.i]), pick = st.picks[st.i], ans = j.answer;
     // Short choices ("Only two", "All four") sit two by two; short statements in two columns.
     const short = !q.fig && q.options.every(o => String(o).length <= 22 && !/\$|\\\(/.test(String(o)));

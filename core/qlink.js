@@ -207,7 +207,7 @@
     const label = root.PYQ.labelFor(q, pack);
     const stem = t.stemHtml ? t.stemHtml(q) : Q.textHtml(q, q.question);
     const parts = t.partsHtml ? t.partsHtml(q, false) : "";
-    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}" decoding="async"></span>` : "";
+    const fig = q.fig ? `<span class="qt-fig ql-fig"><img src="${esc(q.fig.url)}" alt="${esc(q.fig.alt)}" decoding="async">${Q.figZoomBtn ? Q.figZoomBtn() : ""}</span>` : "";
     const opts = q.options.map((o, i) => `<button type="button" class="ql-opt" data-ql-opt="${i}" aria-pressed="false">` +
       `<span class="ql-opt-letter" aria-hidden="true">${esc(optLabel(pack, j, i))}</span><span class="sr-only">Option ${esc(optLabel(pack, j, i))}: </span>` +
       `<span class="ql-opt-text">${Q.textHtml(q, o)}</span></button>`).join("");

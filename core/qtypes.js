@@ -75,6 +75,8 @@
  *                                  past paper's key accepts for full marks (pyq optionMarks)
  *   QTYPES.say(q, key, en, vals)   our words around a platform item in the page's language
  *                                  (core/strings.js key); SAT and English: en
+ *   QTYPES.figZoomBtn()            the "Enlarge figure" button a .qt-fig carries (tap to enlarge,
+ *                                  r22; core/landing.js and core/qlink.js draw their own figures)
  *
  * Classic script, no build step: sets the QTYPES global (and module.exports
  * under Node). Load it after spr.js and core/scoring.js and before script.js
@@ -178,11 +180,135 @@
     return (label ? `<span class="qt-pyq">${esc(label)}</span>` : "") + (asOf ? `<span class="qt-asof">${esc(asOf)}</span>` : "");
   }
   // An image figure (format 4, kind "img"; core/loader.js gives it a url),
-  // shown under the stem with its text description as alt.
+  // shown under the stem with its text description as alt, and the button
+  // that opens it full size (figZoom below).
   function figHtml(f) {
     if (!f || f.kind !== "img" || typeof f.url !== "string") return "";
-    return `<span class="qt-fig"><img src="${esc(f.url)}" alt="${esc(f.alt || "")}" loading="lazy" decoding="async"></span>`;
+    return `<span class="qt-fig"><img src="${esc(f.url)}" alt="${esc(f.alt || "")}" loading="lazy" decoding="async">${figZoomBtn()}</span>`;
   }
+
+  // ── Tap to enlarge (r22) ──
+  // The scholarship papers' wide strips (mirror, water-image, series, analogy items) shrink to
+  // 5-8 px digits on a 360 px phone (tester B4 of combined-r17; crop review 2026-12-10). Every
+  // figure (.qt-fig: here, core/landing.js's five, core/qlink.js's card) carries this button,
+  // drawn over the picture's corner (styles.css .qt-fig-zoom), so nothing on the page moves.
+  // The button, or a click on the picture, opens the same image, and only it, in a modal dialog
+  // at no less than its own size, scrolling where the screen is narrower; the browser's pinch
+  // zoom stays on. A modal dialog is what core/runner.js and core/mock.js already check for
+  // (dialog[open]) before acting on a key, so no key reaches the question while it is open,
+  // and the clicks on the figure stop here: nothing is chosen or submitted, timers run on.
+  // Closes with its button, Escape, a tap beside the picture, or Back (one history entry of
+  // its own, eaten here so the workspace and the runner never see that Back).
+  const ZOOM_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21M10.5 7.6v5.8M7.6 10.5h5.8"/></svg>`;
+  function figWord(key, en) {
+    const I = root.I18N;
+    let s = null;
+    try { s = I && typeof I.t === "function" ? I.t(key) : null; } catch (_) { s = null; }
+    return typeof s === "string" && s && s !== key ? s : en;
+  }
+  function figZoomBtn() {
+    return `<button type="button" class="qt-fig-zoom" aria-label="${esc(figWord("fig.enlarge", "Enlarge figure"))}">${ZOOM_ICON}</button>`;
+  }
+  (function figZoom() {
+    const doc = root.document;
+    if (!doc || typeof doc.addEventListener !== "function" || typeof root.addEventListener !== "function") return;
+    const UP = 2.5;   // a small figure may grow to fill a big screen, up to this many times its size
+    let dlg = null, from = null, pushed = false, eat = 0;
+    const part = (sel) => dlg.querySelector(sel);
+    function build() {
+      dlg = doc.createElement("dialog");
+      dlg.id = "figZoom";
+      dlg.className = "figzoom";
+      dlg.setAttribute("data-no-i18n", "");
+      dlg.innerHTML = `<div class="figzoom-bar"><button type="button" class="figzoom-close"><span aria-hidden="true">✕</span> <span class="figzoom-close-text"></span></button></div>` +
+        `<div class="figzoom-view" tabindex="0"><img class="figzoom-img" alt=""></div>`;
+      doc.body.appendChild(dlg);
+      // Every way out (close(), Escape, Android's back gesture closing the dialog) ends here.
+      dlg.addEventListener("close", closed);
+      dlg.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (e.target.closest(".figzoom-close") || !e.target.closest(".figzoom-img")) close();
+      });
+      // Tab stays inside (the close button and the picture's scroller); no key reaches the page.
+      dlg.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key !== "Tab") return;
+        const stops = [part(".figzoom-close"), part(".figzoom-view")];
+        const i = stops.indexOf(doc.activeElement);
+        e.preventDefault();
+        stops[(i + (e.shiftKey ? stops.length - 1 : 1) + stops.length) % stops.length].focus();
+      });
+      part(".figzoom-img").addEventListener("load", size);
+      root.addEventListener("resize", () => { if (dlg.open) size(); });
+    }
+    // Its own size, or larger up to what fits the screen (UP at most); never smaller.
+    function size() {
+      const img = part(".figzoom-img"), view = part(".figzoom-view");
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return;
+      const cs = root.getComputedStyle(view);
+      const aw = view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const ah = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      img.style.width = Math.max(nw, Math.floor(Math.min(aw, ah * nw / nh, nw * UP))) + "px";
+    }
+    function open(btn) {
+      const pic = btn.closest(".qt-fig") && btn.closest(".qt-fig").querySelector("img");
+      if (!pic) return;
+      if (!dlg) build();
+      if (dlg.open) return;
+      from = btn;
+      dlg.setAttribute("aria-label", figWord("fig.dialog", "Figure, full size"));
+      part(".figzoom-close-text").textContent = figWord("fig.close", "Close");
+      const img = part(".figzoom-img");
+      const url = pic.currentSrc || pic.src;
+      img.alt = pic.getAttribute("alt") || "";
+      // The same picture again: kept as it is (setting the same src would load it again, at 0 px meanwhile).
+      if (img.getAttribute("src") !== url) { img.style.width = ""; img.src = url; }
+      dlg.showModal();
+      part(".figzoom-view").scrollTo(0, 0);
+      if (img.complete && img.naturalWidth) size();
+      part(".figzoom-close").focus();
+      // Not while an earlier close's Back is still on its way (it would land on this entry).
+      if (!eat) {
+        try { root.history.pushState(Object.assign({}, root.history.state, { figZoom: true }), "", root.location.href); pushed = true; } catch (_) { pushed = false; }
+      }
+    }
+    function close() { if (dlg && dlg.open) dlg.close(); }
+    function closed() {
+      if (pushed) {
+        pushed = false;
+        // Its own Back is eaten below; should it never come, a later real Back isn't.
+        if (root.history.state && root.history.state.figZoom) { eat++; try { root.history.back(); setTimeout(() => { eat = 0; }, 2000); } catch (_) { eat--; } }
+      }
+      const to = from;
+      from = null;
+      if (to && to.isConnected) to.focus({ preventScroll: true });
+    }
+    // Capture on window runs before every other popstate listener (core/workspace.js, core/runner.js, track.js).
+    root.addEventListener("popstate", (e) => {
+      if (dlg && dlg.open) { e.stopImmediatePropagation(); pushed = false; close(); return; }
+      if (eat > 0) { eat--; e.stopImmediatePropagation(); return; }
+      // Forward onto an old entry of ours: the same page, nothing to do.
+      if (e.state && e.state.figZoom) e.stopImmediatePropagation();
+    }, true);
+    // Before any app click listener: the figure's button, or the picture itself.
+    root.addEventListener("click", (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      const btn = t.closest(".qt-fig-zoom") || (t.matches(".qt-fig > img") ? t.parentNode.querySelector(".qt-fig-zoom") : null);
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open(btn);
+    }, true);
+    // The page's language changed: the buttons already drawn say it in the new one.
+    const I = root.I18N;
+    if (I && typeof I.onChange === "function") {
+      I.onChange(() => {
+        for (const b of doc.querySelectorAll(".qt-fig-zoom")) b.setAttribute("aria-label", figWord("fig.enlarge", "Enlarge figure"));
+      });
+    }
+  })();
   // The choices that count as right: the key, plus every other choice a past
   // paper's key accepts for the same full marks (optionMarks, core/pyq.js: MSCE's
   // "2 OR 3" as [0, 2, 2, 0], UPSC's "C or D"). SCORING.marks already gives them
@@ -1381,7 +1507,7 @@
     return x;
   }
 
-  const QTYPES = { register, get, of, ofRecord, letter, label: lab, numbered, optionKeys, ui, METHODS, platform, textHtml, stemHtml, bilingual, bothHtml, result, recordExtra, roman, QC_OPTIONS, accepted, say };
+  const QTYPES = { register, get, of, ofRecord, letter, label: lab, numbered, optionKeys, ui, METHODS, platform, textHtml, stemHtml, bilingual, bothHtml, result, recordExtra, roman, QC_OPTIONS, accepted, say, figZoomBtn };
   root.QTYPES = QTYPES;
   if (typeof module !== "undefined" && module.exports) module.exports = QTYPES;
 })(typeof self !== "undefined" ? self : globalThis);

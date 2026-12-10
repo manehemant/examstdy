@@ -1,0 +1,341 @@
+#!/usr/bin/env node
+/*
+ * Release 22 (scholar-r22): tap to enlarge for question figures (core/qtypes.js figZoom).
+ * The scholarship papers' wide strips shrink to 5-8 px digits on a 360 px phone (tester B4 of
+ * combined-r17, crop review 2026-12-10). Every figure carries an "Enlarge figure" button over
+ * its corner; it, or a click on the picture, opens the same image in a modal dialog at no less
+ * than its own size. Closes with its button, Escape, a tap beside the picture and Back.
+ *
+ * Node: the strings (en, mr), figHtml's button and its name, the landing's and the ?q= card's
+ * figures carry it, nothing stops pinch zoom, the versions.
+ * Browser (real Chrome, a Render-like build; 360x740, 390x844, 1366x768; mr and en), with the
+ * real wide strip of the 2017 PSS Paper 2 Marathi Q64 (msse-intel:aov3apmu3a, msse-7):
+ *   - signed out: the landing's five (?q= leads with it; still one screen), the plain ?q= card;
+ *   - signed in: practice (a one-question set), the full past paper (the timed mock screen)
+ *     and its review after submitting;
+ * each time: the button is on the picture and named; the dialog shows the same image (same
+ * src and alt, rendered at least at its natural width), focus moves in and stays in (Tab), and
+ * the dialog closes with the button, Escape, a tap beside the picture and Back; focus returns
+ * to the figure's button; the address is unchanged; nothing is chosen, saved or submitted and
+ * the screen stays (the paper's timer keeps running); no sideways scroll behind; no console
+ * errors.
+ *
+ *   node tests/scholar-r22-test.js         Node, then the browser
+ *   node tests/scholar-r22-test.js node    without the browser
+ *
+ * Port: SCHOLAR_R22_UI_PORT (default 5992).
+ */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const L = require("./lib");
+const { check, info } = L;
+
+const ROOT = L.ROOT;
+const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+const PACK = "msse-7";
+const QID = "aov3apmu3a";
+const FULL_ID = "msse-intel:" + QID;
+const WORDS = {
+  en: { enlarge: "Enlarge figure", dialog: "Figure, full size", close: "Close" },
+  mr: { enlarge: "आकृती मोठी करा", dialog: "आकृती, पूर्ण आकारात", close: "बंद करा" },
+};
+const SIZES = [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 1366, height: 768 }];
+
+// ── Node ──
+function nodeChecks() {
+  const S = (require(path.join(ROOT, "core", "strings.js")), globalThis.I18N_STRINGS);
+  for (const k of ["enlarge", "dialog", "close"]) {
+    const e = S["fig." + k];
+    check(!!e && e.en === WORDS.en[k] && e.mr === WORDS.mr[k] && e.dom === false, `strings: fig.${k} is "${WORDS.en[k]}" / "${WORDS.mr[k]}" (code only)`, e);
+  }
+  const Q = require(path.join(ROOT, "core", "qtypes.js"));
+  const html = Q.stemHtml({ _bank: "msse-intel", question: "Q", fig: { kind: "img", url: "content-dist/x.png", alt: "A \"strip\"" } });
+  check(/<span class="qt-fig"><img src="content-dist\/x\.png" alt="A &quot;strip&quot;"[^>]*><button type="button" class="qt-fig-zoom" aria-label="Enlarge figure"><svg[^>]*aria-hidden="true"/.test(html),
+    "figHtml: the image keeps its alt; the button after it is named \"Enlarge figure\" and its icon is hidden", html);
+  check(typeof Q.figZoomBtn === "function" && Q.stemHtml({ _bank: "b", question: "Q" }).indexOf("qt-fig") < 0, "QTYPES.figZoomBtn is exported; no figure, no button");
+  const drawn = /<span class="qt-fig ql-fig"><img src="\$\{esc\(q\.fig\.url\)\}" alt="\$\{esc\(q\.fig\.alt\)\}".*decoding="async">\$\{Q\.figZoomBtn \? Q\.figZoomBtn\(\) : ""\}<\/span>/;
+  check(drawn.test(read("core/landing.js")) && drawn.test(read("core/qlink.js")),
+    "the landing's five and the ?q= card draw the same button in their figures");
+  const css = read("styles.css");
+  const zoomCss = css.slice(css.indexOf("/* Tap to enlarge"), css.indexOf(".figzoom-img"));
+  check(zoomCss.length > 100 && !/touch-action/.test(zoomCss) && !/user-scalable\s*=\s*no|maximum-scale/.test(read("index.html")),
+    "nothing stops the browser's pinch zoom (no touch-action on the dialog, no user-scalable=no)");
+  check(/\.qt-fig-zoom \{ position: absolute;/.test(css), "the button is absolute over the figure (no layout shift)");
+  const idx = read("index.html");
+  const v = (re) => Number((re.exec(idx) || [])[1]);
+  const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 34 && v(/core\/qtypes\.js\?v=(\d+)/) >= 17 && v(/core\/qlink\.js\?v=(\d+)/) >= 12 && v(/core\/landing\.js\?v=(\d+)/) >= 10 &&
+    v(/styles\.css\?v=(\d+)/) >= 84 && Number(sw && sw[1]) >= 166,
+    "versions: strings v34, qtypes v17, qlink v12, landing v10, styles v84, SHELL_VERSION 166 (or later)", sw && sw[1]);
+}
+
+// ── Browser ──
+const noise = /favicon|Failed to load resource|net::/;
+function watch(page, tag, errors) {
+  page.on("pageerror", err => errors.push(tag + ": " + err.message));
+  page.on("console", m => { if (m.type() === "error" && !noise.test(m.text())) errors.push(tag + ": " + m.text()); });
+}
+const dlgOpen = (page) => page.waitForFunction(() => { const d = document.getElementById("figZoom"); return d && d.open; }, { timeout: 5000 }).then(() => true).catch(() => false);
+const dlgShut = (page) => page.waitForFunction(() => { const d = document.getElementById("figZoom"); return !d || !d.open; }, { timeout: 5000 }).then(() => true).catch(() => false);
+
+// The whole open/close round on one figure. scope: the selector of the figure's container;
+// snap: a function (page side) giving the answer state, which must never change; stay: the
+// screen that must still be showing.
+async function zoomRound(page, tag, lang, scope, snap, stay) {
+  const W = WORDS[lang];
+  const fig = `${scope} .qt-fig`;
+  await page.waitForFunction((s) => { const i = document.querySelector(s + " > img"); return i && i.complete && i.naturalWidth > 0; }, { timeout: 15000 }, fig).catch(() => {});
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), fig);
+  await L.sleep(150);
+  const s0 = await page.evaluate(snap);
+  const before = await page.evaluate((s) => {
+    const f = document.querySelector(s), img = f.querySelector(":scope > img"), b = f.querySelector(".qt-fig-zoom");
+    const ir = img.getBoundingClientRect(), br = b ? b.getBoundingClientRect() : null;
+    const el = document.documentElement;
+    return { href: location.href, alt: img.alt, src: img.currentSrc || img.src, nat: img.naturalWidth, shown: Math.round(ir.width), label: b && b.getAttribute("aria-label"),
+      // On the picture's top right corner (straddling it; styles.css .qt-fig-zoom).
+      onPic: !!br && br.left < ir.right && br.bottom > ir.top && Math.abs((br.left + br.right) / 2 - ir.right) <= 8 && Math.abs((br.top + br.bottom) / 2 - ir.top) <= 8,
+      btn: br ? Math.round(Math.min(br.width, br.height)) : 0,
+      hscroll: el.scrollWidth - el.clientWidth };
+  }, fig);
+  check(before.label === W.enlarge && before.onPic && before.btn >= 24 && before.alt.length > 20 && before.hscroll <= 0,
+    `${tag}: the figure (shown ${before.shown} of ${before.nat} px) has the "${W.enlarge}" button on its corner; its alt stays; no sideways scroll`, before);
+
+  // How the dialog looks while open.
+  const inside = async (how) => {
+    const ok = await dlgOpen(page);
+    await page.waitForFunction(() => { const i = document.querySelector("#figZoom .figzoom-img"); return i && i.complete && i.naturalWidth > 0; }, { timeout: 5000 }).catch(() => {});
+    const d = await page.evaluate(() => {
+      const g = document.getElementById("figZoom"), img = g.querySelector(".figzoom-img"), el = document.documentElement, a = document.activeElement;
+      return { label: g.getAttribute("aria-label"), alt: img.alt, src: img.currentSrc || img.src, nat: img.naturalWidth, w: Math.round(img.getBoundingClientRect().width),
+        close: g.querySelector(".figzoom-close").textContent.replace(/\s+/g, " ").trim(), focusIn: g.contains(a), hscroll: el.scrollWidth - el.clientWidth,
+        text: g.innerText.replace(/\s+/g, " ").trim(), state: history.state && history.state.figZoom === true };
+    });
+    check(ok && d.label === W.dialog && d.alt === before.alt && d.src === before.src && d.nat > 0 && d.w >= d.nat - 1 && d.focusIn && d.hscroll <= 0 && d.close === "✕ " + W.close && d.state &&
+      d.text === d.close, `${tag}: ${how} opens it: the same image and alt only, ${d.w} px for its ${d.nat} px; focus inside; no sideways scroll behind`, d);
+    return d;
+  };
+  const after = async (how) => {
+    const ok = await dlgShut(page);
+    await L.sleep(400);   // its own Back has come and gone
+    const r = await page.evaluate((s, snapSrc) => {
+      const b = document.querySelector(s + " .qt-fig-zoom");
+      return { focus: !!b && document.activeElement === b, href: location.href, state: !!(history.state && history.state.figZoom) };
+    }, fig);
+    const s1 = await page.evaluate(snap), still = await page.evaluate(stay);
+    check(ok && r.focus && r.href === before.href && !r.state && JSON.stringify(s1) === JSON.stringify(s0) && still,
+      `${tag}: ${how} closes it; focus back on the figure's button; the address, the answer state and the screen unchanged`, { ok, r, s0, s1, still });
+  };
+
+  // 1. A click (tap) on the picture; the close button.
+  if (/ (360|1366) /.test(tag)) { const el = await page.$(scope); if (el) await el.screenshot({ path: path.join(L.SHOTS, `scholar-r22-${tag.replace(/[^a-z0-9]+/gi, "-")}-page.png`) }).catch(() => {}); }
+  await page.click(`${fig} > img`);
+  await inside("a click on the picture");
+  if (tag.includes("360") && /landing|paper/.test(tag)) await page.screenshot({ path: path.join(L.SHOTS, `scholar-r22-${tag.replace(/[^a-z0-9]+/gi, "-")}.png`) }).catch(() => {});
+  await page.click("#figZoom .figzoom-close");
+  await after("the close button");
+
+  // 2. The keyboard: Enter on the button, Tab stays inside, Escape.
+  await page.focus(`${fig} .qt-fig-zoom`);
+  await page.keyboard.press("Enter");
+  await inside("Enter on the button");
+  const trapped = [];
+  for (let k = 0; k < 4; k++) { await page.keyboard.press("Tab"); trapped.push(await page.evaluate(() => document.getElementById("figZoom").contains(document.activeElement))); }
+  await page.keyboard.down("Shift"); await page.keyboard.press("Tab"); await page.keyboard.up("Shift");
+  trapped.push(await page.evaluate(() => document.getElementById("figZoom").contains(document.activeElement)));
+  check(trapped.every(Boolean), `${tag}: Tab and Shift+Tab keep the focus inside the dialog`, trapped);
+  await page.keyboard.press("Escape");
+  await after("Escape");
+
+  // 3. Space on the button; a tap beside the picture (the dark backdrop).
+  await page.focus(`${fig} .qt-fig-zoom`);
+  await page.keyboard.press("Space");
+  await inside("Space on the button");
+  const pt = await page.evaluate(() => {
+    const g = document.getElementById("figZoom"), view = g.querySelector(".figzoom-view").getBoundingClientRect(), img = g.querySelector(".figzoom-img").getBoundingClientRect();
+    const bar = g.querySelector(".figzoom-bar").getBoundingClientRect();
+    if (img.bottom < view.bottom - 20) return { x: 12, y: Math.round(view.bottom - 10), where: "below the picture" };
+    return { x: 12, y: Math.round(bar.top + bar.height / 2), where: "the bar beside the close button" };
+  });
+  await page.mouse.click(pt.x, pt.y);
+  await after(`a tap beside the picture (${pt.where})`);
+
+  // 4. Back.
+  await page.click(`${fig} .qt-fig-zoom`);
+  await inside("a click on the button");
+  await page.evaluate(() => history.back());
+  await after("the browser's Back");
+}
+
+// A fresh profile. signedIn: the mock backend's test account; noLanding: the plain ?q= card.
+async function fresh(browser, errors, tag, lang, size, o) {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  watch(page, tag, errors);
+  page.on("dialog", d => d.accept().catch(() => {}));
+  await page.evaluateOnNewDocument((lg, signedIn, noLanding) => {
+    window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, signedIn ? { paused: false, backend: "mock", autologin: "9" } : {}, noLanding ? { noLanding: true } : {});
+    try { if (!sessionStorage.getItem("s")) { sessionStorage.setItem("s", "1"); localStorage.setItem("examstdy.lang", lg); } } catch (_) {}
+  }, lang, !!o.signedIn, !!o.noLanding);
+  await page.setBypassServiceWorker(true);
+  await page.setViewport(size);
+  return { ctx, page };
+}
+
+async function signedOut(browser, base, errors, lang, size) {
+  const w = size.width;
+  {
+    const tag = `landing ${w} ${lang}`;
+    const { ctx, page } = await fresh(browser, errors, tag, lang, size, {});
+    await page.goto(base + PACK + "/?q=" + QID, { waitUntil: "networkidle0", timeout: 90000 });
+    await page.waitForFunction(() => window.LANDING && LANDING.state() && document.querySelector("#lpCard .qt-fig img"), { timeout: 30000 }).catch(() => {});
+    await L.sleep(400);
+    const st = await page.evaluate(() => {
+      const s = LANDING.state(), el = document.scrollingElement || document.documentElement, box = document.getElementById("lpFive");
+      return s ? { first: s.ids[0], over: el.scrollHeight - innerHeight, hs: el.scrollWidth - el.clientWidth, cls: box.className, fig: box.style.getPropertyValue("--lp-fig"), fs: box.style.getPropertyValue("--lp-fs") } : null;
+    });
+    // The button takes no room: the same fit with it hidden (the landing fits again on resize).
+    const bare = await page.evaluate(async () => {
+      const el = document.scrollingElement || document.documentElement, css = document.createElement("style");
+      const fitNow = async () => { dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 300)); return el.scrollHeight - innerHeight; };
+      css.textContent = ".qt-fig-zoom { display: none !important; }";
+      document.head.appendChild(css);
+      const without = await fitNow();
+      css.remove();
+      return { without, withAgain: await fitNow() };
+    });
+    check(st && st.first === QID && st.hs <= 0 && bare.without === st.over && bare.withAgain === st.over,
+      `${tag}: ?q=${QID} leads the five with its strip; the button changes nothing in the one-screen fit (over by ${st && st.over} px with it, ${bare.without} without); no sideways scroll`, { st, bare });
+    // 360 en, this item: 11 px over before r22 too (its Marathi-only stem in the English page at the last fit step).
+    if (st && st.over > 0) info(`${tag}: the page is ${st.over} px taller than the screen with or without the button (not from r22)`);
+    if (st && st.first === QID) {
+      await zoomRound(page, tag, lang, "#lpCard",
+        () => { const s = LANDING.state(); return { i: s.i, picks: s.picks, chosen: document.querySelectorAll("#lpCard .lp-opt.is-right, #lpCard .lp-opt.is-wrong, #lpCard .lp-opt[disabled]").length, after: !!document.querySelector("#lpCard .lp-after") }; },
+        () => !!document.querySelector("#lpCard") && !document.querySelector("#lpScore"));
+      const fit = await page.evaluate(() => {
+        const el = document.scrollingElement || document.documentElement, box = document.getElementById("lpFive");
+        return { over: el.scrollHeight - innerHeight, cls: box.className, fig: box.style.getPropertyValue("--lp-fig"), fs: box.style.getPropertyValue("--lp-fs"), y: scrollY };
+      });
+      check(fit.over === st.over, `${tag}: the fit is as before after closing`, fit);
+    }
+    await ctx.close();
+  }
+  {
+    const tag = `?q= card ${w} ${lang}`;
+    const { ctx, page } = await fresh(browser, errors, tag, lang, size, { noLanding: true });
+    await page.goto(base + PACK + "/?q=" + QID, { waitUntil: "networkidle0", timeout: 90000 });
+    const card = await page.waitForSelector("#qlCard .qt-fig img", { timeout: 30000 }).then(() => true).catch(() => false);
+    check(card, `${tag}: the plain card shows the strip`);
+    if (card) {
+      await zoomRound(page, tag, lang, "#qlCard",
+        () => ({ pressed: [...document.querySelectorAll("#qlCard [data-ql-opt]")].map(b => b.getAttribute("aria-pressed")), picked: (document.getElementById("qlPicked") || {}).textContent || "" }),
+        () => !!document.getElementById("qlCard"));
+    }
+    await ctx.close();
+  }
+}
+
+async function signedIn(browser, base, errors, lang, size) {
+  const w = size.width;
+  const tag0 = `${w} ${lang}`;
+  const { ctx, page } = await fresh(browser, errors, "signed in " + tag0, lang, size, { signedIn: true });
+  try {
+    await page.goto(base + PACK + "/", { waitUntil: "load", timeout: 90000 });
+    await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+    if (await page.waitForSelector('#ehMediumCard [data-medium="mr"]', { visible: true, timeout: 8000 }).catch(() => null)) await page.click('#ehMediumCard [data-medium="mr"]');
+    await page.waitForFunction(() => window.RUNNER && RUNNER.pack && RUNNER.pack() && document.querySelector("[data-pf-auto]"), { timeout: 30000 });
+
+    // Practice: a one-question set with the strip.
+    {
+      const tag = `practice ${tag0}`;
+      await page.evaluate(async (id) => { await RUNNER.start({ ids: [id], label: "Figure" }); }, FULL_ID);
+      const ok = await page.waitForFunction((id) => { const r = RUNNER.state(); return r && r.questions && r.questions[0] && r.questions[0]._id === id && document.querySelector("#pfQText .qt-fig img"); }, { timeout: 20000 }, FULL_ID).then(() => true).catch(() => false);
+      check(ok, `${tag}: the set opens with the strip`);
+      if (ok) {
+        await zoomRound(page, tag, lang, "#pfQText",
+          () => { const r = RUNNER.state(); return r ? { i: r.index, st: r.states.map(s => ({ sel: s.selected, ans: !!s.answer, resp: s.response })), sel: document.querySelectorAll("#pfOptions .option.selected, #pfOptions .option[aria-pressed=\"true\"]").length, fb: !!(document.getElementById("pfFeedback") && !document.getElementById("pfFeedback").hidden) } : null; },
+          () => !!window.RUNNER.state() && !document.getElementById("pfQuiz").hidden);
+        // Leave the set (it isn't recorded): the home again.
+        await page.evaluate(() => { const b = document.getElementById("pfBack"); if (b) b.click(); });
+        await page.waitForFunction(() => document.querySelector("[data-pyq-start]") && document.getElementById("pfQuiz").hidden, { timeout: 15000 }).catch(() => {});
+      }
+    }
+
+    // The full past paper (the timed mock screen), then its review.
+    {
+      const tag = `paper ${tag0}`;
+      await page.waitForSelector("[data-pyq-start]", { timeout: 20000 }).catch(() => {});
+      const key = await page.evaluate(() => { const s = PYQ.sittings(RUNNER.pack()).find(x => x.exam === "MSCE PSS Class 8" && x.year === 2017 && x.paper === "Paper 2"); return s ? s.key : null; });
+      check(!!key, `${tag}: the 2017 PSS Paper 2 sitting is listed`, key);
+      if (!key) return;
+      await page.click(`[data-pyq-start="${key}"]`);
+      await page.waitForFunction(() => { const t = document.getElementById("mkTest"); return t && !t.hidden && MOCK.state(); }, { timeout: 30000 });
+      const idx = await page.evaluate((id) => MOCK.state().questions.findIndex(q => q._id === id), FULL_ID);
+      check(idx >= 0, `${tag}: Q64 (${FULL_ID}) is question ${idx + 1} of the paper`);
+      if (idx < 0) return;
+      await page.evaluate((i) => { const s = document.querySelector(`[data-mk-sec="${MOCK.state().live.sec[i]}"]`); if (s) s.click(); }, idx);
+      await L.sleep(200);
+      await page.evaluate((i) => { const b = document.querySelector(`#mkPalette [data-mk-q="${i}"]`); if (b) b.click(); }, idx);
+      const moved = await page.waitForFunction((i) => MOCK.state().live.cur === i && document.querySelector(".mk-qarea .qt-fig img, #mkQText .qt-fig img"), { timeout: 8000 }, idx).then(() => true).catch(() => false);
+      check(moved, `${tag}: the palette opens Q64 with its strip`);
+      if (!moved) return;
+      const scope = await page.evaluate(() => (document.querySelector("#mkQText .qt-fig") ? "#mkQText" : ".mk-qarea"));
+      const t0 = await page.evaluate(() => ({ left: document.getElementById("mkTimer").textContent, timer: !!MOCK.state().timer }));
+      await zoomRound(page, tag, lang, scope,
+        () => { const r = MOCK.state(); return r ? { cur: r.live.cur, ans: r.live.ans, mark: r.live.mark, sel: document.querySelectorAll("#mkOptions .option.selected, #mkOptions .option[aria-pressed=\"true\"]").length } : null; },
+        () => !!window.MOCK.state() && !document.getElementById("mkTest").hidden && !document.getElementById("mkDialog").open);
+      const t1 = await page.evaluate(() => ({ left: document.getElementById("mkTimer").textContent, timer: !!MOCK.state().timer }));
+      check(t0.timer && t1.timer && t1.left !== t0.left, `${tag}: the paper's timer kept running through it (${t0.left} → ${t1.left})`, { t0, t1 });
+
+      // Submit (nothing answered), then the review item of Q64.
+      await page.click("#mkSubmitBtn");
+      await page.waitForFunction(() => document.getElementById("mkDialog").open, { timeout: 5000 });
+      await page.click("#mkDlgSubmit");
+      await page.waitForFunction(() => { const r = document.getElementById("mkResults"); return r && !r.hidden; }, { timeout: 15000 });
+      await L.sleep(300);
+      const rtag = `paper review ${tag0}`;
+      const item = `.mk-review-list .pf-review-item[data-mk-item="${idx}"]`;
+      const has = await page.evaluate((s) => { const it = document.querySelector(s); const d = it && it.querySelector("details"); if (d) d.open = true; return !!(it && it.querySelector(".qt-fig img")); }, item);
+      check(has, `${rtag}: the review item shows the strip`);
+      if (has) {
+        await zoomRound(page, rtag, lang, item,
+          () => ({ open: document.querySelector(".mk-review-list details[open]") ? 1 : 0, results: !document.getElementById("mkResults").hidden }),
+          () => !document.getElementById("mkResults").hidden);
+      }
+    }
+  } catch (e) { check(false, `signed in ${tag0}: ran to the end`, String(e.stack || e).slice(0, 600)); } finally { await ctx.close(); }
+}
+
+async function browserChecks() {
+  const RS = require("./route-server");
+  const port = Number(process.env.SCHOLAR_R22_UI_PORT || 5992);
+  const pub = RS.build();
+  const { server } = await RS.start({ port, dir: pub });
+  const base = "http://127.0.0.1:" + port + "/";
+  info("serving " + base);
+  const errors = [];
+  const { browser } = await L.launch({ exam: null, autologin: false });
+  try {
+    // SCHOLAR_R22_ONLY="360,en,out": a part only (while debugging).
+    const only = (process.env.SCHOLAR_R22_ONLY || "").split(",").filter(Boolean);
+    const want = (x) => !only.some(o => o === "mr" || o === "en") || only.includes(x);
+    const part = (x) => !only.some(o => o === "in" || o === "out") || only.includes(x);
+    for (const lang of ["mr", "en"].filter(want)) {
+      for (const size of SIZES.filter(s => !only.some(o => /^\d+$/.test(o)) || only.includes(String(s.width)))) {
+        if (part("out")) { try { await signedOut(browser, base, errors, lang, size); } catch (e) { check(false, `signed out ${size.width} ${lang}: ran to the end`, String(e.stack || e).slice(0, 600)); } }
+        if (part("in")) await signedIn(browser, base, errors, lang, size);
+      }
+    }
+  } finally { await browser.close(); }
+  await new Promise(r => server.close(r));
+  const d = path.dirname(pub);
+  if (path.basename(pub) === "public" && /^satprep-routes-/.test(path.basename(d))) fs.rmSync(d, { recursive: true, force: true });
+  check(errors.length === 0, "browser: no console errors or page errors", errors.slice(0, 8));
+}
+
+(async () => {
+  nodeChecks();
+  if (process.argv[2] !== "node") await browserChecks();
+  process.exit(L.summary() ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -400,6 +400,11 @@
     "q.whyWrong": { en: "Why the other choices are wrong", mr: "इतर पर्याय का चुकीचे आहेत", dom: false },
     "q.notesChoices": { en: "Notes on the choices", mr: "पर्यायांविषयी टिपा", dom: false },
     "q.yourAnswerTag": { en: "(your answer)", mr: "(तुमचे उत्तर)", dom: false },
+    // Tap to enlarge (core/qtypes.js figZoom, r22): the button on every question figure, the
+    // full-size view's name and its close button. Needs a Marathi proofread.
+    "fig.enlarge": { en: "Enlarge figure", mr: "आकृती मोठी करा", dom: false },
+    "fig.dialog": { en: "Figure, full size", mr: "आकृती, पूर्ण आकारात", dom: false },
+    "fig.close": { en: "Close", mr: "बंद करा", dom: false },
     // A two-answer item whose key accepts several pairs (key.acceptSets): {body} is core/pyq.js acceptedBy
     // ("MSCE"; Marathi the agent "परीक्षा परिषदेने"), {sets} the pairs ("351 and 347; 351 and 117"). Needs a Marathi proofread.
     "q.acceptSets": { en: "{body} accepted any of these answers: {sets}.", mr: "{body} पुढीलपैकी उत्तरांची कोणतीही जोडी मान्य केली: {sets}.", dom: false },
