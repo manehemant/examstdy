@@ -36,9 +36,11 @@ function nodeChecks() {
   // 1. The rebuild.
   const files = fs.readdirSync(QDIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(QDIR, f), "utf8")));
   const bad = files.filter(j => !Number.isInteger(j.toughness) || !j.levels || typeof j.levels !== "object" || j.keyDisputed);
-  // 4,761 in r18, minus 8a36xzh9t7: alt-text batch 2 relabelled it toughness 1, so its link file is gone
-  check(files.length === 4760 && bad.length === 0, `1: all ${files.length} content-dist/q files keep toughness and levels (4,760: r18's 4,761 minus 8a36xzh9t7, now toughness 1)`, bad.slice(0, 3).map(j => j.id));
-  check(!fs.existsSync(path.join(ROOT, 'content-dist/q/8a36xzh9t7.json')), '1: no link file for 8a36xzh9t7 (toughness 1 since alt-text batch 2)');
+  // 4,761 in r18, minus the items the alt-text batches relabelled toughness 1 (their link files are gone):
+  // 8a36xzh9t7 (batch 2, r19) and a6mpw6sf1x (batch 3, r20)
+  check(files.length === 4759 && bad.length === 0, `1: all ${files.length} content-dist/q files keep toughness and levels (4,759: r18's 4,761 minus 8a36xzh9t7 and a6mpw6sf1x, now toughness 1)`, bad.slice(0, 3).map(j => j.id));
+  for (const id of ['8a36xzh9t7', 'a6mpw6sf1x'])
+    check(!fs.existsSync(path.join(ROOT, `content-dist/q/${id}.json`)), `1: no link file for ${id} (toughness 1 since its alt-text batch)`);
   const src = new Map();
   for (const l of read("content/msse-intel/pss-pyq-2017.jsonl").split("\n")) { if (!l.trim()) continue; const it = JSON.parse(l); src.set(it.id, it); }
   const alts = BATCH1.filter(id => fs.existsSync(path.join(QDIR, id + ".json"))).map(id => {

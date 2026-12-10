@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "ad1d8b122cea",
+    "version": "3393761146a4",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -3268,7 +3268,7 @@
         "id": "msse-intel.analogy",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/analogy.33c34c7bc367.en.json",
+        "file": "msse-intel/analogy.7400b3306863.en.json",
         "topics": [
           "msse-intel.analogy.words",
           "msse-intel.analogy.figures",
@@ -3276,8 +3276,8 @@
           "msse-intel.analogy.alphabet"
         ],
         "count": 114,
-        "bytes": 118352,
-        "sha256": "33c34c7bc367af08ca10a7c2ac6ae108c163e7dfc936d7464a4ac629fd9d07ac",
+        "bytes": 120379,
+        "sha256": "7400b3306863917fcc471a1c2d6c912175288c304616d5fa1929f9c769cac233",
         "langs": {
           "mr": {
             "file": "msse-intel/analogy.7fcae6c55e8c.mr.json",
@@ -3338,15 +3338,15 @@
         "id": "msse-intel.water-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/water-image.6f19932a543b.en.json",
+        "file": "msse-intel/water-image.331fa6cec6e2.en.json",
         "topics": [
           "msse-intel.water-image.figures",
           "msse-intel.water-image.numbers",
           "msse-intel.water-image.letters"
         ],
         "count": 36,
-        "bytes": 41696,
-        "sha256": "6f19932a543bced0151f116866ee692325c2d49eec6113dbc5035ae8194b10cf",
+        "bytes": 47794,
+        "sha256": "331fa6cec6e20005ee1eddad39e939bbef2096dbdeafea241be75fbe4649a2ad",
         "langs": {
           "mr": {
             "file": "msse-intel/water-image.40c53a99fac4.mr.json",
@@ -3360,15 +3360,15 @@
         "id": "msse-intel.mirror-image",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/mirror-image.14a684bfd555.en.json",
+        "file": "msse-intel/mirror-image.59d80c90acf2.en.json",
         "topics": [
           "msse-intel.mirror-image.figures",
           "msse-intel.mirror-image.numbers",
           "msse-intel.mirror-image.letters"
         ],
         "count": 39,
-        "bytes": 43811,
-        "sha256": "14a684bfd555ebbe3562f3dd9ff34f36f0f34d3fa7b3dcc914e52155f4185a2d",
+        "bytes": 48488,
+        "sha256": "59d80c90acf2e00b2c585427ec0a4684e987c8db03534553afda2a0e7ab3c2f8",
         "langs": {
           "mr": {
             "file": "msse-intel/mirror-image.b47698610c81.mr.json",
