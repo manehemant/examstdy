@@ -93,3 +93,23 @@ Each alt was read with the item's options and key, and against the new PNG. None
 - **P2 Q23 explanation (not in this brief, not changed):** it says the other pictures "show cutting, stirring and boiling". Picture (1) shows chopped pieces going into a pan and picture (2) a hand above a pan with a downward arrow (sprinkling or adding). The key is unaffected. The item is draft in this branch, so an explanation-only fix could go in this round without a new flag if wanted.
 - **Other wide figures with edge ink:** a scan of `content/msse-en/img` for figures ≥ 1500 px wide with ink in the outer 2 px now lists only 2023 ones: `pss-2023-p1-en-q15`, `pup-2023-p1-en-q15`, `pup-2023-p2-mr-q5`, `-q6`, `-q15` (1636 px). Not opened; they may be whole-question crops. Other banks were not scanned.
 - **The reviewer's automatic check** (flag any figure wider than 1500 px whose ink touches an edge) is a tools change and needs a code branch; not done here.
+
+## Round 2 (after the blind solve, `2026-12-10-msse-fix-crops-pup-2026-solve.md`)
+
+All eight items were already draft, so there was no new flag and no rev bump. Each change is recorded as a "Round 2" sentence added to the item's existing `revisions` entry from this batch. Keys, options, stems, `optionMarks`, levels and `_pyq-keys` are unchanged, and `resetProgress` is not set.
+
+| Item | Finding | Outcome |
+|---|---|---|
+| msse-en:nqyyoqmgue (P2 Q23), line 54 | Explanation: "The others show cutting, stirring and boiling" (medium) | **Fixed.** I checked each picture in the crop: (1) chopped pieces tipped off a board into a pan on a stove; (2) fingers sprinkling a pinch over a pan, with a down-arrow; (3) a steaming bowl of food with a spoon in it. The new text is "The others show chopped vegetables being tipped into a pan, a pinch of something being sprinkled over a pan, and a steaming bowl of food with a spoon in it." I didn't use the solver's "stirring hot food", because nothing is drawn being stirred. The item has no `tr` block, so there is nothing for the Marathi proofread. This also closes round 1's open operator row. |
+| msse-en:3dsv8t5yf2 (P1 Q17), line 21 | `correct:[0]` only, so Overbook is graded wrong (high) | **Disputed; no scoring change needed.** The read-only key file `content/_pyq-keys/msce-pup-2026-p1-english-medium.json` records MSCE's printed final key as `"17": "1OR2"`. The item already has `provenance.pyq.optionMarks: [2,2,0,0]`, the house mechanism for a single-answer PYQ where MSCE accepts more than one option (`content/PYQ.md`; `acceptSets` applies only to mcq-multi and select-two). `core/scoring.js` gives Overbook full marks, and `core/qtypes.js accepted()` counts every top-marks option as right, in practice and in full papers. The solver saw only `key.correct`. `key_disputed` is not set, because both are real "over-" words and MSCE accepts both. Two-way accepts with both answers sound carry `optionMarks` alone (msse-intel `pup-pyq-2025.jsonl` lines 49 and 60). `key_disputed` is kept for a defensible answer MSCE did not accept (lines 29, 43, 54 there), an accepted answer we cannot defend (msse-en `pup-pyq-2017` line 31), or three or more accepted options (msse-intel `pup-pyq-2025` line 17). The only edit: the explanation now says "... accepts either, and either is marked right here." No key-file change is needed, so there is nothing for the owner to change. `resetProgress` is not needed because the scoring of every answer is unchanged. Caveat: I couldn't re-read MSCE's PDF here (no PDF renderer), so this relies on the key file's 2026-12-06 reading. |
+| msse-en:15pgejdyss (P2 Q19), line 50 | Alt omits the hour hand's arrowhead (low) | **Fixed.** The crop confirms it. Alt: "... and the short thick hour hand, also with an arrowhead, points down towards 6." No direction word was added. |
+| msse-en:mjuab43a4e (P2 Q1), line 32 | Plays easy | **No change.** Already toughness 1 (checked), so out of practice. |
+| msse-en:v31gebe8qc (P2 Q10), line 41 | Plays easy | **No change.** Already toughness 1 (checked), so out of practice. |
+
+- **Hint and alt checks:** the new Q23 explanation names no picture as the answer beyond what it already said. The Q19 alt still gives no direction.
+- **Validator:**
+  - `node <tree>/tools/validate-content.js --all`: 0 errors, 1 warning (the known `pyq-accept` on msse-intel:pruaz9g6bl).
+  - msse-en: 1179 items, 8 draft, 10 flagged.
+  - `validate-content.js msse-en --base master`: 0 errors, 0 warnings.
+- **Feedback:** five rows appended to `reports/content/feedback/msse-en-fix-crops-pup-2026.jsonl`: Q23 fixed, Q17 disputed (with reasons), Q19 fixed, and two level notes closed as no change.
+- **content-dist** is still not rebuilt.
