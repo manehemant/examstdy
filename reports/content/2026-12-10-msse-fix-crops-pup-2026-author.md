@@ -128,3 +128,16 @@ The items were still draft, so there was no new flag and no rev bump. Each chang
 - **Validator:** `node <tree>/tools/validate-content.js msse-en --strict --sweep`: 1179 items (1149 approved, 8 draft, 10 flagged, 12 retired), 0 errors, 0 warnings.
 - **Feedback:** four rows appended after row 24: Q19 fixed, Q17 fixed, Q18 fixed, level notes disputed. Rows 1-24 are unchanged. Rows 21-23 (to the solver) and 24 (to the operator) are not mine and are left open.
 - **Next:** a change audit of lines 21, 22 and 50. content-dist is still not rebuilt.
+
+## Round 4 (after the review's round 2 re-check; feedback row 29)
+
+One item, msse-en:3dsv8t5yf2 (P1 Q17), line 21. It is still draft, so there is no new flag and no rev bump. The change is a "Round 4" sentence added to the item's existing rev-3 `revisions` entry. Stem, options, key [0], `optionMarks` [2,2,0,0], alt, explanation and fig are unchanged, and `resetProgress` is not set.
+
+| Finding | Outcome |
+|---|---|
+| Hint giveaway (major): the round-3 hint stated the over+word form rule, so with the options it left exactly the accepted set | **Fixed.** The hint now reads "Use each word in the tree in a sentence of your own, then try each option in a sentence too." It is method only. Hint-plus-options test: it states no form rule and no letter or ending. Overtook, Overbook and Over can each be used in a sentence, so three options stay open; "None of these" falls only once some option is judged to fit, which the hint does not decide. No word overlap with either accepted answer ("tree" and "word" are already in the stem). |
+| Level mismatch: with both answers accepted and the form shown in the stem's tree, the item plays easy but was served at medium-hard / 3 | **Fixed; my row-28 decline is withdrawn for Q17.** House MSCE-easy treatment, copying P2 Q1 (mjuab43a4e) and P2 Q10 (v31gebe8qc): `difficulty.label` "medium", `difficulty.toughness` 1, `packs.msse-4.level` "medium", and their "MSCE-easy: ... (medium, toughness 1) under the owner's no-easy rule." sentence added to `notes`. `practice.pyq.floor` keeps it out of practice, and it stays in its full paper as printed. |
+
+- **Validator:** `node <tree>/tools/validate-content.js msse-en --strict --sweep`: 1179 items (1149 approved, 8 draft, 10 flagged, 12 retired), 0 errors, 0 warnings.
+- **Feedback:** one row (34) appended, closing row 29 as `fixed`. Rows 1-33 are unchanged.
+- **Next:** a change audit of line 21. content-dist is still not rebuilt.
