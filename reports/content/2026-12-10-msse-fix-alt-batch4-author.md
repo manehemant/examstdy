@@ -149,3 +149,59 @@ Expected hits out of 10, ties broken at random (a guess is 25%): longest 15%, sh
   - no alt contains a banned word.
 - **Field diff against HEAD** (`%TEMP%\alt4\diff.js`): only the fields listed above changed, on only these 10 lines, and the line counts are unchanged. The old `revisions` and `review.log` arrays are exact prefixes, each followed by one new entry.
 - **Feedback:** no open line names any of these ten items. Batch 3 line 12 (cue-print-inherent, batch level) is followed by reporting consensus and bigram overlap above. Line 11 (om3e5b4vgi) is outside this batch. No new lines were filed.
+
+## Round 2
+
+- **Input:** the blind solve (`reports/content/2026-12-10-msse-fix-alt-batch4-solve.md`, 10/10 AGREE) and `reports/content/feedback/msse-intel-fix-alt-batch4.jsonl` (7 lines).
+- **Tree:** `msse-fix-alt-batch4` @ 6d07b603, uncommitted when written.
+- **Edit script:** `%TEMP%\alt4\r2apply.js`, dry run first. It aborts unless:
+  - each line round-trips through JSON;
+  - each item is draft at its round 1 rev, with `tr.rev` equal to rev and the expected key;
+  - the last `revisions` entry is the round 1 batch 4 entry and hasn't been extended yet;
+  - each replaced phrase occurs exactly once;
+  - the old level matches on both `difficulty` and the pack.
+- **Bookkeeping:**
+  - No rev bump. Each touched item's round 1 `revisions` entry is extended with "Round 2 (blind solve 2026-12-10, …): …".
+  - No `review.log` entry, because the status stays draft and nothing moved.
+  - Stems, options, keys, alts, hints, images, provenance and `_pyq-keys` are unchanged.
+
+### Per item
+- **4jhugb2nbl** (explanation, EN and MR):
+  - Added one sentence: the thick stroke and the doubled edge each move three eighths of a turn clockwise per step (next, the stroke is at the bottom and the doubled edge at the top), which also rules out figure 4.
+  - Checked against the alt. The stroke goes lower right, left, upper right, then bottom. The doubled edge goes upper left, right, lower left, then top.
+- **2jxkn65fuz** (explanation): "the drawing inside turns upside down" is now "the drawing inside is flipped top to bottom". In Marathi, "आतली रेखाटने उलटी होतात" is now "आतली रेखाटने वर-खाली उलटतात". This reads naturally and echoes the sentence's opening "आकृती वर-खाली उलटते".
+- **sd9zvawss4** (level): medium-hard t3 → **medium t2**, on both `difficulty` and `packs.msse-7.level`.
+- **4tujldtlex** (level): medium-hard t3 → **medium t2** (restored), on both `difficulty` and `packs.msse-4.level`.
+- **vdn8w7dh0p** (explanation, EN and MR):
+  - "Option 3 is the only one flipped this way" is replaced by what the flip does to each part:
+    - the tilted 3-shaped curl moves to the lower left, with its bumps at the left and the bottom;
+    - the crossbar moves to the lower-right end of its stem;
+    - the C-shaped curl moves to the upper right, still on the left of its stem but now joined to the stem's upper end;
+    - the small loose curl moves to the upper left, with its tail rising over the top and its hook curling down on the right.
+  - The sentence then ends "Option 3 shows all of this." The sentences on (4) and on (1) and (2) are kept.
+- **mxlfcyz4n1:** no change. key_disputed stays.
+
+### Level decisions
+- **sd9zvawss4 → medium t2.** The solver is right.
+  - The letters are upright and familiar. (3) falls at a glance on the letter order.
+  - (2) and (4) each fail on one whole letter (the N, the T), which a pupil checks one letter at a time.
+  - It has the same shape as n0sknittag (water MNZ, medium t2, approved). Round 1 hadn't weighed that item. Having two one-letter traps instead of one doesn't make it harder when every check is on a familiar upright letter.
+- **4tujldtlex → medium t2.** I can't name anything that makes it harder than z6dr8tm66e on the same paper.
+  - (4) falls at a glance. (2) and (3) each fail on one large, visible detail (the eye's black half; three dots against four).
+  - The round 1 precedent, 3vw1xjeimq, doesn't fit. Its one-detail traps are on tilted digits, and this figure has none.
+  - This restores the 2026-12-07 solver-round label. It also leaves the reasoning consistent: 2jxkn65fuz stays medium-hard t3 (the solver agreed) because its traps are on tilted digits.
+- **Levels now:** 4jhugb2nbl hard t4, vc4u07rjyz medium t2, 2jxkn65fuz mh t3, sd9zvawss4 medium t2, xoccvcwln8 mh t3, mxlfcyz4n1 hard t4, z6dr8tm66e medium t2, 4tujldtlex medium t2, 7qi9lzaurs mh t3, vdn8w7dh0p mh t3.
+
+### Feedback
+- **Lines 1 to 5 → `fixed`**, each with `fixedIn` and a note.
+- **Lines 6 and 7 → `wontfix`:**
+  - mxlfcyz4n1: no change, by design.
+  - Print-inherent consensus cue: no edit, per the batch 3 line 12 ruling.
+
+### Self-check
+- **Field diff against HEAD** (`%TEMP%\alt4\diff.js`): five lines changed, and only these fields:
+  - 4jhugb2nbl, 2jxkn65fuz and vdn8w7dh0p: the EN and MR explanations, and `revisions`.
+  - sd9zvawss4 and 4tujldtlex: `difficulty.label`, `difficulty.toughness`, the pack level, and `revisions`.
+  - `review.log` and the line counts are unchanged.
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Marathi:** three changed explanations (4jhugb2nbl, 2jxkn65fuz, vdn8w7dh0p) need the usual proofread. `tr.status` stays draft.
