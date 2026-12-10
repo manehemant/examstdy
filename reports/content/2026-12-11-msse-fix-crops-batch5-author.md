@@ -188,3 +188,40 @@ Each figure was read on the crop (enlarged where small), and every key re-solved
 - `content/msse-intel/pup-pyq-2022.jsonl`
 - `reports/content/feedback/msse-fix-crops-batch5.jsonl` (new)
 - `reports/content/2026-12-11-msse-fix-crops-batch5-author.md` (this file)
+
+## Round 2 (after the blind solve)
+
+- **Input:** `reports/content/2026-12-11-msse-fix-crops-batch5-solve.md` at 65fc4b8c: 20 AGREE, 1 STYLE, no key in doubt. Four open `to: "author"` lines and one `to: "operator"` line in `reports/content/feedback/msse-fix-crops-batch5.jsonl`.
+- **Method:** `%TEMP%\crops-b5r2\edit2.py` checks that each row is draft, that every replaced field equals its expected old value, and that the row round-trips in the file's compact JSON. It then adds a "Round 2 (solver …)" paragraph to the row's batch-5 revisions entry. There is no rev bump and no new log entry; `tr.rev` still equals rev and `tr.status` stays draft. Stems, options, keys, images and provenance are unchanged; `resetProgress` is not set. `content/_pyq-keys/*` is untouched.
+
+| Item | Change | Level |
+|---|---|---|
+| qxgmeeliw2 (55°) | Explanation rewritten in en and mr along the hint's route, with no inscribed-angle step: join OB; OB = OC gives ∠OBC = 15°; ∠OBA = 70° − 15° = 55°; OA = OB gives ∠OAB = 55°; S lies on ray AO, so ∠BAS = 55°. Each step was checked on the crop: O is inside triangle ABC, so ray BO lies inside ∠ABC; S is beyond O on line AO. As a cross-check, ∠AOB = 70°, ∠BOC = 150°, ∠AOC = 140°, so the angles of triangle ABC are 70, 75, 35. | **hard/5 → hard/4.** OB is not drawn, which keeps it hard. After that the work is two isosceles steps, not a toughness-5 chain |
+| wauu9viisk (27/45 − 2/15) | Options kept as printed | **hard/4 → medium-hard/3.** The two 8/15 options drop out together after one simplification |
+| m7h20d0k5d (1575) | Alt: "O is the midpoint of SR" replaced by "O is a point on SR". The crop has a tick at M only. The notes record the booklet spelling (below) | hard/4 kept |
+| 5hz5rj2zpb (50 cm) | mr hint: second clause added ("…, मग रेखांकित त्रिकोणाच्या बाजूंची बेरीज करा."). It has no digit and shares no word with the key | hard/4 kept |
+| 6e31iieos6 (10) | Standard MSCE-easy note added to `notes` | **medium/2 → medium/1.** It is one careful count, and the usual trap (5, the points only) is not among the options 7, 8, 9, 10 |
+| 6dc11rr3bh (3/7) | none besides the level | **hard/4 → medium-hard/3.** One idea (one gap = 1/7 from 18 gaps) and two counts. The solver found it plays medium-hard, and I had called it borderline in round 1 |
+| v81upmmzzy (104 cm) | Notes record the booklet spelling (below) and that the English "diametre" is also as printed | hard/4 kept |
+
+- **"अर्धवर्तृळाचा" (v81upmmzzy, m7h20d0k5d):** I checked the Marathi-medium booklet (CCC-111 set A, downloaded from the MSCE URL in provenance, page 13, Q38 and Q39).
+  - The page image shows the vocalic-r sign in both questions.
+  - In the PDF's legacy-font text layer, the word is `AY\251dV\245\251imMm`. Its vowel sign under त is code `\245`, the same code as कृ in "आकृतीत" on the same line (`AmH\245$VrV`). The u-sign in "फुग्याची" (Q37) is `w`.
+  - So the misspelling is in the print, not in our conversion. Both stems stay as printed (content/PYQ.md), and each row's `notes` now records this.
+  - It is queued for the human proofread.
+- **Marathi proofread queue (round 2):** the new feedback row `batch:msse-fix-crops-batch5:proofread-r2` (to operator, open) lists:
+  - `content.mr.explanation` of qxgmeeliw2 (pss-pyq-2026 line 42);
+  - `content.mr.hint` of 5hz5rj2zpb (line 24);
+  - the two printed stem spellings (lines 14, 15).
+  - The round-1 queue row stays open.
+- **Feedback:** closure rows were appended with status `fixed` (none disputed) for qxgmeeliw2, wauu9viisk, m7h20d0k5d, 5hz5rj2zpb and `batch:msse-fix-crops-batch5:mr-typo` (stems confirmed as printed and queued). The original rows were not edited.
+- **Lines changed:**
+  - `content/msse-math/pss-pyq-2026.jsonl` lines 14, 15, 24, 39, 42;
+  - `pup-pyq-2023.jsonl` line 2;
+  - `pup-pyq-2026.jsonl` line 46.
+- **Checks:**
+  - `node tools/validate-content.js --all` gives 0 errors in every bank; the only warning is the known msse-intel pruaz9g6bl `pyq-accept`.
+  - `node tools/validate-content.js msse-math --strict --sweep --base origin/deploy-scholar-r32` gives 0 errors and 0 warnings (16 draft, 4 flagged).
+- **For the reviewer:**
+  - qxgmeeliw2 stays labelled hard at toughness 4. Medium-hard would also be defensible if the auxiliary OB is not counted as a real step.
+  - 6e31iieos6 is now at the MSCE-easy floor.
