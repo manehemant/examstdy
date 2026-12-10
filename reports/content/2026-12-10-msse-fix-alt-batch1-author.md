@@ -117,3 +117,29 @@ Characters per answer clause (without the trailing separator); rank 1 = longest.
 - `git diff --stat`: `content/msse-intel/pss-pyq-2017.jsonl`, 5 insertions and 5 deletions, plus this report.
 - The edit script checked each item's starting rev and `flagged` status, and that each line round-trips byte-for-byte, before it wrote anything. It aborts unless exactly 5 lines change.
 - **Feedback:** there is no open feedback line for these five items. The only line naming any of them is in `reports/content/feedback/msse-pyq-old-2017.jsonl` (ahdd5b5ob6, hint, already `fixed`), and `msse-intel-fix-alt-2017.jsonl` has none. The batch-method note on zikcve4gms (line 10) is followed here: same feature list, no key-only padding, and the rank spread is reported. That note stays open for the remaining template-phrase batches.
+
+## Round 2: explanation fixes on Q72 and Q75
+
+- **Trigger:** `reports/content/2026-12-10-msse-fix-alt-batch1-review.md` (FAIL on the Q72 and Q75 explanations only) and feedback lines 12 and 13 in `reports/content/feedback/msse-intel-fix-alt-2017.jsonl`.
+- **Changed:** `content/msse-intel/pss-pyq-2017.jsonl`, the two lines for msse-intel:ahdd5b5ob6 and msse-intel:y7jmwzi3sp. On each, only `content.en.explanation` and the note on the current (unreleased) `revisions` entry changed. The alt, key, `optionMarks`, hint, stem, options, review log and status (draft) are untouched. Every other item in the file is untouched (`git diff --stat`: 2 insertions, 2 deletions). I edited with exact string replacement, so no other byte on those lines moved.
+- **Locales:** neither item has a separate `mr` block; `content.en` holds the Marathi (single-language PYQ precedent), so the one explanation per item is the Marathi one. There is no translation to keep in draft.
+- **Rev:** left at 4 (Q72) and 2 (Q75). Both revs are unreleased and already above `origin/production` (3 and 1), so the validator's rule (a changed question needs a rev above the base) is met without a bump, and the brief says to bump only if required. I extended the current revisions note ("Same rev, before release …") instead of adding rev 5 / rev 3, which the reviewer's fix line had suggested. If the reviewer wants the extra rev anyway, that's a one-field change.
+
+### Q72 (msse-intel:ahdd5b5ob6)
+- **Before:** "वर्तुळाचे चार भाग आहेत आणि आकृती दोन्ही अक्षांभोवती सममित आहे: एका भागात लहान वर्तुळ असेल तर समोरच्या भागात तसेच. रिकाम्या भागात लहान वर्तुळ आणि पट्टी असलेली आकृती पहिली."
+- **After:** "वरच्या दोन भागांत उभ्या रेषेच्या दोन्ही बाजूंना एकेक काळा ठिपका आहे: डाव्या आणि उजव्या भागांतील खुणा उभ्या रेषेच्या दोन्ही बाजूंना जोडीने येतात. त्याच नियमाने खालच्या डाव्या भागातील लहान पोकळ वर्तुळ रिकाम्या खालच्या उजव्या भागात येते. पर्यायांपैकी फक्त पहिल्या आकृतीत लहान पोकळ वर्तुळ आहे."
+- **Change from the reviewer's text:** "डावा आणि उजवा भाग जोडीने जुळतात" became "डाव्या आणि उजव्या भागांतील खुणा उभ्या रेषेच्या दोन्ही बाजूंना जोडीने येतात". The pairing is of the marks across the vertical line, not a mirror of the shapes (the curved piece bows left on both sides), so the explanation now says so.
+- **Against the alt:** top-left and top-right each hold a black dot; bottom-left holds the small open circle; bottom-right is blank; only (1)'s box holds a small open circle ((2) a dot, (3) a dot in the wider section, (4) a triangle). Applied as written, the rule picks (1) only, key [0].
+
+### Q75 (msse-intel:y7jmwzi3sp)
+- **Before:** "प्रश्नाकृतीत चौरसात कर्ण, तिरप्या रेषा आणि वर्तुळ आहेत. MSCE च्या अंतिम उत्तरसूचीनुसार पहिली आणि चौथी दोन्ही आकृत्या त्यात लपलेल्या आहेत: दोन्हींना एक वक्र बाजू आणि दोन सरळ बाजू आहेत आणि त्या वर्तुळ व तिरप्या रेषांनी बनलेल्या भागांशी जुळतात."
+- **After:** "प्रश्नाकृतीत चौरसात कोपऱ्यांतून आणि बाजूंच्या मध्यांतून जाणाऱ्या तिरप्या रेषा, एक वर्तुळ आणि एक मोठा कंस आहेत. MSCE च्या अंतिम उत्तरसूचीनुसार पहिली आणि चौथी दोन्ही आकृत्या त्यात लपलेल्या आहेत, म्हणून दोन्ही उत्तरांना पूर्ण गुण मिळतात: पहिलीला तीन सरळ बाजू आणि एक वक्र बाजू आहे, चौथीला दोन सरळ आणि दोन वक्र बाजू आहेत; त्या वर्तुळ, मोठा कंस आणि तिरप्या रेषांनी बनलेल्या भागांशी जुळतात."
+- **Change from the reviewer's text:** one added clause, "म्हणून दोन्ही उत्तरांना पूर्ण गुण मिळतात". I checked the scoring first: `key.correct` is [0], there is no `acceptSets`, `optionMarks` is [2,0,0,2] and `key_note` is "1 OR 4", so both (1) and (4) earn full marks and the clause matches what practice does.
+- **Against the alt:** no diagonals named; every line in the alt has an end at a corner or an edge midpoint (or the right-side point "about halfway"); the edge counts match the alt's own counts for (1) and (4).
+
+### Self-check (round 2)
+- I re-solved both items from the alt plus the new explanation: Q72 leads only to (1); Q75 leads to (1) or (4), as MSCE's key accepts.
+- Marathi: spelling and agreement read through by hand (भागांत/भागांतील, आकृत्या … लपलेल्या आहेत, पहिलीला … आहे / चौथीला … आहेत). It still needs the usual proofread.
+- `node tools/validate-content.js msse-intel --strict --base origin/production`: **0 errors, 1 warning** (the existing `pyq-accept` on pruaz9g6bl, 2018 Q36, out of scope). Counts: 1224 items, 1171 approved, 2 draft (these two), 31 flagged, 20 retired.
+- **Feedback:** lines 12 (y7jmwzi3sp) and 13 (ahdd5b5ob6) set to `fixed`, with `fixedIn` and a note. Lines 14 (muaj2on6ty, explanation-loose) and 15 (p9p3gu4wqa, length-cue batch note) stay `open` on purpose: line 14 says not to edit that item now (it was approved in b814b66b, and editing it needs a flag), and line 15 is a note for the template batch, with no change to the item.
+- Not committed; no promote or approve run.
