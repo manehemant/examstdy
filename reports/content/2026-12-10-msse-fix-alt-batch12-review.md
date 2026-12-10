@@ -189,3 +189,28 @@ I appended lines 2 to 5. Line 1 is untouched.
   - Hint giveaways: 0/3.
   - Marathi fixes required: 0.
   - Item-level alt cue faults: 0/3. The one print-level cue is the uhsvgyzhhf level fault itself.
+
+## Re-check (2026-12-10, author round 2, commit 7dd20b10)
+
+Scope: msse-intel:uhsvgyzhhf (2018 PSS Q74) only, on the level fault in feedback line 2. The author's reply is feedback line 6.
+
+- **Diff (`git diff HEAD~1 -- content/msse-intel/pss-pyq-2018.jsonl`):** only this item's line changed, and only in three places.
+  - `packs.msse-7.level`: hard → medium.
+  - `difficulty`: label hard → medium, toughness 4 → 1. irt is unchanged.
+  - The batch 12 rev 2 `revisions` note gains a "Round 2" sentence. It cites the review and feedback line 2, gives the reason (the whole dot matches only (1), so one feature removes all three distractors with no unfolding), and says no other field changed.
+  - Not touched: key, fixedOrder, content (en and mr), fig.alt, hint, provenance, notes, `rev` (still 2), `content.mr.tr.rev` (2), and review.status (draft) and its log. No other item in the file changed. The commit's only other files are the author report and feedback line 6.
+- **Bookkeeping:** line 2 asked for a rev bump and a review.log entry. Under the operator's standing instruction from the batch 7 ruling ("extend the batch's revision entry rather than bumping rev twice"), the author extended the rev 2 entry instead. I accept this. The item is already draft at rev 2 from this batch, with nothing served in between, and it matches fo8y8eao3p, whose batch 8 round 2 was added to its rev 3 entry. The entry's earlier "Level kept at hard" sentence is superseded by the Round 2 sentence that follows it. It reads in order and is not an error.
+- **Shape against the precedents:** fo8y8eao3p (pup-pyq-2017) and z8blkxn0n5 (pup-pyq-2018) carry `packs.<pack>.level` "medium", `difficulty` medium/1, the reason in the revisions entry, and notes left unchanged. uhsvgyzhhf now has the same shape (pack msse-7 rather than msse-4). Medium is the lowest served level in msse-7 (levelPrior: class-7 and class-6 both medium; owner rule 2026-11-20), so t1 is in band. As ruled, the item leaves practice under the PYQ floor and stays in the 2018 PSS full paper.
+- **Validate:** `node tools/validate-content.js msse-intel --strict --sweep` (at 7dd20b10) gives 1224 items, **0 errors** and 1 warning. The warning is the old `pyq-accept` on pruaz9g6bl (owner-blocked), not this item. No generator is involved.
+- **No new blind solve:** key, alt, explanation, hint and Marathi are byte-identical to the round I passed on everything except level.
+
+**uhsvgyzhhf: PASS.** It may be promoted now. Feedback line 2 is closed (closing line 7).
+
+- **Spot-check (for the owner):** with seed 20261210 and one passed item in this re-check, the pick is **msse-intel:uhsvgyzhhf** (`img/pss-2018-p2-both-q74.png`).
+  - The question's dot is whole and sits just inside the bottom edge.
+  - Only (1) has whole dots: eight of them, two by each side.
+  - Level medium t1, pack msse-7.
+- **Batch 12 now:** all 3 items are promotable. ann2hodhb4 and habjtw237l were already promoted and approved in 63a62373. The coordinator promotes uhsvgyzhhf and the owner approves.
+- **Open blocking faults:** 0 of 3 (0%, 95% Clopper-Pearson 0% to 70.8%). habjtw237l's non-blocking alt nit (line 3) stays open for its next touch.
+
+**Re-check result: PASS.**
