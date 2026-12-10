@@ -296,7 +296,7 @@ function disputeLanguage(PY, id, kd) {
   if (!global.I18N_STRINGS) require(path.join(ROOT, "core", "strings.js"));
   const had = global.I18N;
   const as = (l, f) => { global.I18N = { lang: () => l }; try { return f(); } finally { if (had) global.I18N = had; else delete global.I18N; } };
-  const MR = { off: "येथे गुण अधिकृत उत्तरसूचीनुसार दिले आहेत.", prov: "येथे गुण परीक्षा परिषदेच्या तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", solved: "येथे गुण आम्ही स्वतः सोडवलेल्या उत्तरसूचीनुसार दिले आहेत." };
+  const MR = { off: "येथे गुण परीक्षेच्या अधिकृत उत्तरसूचीनुसारच दिले आहेत.", prov: "येथे गुण परीक्षा परिषदेच्या तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", solved: "येथे गुण आम्ही प्रश्न स्वतः सोडवून तयार केलेल्या उत्तरसूचीनुसार दिले आहेत." };
   const en = as("en", () => kd.map(q => PY.disputeHtml(q))), mr = as("mr", () => kd.map(q => PY.disputeHtml(q)));
   const enEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const enOk = kd.every((q, i) => en[i].startsWith('<div class="pyq-dispute"><b>Disputed key.</b> ') && en[i].includes(enEsc(q._pyq.disputeNote)) && /Marked here by (the official key|MSCE's provisional key|our solved key)\.<\/div>$/.test(en[i]));
