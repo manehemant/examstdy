@@ -26,6 +26,8 @@
  * Release 24 (tester Lows 1 and 2 of r22): up to 480 px wide the button is in a row above the
  * figure, right-aligned, and the picture has the full column (the lane stays wider); after that
  * time-up, focus is on the results heading.
+ * Release 25 (tester Low 1 of r24): after that time-up the results are scrolled to the top, with
+ * the focused heading on screen.
  *
  *   node tests/scholar-r22-test.js         Node, then the browser
  *   node tests/scholar-r22-test.js node    without the browser
@@ -77,8 +79,8 @@ function nodeChecks() {
     css.indexOf("@media (max-width: 480px) {\n  .qt-fig:not(") > css.indexOf("left: calc(anchor(right) + 0.5rem)"),
     "phones (480 px and below): the button in a 2rem row above the figure, right-aligned (to the picture where anchored), no lane, except the landing's height-fitted five; after the lane rules");
   const mk = read("core/mock.js");
-  check(/const zoom = document\.getElementById\("figZoom"\);\s*if \(zoom && zoom\.open\) \{\s*zoom\.addEventListener\("close", \(\) => \{[^}]*h\.focus\(\{ preventScroll: true \}\);\s*\}, \{ once: true \}\);/.test(mk),
-    "mock results: with the figure view open (time-up), the results heading takes focus once the view closes");
+  check(/const zoom = document\.getElementById\("figZoom"\);\s*if \(zoom && zoom\.open\) \{\s*zoom\.addEventListener\("close", \(\) => \{\s*if \(!h\.isConnected \|\| !h\.getClientRects\(\)\.length\) return;\s*root\.scrollTo\(\{ top: 0, behavior: "instant" \}\);[^}]*h\.focus\(\{ preventScroll: true \}\);\s*\}, \{ once: true \}\);/.test(mk),
+    "mock results: with the figure view open (time-up), once the view closes the page goes to the top at once (r25) and the results heading takes focus");
   const lp = read("core/landing.js");
   check(/col = Math\.max\(1, \(\(img\.closest\("\.lp-stem"\) \|\| box\)\.clientWidth \|\| d\[0\]\) - pad\)/.test(lp), "the landing's fit sizes the figure to the column less the button's lane");
   const qt = read("core/qtypes.js");
@@ -86,12 +88,19 @@ function nodeChecks() {
     "the view closes itself when its figure is gone or hidden (a paper's time running out)");
   check(/function close\(\) \{ if \(dlg && dlg\.open\) \{ dlg\.close\(\); closed\(\); \} \}/.test(qt) && /if \(eat > 0\) \{ eat--;[^\n]*push\(\); return; \}\s*if \(dlg && dlg\.open\)/.test(qt),
     "close then reopen: closing drops the history entry at once, and the old Back is eaten before it can close the reopened view");
+  // r25: the view's own Back put back the page's scroll from when it opened (undoing the results'
+  // move to the top after a time-up); the entry under the view's is "manual" until that Back is past.
+  check(/h\.scrollRestoration = "manual";\s*h\.pushState\(/.test(qt) && /if \(mode !== null\) unhold\(\);\s*if \(eat > 0\)/.test(qt) &&
+    /function unhold\(\) \{\s*setTimeout\(\(\) => \{\s*if \(mode === null \|\| \(root\.history\.state && root\.history\.state\.figZoom\)\) return;\s*try \{ root\.history\.scrollRestoration = mode; \}/.test(qt),
+    "the view's history entry: the entry under it has scroll restoration off, so its Back leaves the page's scroll alone; the page's own setting comes back after");
   const idx = read("index.html");
   const v = (re) => Number((re.exec(idx) || [])[1]);
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(v(/core\/strings\.js\?v=(\d+)/) >= 34 && v(/core\/qtypes\.js\?v=(\d+)/) >= 18 && v(/core\/qlink\.js\?v=(\d+)/) >= 12 && v(/core\/landing\.js\?v=(\d+)/) >= 11 &&
     v(/styles\.css\?v=(\d+)/) >= 86 && v(/core\/mock\.js\?v=(\d+)/) >= 28 && Number(sw && sw[1]) >= 168,
     "versions: strings v34, qtypes v18, qlink v12, landing v11, styles v86, mock v28, SHELL_VERSION 168 (or later)", sw && sw[1]);
+  check(v(/core\/strings\.js\?v=(\d+)/) >= 35 && v(/core\/qtypes\.js\?v=(\d+)/) >= 19 && v(/core\/mock\.js\?v=(\d+)/) >= 29 && v(/core\/pyq\.js\?v=(\d+)/) >= 24 && Number(sw && sw[1]) >= 169,
+    "r25 versions: strings v35, qtypes v19, mock v29, pyq v24, SHELL_VERSION 169 (or later)", sw && sw[1]);
 }
 
 // ── Browser ──
@@ -347,6 +356,16 @@ async function signedIn(browser, base, errors, lang, size) {
         `${tag}: the time runs out with the view open: the paper submits, the view closes and drops its history entry, the results stay`, { openNow, shut, tu });
       // r24 (tester Low 2 of r22): focus on the results heading, as after Submit, not on <body>.
       check(tu.focus === "mkResTitle", `${tag}: after the time-up with the view open, focus is on the results heading`, tu.focus);
+      // r25 (tester Low 1 of r24): the results start at the top, the focused heading on screen, as
+      // after Submit (they stayed at the figure's scroll, the heading hundreds of px above the
+      // screen). Measured again a little later: nothing scrolls them back down.
+      const view = () => page.evaluate(() => { const r = document.getElementById("mkResTitle").getBoundingClientRect(); return { y: Math.round(scrollY), top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, sr: history.scrollRestoration }; });
+      const v1 = await view();
+      await L.sleep(1200);
+      const v2 = await view();
+      const seen = (v) => v.top >= 0 && v.bottom <= v.h;
+      check(seen(v1) && seen(v2) && v2.y === v1.y, `${tag}: after that time-up the results are scrolled to the top: the heading is on screen (top ${v1.top} px, scrollY ${v1.y}; ${v2.top} px a second later)`, { v1, v2 });
+      check(v2.sr === "auto", `${tag}: the page's scroll restoration is back to "auto" once the view's entry is gone`, v2.sr);
       await L.sleep(300);
       const rtag = `paper review ${tag0}`;
       const item = `.mk-review-list .pf-review-item[data-mk-item="${idx}"]`;

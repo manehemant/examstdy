@@ -487,15 +487,28 @@
   // In the review of a disputed question: provenance.pyq.key_dispute ("UPSC's key: option (c). Many solvers argue ..."),
   // then which key the paper was marked by, from q._pyq.keySource: our solved key (no official key found),
   // the examiner's provisional key, or the official key.
+  // In the page's language (r25, tester Info 1 of r23: English on Marathi pages), from core/strings.js
+  // pyq.disputed / pyq.marked*; the English here is the line as it always was. Marathi names the
+  // provisional key's examiner in the genitive (परीक्षा परिषदेच्या), as metaText names it as agent.
+  const KEY_EN = { "pyq.disputed": "Disputed key.", "pyq.markedSolved": "Marked here by our solved key.", "pyq.markedProvisional": "Marked here by {body}'s provisional key.",
+    "pyq.markedOfficial": "Marked here by the official key.", "pyq.ofName": "{body}" };
+  function keyWord(k) { const l = lang(), e = (root.I18N_STRINGS || {})[k]; return (e && typeof e[l] === "string" ? e[l] : null) || KEY_EN[k] || ""; }
   function markedBy(q) {
     const ks = q._pyq.keySource;
-    if (ks === "solved") return "Marked here by our solved key.";
-    if (ks === "official-provisional") { const e = examConfig(q); return "Marked here by " + (e ? e.examiner : String(q._pyq.exam).split(" ")[0]) + "'s provisional key."; }
-    return "Marked here by the official key.";
+    if (ks === "solved") return keyWord("pyq.markedSolved");
+    if (ks === "official-provisional") {
+      const e = examConfig(q), name = e ? e.examiner : String(q._pyq.exam).split(" ")[0];
+      const body = lang() !== "mr" ? name : MSCE.includes(name) || name === "MSCE" ? keyWord("pyq.ofMsce") : COMMISSIONS.includes(name) ? keyWord("pyq.ofCommission") : keyWord("pyq.ofName").replace("{body}", name);
+      return keyWord("pyq.markedProvisional").replace("{body}", body);
+    }
+    return keyWord("pyq.markedOfficial");
   }
+  // The item's own note (provenance.pyq.key_dispute) is written in English only (content/PYQ.md), so a
+  // Marathi page shows the fixed words alone rather than an English sentence inside Marathi.
   function disputeHtml(q) {
     if (!isDisputed(q)) return "";
-    return '<div class="pyq-dispute"><b>Disputed key.</b> ' + esc(q._pyq.disputeNote || "") + " " + esc(markedBy(q)) + "</div>";
+    const note = lang() === "mr" ? "" : esc(q._pyq.disputeNote || "") + " ";
+    return '<div class="pyq-dispute"><b>' + esc(keyWord("pyq.disputed")) + "</b> " + note + esc(markedBy(q)) + "</div>";
   }
   // "As of 2019": a past question whose answer may have changed since.
   function asOfText(q) { return isOutdated(q) ? "As of " + q._pyq.asOf + ": the answer may have changed since" : ""; }

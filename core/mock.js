@@ -976,11 +976,17 @@
     // (core/qtypes.js figZoom), and focus comes here then, unless something else already has it.
     // Still on the view's close button counts as nobody's: the browser moves focus off a closed
     // dialog only at its next style update, after this event.
+    // The page also stayed at the figure's scroll, the heading far above the screen (r25, tester
+    // Low 1 of r24): showScreen's smooth scroll to the top didn't hold under the modal, so the top
+    // comes now, at once, before the focus (and the view's own Back no longer puts the old scroll
+    // back, core/qtypes.js push).
     const zoom = document.getElementById("figZoom");
     if (zoom && zoom.open) {
       zoom.addEventListener("close", () => {
+        if (!h.isConnected || !h.getClientRects().length) return;
+        root.scrollTo({ top: 0, behavior: "instant" });
         const a = document.activeElement;
-        if ((!a || a === document.body || zoom.contains(a)) && h.isConnected && h.getClientRects().length) h.focus({ preventScroll: true });
+        if (!a || a === document.body || zoom.contains(a)) h.focus({ preventScroll: true });
       }, { once: true });
     }
   }

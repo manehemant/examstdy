@@ -277,8 +277,26 @@
       if (!eat) push();
       watchFig();
     }
+    // The entry under the view's is made "manual" before the push (r25, tester Low 1 of r24): its
+    // Back put back the page's scroll from when the view opened, which undid the results' move to
+    // the top after a paper's time ran out under the view (core/mock.js showResults). The page's
+    // own setting comes back a task after that Back, once the browser has passed its restore.
+    let mode = null;
     function push() {
-      try { root.history.pushState(Object.assign({}, root.history.state, { figZoom: true }), "", root.location.href); pushed = true; } catch (_) { pushed = false; }
+      try {
+        const h = root.history;
+        if (mode === null) mode = h.scrollRestoration || "auto";
+        h.scrollRestoration = "manual";
+        h.pushState(Object.assign({}, h.state, { figZoom: true }), "", root.location.href);
+        pushed = true;
+      } catch (_) { pushed = false; }
+    }
+    function unhold() {
+      setTimeout(() => {
+        if (mode === null || (root.history.state && root.history.state.figZoom)) return;
+        try { root.history.scrollRestoration = mode; } catch (_) {}
+        mode = null;
+      }, 0);
     }
     // The screen moved on under the view (tester, fix round 1: a timed paper's time ran out and
     // core/mock.js showed the results with the view still over them): its figure is gone or
@@ -312,6 +330,7 @@
     // An earlier close's own Back comes first: reopened meanwhile, the view stays open and gets
     // its history entry now (open() held it back).
     root.addEventListener("popstate", (e) => {
+      if (mode !== null) unhold();
       if (eat > 0) { eat--; e.stopImmediatePropagation(); if (!eat && dlg && dlg.open && !pushed) push(); return; }
       if (dlg && dlg.open) { e.stopImmediatePropagation(); pushed = false; close(); return; }
       // Forward onto an old entry of ours: the same page, nothing to do.

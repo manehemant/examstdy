@@ -654,6 +654,16 @@
     "pyq.byMsce": { en: "MSCE", mr: "परीक्षा परिषदेने", dom: false },
     "pyq.byCommission": { en: "the commission", mr: "आयोगाने", dom: false },
     "pyq.byName": { en: "{body}", mr: "{body}ने", dom: false },
+    // A disputed key in the review, and which key marked the question there (core/pyq.js disputeHtml,
+    // markedBy; r25). "Official" is the examiner's key, never ours. {body} of the provisional key is
+    // its examiner in the genitive in Marathi (pyq.of*); the English keeps the examiner's name.
+    "pyq.disputed": { en: "Disputed key.", mr: "उत्तरसूचीवर शंका.", dom: false },
+    "pyq.markedOfficial": { en: "Marked here by the official key.", mr: "येथे गुण अधिकृत उत्तरसूचीनुसार दिले आहेत.", dom: false },
+    "pyq.markedProvisional": { en: "Marked here by {body}'s provisional key.", mr: "येथे गुण {body} तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", dom: false },
+    "pyq.markedSolved": { en: "Marked here by our solved key.", mr: "येथे गुण आम्ही स्वतः सोडवलेल्या उत्तरसूचीनुसार दिले आहेत.", dom: false },
+    "pyq.ofMsce": { en: "MSCE", mr: "परीक्षा परिषदेच्या", dom: false },
+    "pyq.ofCommission": { en: "the commission", mr: "आयोगाच्या", dom: false },
+    "pyq.ofName": { en: "{body}", mr: "{body}च्या", dom: false },
     "pyq.byTopic": { en: "Practise by topic", mr: "प्रकरणानुसार सराव" },
     "pyq.from": { en: "Past papers from", mr: "मागील प्रश्नपत्रिका: या वर्षापासून" },
     "pyq.to": { en: "to", mr: "या वर्षापर्यंत" },
