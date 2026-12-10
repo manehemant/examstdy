@@ -76,3 +76,18 @@
 3. **habjtw237l (2)'s ring:** about 5 px above the hatched part's point at ×1 (`q74e`, ×6). The alt says "almost touching", not "touching".
 4. **uhsvgyzhhf (1)'s dots:** whole circles lying against the edges (the side dots overlap the edge line by a pixel or two at ×3). The alt says "against the edge", which the question's dot (about 1 px inside) also fits.
 5. **uhsvgyzhhf level:** hard t4 under the folding norm (mh t3 possible).
+
+## Round 2
+
+- **Author:** xp-content-author, 2026-12-10. Same worktree and branch (head 63a62373; changes not committed).
+- **Finding fixed:** feedback line 2 (review `reports/content/2026-12-10-msse-fix-alt-batch12-review.md`): msse-intel:uhsvgyzhhf, level-mismatch (hard plays easy). Accepted: the question's dot is whole and only (1) has whole dots ((2), (3) and (4) have half dots cut off at the edge), so matching the dot's kind gives the key without unfolding. This is the fo8y8eao3p / z8blkxn0n5 shape. My round 1 note 5 (folding norm) is withdrawn.
+- **Field diff (`content/msse-intel/pss-pyq-2018.jsonl`, line 57 only):**
+  - `packs.msse-7.level`: `"hard"` → `"medium"`
+  - `difficulty.label`: `"hard"` → `"medium"`
+  - `difficulty.toughness`: `4` → `1` (`irt` unchanged)
+  - `revisions[0]` (rev 2, batch 12): note extended with a "Round 2 (2026-12-10, ...)" sentence giving the reason and the precedents, as fo8y8eao3p's batch 8 round 2 was.
+- **Not changed:** `rev` (stays 2, no second bump, on the coordinator's instruction), `content.mr.tr.rev`, `review.status` (draft) and `review.log` (no entry; the item is still draft from this batch), and every other field. The other items and lines are byte-identical, and `content/_pyq-keys/*` is untouched. ann2hodhb4 and habjtw237l (approved) are untouched.
+- **Effect:** the item leaves practice (PYQ.inPractice floor) and stays in the 2018 PSS full paper as printed.
+- **Edits:** Edit tool, three anchored replacements inside the item's line (the Bash write route was denied in this session).
+- **Validate:** `node tools/validate-content.js msse-intel --strict --base origin/production`: 0 errors, 1 warning (pre-existing `pyq-accept` on msse-intel:pruaz9g6bl, line 14, not in this batch). `git diff --stat`: 1 file, 1 line changed in content.
+- **Feedback:** line 6 appended to `reports/content/feedback/msse-intel-fix-alt-batch12.jsonl` (`status: fixed`). Lines 1 to 5 are unchanged (append-only). Line 3 (habjtw237l alt precision, "at the next touch only") is not acted on, since the item is approved and out of scope.
