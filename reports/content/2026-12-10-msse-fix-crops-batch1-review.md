@@ -77,3 +77,52 @@
 
 ## Feedback appended (rows 28–33)
 Rows 28 (c55s8dhgu5 level, open), 29–32 (is34mpwipm, 1bfot1qlsz, 08cpmyb19f, aui2lmzf17 closed) and 33 (solver checklist, open). Rows 14 and 27 (the Marathi proofread) stay open for the operator.
+
+## Round 2 change audit (2026-12-10): msse-intel:c55s8dhgu5, line 31
+
+> Recorded verbatim by the operator. Tree `.claude/worktrees/crops-b1`, branch `msse-fix-crops-batch1` @ 21ffb467, against round 1 at 921295e7. Bash was refused in the reviewer's session, so there was no `git diff` and no validator run. I compared by reading line 31 at the head against the round-1 record of the row: this report, scorecard 8 and feedback rows 9, 26, 28 and 34. The git-level proof that nothing else changed is the operator's `validate-content.js msse-intel --strict --sweep --base 59e7f8c4` at 21ffb467 (0 errors, the known pruaz9g6bl warning), plus the diff summary of one content line plus reports.
+
+**Result: PASS**
+
+- **Level (row 28):** the change is in.
+  - `packs.msse-7.level` is `medium-hard`, `difficulty.label` is `medium-hard` and `difficulty.toughness` is 3.
+  - That is the same field pattern as the medium-hard / 3 siblings Q27 and Q28 (lines 5 and 6) and aui2lmzf17 (line 4).
+  - It is within the msse-7 band and is not easy. The honest solve still needs a fold step: square against diamond, and the half-circle copied to all four slanted edges. That is more than medium, as ruled.
+- **Records:**
+  - rev is 2 and `content.mr.tr.rev` is 2. There is no `resetProgress`.
+  - There is still one revisions entry (rev 2). Its note ends with a Round 3 sentence that cites this report and row 28, and says why the level dropped.
+  - Status is draft. The review log is unchanged; its tail is approved → flagged → draft.
+- **Nothing else moved** (checked by reading):
+  - The key is `[2]` (option 3) and `fixedOrder` is true. The options are four "Figure (n)" labels in en and mr.
+  - The stem, the explanation (en and mr) and the hint (en and mr) are unchanged.
+  - The alt reads as corrected in round 1. It describes all four answer figures alike and names none.
+  - The fig src is `img/pss-2023-p2-both-q49.png`, and the provenance, pyq block and notes are unchanged.
+  - I opened the image again. It is the round-1 crop: both headings, the question hexagon, and the four answer hexagons with their (1)–(4) labels. There is no number, stem or rule in it.
+- **Key, solved again without looking at the stored key:**
+  - The hexagon is folded into quarters.
+  - The centre-corner square opens into a big centre square, the half-circle on the slanted edge appears on all four slanted edges, and the triangle on the top fold opens into full triangles at the top and bottom.
+  - That is figure 3. It matches the stored key and `_pyq-keys` 49:3.
+- **Explanation and hint:** the explanation still agrees with the key, and the hint still names only a method. Neither shares a word with the key that would settle an option without the figure.
+- **No-solve cues:** no change from round 1. As MSCE's printed options, the key is still the majority choice on every part (recorded as information). That was weighed in the level ruling.
+
+**Final promotable ids for the batch (12 of 12):**
+- msse-en: klao4wnqfg, nat2pxw02b, pw0y638mv9, r2w2cfc6oj, vwsla6xeqe
+- msse-intel: 08cpmyb19f, 1bfot1qlsz, aui2lmzf17, btsjxm7wq9, c55s8dhgu5, fj7ev3iaw4, is34mpwipm
+- Condition (as in round 1): the operator's validator runs at 21ffb467 are the git-level proof that `_pyq-keys` and every other row are untouched.
+
+**Spot-check sample for the owner:** 2% of 12, rounded up, is 1. Seed 20261210 mod 12 = 2. Index 2 of the sorted passed ids is still **msse-en:pw0y638mv9** (PUP P2 Q15, a masked crop). Adding c55s8dhgu5 sorts after index 2, so the sample is the same.
+
+**Error rates (12 items, 95% Wilson):**
+- Key errors: 0 of 12 (0–24.3%).
+- Crop errors: 0 of 12 (0–24.3%).
+- Items held at the end: 0 of 12 (0–24.3%).
+- Items that needed a level change after review: 1 of 12 = 8.3% (1.5–35.4%).
+
+**Release step:** after promotion, run `node tools/build-content.js`. The images ship under hashed names.
+
+**Still open, not blocking:**
+- Rows 14 and 27: the Marathi proofread, for the operator.
+- Row 33: the solver's checklist.
+
+## Feedback appended (row 35)
+Row 35 closes row 28 (and the author's row 34) for c55s8dhgu5.
