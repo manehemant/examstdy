@@ -562,7 +562,9 @@
     if ((root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST) && !inPreview()) return;
     installUi();
     const sections = paper.sections.map((s, i) => ({ ...s, want: (live.sections[i] || {}).want || 0 }));
-    run = { live, questions, paper, sections, pack: pack.id, st: null, shownAt: now(), savedAt: now(), timer: null, lastLeft: null, studyAt: 0 };
+    const nums = printedNums(!!paper.pyq, questions);
+    run = { live, questions, paper, sections, pack: pack.id, st: null, shownAt: now(), savedAt: now(), timer: null, lastLeft: null, studyAt: 0,
+      nums, of: nums ? Math.max(Number(paper.pyq.count) || 0, ...nums) : questions.length };
     root.showScreen("mkTest");
     run.studyAt = document.hidden ? 0 : now();
     $("mkTitle").textContent = live.label + (live.mini ? " · mini mock" : "");
@@ -644,6 +646,18 @@
     announce(run.sections[i].name + " has started.");
   }
 
+  // A past paper goes by its printed question numbers (provenance.pyq, q._pyq.n), not by place: where
+  // a question was left out (2026 PSS Class 8 Paper 2, English medium, has no printed Q12) the places
+  // run one behind from there, while stems still say "Question No. 67 to 71" (r32 tester note 1).
+  // Printed numbers are unique in every sitting of either medium, so the palette and review keep their
+  // order and simply skip the missing number; "of" is the printed paper's count. A mock, or a paper with
+  // any question lacking its number, goes by place throughout, as before. null: by place.
+  function printedNums(isPyq, qs) {
+    if (!isPyq || !qs.length || !qs.every(q => q && q._pyq && Number.isInteger(q._pyq.n) && q._pyq.n > 0)) return null;
+    const nums = qs.map(q => q._pyq.n);
+    return new Set(nums).size === nums.length ? nums : null;
+  }
+  const numAt = (i) => (run.nums ? run.nums[i] : i + 1);
   function stateOf(i) {
     const L = run.live, a = L.ans[i] !== null && L.ans[i] !== undefined, m = !!L.mark[i];
     if (!L.seen[i] && !a && !m) return "not-visited";
@@ -673,7 +687,7 @@
     $("mkLegend").innerHTML = Object.keys(STATES).map(k => `<li class="mk-legend-item"><span class="mk-pal-key mk-${k}" aria-hidden="true">${counts[k]}</span><span>${esc(STATES[k])}</span></li>`).join("");
     $("mkPalette").innerHTML = idx.map(i => {
       const st = stateOf(i);
-      return `<li><button type="button" class="mk-pal mk-${st}${i === L.cur ? " is-current" : ""}" data-mk-q="${i}"${i === L.cur ? ' aria-current="true"' : ""} aria-label="Question ${i + 1}, ${esc(STATES[st].toLowerCase())}${i === L.cur ? ", on screen" : ""}">${i + 1}</button></li>`;
+      return `<li><button type="button" class="mk-pal mk-${st}${i === L.cur ? " is-current" : ""}" data-mk-q="${i}"${i === L.cur ? ' aria-current="true"' : ""} aria-label="Question ${numAt(i)}, ${esc(STATES[st].toLowerCase())}${i === L.cur ? ", on screen" : ""}">${numAt(i)}</button></li>`;
     }).join("");
   }
   function newState(q) {
@@ -687,7 +701,7 @@
     run.st = newState(q);
     if (L.ans[i] !== null && L.ans[i] !== undefined) t.restore(run.st, L.ans[i], null);
     const sch = root.PYQ ? root.PYQ.schemeFor(q, schemeOf(pack, sec)) : schemeOf(pack, sec);
-    $("mkQNum").textContent = "Question " + (i + 1) + " of " + run.questions.length;
+    $("mkQNum").textContent = "Question " + numAt(i) + " of " + run.of;
     $("mkQSec").textContent = sec.name;
     $("mkQMarks").textContent = markingText(sch);
     const stim = $("mkStimulus");
@@ -1077,11 +1091,15 @@
     const used = [...new Set(e.items.map(it => it[1]))].sort((a, b) => a - b);
     const savedSec = (si) => (used.length === (e.sections || []).length ? e.sections[used.indexOf(si)] : null) || {};
     const groups = [];
+    // A past paper's review shows the printed numbers, as its palette did (printedNums); a question no
+    // longer in the bank has none to show, so it gets a dash rather than a place that could be another's.
+    const qs = e.items.map(it => byId.get(it[0]));
+    const nums = printedNums(!!e.pyq, qs.filter(Boolean)) ? qs.map(q => (q ? q._pyq.n : "–")) : null;
     e.items.forEach((it, i) => {
       const si = it[1];
       let g = groups.find(x => x.si === si);
       if (!g) { g = { si, name: (paper.sections[si] || {}).name || savedSec(si).name || say("mk.sectionN", { n: si + 1 }, "Section " + (si + 1)), html: [] }; groups.push(g); }
-      g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si]));
+      g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si], nums ? nums[i] : i + 1));
     });
     $("mkReview").innerHTML = groups.map(g => `<section class="mk-review-sec"><h3 class="mk-sub">${esc(g.name)}</h3><ol class="pf-review mk-review-list">${g.html.join("")}</ol></section>`).join("");
   }
@@ -1137,10 +1155,10 @@
     return `<section class="mk-published" id="mkResPublished"><h3 class="mk-sub">${esc(ELIG.publishedTitle)}</h3>` +
       pub.map(r => `<p class="mk-note">${esc(ELIG.published(r))}</p>`).join("") + cut + `</section>`;
   }
-  function reviewItem(p, q, it, i, sec) {
+  function reviewItem(p, q, it, i, sec, num) {
     const kind = { c: "correct", w: "wrong", p: "partial", b: "blank" }[it[4]] || "blank";
     const marks = it[3], secs = it[5], marked = !!it[6];
-    if (!q) return `<li class="pf-review-item pf-skipped"><details><summary><span class="pf-review-num">${i + 1}</span><span class="pf-review-status">This question is no longer in our bank</span></summary></details></li>`;
+    if (!q) return `<li class="pf-review-item pf-skipped"><details><summary><span class="pf-review-num">${esc(num)}</span><span class="pf-review-status">This question is no longer in our bank</span></summary></details></li>`;
     const t = root.QTYPES.of(q), a = it[2];
     const C = ctx(p), ch = C.chapter[q._section];
     const status = kind === "blank" ? "Not answered" : kind === "correct" ? "Correct" : kind === "partial" ? "Partly right" : "Wrong";
@@ -1149,7 +1167,7 @@
     const rec = Object.assign({}, q, root.QTYPES.recordExtra(q) || {}, saved ? { picked: saved.picked, response: saved.response, isCorrect: kind === "correct" } : { picked: null, response: null, isCorrect: false });
     const yours = saved ? t.yourAnswer(rec) : "";
     const rightAns = t.rightAnswer(rec);
-    return `<li class="pf-review-item pf-${cls}" data-mk-item="${i}"><details><summary><span class="pf-review-num">${i + 1}</span>` +
+    return `<li class="pf-review-item pf-${cls}" data-mk-item="${i}"><details><summary><span class="pf-review-num">${esc(num)}</span>` +
       `<span class="pf-review-status">${esc(status)}${marked ? " · marked for review" : ""}</span>` +
       `<span class="pf-review-chapter">${esc(ch ? ch.name : "")} · ${esc(clock(secs))}</span>` +
       `<span class="pf-review-marks">${esc(signed(marks))}</span></summary>` +

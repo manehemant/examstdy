@@ -4913,6 +4913,11 @@ body[data-guest] .pbar [data-open-settings] { display: none; }
 .mk-qcard { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .mk-qcard:focus { outline: none; }
 .mk-qcard .katex-display { overflow-x: auto; overflow-y: hidden; }
+/* The sticky .mk-bar is 180–210 px tall on phones (title, timer, Submit, section tabs), so a figure's
+   enlarge button taking focus (Tab, or focus coming back when the view closes) is scrolled clear of it
+   instead of staying under it (r28 tester info). One bar row from 1024 px. */
+.mk-test .qt-fig-zoom { scroll-margin-top: 14rem; }
+@media (min-width: 1024px) { .mk-test .qt-fig-zoom { scroll-margin-top: 5.5rem; } }
 .mk-unsaved { margin-top: 0.75rem; font-size: 0.82rem; font-weight: 700; color: var(--bad-text); }
 .mk-unsaved[hidden] { display: none; }
 .mk-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }

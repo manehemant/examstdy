@@ -591,7 +591,8 @@
     "mk.rule.save": { en: ". An answer you don't save doesn't count.", mr: ". जतन न केलेले उत्तर मोजले जात नाही." },
     "mk.rule.mark": { en: "saves your answer too and marks the question to come back to; an answered question marked for review is still marked.", mr: "उत्तर जतन करते आणि प्रश्न पुन्हा पाहण्यासाठी खूण करते; खूण केलेल्या प्रश्नाचे उत्तरही मोजले जाते." },
     "mk.rule.clear": { en: "removes a saved answer. Unanswered questions get no marks either way.", mr: "जतन केलेले उत्तर पुसते. न सोडवलेल्या प्रश्नाला गुण मिळत नाहीत." },
-    "mk.rule.end": { en: "When time runs out, the paper is submitted with your saved answers. You can submit earlier with", mr: "वेळ संपल्यावर जतन केलेल्या उत्तरांसह प्रश्नपत्रिका जमा होते. त्याआधी जमा करायची असल्यास:" },
+    // "उत्तरपत्रिका जमा", as mk.submitQ and mk.res.auto say it (r31 proofread advisory, r33).
+    "mk.rule.end": { en: "When time runs out, the paper is submitted with your saved answers. You can submit earlier with", mr: "वेळ संपल्यावर जतन केलेल्या उत्तरांसह उत्तरपत्रिका जमा होते. त्याआधी जमा करायची असल्यास:" },
     "mk.rule.keys": { en: "Keys: letters or numbers choose,", mr: "कळा: अक्षरे किंवा अंक दाबून पर्याय निवडा," },
     "mk.rule.enter": { en: "saves and moves on; Tab reaches every button.", mr: "उत्तर जतन करून पुढे जाते; Tab ने प्रत्येक बटणावर जाता येते." },
     // The question palette's screen-reader names (core/mock.js), outside the content area.
@@ -633,6 +634,12 @@
     // "उत्तरपत्रिका जमा" as the submit button and dialog the student just used say it
     // (mk.submit, mk.submitQ; r31 proofread; tester I2 of r29).
     "mk.res.auto": { en: "Submitted automatically when time ran out", mr: "वेळ संपल्यावर उत्तरपत्रिका आपोआप जमा झाली" },
+    // A mini mock's count (core/mock.js): the paper's tag and the results' meta line part, the history
+    // tag, and the start screen's bold lead (with its full stop). "छोटी सराव परीक्षा" as mk.mini;
+    // "प्रश्न" is the same for one or many, so no singular entry (r31 tester note, r33).
+    "mk.miniCount": { en: "Mini mock: {n} questions", mr: "छोटी सराव परीक्षा: {n} प्रश्न" },
+    "mk.miniCountLead": { en: "Mini mock: {n} questions.", mr: "छोटी सराव परीक्षा: {n} प्रश्न." },
+    "mk.miniTag": { en: "Mini · {n} questions", mr: "छोटी · {n} प्रश्न" },
     // A review heading for a section the pack no longer has and the saved entry doesn't name (r14 F4).
     "mk.sectionN": { en: "Section {n}", mr: "विभाग {n}", dom: false },
     // The Review button of a saved paper under Your mocks: its own word, since the English "Review"
