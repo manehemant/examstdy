@@ -326,3 +326,35 @@ Precedents were pulled with `prec.js` and `peek.js`, by syllabus topic, from the
 - **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
 - **Feedback file:** all three lines parse, with statuses fixed, wontfix and fixed.
 - **Marathi:** the new MR hint is shipped wording. The new MR explanation sentence needs the usual proofread. `tr.status` stays draft.
+
+## Round 3 (2026-12-10)
+
+- **Input:** quality review `reports/content/2026-12-10-msse-fix-alt-batch7-review.md` (9 of 10 pass; tl0qaqe70y held) and `reports/content/feedback/msse-intel-fix-alt-batch7.jsonl` lines 4 to 6.
+- **Changed:** one item, tl0qaqe70y (`pss-pyq-2023.jsonl` line 17). Fields: EN and MR explanation (last sentence) and the rev 3 `revisions` entry (one sentence appended). No rev bump, no status change (still draft), no `review.log` entry. Stems, options, key, image, alt, hint, level, `notes` and `content/_pyq-keys/*` are untouched. A field diff against HEAD shows only `content.en.explanation`, `content.mr.explanation` and `revisions[1].note` changed on that one line, with 61 lines before and after.
+
+### tl0qaqe70y: the slanting point at the end of the stem
+- **The reviewer is right, and my round 1 record was wrong.** I checked on the print (`content/msse-intel/img/pss-2023-p2-both-q38.png`) at native size, on the reviewer's raw tip crops (`%TEMP%\alt7rev\q38a1bot.png`, `q38a2tip.png`, `q38a3tip.png`, `q38a4tip.png`), and on my own round 1 sheet `%TEMP%\alt7\q38a.png`. That sheet puts the scripted water image and the scripted half turn beside the four raw answers. Python was blocked this session, so I made no new crops.
+  - Question: the point's low corner is on the left.
+  - Scripted water image: high corner on the left. (3) is the same, so the key holds, tip included.
+  - Scripted half turn: high corner on the right. (4) has it on the left, so (4) is not exactly the half turn.
+  - Left-right mirror: needs the low corner on the right. (1) has it on the left, so (1) is not exactly the mirror.
+  - (2): high corner on the right, so it differs from the water image in the point as well as in the arrow.
+- **Where round 1 went wrong:** on the ×1.8 side-by-side I matched the large parts (bar, stepped edge, arrow, bumps) and took the small tip as matching without checking it. "Exactly" was claimed on parts I had not compared.
+- **So these round 1 statements above are wrong:** in the item section, "(4) is the question turned half a turn, exactly", "(1) is the left-right mirror (bar still at the top, stepped edge on the right)" (the parenthesis is true, the named move is not exact) and "(2) is the flip with the arrow still pointing down" (it also differs at the tip). "(3) is the question flipped top to bottom, exactly" stands. In the Levels table, "(4) (stepped edge) are one-detail traps" undercounts (4) by the tip. The reviewer kept mh t3 on its own basis (line 5), so the level does not change. The text above is left as written; this section corrects it.
+- **Explanation, new last sentence** (the reviewer's wording, unchanged; every clause checked on the print):
+  - EN: "Figure (1) keeps the bar at the top and moves the stepped edge to the right, figure (2) leaves the arrow pointing down, and figure (4) has the stepped edge on the right."
+  - MR: "आकृती (1) मध्ये पट्टी वरच आहे व पायऱ्यांची कड उजवीकडे गेली आहे, आकृती (2) मध्ये बाण खालीच दाखवतो, आणि आकृती (4) मध्ये पायऱ्यांची कड उजवीकडे आहे."
+  - The optional tip clause for (2) is left out. It is true, but the arrow already rules (2) out. Adding it would mean describing a feature that the alt does not describe for any option.
+  - The rest of the explanation is unchanged and true. "the stem's point to the top" names where the point goes, not which way it slants.
+- **Record:** the rev 3 revisions note keeps its round 1 sentence and gains a "Round 3 correction" sentence.
+
+### Feedback lines
+- **Line 4 (tl0qaqe70y, to author) → `fixed`.**
+- **Line 5 (level norm, info):** noted. Later analogy relabels will cite it. No change.
+- **Line 6 (length cue):** acknowledged, no change now. The key has never been strictly longest across the 12 pooled items (batch 6 and 7). In this report's round 1 table I called "Longest 0.83 (−16.7)" no cue. That reading was wrong, because a rule that never picks the key rules options out. The fj7ev3iaw4 evening-out (above, "Length") is the tuning the reviewer names. For batch 8: lengths either fall as the wording falls or all four clauses are brought within about 2 characters by parallel wording, never adjusted only when the key is longest. "Never the strictly longest" and "never the strictly shortest" will be reported with pooled counts across batches. The line stays open for batch 8.
+- **Line 7** is addressed to the solver.
+
+### Self-check
+- **Validator** (`node tools/validate-content.js msse-intel --strict --base origin/production`): 0 errors, 1 warning (the existing pyq-accept on pruaz9g6bl). Counts: 1224 items (1163 approved, 10 draft, 31 flagged, 20 retired).
+- **Banned words:** the explanation is not checked against the alt list, but the new sentence names no move ("mirror", "half turn" and "flipped" are gone from the last sentence).
+- **Marathi:** the new MR sentence is the old one with the two parentheses and "उलटलेली आहे पण" removed, plus "मध्ये" for (2). It needs the usual proofread. `tr.status` stays draft.
