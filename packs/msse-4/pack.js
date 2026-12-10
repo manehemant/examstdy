@@ -2967,7 +2967,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "d2bc72ab4071",
+    "version": "99593f9060f6",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-09",
     "banks": {
@@ -3379,7 +3379,7 @@
         "id": "msse-intel.series",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/series.34578f175526.en.json",
+        "file": "msse-intel/series.0f94e12ac933.en.json",
         "topics": [
           "msse-intel.series.numbers",
           "msse-intel.series.figures",
@@ -3388,8 +3388,8 @@
           "msse-intel.series.alphabet"
         ],
         "count": 107,
-        "bytes": 83767,
-        "sha256": "34578f17552617adf45f655e8b03f3c2d4d045f2085f64a9ef24ecdd81bf0f0c",
+        "bytes": 84952,
+        "sha256": "0f94e12ac9330e94fb67dde50944bf5b36588a057c23d10012909b2550d50537",
         "langs": {
           "mr": {
             "file": "msse-intel/series.5ccb97c06821.mr.json",

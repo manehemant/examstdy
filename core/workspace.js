@@ -712,6 +712,10 @@
     }
     // A pack that asks the school medium (onboarding.medium) asks it first, once.
     if (P().needsMedium && P().needsMedium(pack.id)) {
+      // A pending question link waits for the pick (pickMedium draws this again), then opens only if
+      // its question is that medium's (r19, tester note 2 on 3b50cba6). Not an answered one brought
+      // back by sign-up (reveal): they signed up to see its explanation, whatever medium they pick.
+      if (pendingQuestion && pendingQuestion.exam === pack.id && !pendingQuestion.reveal) pendingQuestion.medium = true;
       $("ehSoon").hidden = true;
       $("ehPractice").hidden = false;
       $("ehPractice").innerHTML = mediumHtml(J);

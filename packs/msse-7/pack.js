@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "fad92b9ecf4b",
+    "version": "1aa42cd85bd4",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-10",
     "banks": {
@@ -3291,7 +3291,7 @@
         "id": "msse-intel.series",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/series.34578f175526.en.json",
+        "file": "msse-intel/series.0f94e12ac933.en.json",
         "topics": [
           "msse-intel.series.numbers",
           "msse-intel.series.figures",
@@ -3300,8 +3300,8 @@
           "msse-intel.series.alphabet"
         ],
         "count": 107,
-        "bytes": 83767,
-        "sha256": "34578f17552617adf45f655e8b03f3c2d4d045f2085f64a9ef24ecdd81bf0f0c",
+        "bytes": 84952,
+        "sha256": "0f94e12ac9330e94fb67dde50944bf5b36588a057c23d10012909b2550d50537",
         "langs": {
           "mr": {
             "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -3496,7 +3496,7 @@
         "id": "msse-intel.figure-analysis",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/figure-analysis.deee6122f723.en.json",
+        "file": "msse-intel/figure-analysis.9b17f7ea1c3d.en.json",
         "topics": [
           "msse-intel.figure-analysis.complete-figure",
           "msse-intel.figure-analysis.identical-figure",
@@ -3504,8 +3504,8 @@
           "msse-intel.figure-analysis.hidden-figure"
         ],
         "count": 51,
-        "bytes": 57552,
-        "sha256": "deee6122f7237797e9f9dbfa42ce9087c2efe72f55b378d4ff5fba493cf127cd",
+        "bytes": 64934,
+        "sha256": "9b17f7ea1c3d0b7d91f83c9f678790ebe11dc7d5729d21389a8cd8e71c318f61",
         "langs": {
           "mr": {
             "file": "msse-intel/figure-analysis.7436d9b1d0cd.mr.json",

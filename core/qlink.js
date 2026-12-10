@@ -46,7 +46,9 @@
  * (backend.js returnUrl, from the intent; qa "n": no choice), so a phone that
  * opens it in another browser (the in-app browser's storage isn't there)
  * still opens the question answered (account.js returnIntent). ?qa= leaves
- * the address with ?q=.
+ * the address with ?q=. A pack that asks the school medium first (msse-4, msse-7) keeps the link
+ * pending under its medium picker; after the pick it opens if the question is that medium's (or
+ * shared), else the exam home says REFUSED (r19). An answered one from sign-up opens either way.
  *
  *   QLINK.param(search)            the ?q= ID when well formed, else null
  *   QLINK.answerParam(search)      the ?qa= choice: 0-3, null ("n"), or undefined (absent or malformed)
@@ -273,10 +275,13 @@
     return fetchItem(x && x.q).then(j => {
       const ok = accept(pack, j, x && x.q);
       if (signedOut()) return false;
-      if (!ok) { sayRefused(pack); return false; }
+      // x.medium: the link waited for the medium picker (core/workspace.js renderExam); another
+      // medium's past question is refused, as practice refuses it (core/pyq.js otherMedium).
+      const medium = !!(x && x.medium);
+      if (!ok || (medium && root.PYQ.otherMedium && ok.pyq.shift && root.PYQ.otherMedium(pack, { _pyq: ok.pyq }))) { sayRefused(pack); return false; }
       const cfg = root.PYQ.config(pack), e = examOf(pack, ok);
       return Promise.resolve(root.RUNNER.start({ ids: [ok.id], length: 1, label: cfg.title,
-        link: { reveal: !!x.reveal, choice: Number.isInteger(x.choice) && x.choice >= 0 && x.choice <= 3 ? x.choice : null, more: "Practise more " + (e ? e.short : "") + " past papers" } }))
+        link: { reveal: !!x.reveal, medium, choice: Number.isInteger(x.choice) && x.choice >= 0 && x.choice <= 3 ? x.choice : null, more: "Practise more " + (e ? e.short : "") + " past papers" } }))
         .then(() => true);
     });
   }

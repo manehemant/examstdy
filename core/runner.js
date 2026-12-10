@@ -347,10 +347,13 @@
   const practiceTakes = (C, q) => !!(q && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q)));
   // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
   // year, the full papers' reserved years included (core/pyq.js linkable: for some packs only the
-  // landing's showcase questions); never an outdated one or one with a disputed key.
-  function loadLinked(C, chapters) {
+  // landing's showcase questions); never an outdated one or one with a disputed key. link.medium (the
+  // link waited for the medium picker, core/qlink.js open): not another medium's either, by the item
+  // itself, as the link file could be stale (r19).
+  function loadLinked(C, chapters, link) {
+    const medium = !!(link && link.medium && root.PYQ && root.PYQ.otherMedium);
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] &&
-      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q) || (root.PYQ.linkable && !root.PYQ.linkable(pack, q))))));
+      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q) || (root.PYQ.linkable && !root.PYQ.linkable(pack, q)) || (medium && root.PYQ.otherMedium(pack, q))))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -472,7 +475,7 @@
           for (const d of list) for (const q of d.questions) byId.set(q._id, q);
           if (s.review) keepWeak(C, s.ids, byId);
           s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
-          return (s.link ? loadLinked(C, chunks) : loadChapters(C, chunks)).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
+          return (s.link ? loadLinked(C, chunks, s.link) : loadChapters(C, chunks)).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
         });
       })
       : loadChapters(C, chapters).then(pool => {
@@ -488,7 +491,8 @@
       // A review task whose set loads empty is done: it could never be (tester B6, 2cd3938b: a task that stuck).
       if (!questions.length && s.review && s.task) markTaskDone(C, s.task);
       // A question link loadLinked refuses (a file that got past QLINK.accept): said, not a bare fallback (tester N1).
-      if (!questions.length && s.link) { backHome(root.QLINK && root.QLINK.REFUSED || "There are no questions for that choice."); return; }
+      // Held (holdNote), so the home's own redraw after noteLevels keeps it (as tester B1 for QLINK.open).
+      if (!questions.length && s.link) { const t = root.QLINK && root.QLINK.REFUSED || "There are no questions for that choice."; holdNote(pack.id, t); backHome(t); return; }
       if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
