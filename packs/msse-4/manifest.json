@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "f97a48ebbedb",
+  "version": "19c9be5dcb84",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-11",
   "banks": {
@@ -393,7 +393,7 @@
       "id": "msse-intel.analogy",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/analogy.c2e12e34d921.en.json",
+      "file": "msse-intel/analogy.b6d641be39ec.en.json",
       "topics": [
         "msse-intel.analogy.words",
         "msse-intel.analogy.figures",
@@ -401,8 +401,8 @@
         "msse-intel.analogy.alphabet"
       ],
       "count": 114,
-      "bytes": 132974,
-      "sha256": "c2e12e34d9219b6d14a83e87ebc385f305ea7db4959c41dda91ead3e3160c626",
+      "bytes": 132988,
+      "sha256": "b6d641be39ecb8fd22abcd416de46db53ceb1d118d1d327fc409c75d0bf9a2b1",
       "langs": {
         "mr": {
           "file": "msse-intel/analogy.682b35a013d7.mr.json",
@@ -416,7 +416,7 @@
       "id": "msse-intel.series",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/series.b57df10ea126.en.json",
+      "file": "msse-intel/series.e86dacf34bb1.en.json",
       "topics": [
         "msse-intel.series.numbers",
         "msse-intel.series.figures",
@@ -425,8 +425,8 @@
         "msse-intel.series.alphabet"
       ],
       "count": 107,
-      "bytes": 96351,
-      "sha256": "b57df10ea126de452c61aa4a4cd2fdb650a930bc0e2a3c6de917335c7ff047f4",
+      "bytes": 96355,
+      "sha256": "e86dacf34bb177ca84d771e976650000a72ab7bc0eb3b4e12dc265b0d057cef8",
       "langs": {
         "mr": {
           "file": "msse-intel/series.5ccb97c06821.mr.json",
@@ -463,7 +463,7 @@
       "id": "msse-intel.water-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/water-image.7bf66c75db54.en.json",
+      "file": "msse-intel/water-image.1becb4216ae2.en.json",
       "topics": [
         "msse-intel.water-image.figures",
         "msse-intel.water-image.numbers",
@@ -471,7 +471,7 @@
       ],
       "count": 36,
       "bytes": 73262,
-      "sha256": "7bf66c75db54c85a1fd2bcf1059aa1b0c010abf075b8cf7cfa4301916e5ff01a",
+      "sha256": "1becb4216ae20a8fc982635dcaea81f8c92b6fdd4d9e453ea2e863eb9f25eb1c",
       "langs": {
         "mr": {
           "file": "msse-intel/water-image.6d43a9177315.mr.json",
@@ -485,7 +485,7 @@
       "id": "msse-intel.mirror-image",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/mirror-image.4d9b69bd0b0f.en.json",
+      "file": "msse-intel/mirror-image.bb7f115ddf00.en.json",
       "topics": [
         "msse-intel.mirror-image.figures",
         "msse-intel.mirror-image.numbers",
@@ -493,7 +493,7 @@
       ],
       "count": 39,
       "bytes": 71946,
-      "sha256": "4d9b69bd0b0f2d63815b011bb1582381e93c5d5d4e2718aab2a38e9b728486b5",
+      "sha256": "bb7f115ddf00db47540d4f003bfa97708c0da2b7e8dcef348b3a5dbf6ad673ed",
       "langs": {
         "mr": {
           "file": "msse-intel/mirror-image.d532ddc421d5.mr.json",
@@ -527,14 +527,14 @@
       "id": "msse-intel.logic",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/logic.6eadd58456c2.en.json",
+      "file": "msse-intel/logic.465ce13f913e.en.json",
       "topics": [
         "msse-intel.logic.verbal",
         "msse-intel.logic.counting-figures"
       ],
       "count": 98,
       "bytes": 86157,
-      "sha256": "6eadd58456c26c5c11c423b18bfac56e7c56c7e019551313afe9aed6e49344cd",
+      "sha256": "465ce13f913e021c6b5697d3a43fb57a61a28e53d640e7676cd4214524d7f5bf",
       "langs": {
         "mr": {
           "file": "msse-intel/logic.55a20945283d.mr.json",
@@ -548,7 +548,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.37bee8bc0212.en.json",
+      "file": "msse-intel/puzzles.7382436860f9.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -559,8 +559,8 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 152378,
-      "sha256": "37bee8bc0212df15e9dc55b9dd72a293f793c75223ea7fa826895f68b3c5abc0",
+      "bytes": 152772,
+      "sha256": "7382436860f9c76f07b478f4c2e903fede8c236a8f8e77afb8e5f5d1ceece96d",
       "langs": {
         "mr": {
           "file": "msse-intel/puzzles.db9bd1cebf4f.mr.json",
