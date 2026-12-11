@@ -1,0 +1,51 @@
+{"id": "msse-math:n99bfbffzd", "verdict": "pass", "note": "Booklet stimulus says 'four classes' rather than 'std. 7 to 10' (text layer agrees); fine."}
+{"id": "msse-math:uvugj5vpk8", "verdict": "fix", "fix": {"explanation": "$81x^2 = (9x)^2$ आणि $\\frac{169}{y^2} = \\left(\\frac{13}{y}\\right)^2$. पूर्ण वर्ग $(a \\pm b)^2$ साठी मधले पद $\\pm 2ab = \\pm 2 \\times 9x \\times \\frac{13}{y} = \\pm 234\\frac{x}{y}$ हवे. दोन्ही चिन्हे चालतात, म्हणून दोन उत्तरे $234\\frac{x}{y}$ आणि $-234\\frac{x}{y}$."}, "note": "Explanation dropped the conclusion naming both answers (and the 2ab step); restored."}
+{"id": "msse-math:07vc8r1453", "verdict": "pass", "note": ""}
+{"id": "msse-math:bu9rezm5no", "verdict": "fix", "fix": {"explanation": "एक रेषा व त्या रेषेवरील बिंदू यांतून असंख्य प्रतले जातात (पुस्तकाच्या कण्याभोवती फिरणाऱ्या पानांप्रमाणे). एकच प्रतल निश्चित होण्यासाठी रेषेबाहेरचा बिंदू लागतो. इतर तिन्ही विधाने सत्य आहेत."}, "note": "Restored the closing note that the other three statements are true; smoothed the book-pages simile."}
+{"id": "msse-math:fucci0hv8g", "verdict": "pass", "note": ""}
+{"id": "msse-math:at0syfp4kp", "verdict": "fix", "fix": {"hint": "प्रत्येक संख्या 2 आणि 6 च्या घातांत लिहा."}, "note": "Hint said powers of 4 and 6; English says 2 and 6."}
+{"id": "msse-math:2937au4cnj", "verdict": "pass", "note": ""}
+{"id": "msse-math:7xqqgo0op9", "verdict": "pass", "note": ""}
+{"id": "msse-math:8d9u54jczg", "verdict": "pass", "note": ""}
+{"id": "msse-math:pjeqbefi1q", "verdict": "pass", "note": "Unit flags are harmless: options use चौसेमी instead of cm$^2$."}
+{"id": "msse-math:jhc1kvrf7t", "verdict": "pass", "note": ""}
+{"id": "msse-math:dwwhwwhn42", "verdict": "pass", "note": ""}
+{"id": "msse-math:anxn5k4mj2", "verdict": "fix", "fix": {"hint": "$\\frac{4}{3}\\pi r^3$ वापरा; $\\pi = \\frac{22}{7}$ घ्या."}, "note": "Hint dropped 'with pi = 22/7'. Options' घसेमी matches the booklet text layer."}
+{"id": "msse-math:v81upmmzzy", "verdict": "pass", "note": "Stem spells अर्धवर्तृळाचा; the booklet text layer (AY©dV¥©imMm) has the same vocalic-r sign, so it is the booklet's own typo, kept."}
+{"id": "msse-math:m7h20d0k5d", "verdict": "pass", "note": "Stem spells अर्धवर्तृळाचा as the booklet does (text layer AY©dV¥©imMm)."}
+{"id": "msse-math:4prbsd92bp", "verdict": "pass", "note": ""}
+{"id": "msse-math:n8tcbjswyz", "verdict": "pass", "note": "खेळांडू is the booklet spelling (text layer Ioim§Sy>)."}
+{"id": "msse-math:u5i2f1q6me", "verdict": "pass", "note": ""}
+{"id": "msse-math:obcaxk8iic", "verdict": "pass", "note": ""}
+{"id": "msse-math:ee27ba719r", "verdict": "pass", "note": ""}
+{"id": "msse-math:2xrm2l0dhg", "verdict": "fix", "fix": {"stem": "ग्रंथदिंडी मध्ये सहभागी झालेल्या मुलींची एकूण संख्या किती?"}, "note": "Stem had the broken cluster गं्रथ (anusvara before the ra-subscript), which renders badly. Booklet text layer p.18 reads J§«WqXS>r, i.e. ग्रंथदिंडी (the same word as Q44 and the set note, keyed in a different glyph order); corrected to standard Unicode."}
+{"id": "msse-math:fb5pvbyrki", "verdict": "pass", "note": ""}
+{"id": "msse-math:zzmiq6vy7o", "verdict": "pass", "note": ""}
+{"id": "msse-math:5hz5rj2zpb", "verdict": "pass", "note": "समभूज is the booklet spelling."}
+{"id": "msse-math:za6dwq7l14", "verdict": "pass", "note": ""}
+{"id": "msse-math:4y8t7a978k", "verdict": "fix", "fix": {"explanation": "शून्य बहुपदीची कोटी निश्चित करता येत नाही; म्हणून ते विधान असत्य. इतर तिन्ही विधाने सत्य आहेत."}, "note": "Restored the closing note that the other statements are true."}
+{"id": "msse-math:vf5m0vkri6", "verdict": "pass", "note": ""}
+{"id": "msse-math:rhfciohe7l", "verdict": "pass", "note": ""}
+{"id": "msse-math:udgh98d12k", "verdict": "pass", "note": ""}
+{"id": "msse-math:vh4mvdm45k", "verdict": "pass", "note": ""}
+{"id": "msse-math:elz5tqxaqe", "verdict": "pass", "note": ""}
+{"id": "msse-math:vp42rr0h00", "verdict": "pass", "note": ""}
+{"id": "msse-math:x58n3o9pck", "verdict": "fix", "fix": {"explanation": "पूर्ण वर्ग नसलेल्या संख्यांची वर्गमुळे (उदा. $\\sqrt{2}$) अपरिमेय असतात; म्हणून ते विधान असत्य. $1 \\times (-1) = -1$ हे सत्य आहे आणि इतर दोन विधानेही सत्य आहेत."}, "note": "Restored the note on why the other three statements are true."}
+{"id": "msse-math:3cvq52uegj", "verdict": "pass", "note": ""}
+{"id": "msse-math:0326fs4qi3", "verdict": "pass", "note": ""}
+{"id": "msse-math:ccj1ubb9ph", "verdict": "pass", "note": ""}
+{"id": "msse-math:ye1yqzwaf9", "verdict": "pass", "note": "Stem uses º for degrees as the booklet text layer does; options use °."}
+{"id": "msse-math:uqpzfggg2v", "verdict": "pass", "note": "Booklet asks for एकूण खरेदी किंमत; explanation already notes the key is the marked price."}
+{"id": "msse-math:6dc11rr3bh", "verdict": "pass", "note": ""}
+{"id": "msse-math:189d3rst4u", "verdict": "fix", "fix": {"explanation": "CE मध्यगा आहे, म्हणून E हा BD चा मध्यबिंदू: BE ≅ ED. मध्यगा मध्यगासंपात G मध्ये छेदतात आणि G प्रत्येक मध्यगेचे शिरोबिंदूकडून 2 : 1 प्रमाणात विभाजन करतो, म्हणून BG = 2 GF. m∠CED = 90° किंवा △BCE ≅ △ECD असे दाखवणारे काहीही आकृतीत नाही."}, "note": "Restored the wrong-option note (nothing shows the right angle or the congruence) and fixed the garbled centroid sentence ('from the vertex' was lost)."}
+{"id": "msse-math:id2ku9cogb", "verdict": "pass", "note": ""}
+{"id": "msse-math:qxgmeeliw2", "verdict": "pass", "note": ""}
+{"id": "msse-math:saxrac6cqa", "verdict": "pass", "note": ""}
+{"id": "msse-math:lhkwlizfg9", "verdict": "pass", "note": ""}
+{"id": "msse-math:t12pk08g2o", "verdict": "pass", "note": ""}
+{"id": "msse-math:pd8zebg36a", "verdict": "pass", "note": ""}
+{"id": "msse-math:vp7cd2l355", "verdict": "fix", "fix": {"explanation": "पतंगात संमुख कोनांची एक जोडी एकरूप असते (अ) आणि कर्ण परस्परांना लंब असतात (ब). फक्त एकच कर्ण दुसऱ्या कर्णाला दुभागतो, म्हणून क हे विधान पतंगासाठी सत्य नाही."}, "note": "Marathi said neither diagonal bisects the other; English (and the fact) is that only one diagonal bisects the other."}
+{"id": "msse-math:wqx4tm6sin", "verdict": "fix", "fix": {"hint": "एका मोसंबीच्या खरेदी किमतीची व विक्री किमतीची तुलना करा."}, "note": "Hint 'एका मोसंबीची किंमत तुलना करा' was ungrammatical."}
+{"id": "msse-math:bb2xj8t8jj", "verdict": "pass", "note": ""}
+{"id": "msse-math:xxtyf8wf75", "verdict": "pass", "note": ""}
+{"id": "msse-math:ewropyq5nj", "verdict": "pass", "note": ""}

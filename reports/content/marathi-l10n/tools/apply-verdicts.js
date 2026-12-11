@@ -52,12 +52,18 @@ for (const vf of files) {
         if (k === "tr" || !(k in en)) { err(`${v.id} fix field ${k} is not an English field`); ok = false; continue; }
         if (Array.isArray(en[k]) && (!Array.isArray(val) || val.length !== en[k].length)) { err(`${v.id} fix ${k}: needs an array of ${en[k].length}`); ok = false; continue; }
         if (typeof en[k] === "string" && typeof val !== "string") { err(`${v.id} fix ${k}: needs a string`); ok = false; continue; }
+        // A JSON-escape slip turns \frac, \times, \right into control characters: refuse them outright.
+        if ([].concat(val).some(s => typeof s === "string" && /[\t\f\x08\r\v]/.test(s))) { err(`${v.id} fix ${k}: control character (lost TeX backslash?)`); ok = false; continue; }
+        // A dropped backslash leaves a bare TeX command name inside $...$ that the English writes as \name.
+        const bare = [].concat(val).filter(s => typeof s === "string").flatMap(s => s.match(/\$[^$]*\$/g) || []).join(" ").match(/(?<![\\a-zA-Z])(frac|dfrac|times|pi|pm|left|right|sqrt|div|cdot|angle|triangle|circ|theta|text|le|ge|neq|overline)(?![a-zA-Z])/g);
+        if (bare && bare.some(c => JSON.stringify(en[k]).includes("\\\\" + c))) { err(`${v.id} fix ${k}: bare TeX command ${bare.join(",")} (lost backslash?)`); ok = false; continue; }
         if (["explanation", "hint", "stem"].includes(k) && typeof val === "string" && val && !DEV.test(val) && DEV.test(m[k] || "")) { err(`${v.id} fix ${k}: the new text has no Marathi script`); ok = false; }
       }
       if (!ok) continue;
       Object.assign(m, fx);
     }
-    if (m.tr.status === "reviewed" && m.tr.rev === it.rev) { total.already++; continue; }
+    // An item already reviewed is rewritten only when a fix changed its text (e.g. a later resolution).
+    if (m.tr.status === "reviewed" && m.tr.rev === it.rev && JSON.stringify(it) === JSON.stringify(JSON.parse(lines[li]))) { total.already++; continue; }
     m.tr = { status: "reviewed", rev: it.rev };
     lines[li] = lines[li].startsWith('{"id": ') ? py(it) : JSON.stringify(it); changed++; total.promoted++;
   }
