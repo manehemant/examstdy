@@ -1,0 +1,26 @@
+{"id":"msse-intel:trux7r9qy3","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:cj8uuz4xje","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key (1); top-left alt correct; faint strip tint info","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:1n3siof5t4","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:7npaex9nna","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:34qpcqqo5s","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key (1); explanation (3) dot-stays-right verified; alt accurate","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:3619sbjxxl","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key (3) confirmed at 10x; alt accurate","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:7m2555v1tv","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:zhzli130g3","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:vcorwvmuc8","batch":"msse-fix-crops-batch7b","verdict":"fail","reason":"stale key_disputed/explanation/hint: rule sqrt(top*bottom+left*right) gives 11","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:rb60t3hxca","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:d187r4ez94","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key 1 (मेंढी); short alt correct","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:ejbn17fmzd","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-intel:pinn3hjzjq","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"set stimulus; Venn matches region by region","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:mdzromc36k","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:a0y3jwj82v","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:eb8dms2ikj","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:4n7j87n1st","batch":"msse-fix-crops-batch7b","verdict":"flag","reason":"level mismatch: hard t4 plays medium-hard; ruling medium-hard t3","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:7hpg6exdum","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:106nx25h1q","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"set stimulus; figure and alt match","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:t9e5tahz31","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-math:6cupnkixk2","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-mr:dy136w5szr","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-mr:wktot8gq9p","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-mr:vlmweduzou","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-mr:9hglv2yg8r","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
+{"id":"msse-en:ejzy9l4t08","batch":"msse-fix-crops-batch7b","verdict":"pass","reason":"key confirmed; crop whole, 12 px margins, nothing lost; alt matches","reviewer":"xp-quality-reviewer","at":"2026-12-11"}
