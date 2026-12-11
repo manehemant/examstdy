@@ -1,0 +1,49 @@
+{"id": "msse-math:zcxzi4d51u", "verdict": "pass", "note": ""}
+{"id": "msse-math:7mq4hmzcxb", "verdict": "pass", "note": ""}
+{"id": "msse-math:egswvkjtvn", "verdict": "pass", "note": "Booklet writes the number as 'सव्वा बावीस हजार' (= 22250); Marathi explanation and hint adapted to that wording, accurate."}
+{"id": "msse-math:t9e5tahz31", "verdict": "pass", "note": ""}
+{"id": "msse-math:9n3wtj1fwz", "verdict": "pass", "note": ""}
+{"id": "msse-math:gn0nj889bw", "verdict": "pass", "note": ""}
+{"id": "msse-math:fuzkunjsua", "verdict": "fix", "fix": {"explanation": "$\\frac{6}{8} = \\frac{3}{4}$, म्हणून पहिली चौकट ‘=’. $\\frac{3}{4} = \\frac{27}{36}$ आणि $\\frac{7}{9} = \\frac{28}{36}$, म्हणून $\\frac{6}{8} < \\frac{7}{9}$. उत्तर: = , <."}, "note": "Restored the closing 'Answer: = , <' from the English."}
+{"id": "msse-math:98gchdb6hq", "verdict": "pass", "note": ""}
+{"id": "msse-math:egxirgccur", "verdict": "pass", "note": ""}
+{"id": "msse-math:iuyznlwcp4", "verdict": "pass", "note": ""}
+{"id": "msse-math:yldt8u6zvj", "verdict": "pass", "note": ""}
+{"id": "msse-math:eaob3ofirj", "verdict": "pass", "note": "Booklet writes the amount in words (बाहत्तर रूपये पाच पैसे)."}
+{"id": "msse-math:ocnonbuoht", "verdict": "pass", "note": ""}
+{"id": "msse-math:4v4l8r6oks", "verdict": "pass", "note": "Booklet writes 5 as पाच and uses ₹ in the stem."}
+{"id": "msse-math:3y5egbbllf", "verdict": "pass", "note": "Booklet writes 3 as तीन."}
+{"id": "msse-math:74dywt63a5", "verdict": "pass", "note": "Booklet writes 5 as पाच."}
+{"id": "msse-math:ie1jprnikr", "verdict": "pass", "note": ""}
+{"id": "msse-math:jk9h2fklqt", "verdict": "pass", "note": ""}
+{"id": "msse-math:okjqlhu8ho", "verdict": "pass", "note": "Booklet writes 3 as तीन."}
+{"id": "msse-math:3hadirbnvc", "verdict": "pass", "note": ""}
+{"id": "msse-math:k5nd37bxsn", "verdict": "pass", "note": ""}
+{"id": "msse-math:n4v3d839ku", "verdict": "pass", "note": ""}
+{"id": "msse-math:hw4pdft0za", "verdict": "pass", "note": ""}
+{"id": "msse-math:in2vua11fl", "verdict": "pass", "note": ""}
+{"id": "msse-math:d9tm80k0gw", "verdict": "pass", "note": ""}
+{"id": "msse-math:7nnad8rcje", "verdict": "pass", "note": ""}
+{"id": "msse-math:wtzeckd07g", "verdict": "pass", "note": ""}
+{"id": "msse-math:o8yyrs8fya", "verdict": "pass", "note": ""}
+{"id": "msse-math:zun32po8m8", "verdict": "fix", "fix": {"explanation": "1 रीम = 20 दस्ते = 480 कागद = 40 डझन (1 दस्ता = 24 कागद). 1 ग्रोस = 144, म्हणून 40 ग्रोस = 5760 कागद; ते 1 रीम नाही. म्हणून 40 ग्रोस हा पर्याय अयोग्य."}, "note": "Explanation dropped '40 gross = 5760'; restored. Stem typo 'पर्यांयापैकी' and option 3 '480' (no 'कागद') are as printed in the booklet text layer (Q55)."}
+{"id": "msse-math:ogpied6ivb", "verdict": "fix", "fix": {"hint": "वजाबाकी करण्यापूर्वी 39.62 हे 39.620 असे लिहा."}, "note": "Hint did not match the English method (write 39.62 as 39.620)."}
+{"id": "msse-math:zle9tfkvmy", "verdict": "pass", "note": ""}
+{"id": "msse-math:l8gyvr6o4i", "verdict": "pass", "note": ""}
+{"id": "msse-math:7rzf2ezyf0", "verdict": "fix", "fix": {"explanation": "आधी गुणाकार-भागाकार करा. (1) 24 − 12 + 15 = 27, बरोबर. (2) 18 − 10 + 6 = 14. (3) 180 − 2 + 4 = 182. (4) 18 + 10 × 2 = 18 + 20 = 38."}, "note": "Wrong-option working was reduced to bare numbers; restored the English working."}
+{"id": "msse-math:2shblvxfe2", "verdict": "pass", "note": ""}
+{"id": "msse-math:c1tt6xxek9", "verdict": "pass", "note": ""}
+{"id": "msse-math:fs5kiab1qp", "verdict": "pass", "note": "Booklet writes 2 and 5 as words (दोन, पाच)."}
+{"id": "msse-math:1kniofp2xb", "verdict": "pass", "note": ""}
+{"id": "msse-math:tmsbrja2uo", "verdict": "pass", "note": ""}
+{"id": "msse-math:6g0f2agyet", "verdict": "pass", "note": ""}
+{"id": "msse-math:16pfg4njrj", "verdict": "pass", "note": ""}
+{"id": "msse-math:q9metgrd9g", "verdict": "pass", "note": "Booklet writes 12750 as पावणे तेरा हजार; hint adapted to that wording."}
+{"id": "msse-math:194hmezo03", "verdict": "pass", "note": ""}
+{"id": "msse-math:9h353hsp8a", "verdict": "fix", "fix": {"hint": "सर्वांत लहान शून्येतर अंकाने सुरुवात करा आणि त्यानंतर शून्ये ठेवा; शेवटचा अंक विषम हवा."}, "note": "Hint dropped 'put zeros next' from the English. Booklet writes 6-digit as सहा अंकी."}
+{"id": "msse-math:ufjflh2mnw", "verdict": "pass", "note": ""}
+{"id": "msse-math:0fk8psgdgg", "verdict": "pass", "note": ""}
+{"id": "msse-math:g1lk5a2rkp", "verdict": "pass", "note": "Booklet writes 2 as दोन."}
+{"id": "msse-math:huhr68k7p2", "verdict": "pass", "note": "Booklet writes 2 and 5th in words."}
+{"id": "msse-math:8zffq0rifw", "verdict": "pass", "note": "Booklet text layer (Q74) confirms option 3 prints '3.200 मीटर'; the English booklet also prints 3.200 m, so the en sheet's '3.2 m' is a harmless normalisation."}
+{"id": "msse-math:yst8iichvq", "verdict": "pass", "note": "Booklet adds 'पुणे ते दिल्ली' to the stem; harmless booklet difference."}

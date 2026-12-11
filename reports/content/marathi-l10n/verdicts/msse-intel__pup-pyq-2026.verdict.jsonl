@@ -1,0 +1,45 @@
+{"id": "msse-intel:lff9mekwdy", "verdict": "pass", "note": ""}
+{"id": "msse-intel:t9tgxskdoj", "verdict": "pass", "note": "Booklet writes '4 faces' as चारही घन; flag harmless."}
+{"id": "msse-intel:hidiwn2k0f", "verdict": "pass", "note": ""}
+{"id": "msse-intel:o9ywfl1k84", "verdict": "fix", "fix": {"explanation": "2² + 3² + 4² = 4 + 9 + 16 = 29. तसेच 5² + 1² + 3² = 25 + 1 + 9 = 35. MSCE च्या अंतिम उत्तरसूचीत 19 व 33 हे पर्यायही ग्राह्य धरले आहेत, कारण हरकतींनंतर आकृतिबंधाचे इतर अर्थही मान्य केले गेले."}, "note": "Explanation dropped the intermediate sums and the reason MSCE also accepted 19 and 33; restored."}
+{"id": "msse-intel:mf5xbtht4p", "verdict": "pass", "note": ""}
+{"id": "msse-intel:fjeb6mh37e", "verdict": "fix", "fix": {"explanation": "मित्राच्या कामाचे कौतुक करणे हा चांगुलपणा आहे आणि त्यामुळे त्याला प्रोत्साहन मिळते. कंदील फाडणे, अबोला धरणे किंवा मित्राचा तिरस्कार करणे यांमुळे तो दुखावतो."}, "note": "Explanation said only 'the other options are hurtful'; restored the named wrong options and 'kind' from the English."}
+{"id": "msse-intel:4u11dshq9n", "verdict": "pass", "note": "Booklet writes 8th/6th/9th as words; numbers flag harmless."}
+{"id": "msse-intel:upsts1cb08", "verdict": "fix", "fix": {"explanation": "उगवत्या सूर्याकडे तोंड म्हणजे पूर्व. तो पूर्वेला 100 मी., उजवीकडे वळून दक्षिणेला 100 मी., मग डावीकडे वळून पूर्वेला 100 मी. चालतो. आता तो घरापासून 200 मी. पूर्वेला आणि 100 मी. दक्षिणेला आहे, म्हणून घर त्याच्या उत्तर-पश्चिमेला, म्हणजे वायव्येला आहे."}, "note": "Explanation dropped the key step (200 m east, 100 m south of home); restored."}
+{"id": "msse-intel:8nmrh57wqv", "verdict": "fix", "fix": {"hint": "आधी जॉनच्या जन्माचा वार काढा, मग जास्तीचे दिवस मोजा; 29 फेब्रुवारी 2000 हा दिवस लक्षात ठेवा."}, "note": "Hint dropped 'then count extra days' and the 29 February 2000 cue; restored."}
+{"id": "msse-intel:1jyqc0zoft", "verdict": "fix", "fix": {"explanation": "समसंख्या आणि मूळसंख्या दोन्ही संख्यांमध्येच येतात, आणि त्यांचे फक्त काही सदस्य समान आहेत (2 ही संख्या सम आणि मूळ दोन्ही आहे). म्हणून एका मोठ्या वर्तुळात दोन छेदणारी वर्तुळे: आकृती 4."}, "note": "Explanation omitted that the two sets overlap only partly; restored."}
+{"id": "msse-intel:il2f9e0yeh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:uja0wp6py9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:y963qdcid4", "verdict": "pass", "note": ""}
+{"id": "msse-intel:paj9urlwa4", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5gim544ty4", "verdict": "pass", "note": ""}
+{"id": "msse-intel:8hx768b2iz", "verdict": "fix", "fix": {"hint": "एका लहान भागाची चारही पर्यायांत तुलना करा, मग पुढच्या भागाकडे जा."}, "note": "Stem spelling 'आकृत्तयांमधून' matches the booklet's own misprint (PDF page 15 text layer AmH¥$Î¶m§‘YyZ, a doubled त्त); kept as printed. Hint dropped 'before moving to the next'; restored the method."}
+{"id": "msse-intel:agg600i48c", "verdict": "fix", "fix": {"explanation": "पक्षी, काळा व पांढरा अंडाकृती आणि वाकलेल्या रेषा एकेक तपासा. फक्त आकृती 4 प्रश्नाकृतीशी तंतोतंत जुळते; इतर आकृत्यांमध्ये अंडाकृतींची जागा अदलाबदल झाली आहे किंवा पक्षी बदललेला आहे."}, "note": "Stem spelling 'आकृत्तयांमधून' matches the booklet's own misprint (PDF page 15 text layer AmH¥$Î¶m§‘YyZ, a doubled त्त); kept as printed. Missing wrong-option note ('the others swap the ovals or change the bird'); restored."}
+{"id": "msse-intel:4if3hn9r3n", "verdict": "pass", "note": ""}
+{"id": "msse-intel:8ojy1ycy6x", "verdict": "pass", "note": ""}
+{"id": "msse-intel:g7j9ez5gkf", "verdict": "fix", "fix": {"explanation": "प्रत्येक अक्षराचे विरुद्ध अक्षर (A↔Z, B↔Y…) घेऊन त्याच्या आधीचे अक्षर लिहिले आहे: G → T → S, O → L → K, A → Z → Y, T → G → F. तसेच K → P → O, I → R → Q, N → M → L, G → T → S: OQLS."}, "note": "Explanation dropped B↔Y and half the worked GOAT example (A→Z→Y, T→G→F); restored."}
+{"id": "msse-intel:75ujfkkfwe", "verdict": "pass", "note": ""}
+{"id": "msse-intel:bsw32550f3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:uebp1qiikk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:npq13lzpzc", "verdict": "pass", "note": ""}
+{"id": "msse-intel:izzvybw8t2", "verdict": "fix", "fix": {"explanation": "आरसा उजवीकडे आहे, म्हणून डावे-उजवे अदलाबदल होते; वर-खाली तसेच राहते. वर्तुळ डावीकडे जाते, बाण आपल्या बाजू बदलतात पण वर किंवा खाली तसेच दाखवतात: आकृती 1."}, "note": "Explanation dropped the arrows step; restored."}
+{"id": "msse-intel:s4g6fm2hs8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:89dxa3scom", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zv5hr5ufwn", "verdict": "fix", "fix": {"explanation": "जलप्रतिबिंबात प्रत्येक अक्षर उलटे (वर-खाली) होते पण जागा बदलत नाही: N हा И सारखा दिसतो (त्याचा तिरका भाग उलटतो) आणि F च्या आडव्या रेषा खाली येतात. आकृती 3 मध्ये दोन्ही बदल आहेत; आकृती 2 मध्ये N तसाच ठेवला आहे."}, "note": "Missing wrong-option note (figure 2 leaves N unchanged) and the И description; restored."}
+{"id": "msse-intel:qejd5gw058", "verdict": "fix", "fix": {"explanation": "A ते Y मालेत (25 अक्षरे) डावीकडून सातवे G, उजवीकडून आठवे R. त्यांच्या दरम्यान 10 अक्षरे (H ते Q); निमपट 5. L व R दरम्यान 5 अक्षरे (M, N, O, P, Q). JO व AF दरम्यान 4 अक्षरे, RY दरम्यान 6."}, "note": "Missing wrong-option note (JO and AF have 4 between, RY 6) and '(H to Q)'; restored."}
+{"id": "msse-intel:mobdww099z", "verdict": "pass", "note": "Booklet text layer (PDF page 23) confirms नि : शेष spacing (printing quirk), kept."}
+{"id": "msse-intel:8afhna3wv2", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ioxpomhvqn", "verdict": "fix", "fix": {"explanation": "57 = 3 × 19, 55 = 5 × 11, 91 = 7 × 13 या प्रत्येकी दोन वेगळ्या मूळसंख्यांचा गुणाकार आहेत; 45 = 3 × 3 × 5 तसा नाही, म्हणून 45 वेगळे पद. MSCE च्या अंतिम उत्तरसूचीत 57 व 91 हेही ग्राह्य आहेत, कारण इतर प्रकारे गट करण्याचेही समर्थन करता येते."}, "note": "Explanation dropped 'so 45 is the odd one' and why MSCE also accepts 57 and 91; restored."}
+{"id": "msse-intel:tscovw73ly", "verdict": "pass", "note": ""}
+{"id": "msse-intel:almexxv59s", "verdict": "pass", "note": ""}
+{"id": "msse-intel:t4cgpki4ps", "verdict": "pass", "note": ""}
+{"id": "msse-intel:awna0ce67l", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1xvipjs7rk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:mpc3qg06as", "verdict": "fix", "fix": {"explanation": "त्रिकोण (7): छेदनबिंदूभोवतीचे 4 लहान त्रिकोण (वरचा, खालचा, वरचा डावा, खालचा डावा), दोन डाव्या लहान त्रिकोणांनी मिळून होणारा डावा त्रिकोण, आणि वरच्या डाव्या व खालच्या डाव्या कोपऱ्यांपासूनचे 2 मोठे त्रिकोण. चौकोन (11): छेदनबिंदूच्या उजवीकडील 2 लहान चौकोन, छेदनबिंदूच्या डावीकडील 2 चार बाजूंचे तुकडे, वरचा अर्धा भाग, खालचा अर्धा भाग, संपूर्ण आयत, डाव्या कोपऱ्यातील त्रिकोण वगळून वरचा अर्धा भाग, डाव्या कोपऱ्यातील त्रिकोण वगळून खालचा अर्धा भाग, आणि एकेक मोठा डावा त्रिकोण वगळून संपूर्ण आयत (2). 11 − 7 = 4, म्हणून चौकोन 4 ने जास्त."}, "note": "Explanation only stated the totals 7 and 11; restored the full count of triangles and quadrilaterals from the English."}
+{"id": "msse-intel:824rvbx9si", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9u9xrjnbuu", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9u47xuv61a", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zbupkgu562", "verdict": "pass", "note": "Booklet writes 3 and 2 as words; flag harmless."}
+{"id": "msse-intel:73qf75bpno", "verdict": "fix", "fix": {"explanation": "सुनिल = स्वरूप − 3. अवधूत = सुनिल + 4 = राम + 5, म्हणून राम = सुनिल − 1. क्रम: अवधूत > स्वरूप > सुनिल > राम. सर्वात कमी रक्कम रामकडे."}, "note": "Explanation dropped the full order Avadhoot > Swaroop > Sunil > Ram; restored."}
+{"id": "msse-intel:cuywtjqb0z", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ico8c4fef8", "verdict": "pass", "note": ""}

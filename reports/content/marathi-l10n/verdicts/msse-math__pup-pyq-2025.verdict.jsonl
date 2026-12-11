@@ -1,0 +1,50 @@
+{"id": "msse-math:qo4n3ggi7p", "verdict": "pass", "note": "Booklet says the birds are in a bird sanctuary (पक्षी अभयारण्य) rather than a forest; booklet difference."}
+{"id": "msse-math:znyh4s4x22", "verdict": "pass", "note": ""}
+{"id": "msse-math:exx61cpd05", "verdict": "pass", "note": ""}
+{"id": "msse-math:uebsh7elif", "verdict": "pass", "note": ""}
+{"id": "msse-math:0qd66fxbee", "verdict": "pass", "note": "Booklet text layer confirms options print 67.5 and 137.5 (Q29)."}
+{"id": "msse-math:t1e56z38c6", "verdict": "pass", "note": ""}
+{"id": "msse-math:ptiygv4tmp", "verdict": "pass", "note": ""}
+{"id": "msse-math:w4tjpcs2dp", "verdict": "pass", "note": ""}
+{"id": "msse-math:o1faq1kizp", "verdict": "fix", "fix": {"explanation": "आकृतीत 6 रेषा आहेत: तीन बाजू, वरच्या शिरोबिंदूतून पायावर येणारी रेषा, आडवी रेषा आणि डाव्या कोपऱ्यातून उजव्या बाजूवर जाणारी रेषा. प्रत्येक त्रिकोण यांपैकी तीन रेषांनी (तीन वेगळ्या बिंदूंत मिळणाऱ्या) बनतो. अशा सर्व त्रिकूट रेषा तपासल्यास 13 त्रिकोण मिळतात (उदा. मोठा त्रिकोण, वरच्या शिरोबिंदूतून येणाऱ्या रेषेच्या दोन्ही बाजूंचे दोन त्रिकोण आणि आडव्या रेषेने वर कापलेला लहान त्रिकोण)."}, "note": "Restored the English examples of triangles."}
+{"id": "msse-math:9hym72oltb", "verdict": "pass", "note": ""}
+{"id": "msse-math:40qldv2dwc", "verdict": "pass", "note": "Booklet options read 'n ने जास्त'."}
+{"id": "msse-math:iaq1ui1ejq", "verdict": "pass", "note": ""}
+{"id": "msse-math:p08kynwtjc", "verdict": "pass", "note": ""}
+{"id": "msse-math:s1co752mys", "verdict": "pass", "note": ""}
+{"id": "msse-math:4mzvzib9fe", "verdict": "fix", "fix": {"explanation": "1 रीम = 20 दस्ते = 480 कागद, 1 दस्ता = 24, 1 डझन = 12, 1 ग्रोस = 144. 2 रीम = 960 कागद. वापरले 40 डझन = 480, खराब 2 दस्ते = 48. शिल्लक 960 − 528 = 432 कागद = 3 ग्रोस (हेच 36 डझन किंवा 18 दस्ते होतात; ते इतर पर्यायांत नाहीत)."}, "note": "Restored the closing wrong-option note (36 dozen / 18 quires) and the 960 − 528 step."}
+{"id": "msse-math:7jial3q1ed", "verdict": "pass", "note": ""}
+{"id": "msse-math:mkdj74ldvv", "verdict": "pass", "note": ""}
+{"id": "msse-math:oo367b7evb", "verdict": "fix", "fix": {"explanation": "15 + 6 × 8 − 65 ÷ 5: 6 × 8 = 48, 65 ÷ 5 = 13, मग 15 + 48 − 13 = 50. इतर पर्यायांच्या चिन्हांनी वेगळी उत्तरे येतात (उदा. 15 × 6 + 8 − 65 ÷ 5 = 85)."}, "note": "Restored the wrong-option note from the English."}
+{"id": "msse-math:31647z8o56", "verdict": "fix", "fix": {"explanation": "पहिला अंक 0 असू शकत नाही आणि शेवटचा अंक सम हवा. म्हणून सुरुवात 3 ने, मग 0, 4, 7 आणि शेवटी सम अंक 6: सर्वात लहान सम संख्या 30476. तिची निमपट 15238."}, "note": "Explanation skipped how 30476 is built (3, then 0, 4, 7, ending in 6); restored from the English."}
+{"id": "msse-math:2olw7hjur7", "verdict": "pass", "note": "Booklet writes the amounts as पावणेचार लाख and सव्वापासष्ट हजार."}
+{"id": "msse-math:g5wxmwfzrf", "verdict": "pass", "note": ""}
+{"id": "msse-math:id5vpilr4c", "verdict": "pass", "note": "Booklet adds सकाळी; harmless."}
+{"id": "msse-math:o3rucynkku", "verdict": "pass", "note": "Booklet writes times as 10 वा. 20 मिनिटांनी etc."}
+{"id": "msse-math:16rspwnnde", "verdict": "fix", "fix": {"hint": "प + 4 विषम होईल अशी प ची किंमत घ्या, त्यानंतरच्या सम संख्या लिहा आणि पर्याय तपासा."}, "note": "Hint used Latin 'P' while the Marathi stem, options and explanation use 'प'. Booklet prints (प + n) with brackets in the options (Q48 text layer)."}
+{"id": "msse-math:fckr89mfmh", "verdict": "pass", "note": "'खरेदी किमती किती' is as printed in the booklet (Q49 text layer)."}
+{"id": "msse-math:zh5l4l7084", "verdict": "pass", "note": ""}
+{"id": "msse-math:caw4vczmgx", "verdict": "pass", "note": ""}
+{"id": "msse-math:lbwfsznnle", "verdict": "pass", "note": ""}
+{"id": "msse-math:fdqrsn19lo", "verdict": "pass", "note": ""}
+{"id": "msse-math:oaoiyif448", "verdict": "pass", "note": ""}
+{"id": "msse-math:yilox22vam", "verdict": "fix", "fix": {"hint": "आधी 1% काढा, मग 36 ने गुणा."}, "note": "Hint dropped 'then multiply'."}
+{"id": "msse-math:4ltm0c0li5", "verdict": "pass", "note": ""}
+{"id": "msse-math:cbyuu9yt2x", "verdict": "pass", "note": ""}
+{"id": "msse-math:9fmzry9v29", "verdict": "pass", "note": ""}
+{"id": "msse-math:ptny2hmb0b", "verdict": "pass", "note": ""}
+{"id": "msse-math:vbupl5c4h9", "verdict": "pass", "note": ""}
+{"id": "msse-math:8q3b5bbher", "verdict": "pass", "note": ""}
+{"id": "msse-math:hjauu5i9ja", "verdict": "pass", "note": ""}
+{"id": "msse-math:huuazxzbr7", "verdict": "pass", "note": ""}
+{"id": "msse-math:a6ocvy8baf", "verdict": "fix", "fix": {"explanation": "शंकू वरून वर्तुळ तर बाजूने त्रिकोणासारखा दिसतो; म्हणून ‘सर्व त्रिमितीय वस्तू सर्व बाजूंनी सारख्या दिसतात’ हे असत्य. बाकीची तिन्ही विधाने सत्य आहेत; दुसऱ्या विधानातील घडण म्हणजे त्रिमितीय वस्तूचा सपाट (द्विमितीय) आराखडा."}, "note": "Restored 'the other three statements are true' and the घडण note from the English."}
+{"id": "msse-math:9w6egcbnln", "verdict": "pass", "note": "Booklet writes 4 and 5 as words."}
+{"id": "msse-math:7szc27uri4", "verdict": "pass", "note": ""}
+{"id": "msse-math:gp83v3r7ca", "verdict": "pass", "note": ""}
+{"id": "msse-math:moiddtfp3w", "verdict": "pass", "note": ""}
+{"id": "msse-math:k537eisf4b", "verdict": "pass", "note": ""}
+{"id": "msse-math:7idknspzih", "verdict": "fix", "fix": {"explanation": "5725 सेमी = 57.25 मीटर = 5.725 डेकामीटर, 57.25 डेकामीटर नाही; म्हणून चौथे रूपांतर चुकीचे. बाकीची तपासा: 537 मीटर = 5.37 हेक्टोमीटर, 23.5 डेसिमीटर = 235 सेंटीमीटर, 35 डेकामीटर = 350 मीटर = 0.35 किलोमीटर."}, "note": "Restored the English check of the other three conversions."}
+{"id": "msse-math:k416yjyrz1", "verdict": "fix", "fix": {"explanation": "शेवटच्या तीन अंकांनी बनलेल्या संख्येला 8 ने भाग गेला की संपूर्ण संख्येला जातो. सर्वात मोठी मांडणी 86540 चालत नाही (540 ला 8 ने नि:शेष भाग जात नाही). 86504 चालते: 504 = 8 × 63. 80456 आणि 65408 यांनाही 8 ने भाग जातो, पण त्या लहान आहेत."}, "note": "Restored the wrong-option note (80456 and 65408 also divisible but smaller)."}
+{"id": "msse-math:bmyg0de3dz", "verdict": "pass", "note": ""}
+{"id": "msse-math:wlh1nhqgc4", "verdict": "pass", "note": ""}
+{"id": "msse-math:lvu2ktjno1", "verdict": "pass", "note": "Booklet writes पावणेछप्पन्न and दोनशे in words and prints ₹ in the options (Q75 text layer)."}

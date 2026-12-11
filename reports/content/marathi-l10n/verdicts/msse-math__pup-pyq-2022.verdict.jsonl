@@ -1,0 +1,50 @@
+{"id": "msse-math:y9rbfews3f", "verdict": "pass", "note": ""}
+{"id": "msse-math:431x5pz2wq", "verdict": "pass", "note": "Booklet spelling ग्रोस kept."}
+{"id": "msse-math:8zp1xnx8tx", "verdict": "pass", "note": ""}
+{"id": "msse-math:tnrdfdpeaz", "verdict": "pass", "note": ""}
+{"id": "msse-math:pmacs2oh0m", "verdict": "pass", "note": ""}
+{"id": "msse-math:2umrahil96", "verdict": "pass", "note": ""}
+{"id": "msse-math:6evl9bqhqz", "verdict": "pass", "note": ""}
+{"id": "msse-math:ffbzaswwwg", "verdict": "pass", "note": ""}
+{"id": "msse-math:rj2wc3oyeh", "verdict": "pass", "note": ""}
+{"id": "msse-math:6iemc5ej53", "verdict": "pass", "note": ""}
+{"id": "msse-math:tkf2xbv53c", "verdict": "pass", "note": ""}
+{"id": "msse-math:zxnsyoomvz", "verdict": "pass", "note": ""}
+{"id": "msse-math:cnnxrhq8d2", "verdict": "fix", "fix": {"explanation": "6 ने भाग जाण्यासाठी संख्या सम असावी आणि अंकांची बेरीज 3 ने विभाज्य असावी. □ = 2, ∆ = 3 घेतल्यास 3342: सम, आणि 3 + 3 + 4 + 2 = 12. इतर पर्यायांत एककस्थानी विषम अंक येतो (3243, 3443, 3145), म्हणून त्या संख्या विषम आहेत."}, "note": "Explanation dropped the English closing 'so they are odd' on the wrong options; restored."}
+{"id": "msse-math:20zhnzq0p4", "verdict": "pass", "note": ""}
+{"id": "msse-math:f17czvw9l2", "verdict": "pass", "note": ""}
+{"id": "msse-math:d7famqmnax", "verdict": "pass", "note": ""}
+{"id": "msse-math:mie9asuy8d", "verdict": "pass", "note": ""}
+{"id": "msse-math:m9wtkrpni9", "verdict": "pass", "note": ""}
+{"id": "msse-math:rrllghha1r", "verdict": "pass", "note": ""}
+{"id": "msse-math:495dn7kvz5", "verdict": "pass", "note": ""}
+{"id": "msse-math:q804lv9583", "verdict": "pass", "note": ""}
+{"id": "msse-math:wos2ysc74j", "verdict": "pass", "note": ""}
+{"id": "msse-math:bs776n1u89", "verdict": "pass", "note": ""}
+{"id": "msse-math:kr3fi0qjx1", "verdict": "pass", "note": ""}
+{"id": "msse-math:wz2fdrvaru", "verdict": "pass", "note": "Booklet writes times as साडे दहा / पाऊण तास and options as '11 वा. 30 मि.'."}
+{"id": "msse-math:pltxe10lah", "verdict": "pass", "note": ""}
+{"id": "msse-math:b23p0keosh", "verdict": "pass", "note": ""}
+{"id": "msse-math:6w9bt8rvx3", "verdict": "pass", "note": ""}
+{"id": "msse-math:3g11dwqcwk", "verdict": "pass", "note": "Booklet p-text confirms options printed as '82,88' etc. with no space."}
+{"id": "msse-math:bsbtl1wzhq", "verdict": "pass", "note": ""}
+{"id": "msse-math:m18jidok21", "verdict": "pass", "note": ""}
+{"id": "msse-math:xkfrxj37ii", "verdict": "pass", "note": ""}
+{"id": "msse-math:j3xg22bufm", "verdict": "pass", "note": ""}
+{"id": "msse-math:vcm7iv9ytu", "verdict": "pass", "note": ""}
+{"id": "msse-math:4hl1mw2jm4", "verdict": "pass", "note": "Booklet writes amounts in words (साडे नऊ हजार, पावणे सतरा हजार)."}
+{"id": "msse-math:y6tq32s4kl", "verdict": "pass", "note": ""}
+{"id": "msse-math:8ddvs83w8o", "verdict": "pass", "note": ""}
+{"id": "msse-math:jjlsjtrku5", "verdict": "pass", "note": ""}
+{"id": "msse-math:n79sbxwzxu", "verdict": "pass", "note": ""}
+{"id": "msse-math:6huba4nehg", "verdict": "pass", "note": "Booklet uses चौकोन (quadrilateral) where English says rectangle; text layer confirms."}
+{"id": "msse-math:j6gb25mfks", "verdict": "fix", "fix": {"explanation": "सर्व संख्या तीन दशांश स्थळांपर्यंत लिहा: 0.910, 0.899, 0.090, 0.900. दशांश स्थानचे अंक तुलना करा: 0.910 व 0.900 मध्ये 9, 0.899 मध्ये 8 आणि 0.090 मध्ये 0 आहे. 0.910 व 0.900 यांपैकी मोठी संख्या शतांश स्थानचा अंक ठरवतो: 1 हा 0 पेक्षा मोठा. म्हणून 0.91 ही सर्वात मोठी संख्या."}, "note": "Explanation skipped the English tenths/hundredths comparison and just asserted the answer; full reasoning restored."}
+{"id": "msse-math:o7agls8uo2", "verdict": "pass", "note": ""}
+{"id": "msse-math:l7vbham2du", "verdict": "pass", "note": ""}
+{"id": "msse-math:1yikm7nciy", "verdict": "pass", "note": ""}
+{"id": "msse-math:84mbevzaix", "verdict": "pass", "note": "Booklet writes options in words (पावणे अकरा etc.) without unit; text layer confirms."}
+{"id": "msse-math:lmu2w53u1q", "verdict": "pass", "note": ""}
+{"id": "msse-math:u897finwtf", "verdict": "pass", "note": ""}
+{"id": "msse-math:gesmvv3xc5", "verdict": "pass", "note": ""}
+{"id": "msse-math:vg8nekpqev", "verdict": "pass", "note": ""}
+{"id": "msse-math:2by4n24if6", "verdict": "pass", "note": ""}

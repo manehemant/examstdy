@@ -29,8 +29,8 @@ MSSE Class 4 (`msse-4`) and Class 7 (`msse-7`): banks `msse-math` and `msse-inte
 | Language-toggle fixes from the earlier session (practice, mock, hints) | done (checkpoint 1) |
 | Review sheets: 37 sheets, 1,751 items, 402 with automatic flags | done |
 | Bilingual review | in progress (see the batch table) |
-| English-medium-only items | pending |
-| English-section topic names in Marathi | pending |
+| English-medium-only items | 113 classified: 78 keep English (they test English), 35 translated; independent review in progress |
+| English-section topic names in Marathi | not needed: sub-topic names never reach students (only chapter names, all Marathi) |
 | Apply verdicts, validate, rebuild, tests | pending |
 
 ## Batches
