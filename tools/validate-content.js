@@ -73,7 +73,8 @@ const CUE_CODES = S.CUE_CODES.concat(["cue-structure"]);
 
 function readLock(file) {
   if (!fs.existsSync(file)) return [];
-  return fs.readFileSync(file, "utf8").split("\n").map(l => l.replace(/#.*$/, "").trim()).filter(Boolean);
+  // \r?\n: with core.autocrlf (Windows checkouts) every line ends in \r, and "." stops before it, so the comment strip missed.
+  return fs.readFileSync(file, "utf8").split(/\r?\n/).map(l => l.replace(/#.*$/, "").trim()).filter(Boolean);
 }
 function lockText(ids) {
   return "# Every ID ever minted in this bank, one per line, sorted (tools/validate-content.js).\n" +

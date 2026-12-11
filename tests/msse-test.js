@@ -445,9 +445,17 @@ async function browserChecks(site) {
       const mathCh = await page.evaluate(() => RUNNER.ctxFor(EXAM_PACKS.get("msse-4")).order.find(c => c.startsWith("msse-math.")));
       await page.evaluate((ch) => RUNNER.start({ series: "p1", chapters: [ch], difficulty: "auto", length: 5, label: "fixture" }), mathCh);
       await visibleScreen(page, "pfQuiz");
+      // The page's language picks the question language (languages.bilingualToggle): English shows English only.
+      if (!mr) {
+        await page.waitForFunction(() => document.querySelector("#pfOptions .option-text"), { timeout: 15000 });
+        const one = await page.evaluate(() => ({ bi: document.querySelectorAll("#pfQuiz .qt-bi").length, opts: [...document.querySelectorAll("#pfOptions .option-text")].map(e => e.textContent) }));
+        check(one.bi === 0 && one.opts.every(o => !/[ऀ-ॿ]/.test(o)), `${vp.tag}: with the page in English, a Marathi-medium maths question shows English only (languages.bilingualToggle)`, one);
+        await page.evaluate(() => I18N.set("mr"));
+      }
       await page.waitForSelector("#pfQuiz .qt-bi", { timeout: 15000 });
       const bi = await page.evaluate(() => ({ stem: [...document.querySelectorAll("#pfQuiz .question-text .qt-bi, #pfQuiz .qt-bi")].slice(0, 2).map(e => e.getAttribute("lang")), opt: [...document.querySelectorAll("#pfOptions .option-text")][0].querySelectorAll(".qt-bi").length }));
       check(bi.stem.join() === "mr,en" && bi.opt === 2, `${vp.tag}: a Marathi-medium maths question shows Marathi then English (stem and choices; a choice the same in both shows once)`, bi);
+      if (!mr) await page.evaluate(() => I18N.set("en"));
       await overflow(page, vp.tag + " question");
       if (vp.tag === "390") await L.shot(page, "msse-question-390", false);
 
