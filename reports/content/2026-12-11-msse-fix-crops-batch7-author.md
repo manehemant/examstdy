@@ -124,3 +124,44 @@ The printed labels "Question Figure :" and "Answer Figures :" are kept on the si
 - **xh6ytugw7a.** "What time is it ?" is set in the booklet's typeface, unlike the hand-drawn numerals, so it is stem text, not part of the picture.
 - **piqm5jjrdk** stays flagged for its key question. Promoting it needs a ruling on that, not just on the crop.
 - **Release step.** content-dist is not rebuilt. Run `node tools/build-content.js` after promotion.
+
+## Round 2 (fix round after the blind solve)
+
+- **Branch:** `msse-fix-crops-batch7-r2`, based on `origin/msse-fix-crops-batch7-solve` (6bb8de58). Input: `reports/content/2026-12-11-msse-fix-crops-batch7-solve.md`.
+- **Rules kept:** no rev bump. Each edited row's existing batch-7 revision entry is extended with a "Round 2 (…)" clause. `content/_pyq-keys/*` was read only, review logs were not touched, and no key or option changed. piqm5jjrdk's row stays in Python `json.dumps` style. Every edited row round-tripped byte for byte before the edit.
+- **Scratch:** `%TEMP%\b7r2\` (`old.js`, `sheet.py`, `zoom.py`, `dump.js`, `edit.py`, `fb.js`). Python ran with `-I`.
+
+### 1. Did a crop remove information a question needs?
+I put all 28 old approved images (`origin/scholar-r36`) on contact sheets and compared them with the rows.
+- In the 21 picture-only crops, only the printed question number and the booklet box rules were removed.
+- In the 7 crops that also removed text (leq9o1xjse, d20gnvh966, b33ltvbqa8, elbiu2mali, xh6ytugw7a, oxdfekkcex, 718dvn059b), every removed stem line or text option is typed in the row word for word. These rows have no `tr`.
+- **oxdfekkcex** is fine. Its stem types the AIR/RAN/TRY codes exactly as printed. Its alt (options only) matches the image.
+- **718dvn059b** was the one real gap, but the crop did not cause it. The old image never showed the code: the booklet prints the code only in Q27. The stem now repeats Q27's code line in brackets: "(Code given in Q. 27: AIR word is written as △□●, RAN word is written as ●△■, TRY word is written as ⊙●☆.)". The explanation and hint no longer point to Q27, and the notes say why the line is there. The item now stands alone.
+- **List of items where the crop removed needed information:** none. The 718dvn059b gap existed before the crop and is fixed anyway.
+
+### 2–8. Per item
+| Id | Outcome |
+|---|---|
+| msse-intel:piqm5jjrdk | The cross is the deciding feature. Checked at 8x: (1), (2) and (3) draw a slanted ×, and (4) draws an upright +. The triangles and dashes are drawn alike in all four, and sign and arrow placement splits the figures 2-2. Explanation and hint rewritten in en and mr. The new hint is "Compare the shape of each small sign, not only where it sits." The alt now says how the cross is drawn in each figure. The key (4) is unchanged and the row stays flagged. Open feedback row: the key question is resolved, and the reviewer should rule on clearing `key_disputed`/`key_dispute`, which I left in place. |
+| msse-intel:e60md0yaqq | MSCE's final key accepts only 3 (`msce-pup-2025-p2*.json`), and nothing shows the key was contested. So there is no `key_disputed` and no `optionMarks`. The explanation (en, mr) now says why the three-lines reading fails: the line count follows from the outline (three pieces cut from a circle's centre need three radii; a strip, or pieces cut from a corner as in (4), need two), and every figure is three parts. |
+| msse-intel:x8lgc40upv | No change (feedback row `disputed`). The striped-bar counts (3, 4, 5, 4) do not single out (1). The explanation already says the item is unsettled, and `key_disputed` keeps it out of practice. |
+| msse-intel:rtb5620njz | The rule holds. I re-counted at 4x from the line ends on both sides: rectangle 4 sides/6 lines, triangle 3/5, hexagon 6/8; (2) 5/7 fits, (3) 5/5, (4) 8/9, and (1) is a circle with 8 near-level lines. The explanation (en, mr) now states the rule, and the "more than one defensible answer" text is gone. The alt now gives each figure's line count. Hint unchanged. Open feedback row proposing to clear `key_disputed`/`key_dispute`, left for the reviewer. |
+| msse-intel:786cn27t1v | Explanation (en, mr) now says (1)'s bow is not flipped: the notches on the bow's ends stay at the bottom, as in the question figure, while in (3) they are at the top (checked at 4x). |
+| msse-en:xh6ytugw7a | The alt and explanation now say the hands are drawn about the same length and read them by position (one on 3, one between 5 and 6). The explanation rules out each wrong option. Level medium-hard/3 → medium/2. |
+| msse-en:b33ltvbqa8 | Alt is now "A flat screen on a stand, like a television." |
+
+### 9. Levels
+- leq9o1xjse, elbiu2mali and b33ltvbqa8 were already medium/1 with the MSCE-easy note. Unchanged.
+- s7ar926nq0 was already medium/1. Its notes now say MSCE-easy.
+- gb6t98c0h0: medium/2 → medium/1, and its notes now say MSCE-easy.
+- xh6ytugw7a: medium-hard/3 → medium/2.
+
+### Checks
+- `node tools/validate-content.js --all`: 0 errors. 1 warning, the allowed msse-intel:pruaz9g6bl `pyq-accept`.
+- `node tools/figure-crop-check.js`: "697 figure files, 53 wider than 1500 px, 0 warning(s), 0 skipped".
+- `git diff --stat`: 9 rows (one line each) in 5 files, plus this report and the feedback file. No images changed.
+
+### Feedback (appended to `reports/content/feedback/msse-fix-crops-batch7.jsonl`)
+- 8 `fixed` rows, one each for 718dvn059b, piqm5jjrdk, e60md0yaqq, rtb5620njz, 786cn27t1v, xh6ytugw7a and b33ltvbqa8, plus a batch row for levels.
+- 1 `disputed` row for x8lgc40upv.
+- 2 `open` key-question rows to the reviewer, for piqm5jjrdk and rtb5620njz.
