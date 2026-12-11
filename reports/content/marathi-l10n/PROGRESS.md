@@ -37,3 +37,12 @@ MSSE Class 4 (`msse-4`) and Class 7 (`msse-7`): banks `msse-math` and `msse-inte
 
 | Batch | Sheets | Items | Pass | Fix | Flag | Applied |
 |---|---|---|---|---|---|---|
+| B01 | math pss 2017, 2018 | 98 | 89 | 9 | 0 | yes (cp2) |
+| B06 | math pup 2018, 2019 | 99 | 97 (incl. 8tmoyg9u58 resolved: content key issue, Marathi faithful) | 2 | 0 | yes (cp2) |
+| B11 | intel pss 2019, 2021 | 88 | 83 (11 flags resolved from the booklet text layer) | 5 | 0 | yes (cp2) |
+| B16 | intel pup 2020, 2021 | 82 | 78 | 4 | 0 | yes (cp2) |
+
+Notes:
+- `verdicts/resolutions.jsonl` overrides a reviewer verdict with evidence. B11's 12 flags were checked against the booklet text layer (`pdftotext`, legacy font decoded) and found to be printed exactly as transcribed. One of them, `5sane7s40r`, takes the reviewer's full explanation as a fix.
+- Content defects found along the way (not translation): `msse-math:8tmoyg9u58`. Its explanation says MSCE's final key accepts option 2 or 4, but the item is single-answer.
+- Tooling: there is no PDF renderer on this PC, and installing one needs the owner's say. Scanned booklets with no text layer can't be checked, so a suspected typo in one stays flagged.

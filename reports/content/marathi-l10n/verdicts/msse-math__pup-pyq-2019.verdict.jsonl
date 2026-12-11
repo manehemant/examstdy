@@ -1,0 +1,48 @@
+{"id": "msse-math:i6veg4kssi", "verdict": "pass", "note": "Booklet p30 prints 'उत्तरे ध्या' and has no Q-number range; kept as printed."}
+{"id": "msse-math:rvv7nmqqqv", "verdict": "pass", "note": ""}
+{"id": "msse-math:8tmoyg9u58", "verdict": "flag", "note": "English (and Marathi) explanation says MSCE's final key accepts option 2 or option 4, but key.correct is [1] only (mcq-single): a student choosing option 4 is marked wrong while told it is accepted. Needs a key/explanation decision; Marathi itself is faithful."}
+{"id": "msse-math:9xbi69oazf", "verdict": "pass", "note": ""}
+{"id": "msse-math:mc8vsyf8py", "verdict": "pass", "note": ""}
+{"id": "msse-math:n0el8epxae", "verdict": "pass", "note": ""}
+{"id": "msse-math:rk4duofqtj", "verdict": "pass", "note": ""}
+{"id": "msse-math:8rez78q504", "verdict": "pass", "note": ""}
+{"id": "msse-math:nj58zi3ou9", "verdict": "pass", "note": ""}
+{"id": "msse-math:c1p0tg995x", "verdict": "pass", "note": ""}
+{"id": "msse-math:swqcunjl0x", "verdict": "pass", "note": ""}
+{"id": "msse-math:gb7mfbz7ao", "verdict": "pass", "note": ""}
+{"id": "msse-math:jwv332v5fq", "verdict": "pass", "note": "Booklet p14 writes amounts as words and options without currency."}
+{"id": "msse-math:za5zji87qi", "verdict": "pass", "note": ""}
+{"id": "msse-math:ahf2ecnxe2", "verdict": "pass", "note": ""}
+{"id": "msse-math:69m9w0jy5a", "verdict": "pass", "note": "Booklet p14 prints options as bare numbers."}
+{"id": "msse-math:olav37hkux", "verdict": "pass", "note": "'त्यां वर्गखोलीत' is as printed, booklet p16."}
+{"id": "msse-math:gn7y8f1z6d", "verdict": "fix", "fix": {"hint": "दोरीचे चित्र काढा आणि कापण्याच्या जागांवर खुणा करा."}, "note": "Hint 'काप खूण करा' was ungrammatical. Stem 'अंतारावर' is as printed (booklet p16)."}
+{"id": "msse-math:z21dxzetbg", "verdict": "pass", "note": ""}
+{"id": "msse-math:aba0uano2y", "verdict": "pass", "note": ""}
+{"id": "msse-math:xvqo4ikpqc", "verdict": "pass", "note": ""}
+{"id": "msse-math:i4avo1mmjh", "verdict": "pass", "note": ""}
+{"id": "msse-math:g02rqtpy26", "verdict": "pass", "note": ""}
+{"id": "msse-math:jxm86p417x", "verdict": "pass", "note": ""}
+{"id": "msse-math:5pp69t43hz", "verdict": "pass", "note": ""}
+{"id": "msse-math:dkaj2ba5s3", "verdict": "pass", "note": ""}
+{"id": "msse-math:hv2y4mpqxr", "verdict": "pass", "note": ""}
+{"id": "msse-math:y1vn16c1yj", "verdict": "pass", "note": ""}
+{"id": "msse-math:8x1ubmwnaj", "verdict": "pass", "note": ""}
+{"id": "msse-math:uwrz5ktodg", "verdict": "pass", "note": ""}
+{"id": "msse-math:t4r4ezxh6r", "verdict": "pass", "note": ""}
+{"id": "msse-math:wgux8d0ux5", "verdict": "pass", "note": ""}
+{"id": "msse-math:mjkgyib361", "verdict": "pass", "note": ""}
+{"id": "msse-math:22lxhe1foy", "verdict": "pass", "note": ""}
+{"id": "msse-math:fojbaas7g8", "verdict": "pass", "note": "Booklet p24 prints options without commas/currency."}
+{"id": "msse-math:fy37482hyk", "verdict": "pass", "note": "Repeated 'शाळेतून' and word-form options are as printed, booklet p24."}
+{"id": "msse-math:ndzim24fbg", "verdict": "pass", "note": ""}
+{"id": "msse-math:wyz5fpcxe1", "verdict": "pass", "note": ""}
+{"id": "msse-math:zlg80uuzr4", "verdict": "pass", "note": ""}
+{"id": "msse-math:yckn5istpb", "verdict": "pass", "note": ""}
+{"id": "msse-math:bqrqbn0sgl", "verdict": "pass", "note": ""}
+{"id": "msse-math:rdchmycr8n", "verdict": "pass", "note": ""}
+{"id": "msse-math:o2x6su3u4r", "verdict": "pass", "note": ""}
+{"id": "msse-math:6h2ckzhvkm", "verdict": "pass", "note": ""}
+{"id": "msse-math:tzosqv844a", "verdict": "pass", "note": ""}
+{"id": "msse-math:lyi5rdmj9j", "verdict": "pass", "note": ""}
+{"id": "msse-math:e14bbr7kjh", "verdict": "pass", "note": ""}
+{"id": "msse-math:1e1z53sb85", "verdict": "pass", "note": ""}
