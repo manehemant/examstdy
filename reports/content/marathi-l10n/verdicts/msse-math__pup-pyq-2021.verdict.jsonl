@@ -1,0 +1,51 @@
+{"id": "msse-math:o6lq963fg2", "verdict": "pass", "note": ""}
+{"id": "msse-math:s6gm8j5gg0", "verdict": "pass", "note": ""}
+{"id": "msse-math:mrosi15v92", "verdict": "pass", "note": ""}
+{"id": "msse-math:z17p7zel1b", "verdict": "pass", "note": ""}
+{"id": "msse-math:828fsticss", "verdict": "pass", "note": ""}
+{"id": "msse-math:opjz4omer5", "verdict": "pass", "note": "Booklet writes '= किती?' where English has a box."}
+{"id": "msse-math:xd58adcx09", "verdict": "pass", "note": ""}
+{"id": "msse-math:v1sx06t8kp", "verdict": "pass", "note": ""}
+{"id": "msse-math:34velfxdpn", "verdict": "pass", "note": ""}
+{"id": "msse-math:wiwyrth55e", "verdict": "pass", "note": ""}
+{"id": "msse-math:rr0vzu2yhi", "verdict": "pass", "note": ""}
+{"id": "msse-math:k1qo7ptu9g", "verdict": "pass", "note": ""}
+{"id": "msse-math:06r0r5fr73", "verdict": "pass", "note": ""}
+{"id": "msse-math:pr8eq1jp6d", "verdict": "pass", "note": ""}
+{"id": "msse-math:01p7rj81qh", "verdict": "pass", "note": "Booklet writes '= किती?' where English has a box."}
+{"id": "msse-math:ffvonb4z87", "verdict": "pass", "note": ""}
+{"id": "msse-math:s454kb89k5", "verdict": "pass", "note": ""}
+{"id": "msse-math:t2quwpcisd", "verdict": "pass", "note": ""}
+{"id": "msse-math:j7sllfqhy3", "verdict": "pass", "note": ""}
+{"id": "msse-math:lwotykz6gu", "verdict": "fix", "fix": {"explanation": "एककाच्या स्तंभात z + y चे उत्तर y, म्हणून z = 0. दशकाच्या स्तंभात y + z = y, z = 0 असल्याने हेही जुळते. हजारच्या स्तंभात x + x = y. पर्याय 4: 4880 + 4008 = 8888. पर्याय 1: 4330 + 4003 = 8333, 3333 नाही."}, "note": "Restored the dropped tens-column step from the English."}
+{"id": "msse-math:5nlxaeno7o", "verdict": "pass", "note": "Booklet text layer confirms the opening quote mark before 'बत्तीसशे' (printing quirk); kept."}
+{"id": "msse-math:7hpg6exdum", "verdict": "pass", "note": ""}
+{"id": "msse-math:mmplu4x2sq", "verdict": "pass", "note": ""}
+{"id": "msse-math:u504unzt34", "verdict": "pass", "note": ""}
+{"id": "msse-math:bqsismxph1", "verdict": "pass", "note": ""}
+{"id": "msse-math:4du7ez2tur", "verdict": "pass", "note": ""}
+{"id": "msse-math:lp17cwubjv", "verdict": "pass", "note": ""}
+{"id": "msse-math:p7b7dv14ww", "verdict": "pass", "note": ""}
+{"id": "msse-math:37qm1z7ass", "verdict": "pass", "note": ""}
+{"id": "msse-math:linhn26eu2", "verdict": "pass", "note": ""}
+{"id": "msse-math:npuowyg1wt", "verdict": "pass", "note": ""}
+{"id": "msse-math:rt9coxed99", "verdict": "pass", "note": ""}
+{"id": "msse-math:ghr1jd5tu8", "verdict": "fix", "fix": {"explanation": "पाचवा वाढदिवस 15 जून 2016. प्रत्येक साध्या वर्षात वार 1 ने पुढे जातो, मध्ये 29 फेब्रुवारी आल्यास 2 ने. जून 2011 ते जून 2016 मध्ये 2012 आणि 2016 चे 29 फेब्रुवारी येतात, म्हणून वार 2 + 1 + 1 + 1 + 2 = 7 दिवस पुढे जातो, म्हणजे पूर्ण आठवडा. म्हणून पुन्हा गुरुवार. (प्रश्नात दिलेला वार वापरा.) टीप: प्रत्यक्ष दिनदर्शिकेनुसार 15 जून 2011 हा बुधवार होता; उत्तर प्रश्नात दिलेल्या वारावरून काढले आहे."}, "note": "Year-by-year shift was reordered to 1+1+1+2+2, which mismatches the years (2012 leap day falls in the first year); restored the English order 2+1+1+1+2."}
+{"id": "msse-math:tig8ty83pr", "verdict": "pass", "note": ""}
+{"id": "msse-math:v74wbyxiea", "verdict": "pass", "note": ""}
+{"id": "msse-math:pt24ptdal6", "verdict": "pass", "note": ""}
+{"id": "msse-math:9ykcadb8pj", "verdict": "pass", "note": ""}
+{"id": "msse-math:7gcuhh9p22", "verdict": "pass", "note": ""}
+{"id": "msse-math:w3f2snlqui", "verdict": "pass", "note": "Booklet text layer confirms Marathi lists ज्वारी 20% before गहू 35% (order differs from English; same meaning)."}
+{"id": "msse-math:10cq5pu0ai", "verdict": "pass", "note": ""}
+{"id": "msse-math:4tip1aa5sn", "verdict": "pass", "note": ""}
+{"id": "msse-math:4yk6bbq2yw", "verdict": "pass", "note": ""}
+{"id": "msse-math:48obcxj3u1", "verdict": "fix", "fix": {"hint": "पाठ्यपुस्तकातील कागदाच्या एककांनुसार एका रिममध्ये किती कागद असतात ते आठवा."}, "note": "Hint dropped 'in the textbook's paper units' (matters because the textbook ream is 480, not 500); restored."}
+{"id": "msse-math:j1ktdvnrxh", "verdict": "pass", "note": ""}
+{"id": "msse-math:1a5uh3tjyl", "verdict": "pass", "note": ""}
+{"id": "msse-math:pps7lsyahi", "verdict": "pass", "note": ""}
+{"id": "msse-math:qhy56nz93p", "verdict": "pass", "note": ""}
+{"id": "msse-math:1zqs2cp9as", "verdict": "pass", "note": ""}
+{"id": "msse-math:p0rbsde542", "verdict": "pass", "note": ""}
+{"id": "msse-math:wlxruhwhwz", "verdict": "pass", "note": ""}
+{"id": "msse-math:esf89osx4e", "verdict": "pass", "note": ""}

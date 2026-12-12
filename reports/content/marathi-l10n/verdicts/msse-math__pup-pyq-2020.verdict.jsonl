@@ -1,0 +1,42 @@
+{"id": "msse-math:0igy3033fl", "verdict": "pass", "note": ""}
+{"id": "msse-math:lu3fhc2tcx", "verdict": "pass", "note": ""}
+{"id": "msse-math:zo2n1xft6e", "verdict": "fix", "fix": {"explanation": "5 अंकी मोठ्यात मोठी संख्या 99999 आणि 2 अंकी मोठ्यात मोठी सम संख्या 98. 99999 × 98 = (100000 − 1) × 98 = 98,00,000 − 98 = 97,99,902. (2 अंकी मोठ्यात मोठी संख्या 99 घेतल्यास 98,99,901 येतो, तो पर्याय 1 आहे.)"}, "note": "Restored the English closing note on the option-1 trap (using 99 instead of 98)."}
+{"id": "msse-math:0wspkff5e8", "verdict": "pass", "note": ""}
+{"id": "msse-math:1sczm1tj3e", "verdict": "pass", "note": "Scan p11 confirms booklet prints 'वाददिवसाला', 'एक्कम' and options as 'Rs. 14000' etc.; kept as printed."}
+{"id": "msse-math:l9bfo00znp", "verdict": "pass", "note": ""}
+{"id": "msse-math:4afoxrcjjg", "verdict": "pass", "note": "Scan p13 matches ('किमत' as printed)."}
+{"id": "msse-math:pmf6utwyh9", "verdict": "pass", "note": ""}
+{"id": "msse-math:11wxnplala", "verdict": "pass", "note": ""}
+{"id": "msse-math:41kqfy9pep", "verdict": "pass", "note": ""}
+{"id": "msse-math:ohdeyiz178", "verdict": "pass", "note": ""}
+{"id": "msse-math:kfs5694xmm", "verdict": "pass", "note": ""}
+{"id": "msse-math:nptmr3n411", "verdict": "pass", "note": ""}
+{"id": "msse-math:c44wxteshn", "verdict": "pass", "note": ""}
+{"id": "msse-math:v41rsw4jco", "verdict": "fix", "fix": {"explanation": "आकृतिबंध गटागटाने वाढतो: 1 त्रिकोण, 1 वर्तुळ, 2 त्रिकोण, 2 वर्तुळे, मग 3 त्रिकोण. वर्तुळांच्या दुसऱ्या जोडीनंतर दोन त्रिकोण आधीच आले आहेत, म्हणून तीन त्रिकोणांचा गट पूर्ण करण्यासाठी आणखी एक त्रिकोण येईल."}, "note": "Explanation dropped 'after the second pair of circles' and 'completes the block of three'; restored (scan p17 confirms the series)."}
+{"id": "msse-math:skp78soh6j", "verdict": "pass", "note": "Scan p17 matches; booklet writes 2½ and 1½ as अडीच/दीड."}
+{"id": "msse-math:c6n3xdvlwp", "verdict": "pass", "note": ""}
+{"id": "msse-math:etmiws1x53", "verdict": "pass", "note": ""}
+{"id": "msse-math:2xcijazw7s", "verdict": "pass", "note": "Scan p19: booklet runs the instruction on the same line, no full stop before 'चौकटीत'; kept as printed."}
+{"id": "msse-math:lk63mdevoq", "verdict": "fix", "fix": {"explanation": "वर्तुळाचे 16 समान भाग असून 4 रेखांकित आहेत: 4/16 = 1/4 = 0.25. 4/16 आणि 1/4 यांची किंमत तीच असली तरी ते साधारण अपूर्णांक आहेत, दशांश अपूर्णांक नव्हेत; 4.16 मध्ये फक्त दोन संख्या शेजारी शेजारी लिहिल्या आहेत."}, "note": "Restored the English note on why option 4 (4.16) is wrong."}
+{"id": "msse-math:tzmoivsfdi", "verdict": "pass", "note": ""}
+{"id": "msse-math:5vbgsp8k1q", "verdict": "pass", "note": ""}
+{"id": "msse-math:zhgmzyph4t", "verdict": "pass", "note": ""}
+{"id": "msse-math:u24l7k1jf5", "verdict": "pass", "note": ""}
+{"id": "msse-math:m7zjop9s6j", "verdict": "pass", "note": "Scan p23 confirms booklet writes lengths and options in words (साडे दहा, पावणे पाच ...) without units."}
+{"id": "msse-math:n6s72koj9p", "verdict": "pass", "note": "Scan p23 confirms options without 'Rs.'."}
+{"id": "msse-math:01xh5djakv", "verdict": "pass", "note": ""}
+{"id": "msse-math:8rk3dmpglf", "verdict": "pass", "note": ""}
+{"id": "msse-math:o9itvamvrx", "verdict": "pass", "note": "Scan p25: booklet writes the profit as 'सव्वा पाच लाख'; options without Rs."}
+{"id": "msse-math:jacpb3bhjy", "verdict": "pass", "note": ""}
+{"id": "msse-math:xm25jrif59", "verdict": "pass", "note": "Scan p25 confirms option 1 'दुपारी 11 वाजता' (booklet's own distractor wording; English has '11 PM')."}
+{"id": "msse-math:93mqk83qaa", "verdict": "pass", "note": ""}
+{"id": "msse-math:0p23mmiisc", "verdict": "pass", "note": "Scan p27 confirms the space-grouped options ('11 76 99', '94 941' ...)."}
+{"id": "msse-math:ztmz9ojcrl", "verdict": "fix", "fix": {"explanation": "5, 6, 7 ने भागल्यावर बाकी 4 म्हणजे (लसावि 210 च्या पटीत) + 4. 210 + 4 = 214. तपासा: 206 ला 5 ने भागल्यास बाकी 1 उरते."}, "note": "Restored the English check that rules out 206."}
+{"id": "msse-math:8huzvdfxom", "verdict": "pass", "note": ""}
+{"id": "msse-math:vgci2iwc7n", "verdict": "pass", "note": ""}
+{"id": "msse-math:l3ndp2aiyz", "verdict": "pass", "note": "Scan p29 confirms options without units."}
+{"id": "msse-math:jgf84yb59z", "verdict": "pass", "note": "Scan p29 confirms options without units."}
+{"id": "msse-math:bfuzxsx1i6", "verdict": "pass", "note": "Scan p29 matches ('दिपपेक्षा' as printed). Content note (not translation): explanation says MSCE's final key accepts options 2 and 4 but the item is single-keyed [1]; same content defect class as 8tmoyg9u58 in resolutions.jsonl."}
+{"id": "msse-math:jmhfndzpw5", "verdict": "pass", "note": "Scan p31: options print 56 772 twice (figure shows them). Content note (not translation): explanation says both 1 and 4 accepted but item is single-keyed [0]; same class as 8tmoyg9u58."}
+{"id": "msse-math:kyabkst3rz", "verdict": "pass", "note": ""}
+{"id": "msse-math:ydk12h1uh4", "verdict": "pass", "note": ""}

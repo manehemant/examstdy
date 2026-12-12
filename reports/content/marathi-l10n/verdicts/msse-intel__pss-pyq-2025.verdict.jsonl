@@ -1,0 +1,52 @@
+{"id":"msse-intel:mty7ywomd6","verdict":"pass","note":""}
+{"id":"msse-intel:xpllj3dead","verdict":"pass","note":""}
+{"id":"msse-intel:3tdahlh49a","verdict":"pass","note":""}
+{"id":"msse-intel:2g9lb7qc57","verdict":"pass","note":""}
+{"id":"msse-intel:8aaafvg31k","verdict":"pass","note":""}
+{"id":"msse-intel:r491s9f8kf","verdict":"pass","note":""}
+{"id":"msse-intel:zchnds75zg","verdict":"pass","note":""}
+{"id":"msse-intel:e3x74bo77a","verdict":"pass","note":""}
+{"id":"msse-intel:rtx24y6zik","verdict":"pass","note":""}
+{"id":"msse-intel:aey57s60ga","verdict":"fix","fix":{"stem":"खाली दोन विधाने व दोन अनुमाने दिली आहेत. त्यावरून योग्य पर्याय निवडा. विधाने - I) फळझाडांसाठी जैविक खते वापरतात.\nII) जैविक खतांमुळे उत्पादन वाढते.\nअनुमाने - A) जैविक खतांमुळे फळधारणा जास्त होते.\nB) जैविक खतांशिवाय झाडांना फळे येत नाहीत."},"note":"spelling"}
+{"id":"msse-intel:3ouzhm2n0g","verdict":"fix","fix":{"explanation":"रिकाम्या भागाने आजूबाजूच्या रेषा, पाव वर्तुळे आणि ठिपका पुढे चालू ठेवायला हवेत; फक्त आकृती (4) जुळते."},"note":"term: ठिपका (dot)"}
+{"id":"msse-intel:eyylh0x5y4","verdict":"pass","note":""}
+{"id":"msse-intel:u8b60cirio","verdict":"pass","note":""}
+{"id":"msse-intel:pbqxnbp7iq","verdict":"pass","note":""}
+{"id":"msse-intel:flz8gvurbe","verdict":"pass","note":"Marathi faithful. Content note: explanation says MSCE accepts 72 or 82 but key.correct lists only 72."}
+{"id":"msse-intel:8p9cqd99yj","verdict":"pass","note":""}
+{"id":"msse-intel:e0nm5rr3lx","verdict":"fix","fix":{"stem":"खाली दिलेल्या तिन्ही आकृत्यांमध्ये एकाच घनठोकळ्याच्या विविध बाजू दाखविल्या आहेत. त्यावर A ते F पर्यंतची अक्षरे आहेत. ठोकळ्यावरील अक्षरांच्या मांडणीचे निरीक्षण करून E या अक्षराच्या पृष्ठाच्या विरुद्ध पृष्ठावर कोणते अक्षर येईल ते ओळखा."},"note":"spelling"}
+{"id":"msse-intel:2hpwsu8z11","verdict":"pass","note":"Marathi faithful. Content note: explanation says MSCE also accepts 21 (no rule found) but key.correct lists only 97."}
+{"id":"msse-intel:6zlst9d1dd","verdict":"flag","note":"Key cannot be confirmed: the English explanation itself says no single repeating rule was found that makes 'y a b' (option 2) the only ending; the key rests on MSCE's key alone. Marathi is a faithful rendering."}
+{"id":"msse-intel:so8vvijj8x","verdict":"pass","note":""}
+{"id":"msse-intel:wj81wklo0d","verdict":"pass","note":""}
+{"id":"msse-intel:rhsgpaf0ow","verdict":"pass","note":""}
+{"id":"msse-intel:0307653ig7","verdict":"pass","note":""}
+{"id":"msse-intel:60edpo1hd6","verdict":"pass","note":""}
+{"id":"msse-intel:ekpkka9apt","verdict":"pass","note":""}
+{"id":"msse-intel:etjbkpyt6o","verdict":"pass","note":""}
+{"id":"msse-intel:fm4eskjq4j","verdict":"flag","note":"Key cannot be confirmed: the explanation says the drawing hides the back, underside and inside of the slot, so 23, 24 or 25 faces are all reachable; key 24 rests on MSCE's key alone. Marathi is faithful."}
+{"id":"msse-intel:3gzdxtm84f","verdict":"pass","note":""}
+{"id":"msse-intel:ei8333fmpu","verdict":"pass","note":""}
+{"id":"msse-intel:4g7mj8onz8","verdict":"pass","note":""}
+{"id":"msse-intel:ym70eb6qup","verdict":"fix","fix":{"explanation":"कागदाची चौपदरी घडी केली आहे; दुमडलेल्या कोपऱ्यातील प्रत्येक काप उघडल्यावर दोन्ही घडीरेषांपलीकडे आरशाप्रमाणे येऊन चार ठिकाणी दिसतो. फक्त आकृती (2) सर्व काप योग्य जागी दाखवते."},"note":"'चार घड्या' is wrong for a quarter fold; wording"}
+{"id":"msse-intel:8tantsbjyq","verdict":"fix","fix":{"explanation":"चौपदरी घडी घातलेल्या वर्तुळाच्या एका भागात काप आहेत: मध्यभागी खाच, एक ठिपका आणि कडेवर, जेथे उभी घडी कडेला मिळते तेथे, एक लहान आयत. उलगडल्यावर खाचेचे चार टोकांचे भोक होते आणि ठिपका चारही भागांत येतो. आयत घडीरेषेवर असल्याने तो फक्त वर आणि खाली येतो: आकृती (4)."},"note":"explanation had dropped the rectangle-on-the-fold detail and wrongly implied every cut appears four times"}
+{"id":"msse-intel:9d8sl5zpn6","verdict":"pass","note":""}
+{"id":"msse-intel:smbxvqcrj6","verdict":"fix","fix":{"stem":"पुढील प्रश्नाकृतीचे पाण्यातील प्रतिमा असणारी आकृती पर्यायांतून निवडा.","explanation":"पाण्यातील प्रतिमेत वर-खाली अदलाबदल होते, डावे-उजवे बदलत नाही. बाटलीचे तोंड खाली जाते आणि मासा उजवीकडेच तोंड करून राहतो; उभ्या पट्ट्यांचा पर खाली आणि आडव्या पट्ट्यांचा पर वर जातो, जाड काळी पट्टी खालच्या पराच्या अगदी वर येते, आणि शेपटीची जाड काळी कडा खालच्या टोकाला जाते. आकृती (3) हे दाखवते. आकृती (1) व (4) मध्ये मासा डावीकडे तोंड करून आहे आणि आकृती (4) मध्ये बाटलीचे तोंड वरच आहे. आकृती (2) मध्ये खालच्या परावर तिरक्या पट्ट्या आहेत, शेपटीला जाड कडा नाही आणि डोक्यामागे पांढरी पट्टी नाही.","hint":"प्रश्नाकृतीचे पाण्यातील प्रतिमा डोळ्यासमोर आणा आणि प्रत्येक उत्तर एकेक भाग घेऊन तपासा."},"note":"term: पाण्यातील प्रतिमा"}
+{"id":"msse-intel:5kw7krrbge","verdict":"fix","fix":{"explanation":"पोलाद, कांस्य, पितळ हे मिश्रधातू; चांदी हा शुद्ध धातू."},"note":"term: पोलाद, कांस्य, पितळ हे मिश्रधातू"}
+{"id":"msse-intel:5o0e1x8tiu","verdict":"pass","note":""}
+{"id":"msse-intel:pjsjmri33t","verdict":"pass","note":""}
+{"id":"msse-intel:nk7yu0zyvf","verdict":"pass","note":""}
+{"id":"msse-intel:ripwlalv2b","verdict":"pass","note":""}
+{"id":"msse-intel:yplkkh3mdg","verdict":"pass","note":""}
+{"id":"msse-intel:sn3cdk97ry","verdict":"pass","note":""}
+{"id":"msse-intel:ehms5lunh1","verdict":"pass","note":""}
+{"id":"msse-intel:w3dxczrvl4","verdict":"pass","note":""}
+{"id":"msse-intel:9cvcbt6r6g","verdict":"pass","note":""}
+{"id":"msse-intel:o131chqbfl","verdict":"pass","note":"Marathi (परपोषी) is faithful to the original wording. English defect: 'Parasites' mistranslates परपोषी (heterotrophs), as the English explanation admits."}
+{"id":"msse-intel:0s398ie2y8","verdict":"fix","fix":{"stem":"अभिषेक घरातून बाहेर निघताना मावळत्या सूर्याची किरणे त्याच्या तोंडावर समोरून पडत होती. तो घरातून सरळ चालत जाऊन 24 मीटर अंतरावर थांबला. तेथून तो त्याच्या उजवीकडे काटकोनात वळून सरळ 21 मीटर अंतर चालत गेला. त्यानंतर त्याच्या डावीकडे एका काटकोनात वळून 20 मीटर गेला. पुन्हा एकदा डावीकडे काटकोनात वळून 21 मीटर अंतरावर थांबल्यास मूळ ठिकाणापासून तो किती अंतरावर असेल?"},"note":"spelling"}
+{"id":"msse-intel:o3eanky0ev","verdict":"pass","note":""}
+{"id":"msse-intel:dtmo6six74","verdict":"pass","note":""}
+{"id":"msse-intel:v9m0edsxvo","verdict":"fix","fix":{"explanation":"वरची संख्या = (उजवी)³ − (डावी)²: $5^3 - 3^2 = 125 - 9 = 116$, $7^3 - 9^2 = 343 - 81 = 262$. म्हणून $6^3 - 8^2 = 216 - 64 = 152$."},"note":"TeX of the English explanation restored"}
+{"id":"msse-intel:ymed6pa07b","verdict":"pass","note":""}
+{"id":"msse-intel:unlkijm9va","verdict":"pass","note":""}
+{"id":"msse-intel:7fs2ncducn","verdict":"pass","note":""}

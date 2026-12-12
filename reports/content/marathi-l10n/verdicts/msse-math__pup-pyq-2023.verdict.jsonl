@@ -1,0 +1,51 @@
+{"id": "msse-math:106nx25h1q", "verdict": "pass", "note": ""}
+{"id": "msse-math:6e31iieos6", "verdict": "pass", "note": ""}
+{"id": "msse-math:2dco1joq2f", "verdict": "pass", "note": ""}
+{"id": "msse-math:jg974sp74j", "verdict": "pass", "note": ""}
+{"id": "msse-math:k3a2leh49c", "verdict": "pass", "note": ""}
+{"id": "msse-math:egj94pr34m", "verdict": "pass", "note": ""}
+{"id": "msse-math:f3e9rhae54", "verdict": "pass", "note": ""}
+{"id": "msse-math:1ji4yjvqrg", "verdict": "fix", "fix": {"explanation": "नफा म्हणजे खरेदी किमतीपेक्षा जास्त मिळालेली रक्कम: विक्री किंमत − खरेदी किंमत = नफा. इतर विधाने चूक आहेत: विक्री किंमत − तोटा ही खरेदी किमतीपेक्षा कमी येते, आणि खरेदी किंमत − नफा ही विक्री किंमत नसते."}, "note": "Explanation replaced the English reasoning with an example and dropped the wrong-option note; translated faithfully."}
+{"id": "msse-math:x0iolvdfww", "verdict": "pass", "note": ""}
+{"id": "msse-math:4nxrymnmtp", "verdict": "pass", "note": ""}
+{"id": "msse-math:9d8rr0e2uc", "verdict": "fix", "fix": {"explanation": "केंद्रातून जाणाऱ्या दोन रेषा वर्तुळाचे भाग करतात. रेखांकित न केलेले भाग हे दोन लहान भाग आहेत, प्रत्येक वर्तुळाचा 1/8. म्हणून 2/8 = 1/4 भाग रेखांकित नाही आणि 3/4 = 75% भाग रेखांकित आहे.", "hint": "आधी रेखांकित न केलेला भाग किती आहे ते काढा."}, "note": "'न रेखांकित' is unnatural Marathi (use 'रेखांकित न केलेला'); explanation also dropped 'two lines through the centre'."}
+{"id": "msse-math:drdvl0e22i", "verdict": "pass", "note": "Booklet uses क्ष/म for N/M and अक्षरे for words."}
+{"id": "msse-math:aikbpi848x", "verdict": "pass", "note": ""}
+{"id": "msse-math:zgakgej2u1", "verdict": "pass", "note": ""}
+{"id": "msse-math:lzkfs4gs0c", "verdict": "fix", "fix": {"explanation": "उतरता क्रम: 42106, 41260, 41238, 41237, 40273. शेवटून दुसरी 41237, चौथी 41260. 41260 − 41237 = 23, म्हणून दशकस्थानी 2."}, "note": "Explanation skipped the subtraction 41260 − 41237; restored."}
+{"id": "msse-math:oo7jho4gh1", "verdict": "pass", "note": ""}
+{"id": "msse-math:nf0aukfoba", "verdict": "pass", "note": ""}
+{"id": "msse-math:1q6ce4q02g", "verdict": "pass", "note": ""}
+{"id": "msse-math:2cqsgmj064", "verdict": "pass", "note": ""}
+{"id": "msse-math:2d7qw16k6p", "verdict": "pass", "note": ""}
+{"id": "msse-math:yi1ir5b394", "verdict": "pass", "note": ""}
+{"id": "msse-math:udo7qf225y", "verdict": "pass", "note": ""}
+{"id": "msse-math:cj719twtit", "verdict": "pass", "note": ""}
+{"id": "msse-math:bi9y2pyexp", "verdict": "pass", "note": "Booklet writes amounts in words."}
+{"id": "msse-math:e428q7azf3", "verdict": "pass", "note": ""}
+{"id": "msse-math:l5j2af4vji", "verdict": "pass", "note": ""}
+{"id": "msse-math:2rmc12wgpp", "verdict": "pass", "note": ""}
+{"id": "msse-math:rji7vsvcq0", "verdict": "pass", "note": ""}
+{"id": "msse-math:90ml8hky42", "verdict": "pass", "note": ""}
+{"id": "msse-math:qtprnu3u1k", "verdict": "pass", "note": ""}
+{"id": "msse-math:0dy5cm7593", "verdict": "pass", "note": "Booklet writes पावणे सव्वीस हजार in words."}
+{"id": "msse-math:9kw3ywn4mj", "verdict": "pass", "note": ""}
+{"id": "msse-math:jt87oabt85", "verdict": "pass", "note": ""}
+{"id": "msse-math:55ta77nvbe", "verdict": "pass", "note": ""}
+{"id": "msse-math:bmogz4b3f4", "verdict": "pass", "note": "Booklet text layer confirms option 4 is प्रविशालकोन (reflex angle) where English booklet says 'Linear angle' (सरळकोन); booklet difference in a distractor, key unaffected."}
+{"id": "msse-math:f9k4jv6ozo", "verdict": "pass", "note": ""}
+{"id": "msse-math:o58msd6h00", "verdict": "pass", "note": ""}
+{"id": "msse-math:iegllhetwq", "verdict": "pass", "note": ""}
+{"id": "msse-math:wawdromipe", "verdict": "pass", "note": ""}
+{"id": "msse-math:5lb5aamuet", "verdict": "pass", "note": ""}
+{"id": "msse-math:kufpk79s03", "verdict": "pass", "note": ""}
+{"id": "msse-math:yei8ajoucb", "verdict": "fix", "fix": {"explanation": "4/7 = 32/56 आणि □/8 = 7□/56. म्हणून 32 + 7□ = 53, 7□ = 21, □ = 3."}, "note": "Explanation skipped the step 7□ = 21; restored."}
+{"id": "msse-math:7q20c55kdk", "verdict": "pass", "note": ""}
+{"id": "msse-math:sgbs2lvs5h", "verdict": "pass", "note": ""}
+{"id": "msse-math:iezr37hjbt", "verdict": "pass", "note": ""}
+{"id": "msse-math:3u95ph1cck", "verdict": "pass", "note": ""}
+{"id": "msse-math:pc2okoe9ju", "verdict": "pass", "note": "Booklet writes 85 and 25 as words."}
+{"id": "msse-math:mms8nis90j", "verdict": "pass", "note": ""}
+{"id": "msse-math:bms6ks8q6z", "verdict": "pass", "note": ""}
+{"id": "msse-math:yx8xc3w6oh", "verdict": "pass", "note": ""}
+{"id": "msse-math:30oszqkz3l", "verdict": "pass", "note": "Booklet spells पुर्णांकयुक्त (sic); text layer confirms, kept as printed."}

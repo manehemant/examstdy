@@ -1,0 +1,44 @@
+{"id":"msse-intel:kre8ack2fa","verdict":"pass","note":""}
+{"id":"msse-intel:oldpecly4j","verdict":"pass","note":""}
+{"id":"msse-intel:65xvsc1z8j","verdict":"fix","fix":{"options":["बटाटा","मुळा","गाजर","रताळे"]},"note":"option 1 was plural (बटाटे); English and the explanation use the singular"}
+{"id":"msse-intel:udddbsdynf","verdict":"fix","fix":{"explanation":"a(b)c मध्ये b = a³ + c³: 27 + 64 = 91, 125 + 8 = 133, 64 + 125 = 189. पण 2³ + 3³ = 8 + 27 = 35, 36 नाही; म्हणून 2(36)3 वेगळा."},"note":"explanation dropped 2³ + 3³ for the odd group"}
+{"id":"msse-intel:kyqzr62xzk","verdict":"pass","note":""}
+{"id":"msse-intel:e0hqktzvzj","verdict":"pass","note":""}
+{"id":"msse-intel:etu3xvergs","verdict":"fix","fix":{"stem":"खालील संख्यामालिकेतील नियम ओळखा आणि प्रश्नचिन्हाच्या जागी येणारे योग्य पद दिलेल्या पर्यायांतून निवडा :\n14, 19, 29, 40, 44, 52, 59, ?"},"note":"stem dropped 'identify the rule'"}
+{"id":"msse-intel:e26l7sec14","verdict":"fix","fix":{"stem":"पुढील संख्यामालिकेतील विषम पद ओळखा :\n14, 18, 26, 38, 62, 76, 102"},"note":"English asks for the odd term; Marathi said 'wrong term'"}
+{"id":"msse-intel:tyib6e4ub0","verdict":"fix","fix":{"stem":"दिलेल्या अक्षरमालिकेतील काही अक्षरे गाळली आहेत. रिकाम्या जागी येणारा अक्षरांचा योग्य संच पर्यायांतून निवडा :\nACCADDDAEEEE ___ ___ ___ FFFFFFA"},"note":"blanks were rewritten as _?_ and the question said 'question mark'; English has blank spaces"}
+{"id":"msse-intel:jq9zm32h9i","verdict":"pass","note":""}
+{"id":"msse-intel:sceb46nuvh","verdict":"pass","note":""}
+{"id":"msse-intel:pq6uyx2cqx","verdict":"fix","fix":{"stem":"एका सांकेतिक भाषेत रेषेला बिंदू म्हटले, बिंदूला किरण म्हटले, किरणाला त्रिकोण म्हटले, त्रिकोणाला चौकोन म्हटले, चौकोनाला वर्तुळ म्हटले आणि वर्तुळाला आयत म्हटले, तर त्याच सांकेतिक भाषेत ‘जीवा’ हा घटक कोणत्या आकृतीत काढता येईल ?","explanation":"जीवा वर्तुळात काढतात, आणि या भाषेत वर्तुळाला ‘आयत’ म्हटले आहे. म्हणून उत्तर आयत, वर्तुळ नाही (वर्तुळ हे चौकोनाचे सांकेतिक नाव आहे)."},"note":"stem dropped 'in a code language' / 'in the same code language'; explanation dropped the note on option 2"}
+{"id":"msse-intel:gjumafbhaa","verdict":"pass","note":""}
+{"id":"msse-intel:hp3j6l6ha4","verdict":"pass","note":""}
+{"id":"msse-intel:k1e584iff8","verdict":"pass","note":""}
+{"id":"msse-intel:mac0u6yzp0","verdict":"pass","note":""}
+{"id":"msse-intel:kkzkmd02r9","verdict":"pass","note":""}
+{"id":"msse-intel:sma7n00jph","verdict":"pass","note":""}
+{"id":"msse-intel:132wf7ptnk","verdict":"pass","note":""}
+{"id":"msse-intel:b0hu1jz5dy","verdict":"pass","note":""}
+{"id":"msse-intel:z5ltjiy8qu","verdict":"fix","fix":{"options":["मित्र म्हणून माझेही नाव कोरण्यास सांगेन.","त्याला ऐतिहासिक वास्तूंचे जतन करण्याचे महत्त्व समजावून सांगण्याचा प्रयत्न करेन.","त्याला लिहिण्यास सहकार्य करणार नाही.","त्याला भिंतीवर लिहिण्यास जबरदस्ती करेन."]},"note":"option 2 dropped 'importance' and 'try' and added 'public'"}
+{"id":"msse-intel:9qifm5decb","verdict":"fix","fix":{"stem":"प्र. 51 ते 55 साठी सूचना : पुढील प्रश्नात पहिल्या व दुसऱ्या पदाचा जसा संबंध आहे अगदी तसाच संबंध तिसऱ्या व चौथ्या पदात आहे, तो संबंध शोधा व प्रश्नचिन्हाच्या जागी योग्य पर्याय लिहा.\n\nमोरो त्र्यंबक पिंगळे : प्रधान : : निराजी रावजी : ?"},"note":"spelling made consistent with the explanation (standard त्र्यंबक)"}
+{"id":"msse-intel:6jplszvxbv","verdict":"fix","fix":{"options":["आपल्याकडे सर्वात मोठा दिवस","आपल्याकडे सर्वात मोठी रात्र","आपल्याकडे सर्वात लहान रात्र","विषुवदिन"]},"note":"option 4 'Equinox' was expanded into a different phrase"}
+{"id":"msse-intel:lqq32az8tq","verdict":"pass","note":""}
+{"id":"msse-intel:tfe1481gu8","verdict":"fix","fix":{"explanation":"24 → 8 = 2³, दशक स्थानाच्या अंकाचा घन. 36 → 3³ = 27."},"note":"grammar"}
+{"id":"msse-intel:0s566u4mti","verdict":"pass","note":""}
+{"id":"msse-intel:fo8y8eao3p","verdict":"pass","note":""}
+{"id":"msse-intel:8a36xzh9t7","verdict":"pass","note":""}
+{"id":"msse-intel:a1ulhjm4w7","verdict":"pass","note":""}
+{"id":"msse-intel:op4ws1k7e8","verdict":"pass","note":""}
+{"id":"msse-intel:6baroysf9h","verdict":"pass","note":""}
+{"id":"msse-intel:mbvcgl6e1n","verdict":"pass","note":""}
+{"id":"msse-intel:x41faum7f8","verdict":"pass","note":""}
+{"id":"msse-intel:3q2v8mzs0w","verdict":"pass","note":""}
+{"id":"msse-intel:n40yyisu9j","verdict":"pass","note":""}
+{"id":"msse-intel:zxchzrnlrs","verdict":"pass","note":""}
+{"id":"msse-intel:utxjy8hxr3","verdict":"pass","note":""}
+{"id":"msse-intel:xl59pox5ak","verdict":"pass","note":""}
+{"id":"msse-intel:gfvgothel6","verdict":"pass","note":""}
+{"id":"msse-intel:sdwubc8jm2","verdict":"pass","note":""}
+{"id":"msse-intel:hyvbsv81ys","verdict":"pass","note":""}
+{"id":"msse-intel:2cwndaq4g8","verdict":"pass","note":""}
+{"id":"msse-intel:f5f57n01bp","verdict":"fix","fix":{"explanation":"या भाषेत 1 = 5, 2 = 6, 3 = 7, म्हणून ‘1 × 2 + 3’ = 5 × 6 + 7 = 37. संकेत न बदलता आधीच क्रिया करणे (1 × 2 + 3 = 5) ही पर्याय 1 मागची चूक आहे."},"note":"explanation dropped the note on option 1"}
+{"id":"msse-intel:mv8zuv4jrm","verdict":"fix","fix":{"stem":"मैदानावर खोखोचा सामना सुरू आहे, सामना अटीतटीमध्ये चालू आहे, अचानक मैदानावर गोंधळ होतो, तुम्ही काय कराल ?"},"note":"'school' added to the stem"}

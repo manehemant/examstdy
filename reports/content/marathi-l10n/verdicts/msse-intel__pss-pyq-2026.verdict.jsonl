@@ -1,0 +1,47 @@
+{"id":"msse-intel:7xqctuijsp","verdict":"fix","fix":{"stimulus":"प्रश्न क्र. 32 ते 34 साठी सूचना - खालील मनोऱ्याचे निरीक्षण करा. मनोऱ्यातील अक्षरांच्या जागा शोधून त्यांच्यातील स्थानात्मक संबंध ओळखा आणि प्रश्नचिन्हाच्या जागी येणारे पद शोधा.\n\nO\nA K\nF J H\nQ X R E\nC D F I V\nG P W N B C\nL Y J A G T Z\nU B S E I D H M"},"note":"English sentence on positional relation was dropped; spelling (करुन)"}
+{"id":"msse-intel:c90657zltt","verdict":"pass","note":""}
+{"id":"msse-intel:z06t3iyr7p","verdict":"fix","fix":{"stem":"मुलगा व वडील यांच्या आजच्या वयांचे गुणोत्तर 2 : 5 आहे. वडिलांचे 10 वर्षांनंतरचे वय हे मुलाच्या 10 वर्षांपूर्वीच्या वयाच्या सहापट असेल, तर मुलाचे आजचे वय किती?","explanation":"मुलगा $2x$, वडील $5x$. $5x + 10 = 6(2x - 10)$, म्हणून $5x + 10 = 12x - 60$, $x = 10$. मुलगा 20 वर्षांचा."},"note":"genitive plural (वर्षांनंतर/वर्षांपूर्वी), digit consistency; explanation step restored"}
+{"id":"msse-intel:0dle0ujlty","verdict":"pass","note":""}
+{"id":"msse-intel:cl231mnv1s","verdict":"fix","fix":{"stem":"खाली एकाच घनाच्या वेगवेगळ्या स्थिती दर्शवलेल्या आहेत. त्यांचे निरीक्षण करून घनाच्या कोणत्या पृष्ठांची जोडी समोरासमोर येणार नाही?"},"note":"English asks which pair; spelling (वेगवेगळया)"}
+{"id":"msse-intel:mzi8nynae0","verdict":"pass","note":""}
+{"id":"msse-intel:w0bik3bvgf","verdict":"pass","note":""}
+{"id":"msse-intel:0xdewj438c","verdict":"pass","note":""}
+{"id":"msse-intel:cipmr0hj0t","verdict":"pass","note":""}
+{"id":"msse-intel:nkl7rzcuv8","verdict":"pass","note":""}
+{"id":"msse-intel:hozrjmjv09","verdict":"pass","note":""}
+{"id":"msse-intel:9wtm9xwlt8","verdict":"fix","fix":{"stem":"एका सांकेतिक भाषेत TEAM – UDCK असे, STOP – TSQN असे आणि BORN – CNTL असे लिहितात, तर FILE हा शब्द कसा लिहावा?"},"note":"stray line break inside the stem"}
+{"id":"msse-intel:ofwfhf5aj1","verdict":"pass","note":""}
+{"id":"msse-intel:vj69ssbq7b","verdict":"pass","note":""}
+{"id":"msse-intel:r030f0tf4k","verdict":"pass","note":""}
+{"id":"msse-intel:xbzpongv5b","verdict":"pass","note":""}
+{"id":"msse-intel:ux4uvtq53q","verdict":"pass","note":""}
+{"id":"msse-intel:rvwl00engj","verdict":"fix","fix":{"options":["गुरुवार","शनिवार","रविवार","शुक्रवार"]},"note":"spelling गुरुवार (explanation already uses it)"}
+{"id":"msse-intel:hkfefjv7ln","verdict":"fix","fix":{"stem":"‘लेखक, डॉक्टर, प्राध्यापक’ यांसाठी योग्य वेन आकृती पर्यायांतून निवडा."},"note":"typo आकृत्ती"}
+{"id":"msse-intel:a6vi42an6t","verdict":"pass","note":""}
+{"id":"msse-intel:lypopvnxo7","verdict":"fix","fix":{"stem":"प्रश्नआकृतीची पाण्यातील प्रतिमा ओळखा.","explanation":"पाण्यातील प्रतिमेत फक्त वर-खाली बदलते: काळी कमान वर, वर्तुळ खाली, बाण उजवीकडेच पण वरच्या दिशेने: आकृती 3."},"note":"term: पाण्यातील प्रतिमा"}
+{"id":"msse-intel:jh0df7abli","verdict":"fix","fix":{"explanation":"आकृती तिच्या उभ्या मधल्या रेषेच्या आणि आडव्या मधल्या रेषेच्या दोन्ही बाजूंना सारखी आहे, म्हणून रिकामा खालचा उजवा चौरस म्हणजे वरचा उजवा चौरस वरखाली उलटा केलेला. त्यात चार गोष्टी हव्यात: वरच्या डाव्या कोपऱ्यात काळा त्रिकोण (मध्यभागीच्या काळ्या समभुज चौकोनाचा शेवटचा पाव भाग); अंडाकृतीचा शेवटचा पाव भाग, वरच्या कडेपासून खाली डाव्या बाजूपर्यंत वळणारा; खालच्या डाव्या कोपऱ्यापासून वरच्या उजव्या कोपऱ्यापर्यंत कर्ण; आणि खालच्या उजव्या कोपऱ्यापासून त्या कर्णाच्या मध्यापर्यंत लहान रेषा. आकृती 4 मध्ये हे चारही आहेत. आकृती 1 मध्ये त्रिकोणाऐवजी लहान काळा चौरस आहे, आकृती 2 उलट्या दिशेने फिरलेली आहे (तिचा काळा त्रिकोण खाली डावीकडे आहे), आणि आकृती 3 मध्ये कर्णाऐवजी वरच्या कडेपासून खालच्या कडेपर्यंत जाणारी तीव्र उताराची रेषा आहे."},"note":"agreement"}
+{"id":"msse-intel:nr1lbxpcrc","verdict":"pass","note":""}
+{"id":"msse-intel:rkze7t8u3t","verdict":"pass","note":""}
+{"id":"msse-intel:dlz59ja4ee","verdict":"pass","note":""}
+{"id":"msse-intel:kifa19ltkr","verdict":"pass","note":""}
+{"id":"msse-intel:67e7sqaezb","verdict":"pass","note":""}
+{"id":"msse-intel:xdhzioazkc","verdict":"flag","note":"Key/explanation mismatch in the content: key.correct=[2] (Jaundice) but the explanation argues that tuberculosis (option 4) is the odd one and only says the key 'also accepts' jaundice. Needs a content decision on the key (single answer or both) and a consistent explanation; Marathi is a faithful rendering of the English."}
+{"id":"msse-intel:4drqfmby4q","verdict":"pass","note":""}
+{"id":"msse-intel:7s5uyryn6k","verdict":"pass","note":""}
+{"id":"msse-intel:3oafzjk7mz","verdict":"fix","fix":{"stem":"अक्षरमाला - च त ट क प त च च त प क प च त क क त च ट\nवरील अक्षरमालेत ‘क’ म्हणजे खो-खो खेळाडू, ‘च’ म्हणजे कबड्डी खेळाडू, ‘ट’ म्हणजे बॉक्सिंग खेळाडू, ‘त’ म्हणजे लंगडी खेळाडू आणि ‘प’ म्हणजे हॉकी खेळाडू म्हटल्यास, लंगडी खेळाडूच्या शेजारी लगत कबड्डी खेळाडू आहे परंतु हॉकी खेळाडू नाही असे किती वेळा झाले आहे?"},"note":"English: C = boxing players, not wrestling"}
+{"id":"msse-intel:elp9d72ci1","verdict":"pass","note":""}
+{"id":"msse-intel:3dz2hnimdc","verdict":"pass","note":""}
+{"id":"msse-intel:51awapwejg","verdict":"pass","note":""}
+{"id":"msse-intel:vm3dp6ew6b","verdict":"pass","note":""}
+{"id":"msse-intel:6jv15edh3u","verdict":"pass","note":""}
+{"id":"msse-intel:iwpxk1u701","verdict":"pass","note":""}
+{"id":"msse-intel:aktapadxdm","verdict":"pass","note":""}
+{"id":"msse-intel:fljadx059s","verdict":"pass","note":""}
+{"id":"msse-intel:n7diopdp1i","verdict":"fix","fix":{"stem":"प्रश्न क्र. 67 ते 71 साठी सूचना - पहिल्या पदाचा दुसऱ्या पदाशी जसा संबंध आहे अगदी तसाच संबंध तिसऱ्या पदाचा चौथ्या पदाशी आहे. तो संबंध ओळखून प्रश्नचिन्हाच्या जागी येणारे पद ओळखा.\n\nचिंच : टार्टारिक आम्ल : : टोमॅटो : ?"},"note":"spacing ; English defect: official key (oxalic acid) is scientifically doubtful, explanation already says so"}
+{"id":"msse-intel:e4cc73dwov","verdict":"pass","note":""}
+{"id":"msse-intel:1jpy2bi0s2","verdict":"pass","note":""}
+{"id":"msse-intel:whqzf97eac","verdict":"pass","note":""}
+{"id":"msse-intel:sdpjg0xcs7","verdict":"pass","note":""}
+{"id":"msse-intel:ru9woxjne7","verdict":"fix","fix":{"explanation":"पाचच्या गटात वाचा: 25473, 22473, 255?3, 25?43, 254?7. प्रत्येक गटात एक अंक आधीच्या अंकासारखा होतो आणि ती जागा एकने पुढे सरकते: 7, 4, 7."},"note":"third group is 2 5 5 ? 3 in the series (English explanation prints it as 25?73; English also needs this correction)"}
+{"id":"msse-intel:w0g3it0dmx","verdict":"pass","note":""}
+{"id":"msse-intel:tpnww86exi","verdict":"pass","note":""}

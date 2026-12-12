@@ -281,10 +281,15 @@
   // the chapter, and core/qtypes.js shows both while this pack is in use.
   function bilingualOf(J, variant, chapter) {
     const B = (J.languages || {}).bilingual;
-    if (!B || !Array.isArray(B.variants) || !B.variants.includes(variant) || !Array.isArray(B.order)) return null;
+    // With languages.bilingualToggle every medium follows the page's language (an English-medium student
+    // with the page in Marathi sees the Marathi translation too); without it, only B.variants.
+    const toggle = (J.languages || {}).bilingualToggle === true;
+    if (!B || !Array.isArray(B.order) || !(toggle || (Array.isArray(B.variants) && B.variants.includes(variant)))) return null;
     const lang = B.order.find(l => l !== "en");
     const chapters = new Set(Object.keys(chapter).filter(c => (B.subjects || []).includes(chapter[c].subject)));
-    return lang && chapters.size ? { order: B.order.slice(), lang, chapters } : null;
+    // languages.bilingualToggle: the page's language picks the question language too. English
+    // shows English only; the other language shows both, as above.
+    return lang && chapters.size ? { order: B.order.slice(), lang, chapters, toggle } : null;
   }
   // The pack's chunk store, whose ensureChunks also loads those chapters'
   // translations (a missing or failed one: that question in English only).
@@ -297,7 +302,7 @@
     return store;
   }
   function languages(C) {
-    if (root.QTYPES && root.QTYPES.bilingual) root.QTYPES.bilingual(C.bi ? { order: C.bi.order, test: q => C.bi.chapters.has(q._section) } : null);
+    if (root.QTYPES && root.QTYPES.bilingual) root.QTYPES.bilingual(C.bi ? { order: C.bi.order, test: q => C.bi.chapters.has(q._section), toggle: C.bi.toggle } : null);
     return C;
   }
 
@@ -549,6 +554,18 @@
     quizTitle();
     const q = current(), ch = q && ctx(pack).chapter[chapterOf(q)];
     if (q) $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
+    // The question itself in the new language (a pack with languages.bilingualToggle, core/qtypes.js):
+    // drawn again from its state, so the pick, crossed-out options, hint and checked answer stay,
+    // and its time keeps running (shownAt kept); a typed box mid-entry is left as it is.
+    if (q && run.states[run.index]) {
+      const st = run.states[run.index], t = root.QTYPES.of(q), at = st.shownAt;
+      const y = window.scrollY, focused = document.activeElement;
+      if (!t.typed || st.answer) renderQuestion();
+      else $("pfQText").innerHTML = root.QTYPES.stemHtml(q);
+      st.shownAt = at;
+      window.scrollTo({ top: y });
+      if (focused && document.contains(focused)) focused.focus({ preventScroll: true });
+    }
     return true;
   }
   function tick() {
@@ -580,7 +597,7 @@
     const hint = q.hint || "";
     $("pfHintBtn").hidden = !hint;
     $("pfHintBox").hidden = !st.hinted;
-    $("pfHintBox").innerHTML = st.hinted ? "<b>Hint.</b> " + root.QTYPES.textHtml(q, hint) : "";
+    $("pfHintBox").innerHTML = st.hinted ? "<b>Hint.</b> " + root.QTYPES.bothHtml(q, "hint") : "";
     $("pfHintBtn").setAttribute("aria-expanded", st.hinted ? "true" : "false");
     $("pfFeedback").hidden = true;
     if (st.answer) showAnswered(q, st);
@@ -643,7 +660,7 @@
     const q = current(), st = run.states[run.index];
     if (!q.hint || st.answer) return;
     st.hinted = true;
-    $("pfHintBox").innerHTML = "<b>Hint.</b> " + root.QTYPES.textHtml(q, q.hint);
+    $("pfHintBox").innerHTML = "<b>Hint.</b> " + root.QTYPES.bothHtml(q, "hint");
     $("pfHintBox").hidden = false;
     $("pfHintBtn").setAttribute("aria-expanded", "true");
   }

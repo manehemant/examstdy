@@ -1,0 +1,51 @@
+{"id": "msse-math:xjnn1zwdhi", "verdict": "pass", "note": ""}
+{"id": "msse-math:2yvfqdpbs3", "verdict": "pass", "note": ""}
+{"id": "msse-math:yhdmb5v4na", "verdict": "pass", "note": "booklet writes the five rounds as '5 पदरी'"}
+{"id": "msse-math:oi4kjwes6g", "verdict": "fix", "fix": {"hint": "संख्यांसह प्रत्येक अवयवाचा घन करा आणि ऋण संख्येचा विषम घात घेतल्यावर चिन्ह काय होते ते लक्षात ठेवा."}, "note": "Hint 'ऋण चिन्हाचा विषम घात काय होतो' ('what the odd power of the minus sign becomes') was garbled; rewritten as 'what happens to the sign when a negative number is raised to an odd power', still method only."}
+{"id": "msse-math:v5mvq2qtvl", "verdict": "pass", "note": "booklet writes 'last 3' as शेवटच्या तीन"}
+{"id": "msse-math:768ce1udun", "verdict": "pass", "note": ""}
+{"id": "msse-math:g23pdu5ws2", "verdict": "fix", "fix": {"explanation": "विधान (क) अयोग्य: 14, 28, 42 यांना 7 ने भाग जातो पण त्या सम संख्या आहेत. (अ), (ब), (ड) बरोबर आहेत (2 व 5 या सहमूळ संख्या आहेत, म्हणून दोन्हींनी भाग जाणाऱ्या संख्येला 10 ने भाग जातो; 6 = 2 × 3)."}, "note": "Explanation dropped the English reasons why A, B and D are true (2 and 5 co-prime; 6 = 2 x 3); restored."}
+{"id": "msse-math:ltnn68yde7", "verdict": "pass", "note": ""}
+{"id": "msse-math:p8jtumrfln", "verdict": "pass", "note": ""}
+{"id": "msse-math:blvhlgxi0b", "verdict": "pass", "note": ""}
+{"id": "msse-math:waf4m3rem8", "verdict": "pass", "note": ""}
+{"id": "msse-math:v8rrcnl3ex", "verdict": "pass", "note": ""}
+{"id": "msse-math:29jgtprqyg", "verdict": "pass", "note": ""}
+{"id": "msse-math:o7mh3cij3x", "verdict": "pass", "note": ""}
+{"id": "msse-math:wpvqjizwoz", "verdict": "pass", "note": ""}
+{"id": "msse-math:4vqfhzlsul", "verdict": "pass", "note": "Marathi stem 'एकच शिरोबिंदू नसलेले' as in the booklet; same meaning as 'different vertex'"}
+{"id": "msse-math:kxoznaii8t", "verdict": "pass", "note": ""}
+{"id": "msse-math:3xif5n7bov", "verdict": "pass", "note": ""}
+{"id": "msse-math:ok6bcaxdq6", "verdict": "pass", "note": ""}
+{"id": "msse-math:3q6zjjqp58", "verdict": "pass", "note": ""}
+{"id": "msse-math:giadsq0078", "verdict": "pass", "note": ""}
+{"id": "msse-math:x5jphubaug", "verdict": "pass", "note": ""}
+{"id": "msse-math:d36e043zj8", "verdict": "pass", "note": ""}
+{"id": "msse-math:p5s1qwc8he", "verdict": "fix", "fix": {"explanation": "प्रति डझन नफा = 32 − 25 = 7 रुपये, तर खरेदी किंमत 25 रुपये. नफा % = $\\frac{7}{25} \\times 100 = 28\\%$ (डझनांच्या संख्येचा टक्केवारीवर परिणाम होत नाही)."}, "note": "Explanation dropped the English note that the number of dozens does not matter (the 25-dozen trap); restored, and the clipped 'खरेदी 25' made a full phrase."}
+{"id": "msse-math:ydb30c706w", "verdict": "fix", "fix": {"explanation": "5 ठिकाणी कापल्यावर 6 समान तुकडे होतात. $216 \\div 6 = 36$ मी = 3600 सेमी. (5 ने भागल्यास किंवा सेंटिमीटरमध्ये रूपांतर करायला विसरल्यास इतर पर्याय मिळतात.)"}, "note": "Explanation dropped the English wrong-option note (dividing by 5 or forgetting the cm conversion); restored."}
+{"id": "msse-math:a1ro12p1i8", "verdict": "pass", "note": ""}
+{"id": "msse-math:2zhsdvk9uf", "verdict": "pass", "note": ""}
+{"id": "msse-math:frpy7bddrh", "verdict": "pass", "note": "booklet uses 'एकूण मुलांची संख्या' for total students"}
+{"id": "msse-math:8b51jy6v95", "verdict": "pass", "note": "(ड) 'उजीवीकडे' is a booklet typo: text layer p.20 prints COrdrH$S>o (उजीवीकडे) in (D) and COdrH$S>o (उजवीकडे) in (A); transcription faithful, kept as printed"}
+{"id": "msse-math:qtonndswab", "verdict": "pass", "note": ""}
+{"id": "msse-math:8x0nr6owbz", "verdict": "pass", "note": ""}
+{"id": "msse-math:t8mix2tkq1", "verdict": "pass", "note": ""}
+{"id": "msse-math:nhni01c9wc", "verdict": "pass", "note": ""}
+{"id": "msse-math:nslywxh70v", "verdict": "pass", "note": ""}
+{"id": "msse-math:ff58p8wz74", "verdict": "pass", "note": ""}
+{"id": "msse-math:8re9wo6010", "verdict": "pass", "note": ""}
+{"id": "msse-math:goa54nsicm", "verdict": "pass", "note": ""}
+{"id": "msse-math:0oibvjvh2x", "verdict": "fix", "fix": {"explanation": "वक्रपृष्ठफळ $= \\pi r l$: $3.14 \\times 3 \\times l = 47.10$, म्हणून तिरकस उंची $l = 5$ सेमी. लंबउंची $= \\sqrt{5^2 - 3^2} = 4$ सेमी. (5 सेमी ही तिरकस उंची आहे, लंबउंची नाही.)"}, "note": "Explanation dropped the English trap note (5 cm is the slant height, not the perpendicular height); restored."}
+{"id": "msse-math:wj52hdpt3a", "verdict": "fix", "fix": {"explanation": "इष्टिकाचिती = $22 \\times 18 \\times 6 = 2376$ घसेमी. एक चकती = $\\frac{22}{7} \\times 2^2 \\times 0.2 = \\frac{17.6}{7}$ घसेमी. चकत्या = $2376 \\times \\frac{7}{17.6} = 945$ ($\\pi = \\frac{22}{7}$ घेऊन)."}, "note": "Explanation dropped the coin volume value 17.6/7, so the next step's 7/17.6 appeared from nowhere; restored as in the English."}
+{"id": "msse-math:ysa7bg5kfs", "verdict": "pass", "note": ""}
+{"id": "msse-math:xu4vn794vs", "verdict": "pass", "note": ""}
+{"id": "msse-math:j8b478j2e5", "verdict": "fix", "fix": {"explanation": "समभुज चौकोनाचे कर्ण परस्परांना काटकोनात दुभागतात. दिलेल्या कर्णाचा अर्धा भाग 8 सेमी, बाजू 17 सेमी, म्हणून दुसऱ्या कर्णाचा अर्धा भाग $\\sqrt{17^2 - 8^2} = 15$ सेमी. दुसरा कर्ण = 30 सेमी."}, "note": "Explanation said 'दुसरा अर्धा कर्ण' ('the other half-diagonal'), which reads as the other half of the same diagonal; now 'half of the other diagonal' (दुसऱ्या कर्णाचा अर्धा भाग), matching the English."}
+{"id": "msse-math:qe05jzk0p5", "verdict": "pass", "note": ""}
+{"id": "msse-math:de5qmo5ddl", "verdict": "pass", "note": ""}
+{"id": "msse-math:k7vl36b2sp", "verdict": "pass", "note": ""}
+{"id": "msse-math:e7n2bkjamw", "verdict": "pass", "note": ""}
+{"id": "msse-math:pt6tzbop56", "verdict": "pass", "note": ""}
+{"id": "msse-math:01b491tjb0", "verdict": "pass", "note": ""}
+{"id": "msse-math:5b4pacuj3d", "verdict": "fix", "fix": {"explanation": "12% सूट दिल्यावर विक्री किंमत छापील किमतीच्या 88% होते. छापील किंमत = $26400 \\div 0.88 = 30{,}000$ रुपये. (26,400 मध्ये त्याचे 12% मिळवल्यास चुकीचे उत्तर मिळते.)"}, "note": "Explanation dropped the English trap note (adding 12% of 26,400 gives the wrong value); restored."}
+{"id": "msse-math:vhddg8thqq", "verdict": "pass", "note": ""}
+{"id": "msse-math:6bf89wnzvy", "verdict": "pass", "note": ""}

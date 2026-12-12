@@ -1,0 +1,51 @@
+{"id":"msse-math:bjs8z2ibwj","verdict":"pass","note":""}
+{"id":"msse-math:x5mcwjz8d1","verdict":"pass","note":""}
+{"id":"msse-math:4czobsdy4v","verdict":"fix","fix":{"hint":"पूर्ण 3 वर्षांची चक्रवाढ रास काढा, मग त्या रकमेवर अर्ध्या वर्षाचे सरळव्याज जोडा."},"note":"Hint lost 'simple interest on that amount'; restored."}
+{"id":"msse-math:xr0rwszojo","verdict":"pass","note":"booklet adds buffalo/cow milk (म्हशीच्या/गाईच्या); legitimate booklet difference."}
+{"id":"msse-math:9jrkg9pdgb","verdict":"pass","note":""}
+{"id":"msse-math:g8bd9t9zj1","verdict":"pass","note":""}
+{"id":"msse-math:t3uwrla1ni","verdict":"pass","note":""}
+{"id":"msse-math:6t6n2kl4fv","verdict":"pass","note":""}
+{"id":"msse-math:an4gxoojq1","verdict":"pass","note":""}
+{"id":"msse-math:ekndn69m0t","verdict":"pass","note":""}
+{"id":"msse-math:b0obrtpogm","verdict":"fix","fix":{"explanation":"$49x^2 = (7x)^2$ आणि $\frac{1}{49x^2} = left(\frac{1}{7x}\right)^2$. मधले पद $pm 2 \times 7x \times \frac{1}{7x} = pm 2$. म्हणून $2$ किंवा $-2$ मिळवल्यास राशी पूर्ण वर्ग होते."},"note":"Explanation stopped before the conclusion (adding 2 or −2, i.e. both keyed options); restored."}
+{"id":"msse-math:0wpd7r3vhj","verdict":"pass","note":""}
+{"id":"msse-math:s1w6mc3vtk","verdict":"pass","note":""}
+{"id":"msse-math:x68g8zi5zc","verdict":"pass","note":""}
+{"id":"msse-math:yurg0y3d5h","verdict":"pass","note":""}
+{"id":"msse-math:acc5ubvqjj","verdict":"pass","note":""}
+{"id":"msse-math:s8i5u7ay1n","verdict":"pass","note":""}
+{"id":"msse-math:zdy5kcuqbi","verdict":"pass","note":""}
+{"id":"msse-math:akwmo7e6tt","verdict":"pass","note":""}
+{"id":"msse-math:ub4j2p9qeu","verdict":"pass","note":""}
+{"id":"msse-math:y7zawxa8tq","verdict":"pass","note":""}
+{"id":"msse-math:9pnzcxk6nl","verdict":"pass","note":""}
+{"id":"msse-math:wvtbvrfjuz","verdict":"pass","note":""}
+{"id":"msse-math:evuag58qy7","verdict":"pass","note":""}
+{"id":"msse-math:yme2e283ej","verdict":"pass","note":""}
+{"id":"msse-math:8e6znnc8g8","verdict":"pass","note":""}
+{"id":"msse-math:qygsntewoq","verdict":"pass","note":""}
+{"id":"msse-math:ny9devza5x","verdict":"pass","note":""}
+{"id":"msse-math:ox1sw0ofab","verdict":"pass","note":""}
+{"id":"msse-math:v50rbznleu","verdict":"pass","note":""}
+{"id":"msse-math:z2ckvovb65","verdict":"pass","note":""}
+{"id":"msse-math:fjpmvorntd","verdict":"fix","fix":{"explanation":"161 = 7 × 23, 371 = 7 × 53, 301 = 7 × 43, 637 = 7 × 91, 553 = 7 × 79. सगळ्यांना 7 ने भाग जातो; 3, 9 किंवा 11 ने सगळ्यांना भाग जात नाही (161 ला यांपैकी कोणत्याही संख्येने भाग जात नाही)."},"note":"Restored the English wrong-option note (none divisible by 3, 9 or 11; 161 fails each)."}
+{"id":"msse-math:sxehrn4z9m","verdict":"pass","note":""}
+{"id":"msse-math:quul6gnoxu","verdict":"pass","note":""}
+{"id":"msse-math:gxrhc76yjm","verdict":"pass","note":""}
+{"id":"msse-math:fybmympt0x","verdict":"pass","note":""}
+{"id":"msse-math:p38y9dsjkk","verdict":"pass","note":""}
+{"id":"msse-math:6w6dipwdq7","verdict":"pass","note":""}
+{"id":"msse-math:yng4ovyj43","verdict":"pass","note":""}
+{"id":"msse-math:b0waqkxwq6","verdict":"pass","note":""}
+{"id":"msse-math:00tesvwsb1","verdict":"pass","note":""}
+{"id":"msse-math:hhp0cvfyxa","verdict":"pass","note":""}
+{"id":"msse-math:4n7j87n1st","verdict":"pass","note":""}
+{"id":"msse-math:6rtm3xfb3x","verdict":"pass","note":""}
+{"id":"msse-math:4fr4th8bn4","verdict":"pass","note":"stem 'समुख' matches booklet (text layer q69 'g‘wI'); explanation uses standard 'संमुख'."}
+{"id":"msse-math:9qpq00q2ni","verdict":"pass","note":""}
+{"id":"msse-math:o3lla7bvej","verdict":"pass","note":""}
+{"id":"msse-math:soefwwcomt","verdict":"pass","note":""}
+{"id":"msse-math:d41fg8tdbk","verdict":"pass","note":""}
+{"id":"msse-math:bvnadc1f2n","verdict":"pass","note":""}
+{"id":"msse-math:fdbfpzivd4","verdict":"pass","note":""}

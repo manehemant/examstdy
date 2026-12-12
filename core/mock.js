@@ -567,7 +567,7 @@
       nums, of: nums ? Math.max(Number(paper.pyq.count) || 0, ...nums) : questions.length };
     root.showScreen("mkTest");
     run.studyAt = document.hidden ? 0 : now();
-    $("mkTitle").textContent = live.label + (live.mini ? " · mini mock" : "");
+    $("mkTitle").textContent = titleText(live, paper);
     $("mkMiniTag").hidden = !live.mini;
     $("mkMiniTag").textContent = "Mini mock: " + questions.length + " questions";
     renderTabs();
@@ -576,6 +576,12 @@
     if (!run) return;   // its time had run out: tick() submitted it
     if (run.timer) clearInterval(run.timer);
     run.timer = setInterval(tick, 1000);
+  }
+  // The paper's title in the page's language now (live.label keeps the one it started with, for
+  // the results history): a mock started in Marathi and resumed or switched to English reads in English.
+  function titleText(live, paper) {
+    const label = paper ? paperLabel(pack, paper) || live.label : live.label;
+    return label + (live.mini ? " · mini mock" : "");
   }
   function persist() {
     if (!run) return;
@@ -1295,7 +1301,29 @@
     $("mkStimulus").setAttribute("aria-label", root.QTYPES.say(q, "common.passage", "Shared passage"));
     if (!t.typed) { box.setAttribute("aria-label", root.QTYPES.say(q, "common.answerChoices", "Answer choices")); t.render(box, q, run.st); }
     syncAnswer();
+    // The paper's title, its section names (tabs, palette, question line) and the question's text
+    // (its previous-year source line, core/pyq.js labelFor) are drawn again too. After every
+    // listener has run: core/exam-packs.js rebuilds the pack's subject names, which a section
+    // without a name of its own is named for, in its own listener, registered after this one.
+    Promise.resolve().then(relabelTest);
   });
+  function relabelTest() {
+    const scr = $("mkTest");
+    if (!run || !scr || scr.hidden || !pack || pack.id !== run.pack) return;
+    try {
+      const L = run.live, fresh = paperOf(pack, L.paper);
+      if (fresh && Array.isArray(fresh.sections)) {
+        run.sections = run.sections.map((s, i) => { const f = fresh.sections[i]; return f && f.id === s.id && f.name ? { ...s, name: f.name } : s; });
+      }
+      $("mkTitle").textContent = titleText(L, fresh);
+      const q = run.questions[L.cur], sec = run.sections[L.sec[L.cur]];
+      if (sec) $("mkQSec").textContent = sec.name;
+      if (q.passage) $("mkStimulus").innerHTML = root.QTYPES.get("set").stimulusHtml(q);
+      $("mkQText").innerHTML = root.QTYPES.stemHtml(q);
+      renderTabs();
+      renderPalette();
+    } catch (err) { console.warn("Mock relabel after a language change: " + (err && err.message || err)); }
+  }
   // The paper hidden by any other route (Settings' exam switch, Back to the
   // picker): the mock is left as with Leave (saved, its countdown running) and
   // its study clock stops; Submit and Leave have stopped it already.

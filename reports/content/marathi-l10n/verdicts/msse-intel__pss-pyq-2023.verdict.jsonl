@@ -1,0 +1,46 @@
+{"id":"msse-intel:euhmlqnchv","verdict":"pass","note":""}
+{"id":"msse-intel:xlmi33xley","verdict":"pass","note":""}
+{"id":"msse-intel:5yedg74im7","verdict":"pass","note":""}
+{"id":"msse-intel:aui2lmzf17","verdict":"pass","note":"Booklet prints \"प्रश्नाचिन्हाच्या\" in the Q26-28 direction (text layer confirms); kept."}
+{"id":"msse-intel:qxck9cfffd","verdict":"pass","note":""}
+{"id":"msse-intel:ba4nmuvwmt","verdict":"pass","note":"Marathi omits the English sentence \"Each group is the first one started three places later\", which is itself imprecise (each group starts at the 3rd term of the previous one); omission is fine. Owner may want to correct the English."}
+{"id":"msse-intel:i9iq0rrpoo","verdict":"fix","fix":{"explanation":"वये 4x व 7x मानू. (4x + 8) : (7x + 8) = 2 : 3, म्हणून 3(4x + 8) = 2(7x + 8): 12x + 24 = 14x + 16, म्हणून x = 4. आदित्य आज 28 वर्षांचा आहे, म्हणून पाच वर्षांपूर्वी तो 23 वर्षांचा होता."},"note":"Explanation skipped the working (12x + 24 = 14x + 16); restored. Stem \"पांच\" is the booklet spelling (text layer confirms)."}
+{"id":"msse-intel:hrdph8u45m","verdict":"pass","note":"Booklet options differ from English (पुतणी for cousin); key भाची = niece matches."}
+{"id":"msse-intel:q2x5ik1239","verdict":"pass","note":""}
+{"id":"msse-intel:3upun7vl3u","verdict":"fix","fix":{"explanation":"तो 5 मी पूर्वेकडे, मग 2.25 मी उत्तरेकडे चालतो, नंतर उजवीकडे (म्हणजे पूर्वेकडे) वळून आणखी 5 मी चालतो. आता तो सुरुवातीच्या ठिकाणापासून 10 मी पूर्वेला आणि 2.25 मी उत्तरेला आहे: अंतर = √(10² + 2.25²) = √105.0625 = 10.25 मी."},"note":"Explanation dropped the key step (turning right from north means east) and √105.0625; restored."}
+{"id":"msse-intel:is34mpwipm","verdict":"pass","note":""}
+{"id":"msse-intel:w45j0sod73","verdict":"fix","fix":{"explanation":"हरिण d व बदके k मानू: d + k = 19 आणि 4d + 2k = 52. दुसऱ्या समीकरणातून पहिल्याची दुप्पट वजा केल्यास 2d = 14, म्हणून d = 7 आणि बदके k = 12.","hint":"डोक्यांसाठी एक आणि पायांसाठी एक अशी दोन समीकरणे मांडा."},"note":"Explanation skipped the elimination step (2d = 14); hint had \"दोन समीकरण\" (needs plural समीकरणे)."}
+{"id":"msse-intel:7s84f303cq","verdict":"fix","fix":{"explanation":"बुद्धिबळ हा बैठा खेळ आहे. बुद्धिबळ खेळणारे = 8 (फक्त बुद्धिबळ) + 2 (क्रिकेटसह) + 5 (तिन्ही खेळ) + 4 (हॉकीसह) = 19."},"note":"Explanation listed 8 + 2 + 5 + 4 without saying which region each number is; labels restored as in English."}
+{"id":"msse-intel:avlgpw6v6r","verdict":"pass","note":""}
+{"id":"msse-intel:tl0qaqe70y","verdict":"pass","note":""}
+{"id":"msse-intel:sd9zvawss4","verdict":"pass","note":""}
+{"id":"msse-intel:w8x1myajxb","verdict":"fix","fix":{"explanation":"23 : 49 साठी दोन नियम लागू होतात. अंकांचे वर्ग: 2² = 4, 3² = 9, म्हणून 49; 41 साठी 4² = 16 आणि 1² = 1, म्हणून 161. किंवा दुप्पट करून 3 मिळवा: 2 × 23 + 3 = 49; 2 × 41 + 3 = 85. म्हणून 161 व 85 दोन्ही बरोबर."},"note":"Explanation garbled the 41 case (\"41 → 16, 1 → 161\"); rewritten to show 4² = 16 and 1² = 1."}
+{"id":"msse-intel:is1u0vfb00","verdict":"pass","note":""}
+{"id":"msse-intel:9ntu9839dv","verdict":"pass","note":""}
+{"id":"msse-intel:sgt2yjdm38","verdict":"fix","fix":{"explanation":"MSCE च्या अंतिम उत्तरसूचीनुसार I, R व J पैकी कोणतेही दोन ग्राह्य धरले आहेत. दोन स्वाभाविक नियम लागू होतात: D (4) + H (8) + 2 = 14 = N, म्हणून B (2) + F (6) + 2 = 10 = J; आणि तिन्ही अक्षरांच्या क्रमांकांची बेरीज 26 होते (4 + 8 + 14 = 26), म्हणून प्रश्नचिन्हाच्या जागी येणारे अक्षर 26 − (2 + 6) = 18 = R (Z पासून उलट मोजल्यास N हे 13 वे अक्षर आहे आणि 4 + 8 + 1 = 13; R हे 9 वे आहे आणि 2 + 6 + 1 = 9). I फक्त कमी स्वाभाविक नियमाने येतो: D + H + D चे निम्मे (4 + 8 + 2 = 14), म्हणून 2 + 6 + 1 = 9 = I."},"note":"Missing space after the first sentence (\"आहेत.दोन\"); otherwise unchanged."}
+{"id":"msse-intel:kqdq0ne1tw","verdict":"fix","fix":{"explanation":"पहिले अक्षर +2, दुसरे −3, तिसरे +2: C→E, O→L, T→V आणि S→U, U→R, N→P. म्हणून P→R, I→F, G→I: RFI."},"note":"Explanation dropped the check on COT and SUN that shows where the rule comes from; restored."}
+{"id":"msse-intel:xoccvcwln8","verdict":"pass","note":""}
+{"id":"msse-intel:c55s8dhgu5","verdict":"pass","note":"Booklet prints \"उलघडल्यास\" (text layer confirms); kept."}
+{"id":"msse-intel:ibchr7ilb8","verdict":"pass","note":""}
+{"id":"msse-intel:0v5x0wm3y5","verdict":"fix","fix":{"explanation":"मूळसंख्यांवर (2, 3, 5, 7) खूण करा आणि ज्या लगतच्या जोडीतील दोन्ही अंक मूळसंख्या आहेत त्या मोजा: 3-5, 5-7, 3-7, 2-5, 5-3, 3-2, 7-5 = 7 वेळा.","hint":"आधी सर्व मूळसंख्यांवर खूण करा, मग प्रत्येक लगतची जोडी तपासा."},"note":"\"मूळसंख्या खुणा करा\" is ungrammatical (needs \"मूळसंख्यांवर खूण करा\"); explanation sentence also made complete."}
+{"id":"msse-intel:cfsz8lyjir","verdict":"pass","note":""}
+{"id":"msse-intel:i1cj1tlqqt","verdict":"pass","note":""}
+{"id":"msse-intel:fj7ev3iaw4","verdict":"pass","note":""}
+{"id":"msse-intel:7npaex9nna","verdict":"fix","fix":{"explanation":"प्रत्येक त्रिकोणात वरची संख्या = खालच्या दोन संख्यांच्या वर्गांचा फरक: 7² − 5² = 49 − 25 = 24, 8² − 3² = 64 − 9 = 55. म्हणून 6² − ?² = 32, म्हणजे 36 − ?² = 32, ?² = 4 आणि ? = 2."},"note":"Explanation dropped 7² − 5², 8² − 3² and the ?² = 4 step; restored."}
+{"id":"msse-intel:6zwoxgn8dq","verdict":"pass","note":""}
+{"id":"msse-intel:1bfot1qlsz","verdict":"pass","note":""}
+{"id":"msse-intel:6vcg3kg32r","verdict":"pass","note":""}
+{"id":"msse-intel:xsmkweybrc","verdict":"fix","fix":{"explanation":"फरक: 5, 7, 11, 17, 25, 35; त्यांचे फरक 2, 4, 6, 8, 10. पुढचा फरक 35 + 12 = 47, म्हणून 103 + 47 = 150."},"note":"Explanation dropped how 47 and 150 are reached (35 + 12, 103 + 47); restored."}
+{"id":"msse-intel:edzot0m7un","verdict":"fix","fix":{"explanation":"वर्तुळ प्रत्येक वेळी एक जागा उजवीकडे सरकते आणि इतर चिन्हांचा क्रम तसाच राहतो: ○×△□+, ×○△□+, ×△○□+, म्हणून पुढे ×△□○+."},"note":"Dropped \"while the others keep their order\"; restored."}
+{"id":"msse-intel:vhxovyawy9","verdict":"pass","note":""}
+{"id":"msse-intel:btsjxm7wq9","verdict":"pass","note":""}
+{"id":"msse-intel:yzbaztwv9h","verdict":"fix","fix":{"explanation":"विहान सोनलच्या डावीकडे असल्यास 23 + 4 + 15 = 42. सोनल विहानच्या डावीकडे असल्यास डावीकडून 23 आणि उजवीकडून 15 मोजताना मधली 4 मुले आणि ते दोघे दोनदा मोजले जातात, म्हणून 23 + 15 − 4 − 2 = 32. म्हणून 32 व 42 दोन्ही बरोबर.","hint":"रांग दोन्ही प्रकारे काढा: विहान सोनलच्या डावीकडे, आणि सोनल विहानच्या डावीकडे."},"note":"Explanation gave 23 + 15 − 4 − 2 with no reason (overlap / double counting); restored. Hint \"विहान डावीकडे आणि सोनल डावीकडे\" was unclear; made explicit."}
+{"id":"msse-intel:08cpmyb19f","verdict":"pass","note":""}
+{"id":"msse-intel:6acz624aa8","verdict":"pass","note":""}
+{"id":"msse-intel:qmz1hmlae7","verdict":"pass","note":""}
+{"id":"msse-intel:fdbc6u2y73","verdict":"fix","fix":{"explanation":"गट: ABCDE FGHIJ KLMNO PQRST UVWXY. पहिल्या व तिसऱ्या गटाची अदलाबदल: KLMNO FGHIJ ABCDE PQRST UVWXY; मग पाचव्या व दुसऱ्या गटाची अदलाबदल: KLMNO UVWXY ABCDE PQRST FGHIJ. M तिसरे आणि Q सतरावे अक्षर आहे, म्हणून मध्यभागी दहावे अक्षर: Y."},"note":"Explanation was telegraphic and skipped the intermediate series; restored in full sentences."}
+{"id":"msse-intel:2raga1gpci","verdict":"pass","note":""}
+{"id":"msse-intel:2mtx4rkoi4","verdict":"pass","note":""}
+{"id":"msse-intel:hx6evgk27k","verdict":"fix","fix":{"explanation":"प्रत्येक संख्येच्या जागी त्याच ओळीतील विरुद्ध टोकाकडून त्याच क्रमांकावरची संख्या येते: 25 (4 थी ओळ, पहिली) → 33 (चौथी), 32 (5 वी ओळ, दुसरी) → 26 (चौथी), 12 → 31, 37 (मधली) → 37. म्हणून 38 → 24, 18 → 13, 29 → 35, 23 → 39: 24133539.","hint":"पहिल्या पदातील प्रत्येक दोन अंकी संख्या मनोऱ्यात शोधा आणि तिच्या जागेची दुसऱ्या पदातील संगत संख्येच्या जागेशी तुलना करा."},"note":"Hint was ungrammatical (\"त्यांची जागा तुलना करा\"); explanation restored the row/place positions from the English."}
+{"id":"msse-intel:my52v1651t","verdict":"pass","note":"Marathi stem carries the booklet's own lead-in sentence; fine."}
+{"id":"msse-intel:db183oqyh3","verdict":"fix","fix":{"explanation":"दोन नियम लागू होतात. (अ) प्रत्येक संख्या मनोऱ्यात त्याच प्रकारे सरकते: 27 → 31 (2 ओळी खाली, 2 जागा उजवीकडे), 19 → 17 (त्याच ओळीत 2 जागा उजवीकडे), 12 → 22 (2 ओळी वर). म्हणून 28 → 29, 14 → 23, 38 → 32: 292332. (ब) प्रत्येक संख्येच्या जागी ओळीतील विरुद्ध टोकाकडून त्याच क्रमांकावरची संख्या घेऊन क्रम उलटा करा: 12 → 31, 19 → 17, 27 → 22 यांवरून 311722 मिळते; म्हणून 38 → 24, 14 → 36, 28 → 21: 243621. MSCE दोन्ही ग्राह्य धरते."},"note":"Explanation dropped how each number moves (rule a) and the check on the first pair (rule b), so the rules could not be followed; restored."}

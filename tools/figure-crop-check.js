@@ -7,20 +7,34 @@
  * shrinks to unreadable type on a phone and can carry the printed option numbers. Warnings
  * only: the reviewer decides; nothing here edits content or images.
  *
+ * Figures of every width (figure-crop-check-2, after crop sweep 6 found narrower booklet crops
+ * that still carry the printed question number, stem lines or box rules):
+ *   - figure-edge: a figure at or under --min px with ink at an edge (the same test as above).
+ *     A note, not a warning: about a third of these are real cuts, the rest are figures drawn
+ *     to the edge or scans that end there as printed, so a person has to look.
+ *   - figure-number: a likely printed question number ("38.", "02.", also "प्र.") at the left,
+ *     in the top half of the figure. See printedNumber() for the heuristic.
+ * The first summary line and --strict are as before (wide crops only), so scripts and reports
+ * that quote them still match; a second summary line counts the new checks.
+ *
  *   node tools/figure-crop-check.js               every content/<bank>/ (not _*)
  *   node tools/figure-crop-check.js msse-en ...   those banks
  *   options:
- *     --json       the report as JSON
- *     --strict     exit 1 when there is any warning (default: warnings exit 0)
- *     --min <px>   the width over which a figure is checked (default 1500)
+ *     --json        the report as JSON
+ *     --strict      exit 1 when there is any wide-crop warning (default: warnings exit 0)
+ *     --strict-all  exit 1 when there is any wide-crop warning, figure-number or figure-edge
+ *     --wide-only   the r28 check alone: only figures over --min px are read (no new checks)
+ *     --min <px>    the width over which a figure is a wide crop (default 1500)
  *
  * Ink: a pixel (alpha-composited on white) whose luminance differs from the image's background
  * (the median of its outermost rows and columns) by more than INK. An edge is touched when at
  * least TOUCH ink pixels lie in its outermost BAND pixels (a speck or a scanner dot is fewer).
  * PNG only (every item figure is one); an interlaced or unreadable file is listed, not checked.
  *
- * Module: check({ root, banks, min }) -> { checked, wide, warnings: [...], skipped: [...] };
- * decodePng(buffer) -> { width, height, luma: Uint8Array } (used by tests/figure-crop-check-test.js).
+ * Module: check({ root, banks, min, wideOnly }) -> { checked, wide, min, warnings: [...],
+ * edges: [...], numbers: [...], skipped: [...] }; decodePng(buffer) -> { width, height,
+ * luma: Uint8Array }; printedNumber(img) -> { x, y, w, h, digits } or null (used by
+ * tests/figure-crop-check-test.js).
  */
 "use strict";
 const fs = require("fs");
@@ -138,6 +152,87 @@ function edgeInk(img) {
   return { bg, ink: out, touched: Object.keys(out).filter(e => out[e] >= TOUCH) };
 }
 
+// ── Printed question number ──
+// Booklet numbers hang in the left margin, ahead of the stem or figure: one to three digits of
+// about one text-line height, then a full stop on the baseline, with blank paper above, below
+// and to the left. The full stop is what tells "38." from a label like "(1)", "A" or "10".
+// Tuned on the r37 figures and the 13 pre-batch-6 crops (reports/dev/2026-12-11-figure-crop-
+// check-2.md): all 41 numbers crop sweep 6 found are hit, and no hit is anything but booklet
+// text. It misses a number with no stop ("Q38", "38)") or one in the lower half.
+const NUM = {
+  minH: 10, maxH: 90,  // digit height range, px (the booklet renders are about 22-29 px)
+  speck: 4,            // components with fewer ink pixels are ignored
+  gap: 0.45,           // most space between digits, or before the stop (x digit height)
+  right: 0.3,          // blank columns after the stop (the stem can follow a word space on)
+  clear: 2.5,          // blank rows above and below, from the left edge to the number
+  cornerX: 0.25,       // the number starts in the left quarter ...
+  cornerY: 0.5,        // ... of the top half (some are centred on a one-line figure)
+};
+// Connected ink components (8-neighbour): [{ x0, y0, x1, y1, w, h, n }], and a label map
+// (0 for paper, k + 1 for a pixel of comps[k]).
+function components(img, bg) {
+  const { width: w, height: h, luma } = img;
+  const ink = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) ink[i] = Math.abs(luma[i] - bg) > INK ? 1 : 0;
+  const label = new Int32Array(w * h), comps = [], stack = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!ink[i] || label[i]) continue;
+    const c = { x0: w, y0: h, x1: -1, y1: -1, n: 0 }, id = comps.length + 1;
+    label[i] = id; stack.push(i);
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p - x) / w;
+      c.n++;
+      if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy;
+        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const q = Y * w + X;
+        if (ink[q] && !label[q]) { label[q] = id; stack.push(q); }
+      }
+    }
+    c.w = c.x1 - c.x0 + 1; c.h = c.y1 - c.y0 + 1;
+    comps.push(c);
+  }
+  return { label, comps };
+}
+function printedNumber(img, bg) {
+  const { width: w, height: h } = img;
+  if (bg === undefined) bg = background(img);
+  const { label, comps } = components(img, bg);
+  const sig = comps.filter(c => c.n >= NUM.speck);
+  // Is there ink in this box? Specks don't count (a scanner dot above "56." is still paper).
+  const inkIn = (x0, y0, x1, y1) => {
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(h - 1, y1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = label[y * w + x]; if (k && comps[k - 1].n >= NUM.speck) return true; }
+    return false;
+  };
+  const seeds = sig.filter(c => c.x0 < w * NUM.cornerX && c.y0 < h * NUM.cornerY && c.h >= NUM.minH && c.h <= NUM.maxH && c.w <= 1.1 * c.h)
+    .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  for (const s of seeds) {
+    const dh = s.h, digits = [s];
+    let cur = s, stop = null;
+    for (;;) {
+      // The next component to the right on the same line.
+      const next = sig.filter(c => c !== cur && c.x0 > cur.x0 && c.x0 - cur.x1 <= NUM.gap * dh && c.y1 >= s.y0 - 0.2 * dh && c.y0 <= s.y1 + 0.2 * dh)
+        .sort((a, b) => a.x0 - b.x0)[0];
+      if (!next) break;
+      const onBase = Math.abs(next.y1 - s.y1) <= 0.2 * dh;
+      if (next.w <= 0.45 * dh && next.h <= 0.45 * dh && onBase) { stop = next; break; }
+      if (digits.length < 3 && onBase && Math.abs(next.h - dh) <= 0.25 * dh && next.w <= 1.1 * dh) { digits.push(next); cur = next; continue; }
+      break;
+    }
+    if (!stop) continue;
+    const x0 = s.x0, x1 = stop.x1, y0 = Math.min(...digits.map(d => d.y0)), y1 = Math.max(stop.y1, ...digits.map(d => d.y1));
+    const clear = Math.round(NUM.clear * dh), pad = Math.round(0.3 * dh);
+    if (inkIn(x1 + 1, y0, x1 + Math.round(NUM.right * dh), y1)) continue;  // glued to the next word
+    if (inkIn(0, y0, x0 - 1, y1)) continue;                                  // ink to its left
+    if (inkIn(0, y0 - clear, x1 + pad, y0 - 1)) continue;                    // ink above it
+    if (inkIn(0, y1 + 1, x1 + pad, y1 + clear)) continue;                    // ink below it
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, digits: digits.length };
+  }
+  return null;
+}
+
 // ── Content ──
 // Every item (and set) with an image figure: [{ bank, id, src, file }].
 function figures(root, banks) {
@@ -169,22 +264,29 @@ function check(o = {}) {
     e.ids.push(f.id);
     byFile.set(f.file, e);
   }
-  const warnings = [], skipped = [];
+  const warnings = [], edges = [], numbers = [], skipped = [];
   let wide = 0;
   for (const f of byFile.values()) {
     const rel = path.posix.join(f.bank, f.src);
     let buf, h;
     try { buf = fs.readFileSync(f.file); h = header(buf); } catch (e) { skipped.push({ src: rel, ids: f.ids, why: e.code === "ENOENT" ? "missing" : e.message }); continue; }
-    if (h.width <= min) continue;
-    wide++;
-    let r;
-    try { r = edgeInk(decodePng(buf)); } catch (e) { skipped.push({ src: rel, ids: f.ids, why: e.message }); continue; }
-    if (r.touched.length) warnings.push({ src: rel, ids: f.ids, width: h.width, height: h.height, edges: r.touched, ink: r.ink, bg: r.bg });
+    const isWide = h.width > min;
+    if (!isWide && o.wideOnly) continue;
+    if (isWide) wide++;
+    let img, r;
+    try { img = decodePng(buf); r = edgeInk(img); } catch (e) { skipped.push({ src: rel, ids: f.ids, why: e.message }); continue; }
+    const base = { src: rel, ids: f.ids, width: h.width, height: h.height };
+    if (r.touched.length) (isWide ? warnings : edges).push(Object.assign({}, base, { edges: r.touched, ink: r.ink, bg: r.bg }));
+    if (o.wideOnly) continue;
+    const num = printedNumber(img, r.bg);
+    if (num) numbers.push(Object.assign({}, base, { at: num }));
   }
-  return { checked: byFile.size, wide, min, warnings, skipped };
+  const out = { checked: byFile.size, wide, min, warnings, skipped };
+  if (!o.wideOnly) Object.assign(out, { edges, numbers });
+  return out;
 }
 
-module.exports = { check, decodePng, edgeInk, header, MIN_WIDTH, INK, BAND, TOUCH };
+module.exports = { check, decodePng, edgeInk, printedNumber, components, header, MIN_WIDTH, INK, BAND, TOUCH, NUM };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -192,12 +294,18 @@ if (require.main === module) {
   const mi = args.indexOf("--min");
   const min = mi >= 0 ? Number(args[mi + 1]) : MIN_WIDTH;
   const banks = args.filter((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1));
-  const r = check({ banks, min });
+  const wideOnly = flag("--wide-only");
+  const r = check({ banks, min, wideOnly });
+  const edgeWord = (w) => `ink at the ${w.edges.join(", ")} edge${w.edges.length > 1 ? "s" : ""}`;
   if (flag("--json")) console.log(JSON.stringify(r, null, 1));
   else {
-    for (const w of r.warnings) console.log(`WARN figure-crop ${w.src} (${w.width}x${w.height}): ink at the ${w.edges.join(", ")} edge${w.edges.length > 1 ? "s" : ""}; likely a whole-question booklet crop [${w.ids.join(", ")}]`);
+    for (const w of r.warnings) console.log(`WARN figure-crop ${w.src} (${w.width}x${w.height}): ${edgeWord(w)}; likely a whole-question booklet crop [${w.ids.join(", ")}]`);
+    for (const w of r.numbers || []) console.log(`WARN figure-number ${w.src} (${w.width}x${w.height}): likely a printed question number at x ${w.at.x}, y ${w.at.y} (${w.at.w}x${w.at.h} px) [${w.ids.join(", ")}]`);
+    for (const w of r.edges || []) console.log(`NOTE figure-edge ${w.src} (${w.width}x${w.height}): ${edgeWord(w)}; look for a cut figure or booklet text [${w.ids.join(", ")}]`);
     for (const s of r.skipped) console.log(`skip ${s.src}: ${s.why} [${s.ids.join(", ")}]`);
     console.log(`${r.checked} figure files, ${r.wide} wider than ${r.min} px, ${r.warnings.length} warning(s), ${r.skipped.length} skipped`);
+    if (!wideOnly) console.log(`all widths: ${r.numbers.length} likely printed question number(s), ${r.edges.length} at or under ${r.min} px with ink at an edge`);
   }
-  process.exit(flag("--strict") && r.warnings.length ? 1 : 0);
+  const any = r.warnings.length + (wideOnly ? 0 : r.numbers.length + r.edges.length);
+  process.exit((flag("--strict") && r.warnings.length) || (flag("--strict-all") && any) ? 1 : 0);
 }

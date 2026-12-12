@@ -158,6 +158,8 @@
   function bilingual(spec) { BI = spec && Array.isArray(spec.order) ? spec : null; }
   function otherText(q) {
     if (!BI || !q || !q.tr) return null;
+    // A pack with languages.bilingualToggle: with the page in English, English only.
+    if (BI.toggle && root.I18N && typeof root.I18N.lang === "function" && root.I18N.lang() === "en") return null;
     const lang = BI.order.find(l => l !== "en");
     return lang && q.tr[lang] && (!BI.test || BI.test(q)) ? { lang, t: q.tr[lang] } : null;
   }

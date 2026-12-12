@@ -1,0 +1,46 @@
+{"id": "msse-intel:clr7aqid0b", "verdict": "pass", "note": ""}
+{"id": "msse-intel:v5x9jm7d5t", "verdict": "pass", "note": ""}
+{"id": "msse-intel:86viqdus0e", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ruo41ktlr4", "verdict": "pass", "note": ""}
+{"id": "msse-intel:q3st6q1ucm", "verdict": "pass", "note": "Booklet prints सहस्त्रक and काष्ठवलय (scan p9 confirms) where English has Light year; explanation notes it; key unchanged."}
+{"id": "msse-intel:mw1wwode94", "verdict": "pass", "note": ""}
+{"id": "msse-intel:4uucszed8r", "verdict": "pass", "note": ""}
+{"id": "msse-intel:4qhamgcdhh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:27v84aakjm", "verdict": "pass", "note": ""}
+{"id": "msse-intel:nbna2sy7h9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:0qz3mwfv7l", "verdict": "pass", "note": ""}
+{"id": "msse-intel:xgdxrhhj7h", "verdict": "pass", "note": "Options are letter strings, identical to English by nature; booklet stem says चिन्हांच्या मालिकेत."}
+{"id": "msse-intel:a6mpw6sf1x", "verdict": "pass", "note": ""}
+{"id": "msse-intel:6n1vqysms6", "verdict": "pass", "note": ""}
+{"id": "msse-intel:se69cn97uo", "verdict": "pass", "note": ""}
+{"id": "msse-intel:k05wz88x6s", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ww01xo5v8q", "verdict": "pass", "note": ""}
+{"id": "msse-intel:69qe132lya", "verdict": "pass", "note": ""}
+{"id": "msse-intel:t7o7dume05", "verdict": "pass", "note": "Marathi stem correctly prints '6 : ?'; English-booklet note rightly omitted."}
+{"id": "msse-intel:ttu82qx99p", "verdict": "pass", "note": ""}
+{"id": "msse-intel:r6ch0388mh", "verdict": "fix", "fix": {"explanation": "स्वाती + क्रांती = 44 आणि स्वाती − क्रांती = 8. म्हणून 2 × स्वाती = 52, स्वाती आज 26 वर्षांची. आठ वर्षांपूर्वी 26 − 8 = 18 वर्षे. (52 ही तिच्या वयाची दुप्पट आहे; 36 व 34 चुकीची बेरीज किंवा वजाबाकी केल्याने येतात.)"}, "note": "Explanation dropped the English closing sentence on why 52, 36 and 34 are wrong; added. Stem 8/आठ is the booklet's (scan p19)."}
+{"id": "msse-intel:fzdp029xtz", "verdict": "fix", "fix": {"explanation": "सर्वात बुद्धिमान प्राणी माणूस. या भाषेत माणसाला ‘ससा’ म्हटले आहे, म्हणून उत्तर ससा. (माणूस हे खरे नाव आहे, सांकेतिक नाव नाही; बछडा हे सशाला दिलेले नाव आहे.)"}, "note": "Explanation dropped the English parenthetical on the Human and Calf distractors; added. 'हरीणला' is booklet spelling (scan p19)."}
+{"id": "msse-intel:3619sbjxxl", "verdict": "pass", "note": ""}
+{"id": "msse-intel:l851q2ptqh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5ubtuer1n8", "verdict": "fix", "fix": {"explanation": "साखरेशिवाय 4 धान्ये (गहू, ज्वारी, बाजरी, तूर), प्रत्येकी 12 पोती: 4 × 12 = 48. साखरेची पोती त्याच्या दुप्पट: 2 × 48 = 96. एकूण = 48 + 96 = 144. (96 ही फक्त साखरेची पोती आहेत.)"}, "note": "Explanation dropped the English note '(96 is only the sugar.)', which explains the trap option; added."}
+{"id": "msse-intel:zhd8ly75b6", "verdict": "pass", "note": ""}
+{"id": "msse-intel:00zghw81xi", "verdict": "pass", "note": ""}
+{"id": "msse-intel:mjvy2q2aw0", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zbjna2kybe", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5qo2ecga4t", "verdict": "pass", "note": ""}
+{"id": "msse-intel:6hlsrr44ow", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3xt1xcfkhk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:dox3k6l5ef", "verdict": "pass", "note": ""}
+{"id": "msse-intel:4k0hi0v7y4", "verdict": "pass", "note": "Booklet writes 3 as तीन."}
+{"id": "msse-intel:mcj2jrah0w", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1b79kufi7w", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zg1f1mln65", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1fgfydxrd6", "verdict": "pass", "note": "Stem matches booklet p27 plus the editorial note mirroring the English '(Use the weekday stated...)'."}
+{"id": "msse-intel:7m2555v1tv", "verdict": "pass", "note": "'वर्तूळात', 'करुन' are the booklet's spelling (scan p27)."}
+{"id": "msse-intel:fqc6wlcfaj", "verdict": "fix", "fix": {"hint": "दोन तारखांमधील लीप दिवस मोजा, मग एकूण दिवसांना 7 ने भागून उरणारे दिवस काढा."}, "note": "Hint rendered 'odd days' as 'विषम दिवस' (odd-numbered days), which misleads; rephrased as the remainder after dividing by 7."}
+{"id": "msse-intel:9pktfqrt7a", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ylsgbx9uid", "verdict": "pass", "note": "Booklet uses मदन/सदन/वमन/वसन instead of CAP/PAN/RAN/CAR; decoding checked, वसन = 391, same key."}
+{"id": "msse-intel:zbokwz5qx2", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zhzli130g3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:tpcxb9w83f", "verdict": "pass", "note": "Options 3-4 lack the subject / use first person in the booklet itself."}
+{"id": "msse-intel:782l9f8wy6", "verdict": "pass", "note": ""}

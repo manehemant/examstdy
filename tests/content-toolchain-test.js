@@ -289,6 +289,11 @@ const treeHash = (dir) => {
     const taken = new Set(lockOf(files));
     const minted = Array.from({ length: 50 }, () => S.mintId("tst", taken));
     check(minted.every(id => S.ID_RE("tst").test(id) && !taken.has(id)) && new Set(minted).size === 50, "mintId: fresh ids in the right format");
+    // A Windows checkout (core.autocrlf) gives the lock CRLF line endings: the comments must still be stripped.
+    const lockFile = path.join(root, "content", "tst", "ids.lock");
+    fs.writeFileSync(lockFile, fs.readFileSync(lockFile, "utf8").replace(/\n/g, "\r\n"));
+    const crlf = V.readLock(lockFile), r3 = V.validateBank("tst", { root });
+    check(crlf.length === lockOf(files).length && crlf.every(id => /^tst:[a-z0-9]+$/.test(id)) && r3.errors === 0, "ids.lock with CRLF line endings: ids only, the bank validates", { first: crlf.slice(0, 3), errs: r3.issues.filter(i => i.level === "error").slice(0, 2) });
     fs.rmSync(root, { recursive: true, force: true });
   }
   {
