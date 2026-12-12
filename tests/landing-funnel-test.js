@@ -25,7 +25,9 @@
  *            Traffic tab's Landing funnel table and headline from the fixture;
  *            a device filter asks for that device; a source filter says the
  *            steps can't be split that way; no console errors
- *   node tests/landing-funnel-test.js [track|events|admin ...]
+ *   scholarship  /msse-4/ and /msse-7/ (the ads' pages) record the same lp_* events, each with
+ *            its own path and exam; the admin panel asks for those two paths (p_paths)
+ *   node tests/landing-funnel-test.js [track|events|scholarship|admin ...]
  * A Render-like build (tests/route-server.js) on LANDING_FUNNEL_PORT (default
  * 5676), the mock backend; nothing but 127.0.0.1; test emails @example.com.
  */
@@ -193,6 +195,26 @@ scenarios.events = async (browser) => {
   await d.ctx.close();
 };
 
+// The scholarship landings (the exams the ads send people to): the same lp_* events, each
+// written with its own path, which is what the admin funnel's p_paths picks on.
+scenarios.scholarship = async (browser) => {
+  for (const id of ["msse-4", "msse-7"]) {
+    const s = await newPage(browser, { width: 375, height: 700 });
+    await s.page.goto(BASE + id + "/?utm_source=fb&utm_medium=paid_social", { waitUntil: "networkidle0" });
+    check(await s.page.waitForSelector("#lpCard", { timeout: 30000 }).then(() => true).catch(() => false), `scholarship ${id}: the landing draws`);
+    await tap(s.page, 1); await next(s.page);
+    await s.page.$eval("#lpTop [data-lp-cta]", el => el.click());
+    await sleep(200);
+    const all = await s.page.evaluate(() => (window.__ev || []).filter(e => e.type !== "page_view"));
+    const lp = all.filter(e => /^lp_|qlink/.test(e.type));
+    const names = all.map(e => e.type + (e.value !== undefined ? ":" + e.value : ""));
+    check(["lp_shown", "lp_q_shown:1", "lp_answered:1", "lp_next:1", "lp_q_shown:2", "lp_signup_click:10"].every(x => names.includes(x)), `scholarship ${id}: lp_shown, lp_q_shown 1, lp_answered 1, lp_next 1, lp_q_shown 2 and the slim bar's lp_signup_click 10 are recorded`, names);
+    check(lp.length > 0 && lp.every(e => e.path === "/" + id + "/" && e.exam === id), `scholarship ${id}: each lp_* event carries path /${id}/ and exam ${id}`, lp.map(e => [e.type, e.path, e.exam]));
+    check(errs(s.log).length === 0, `scholarship ${id}: no page errors`, errs(s.log).slice(0, 3));
+    await s.ctx.close();
+  }
+};
+
 // ── The admin Traffic tab ──
 scenarios.admin = async () => {
   const { browser } = await L.launch({ exam: null, viewport: { width: 1440, height: 900 }, hook: { persist: true } });
@@ -240,6 +262,9 @@ scenarios.admin = async () => {
     check(shown.rows[0][1] === "Page loads of the landing pages" && shown.rows[0][2] === nf.format(F.loads) && r1 && r1[2] === nf.format(F.steps["lp_answered:1"]) && r1[3] === (F.steps["lp_answered:1"] / fShown * 100).toFixed(1) + "%" &&
       r1[4] === nf.format(F.steps["lp_answered:1"] - F.steps["lp_q_shown:2"]), "admin panel: each row's count, share of landing shown and who left before the next step", { r0: shown.rows[0], r1 });
     check(asked.length >= 1 && JSON.parse(asked[asked.length - 1][1]).device === null, "admin panel: asked for every device without a filter", asked.slice(-1));
+    // The pages come from the pack registry (the scholarship exams), not the server's UPSC/MPSC default.
+    check(JSON.stringify(JSON.parse(asked[asked.length - 1][1]).paths) === JSON.stringify(["/msse-4/", "/msse-7/"]), "admin panel: asks for the scholarship landings /msse-4/ and /msse-7/ (p_paths, from the registry)", asked.slice(-1));
+    check(/\/msse-4\/ and \/msse-7\//.test(await page.$eval("#trLpNote", e => e.textContent)) && !/upsc|mpsc/i.test(await page.$eval("#trLandingTitle + p", e => e.textContent)), "admin panel: the notes name the scholarship pages, not UPSC/MPSC");
     // A device filter: asked for that device.
     const ready = await page.evaluate(() => Number(document.body.dataset.statsReady));
     await page.select("#admFDevice", "mobile");
@@ -271,9 +296,9 @@ scenarios.admin = async () => {
       if (!scenarios[name]) { check(false, "unknown scenario " + name); continue; }
       console.log("\n== " + name);
       try {
-        if (name === "events") {
+        if (name === "events" || name === "scholarship") {
           const { browser } = await L.launch({ exam: null, autologin: false });
-          try { await scenarios.events(browser); } finally { await browser.close(); }
+          try { await scenarios[name](browser); } finally { await browser.close(); }
         } else await scenarios[name]();
       } catch (e) { check(false, name + " crashed", String(e && e.stack || e).slice(0, 600)); }
     }

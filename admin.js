@@ -471,7 +471,7 @@
         soft(be.adminStats("gst", { from: allFrom, to: today })),
         // The landing funnel (20261210000001_landing_funnel.sql): split by device only (a bare
         // count carries no link to the source or campaign its page load came from).
-        !fil || fil.dim === "device" ? soft(be.adminStats("landing", Object.assign(args(r), fil ? { device: fil.key } : {}))) : null,
+        !fil || fil.dim === "device" ? soft(be.adminStats("landing", Object.assign(args(r), { paths: landingPaths() }, fil ? { device: fil.key } : {}))) : null,
       ]);
       if (seq !== state.seq) return;
       state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, daysPrev, moneyAll, moneyToday, gstAll, reports, landing, filter: fil,
@@ -809,8 +809,17 @@
 
   // ── The landing funnel (Traffic; core/landing.js, 20261210000001_landing_funnel.sql) ──
   // lp: admin_landing_funnel's { loads, steps: { "<type>:<value>": count } }, all on the landing
-  // pages (/upsc-pre/, /mpsc-pre/). Bare counts, once per page load each, so a row is how many
+  // pages (the scholarship exams', /msse-4/ and /msse-7/). Bare counts, once per page load each, so a row is how many
   // page loads reached that step (not people).
+  // Which pages: the pack registry's offered scholarship exams that have a landing (the catalog's
+  // tryFive), so a new scholarship exam joins by itself, passed as p_paths (the server's own default
+  // is still UPSC and MPSC, now paused, so it is never relied on). The two scholarship pages if the
+  // registry isn't there.
+  function landingPaths() {
+    const cat = Array.isArray(window.EXAM_CATALOG) ? window.EXAM_CATALOG : [];
+    const ids = cat.filter(e => e && e.category === "scholarship" && e.tryFive && !e.paused && /^[a-z0-9-]{1,40}$/.test(String(e.id))).map(e => e.id);
+    return (ids.length ? ids : ["msse-4", "msse-7"]).slice(0, 20).map(id => "/" + id + "/");
+  }
   // Returns { rows, headline }: the steps in order, each with its count, its share of
   // "Landing shown" and how many left before the next step (null when the next is bigger);
   // then the detail rows, which aren't steps and get no "left": the sign-up taps (all, then by
@@ -870,7 +879,7 @@
       { key: "left", label: "Left before the next step", num: true, nosort: true, fmt: (v, r) => (r.step && v != null ? int(v) : "–") }],
       f.rows, { rowAttrs: (r) => ({ "data-key": r.key, class: r.step ? null : "adm-sub" }), empty: "No landing visits in these dates yet." });
     note.textContent = (fil ? "Device: " + dimName("device", fil.key) + " only. " : "") +
-      "Everything here happened on the landing pages (/upsc-pre/ and /mpsc-pre/), sign-ups included. Each step counts once per page load, so these are page loads, not people; taps are taps, not a step.";
+      "Everything here happened on the landing pages (" + landingPaths().join(" and ") + "), sign-ups included. Each step counts once per page load, so these are page loads, not people; taps are taps, not a step.";
   }
 
   // The Sign-ups tile's note: the sign-ups started and not finished, once the

@@ -570,6 +570,13 @@
       if (!ADMIN_DEVICES.includes(x.device)) throw new BackendError("invalid", "invalid stats filter");
       out.p_device = x.device;
     }
+    // The landing pages to count (admin.js landingPaths(), from the pack registry), in the
+    // server's own shape (admin_landing_funnel: 1-20 paths, lower case); left out, the server's
+    // default applies.
+    if (name === "landing" && x.paths != null) {
+      if (!Array.isArray(x.paths) || x.paths.length < 1 || x.paths.length > 20 || !x.paths.every(p => typeof p === "string" && /^\/[a-z0-9/_.-]{0,80}$/.test(p))) throw new BackendError("invalid", "invalid stats filter");
+      out.p_paths = x.paths.slice();
+    }
     return out;
   }
   // admin_add_team_account()'s arguments: an email and a note of at most 200 characters.
@@ -3174,7 +3181,7 @@
         const db = await load();
         if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
         const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminStats;
-        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null, device: a.p_device || null }) : hook && hook[name];
+        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null, device: a.p_device || null, paths: a.p_paths || null }) : hook && hook[name];
         out = out ? JSON.parse(JSON.stringify(out)) : { range: { from: a.p_from, to: a.p_to } };
         if (name === "money") {
           const list = (db.costs || []).filter(x => x.day >= a.p_from && x.day <= a.p_to).sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id));
