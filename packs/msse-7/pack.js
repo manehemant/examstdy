@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "423f5dd6ed3c",
+    "version": "f678d1c33f8c",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-11",
     "banks": {
@@ -3234,10 +3234,10 @@
         "sha256": "b7c74d1266782ef6bd79e7157afd1df084951a52e2f7bce31e4b115c8f790029",
         "langs": {
           "mr": {
-            "file": "msse-intel/comprehension.e08b12974bfa.mr.json",
+            "file": "msse-intel/comprehension.399548e6b1cc.mr.json",
             "count": 76,
             "bytes": 69689,
-            "sha256": "e08b12974bfad9bde8071315d3f086f91e64f179a49a8f57062cb384c98e8a7d"
+            "sha256": "399548e6b1cc530f264b6efd7dbab1461d22e979f1286f330cd50a2579e6b511"
           }
         }
       },
@@ -3280,10 +3280,10 @@
         "sha256": "30848eca950d4ebe89eeb32dbf4644ab729199be94915f177cbe6a437eb70223",
         "langs": {
           "mr": {
-            "file": "msse-intel/analogy.53a9df508b17.mr.json",
+            "file": "msse-intel/analogy.1b26720faa9a.mr.json",
             "count": 93,
             "bytes": 118651,
-            "sha256": "53a9df508b1761c25d9d55b210d3b33f2997ee2099ed7999df89caf71f3ac6c8"
+            "sha256": "1b26720faa9a865d220786e7dd2afe5a1129c414724eaac358bc4b2ac26dc540"
           }
         }
       },
@@ -3418,10 +3418,10 @@
         "sha256": "7382436860f9c76f07b478f4c2e903fede8c236a8f8e77afb8e5f5d1ceece96d",
         "langs": {
           "mr": {
-            "file": "msse-intel/puzzles.e051f7271840.mr.json",
+            "file": "msse-intel/puzzles.5df61933c27a.mr.json",
             "count": 157,
             "bytes": 155892,
-            "sha256": "e051f7271840f2fd1a4cde169876aab09e3b57ecc929acb180f2952e0d41d543"
+            "sha256": "5df61933c27a938e8e667cc41a150a8ace63e97ff53a7d40131d7a0028477300"
           }
         }
       },
@@ -3441,10 +3441,10 @@
         "sha256": "03f2778c61b0a7aa3d60157b3bed4eb9e25dbb3d1ba185f43e45ddb6d83ebd31",
         "langs": {
           "mr": {
-            "file": "msse-intel/coding.8e89727ae622.mr.json",
+            "file": "msse-intel/coding.2246555b2bc3.mr.json",
             "count": 71,
-            "bytes": 65864,
-            "sha256": "8e89727ae6221a9502f45bf19633e76837db0b990378ee5cd2b0963fc7e97d44"
+            "bytes": 65870,
+            "sha256": "2246555b2bc3539a6200ee6afa70218f2d06f388a9903bfde97d79e27814b45a"
           }
         }
       },
@@ -3485,10 +3485,10 @@
         "sha256": "0e0ca8c48dad700db5c36adf0c424afe97ca38cdd7f1500192cf4d28735dd290",
         "langs": {
           "mr": {
-            "file": "msse-intel/pyramids.3bd307ed5147.mr.json",
+            "file": "msse-intel/pyramids.50a89a621fb7.mr.json",
             "count": 24,
             "bytes": 26664,
-            "sha256": "3bd307ed5147877d64ea13fc759f84305e272d55981577100b00b432bf495330"
+            "sha256": "50a89a621fb7dea5d43fc1d257422e0641028f8648c5e02d666292b2cc8d2718"
           }
         }
       },
@@ -3508,10 +3508,10 @@
         "sha256": "e3a5ff11436a13d01b8a7980853135d67927e07bc60c8d0fc0e0b0c8b93cf77f",
         "langs": {
           "mr": {
-            "file": "msse-intel/figure-analysis.3e6f34e040e0.mr.json",
+            "file": "msse-intel/figure-analysis.01ae0277509d.mr.json",
             "count": 46,
             "bytes": 66709,
-            "sha256": "3e6f34e040e0707be59209ebc06ece9de04bc5d709ba987148c7f4730dd37123"
+            "sha256": "01ae0277509d9f68831d7b047181810d72b871ca49a641909952ab018752808f"
           }
         }
       },
@@ -3539,10 +3539,10 @@
         "sha256": "e83527ff3a2af3c55d973829e88f16a5ba68b10c2132764c05ff936389090f39",
         "langs": {
           "mr": {
-            "file": "msse-math/numbers.2cadf4a081bc.mr.json",
+            "file": "msse-math/numbers.5bc579f8c9d1.mr.json",
             "count": 117,
-            "bytes": 89776,
-            "sha256": "2cadf4a081bcddcdf200eef8607f2c4a70c93600b36f64b28d306074cb132339"
+            "bytes": 89771,
+            "sha256": "5bc579f8c9d16d81a7fe94fc444f82f1d4af2346347f9b77ee173e28cde73bcd"
           }
         }
       },
@@ -3599,10 +3599,10 @@
         "sha256": "47f7ade9a523da81306e60df5dde8d58c7c6accbf74dec01df164c3ff0a9ae4c",
         "langs": {
           "mr": {
-            "file": "msse-math/measurement.90a27f1efa39.mr.json",
+            "file": "msse-math/measurement.4f6f407ffdfc.mr.json",
             "count": 249,
-            "bytes": 203350,
-            "sha256": "90a27f1efa39b74e602ca180506047b132e9a756a5edf5b830dab5ee921ea6ba"
+            "bytes": 203382,
+            "sha256": "4f6f407ffdfc32dd57237cba5798e6c1b767796b2258cf9c7950bb5b33fa57ec"
           }
         }
       },
@@ -3633,10 +3633,10 @@
         "sha256": "f64c81e65e928194030949599b7c442216fce6719144ce2d4580c64d7bf67675",
         "langs": {
           "mr": {
-            "file": "msse-math/geometry.915593f50029.mr.json",
+            "file": "msse-math/geometry.1eab85f7018f.mr.json",
             "count": 163,
             "bytes": 138664,
-            "sha256": "915593f50029e609e57d221c8ce6c91a9be09d6e9cee7a0dcf5f91f1003c96be"
+            "sha256": "1eab85f7018f3d63f72c9b7c8b1d96e65a2ec31221c3179f9ce17e5b3e3b3f64"
           }
         }
       },
@@ -3676,10 +3676,10 @@
         "sha256": "92c9a5400db2d3b9f815d3742491b83c1d95902b0981d4834df124b7578e5354",
         "langs": {
           "mr": {
-            "file": "msse-math/applied.bf99fc71717b.mr.json",
+            "file": "msse-math/applied.6cb44bf510f1.mr.json",
             "count": 78,
-            "bytes": 60197,
-            "sha256": "bf99fc71717ba4653848f10236f21f589205b4967c50cfb5fca3260d0b781565"
+            "bytes": 60221,
+            "sha256": "6cb44bf510f18360010bdcddfd9089aa46b07b1ca350f52b9e4ecddb231efbde"
           }
         }
       },
