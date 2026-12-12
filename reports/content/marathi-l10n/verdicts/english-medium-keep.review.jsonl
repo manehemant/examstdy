@@ -1,0 +1,78 @@
+{"id":"msse-intel:1tt48mfe6d","verdict":"pass","note":"Set stimulus pass."}
+{"id":"msse-intel:elp7b7mdqo","verdict":"pass","note":"Pass; clear that the word is English."}
+{"id":"msse-intel:nu3l3w6rri","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:fgi7pfrxny","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:x7bkj5ynp4","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:gju4jmotow","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:z0wfhmwdi2","verdict":"pass","note":"Set stimulus pass."}
+{"id":"msse-intel:x34b3gwl7x","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:hkosnw7nff","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:uz18ehpkyf","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:bmtgnvlc56","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:avazdusjj9","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:lmnb4uoqda","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:5lywalg53b","verdict":"pass","note":"Pass; English phrase 'keep abreast' is odd but not a defect of the key."}
+{"id":"msse-intel:sudpwhqnwm","verdict":"pass","note":"Pass. English defect: 'R. S. Stevenson' should be R. L. Stevenson (harmless to key). Hint names Hamlet/Macbeth, as English does; mild but not the answer word."}
+{"id":"msse-intel:zw1b9rx1kz","verdict":"pass","note":"Pass. English defect: the true venue is a ring, so 'Arena' is the best of the offered options only; explanation already acknowledges it."}
+{"id":"msse-intel:bl8qfhhql7","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:xoqnb9fhnb","verdict":"pass","note":"Pass. English defect: stem does not state the code; it silently relies on the previous question (Marathi and explanation say 'previous question' as English does)."}
+{"id":"msse-intel:kyls27bjde","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:tgom8s7y2x","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:0s4m2ntufm","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:yuupbn39o7","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:2sghyg5bjr","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:6tbpla7efv","verdict":"pass","note":"Pass. English defect: actual title is 'The Broken Wing', not 'Broken Wings'."}
+{"id":"msse-intel:602ry0uf83","verdict":"pass","note":"Pass. English stem refers to a figure but there is none (letters are listed in text); same in Marathi."}
+{"id":"msse-intel:670sowez0y","verdict":"pass","note":"Pass."}
+{"id":"msse-intel:oxdfekkcex","verdict":"pass","note":""}
+{"id":"msse-intel:718dvn059b","verdict":"pass","note":""}
+{"id":"msse-intel:waovb50j87","verdict":"pass","note":""}
+{"id":"msse-intel:lrrocognrn","verdict":"pass","note":""}
+{"id":"msse-intel:fjl9d09ghv","verdict":"pass","note":""}
+{"id":"msse-intel:z55htd4unk","verdict":"pass","note":""}
+{"id":"msse-intel:ye356o0upf","verdict":"pass","note":""}
+{"id":"msse-intel:0ldxd3n6fw","verdict":"pass","note":""}
+{"id":"msse-intel:t9kktosofh","verdict":"pass","note":""}
+{"id":"msse-intel:l6m2oxtnt7","verdict":"pass","note":""}
+{"id":"msse-intel:jrh945fcfv","verdict":"pass","note":""}
+{"id":"msse-intel:yq997s2cyx","verdict":"pass","note":"English defect (already stated in explanation): TAD arguably a word; key rests on familiar-word reading."}
+{"id":"msse-intel:fu73n9v8r2","verdict":"pass","note":"English key arguable (Afternoon also accepted), stated in explanation."}
+{"id":"msse-intel:psaxge1qhy","verdict":"pass","note":""}
+{"id":"msse-intel:isq7zl5nqr","verdict":"fix","note":"Word order: the letters CRHAYIT were stranded between the verb phrase and the object.","mr":{"stem":"दिलेल्या CRHAYIT या इंग्रजी अक्षरांपासून अर्थपूर्ण इंग्रजी शब्द तयार करा आणि त्यातील मधले अक्षर शोधा.","options":["A","R","T","I"],"explanation":"या अक्षरांपासून CHARITY (7 अक्षरे) हा शब्द बनतो; मधले (4 थे) अक्षर R आहे.","hint":"गरिबांना मदत करण्याशी संबंधित शब्दाचा विचार करा."}}
+{"id":"msse-intel:uz71ikiswq","verdict":"pass","note":""}
+{"id":"msse-intel:9ah81ybuo3","verdict":"pass","note":""}
+{"id":"msse-intel:oma4ckwf1l","verdict":"pass","note":""}
+{"id":"msse-intel:8y91spfyaa","verdict":"pass","note":""}
+{"id":"msse-intel:7gvaqun2r7","verdict":"pass","note":""}
+{"id":"msse-intel:jq4o1oll8x","verdict":"pass","note":"English key arguable (option 4 also accepted), stated in explanation."}
+{"id":"msse-intel:p2qrx0n023","verdict":"pass","note":""}
+{"id":"msse-intel:mudyhdmqsj","verdict":"pass","note":""}
+{"id":"msse-intel:wauauhozpc","verdict":"pass","note":""}
+{"id":"msse-intel:fnr8chka3d","verdict":"pass","note":""}
+{"id":"msse-intel:peyy1tpry7","verdict":"pass","note":""}
+{"id":"msse-intel:y8lftixy73","verdict":"pass","note":""}
+{"id":"msse-intel:cyeewog8vy","verdict":"pass","note":"Explanation matches picture; English letters unchanged."}
+{"id":"msse-intel:90j6s3th4j","verdict":"pass","note":""}
+{"id":"msse-intel:6ruadda480","verdict":"pass","note":""}
+{"id":"msse-intel:zllyx6u5xb","verdict":"pass","note":""}
+{"id":"msse-intel:dj0bj9xro6","verdict":"flag","note":"English item defective: wording is back to front (no M is preceded by E); key only works as the M E T reading. Marathi stem is a faithful translation of the defective wording and the explanation discloses it. Owner should decide whether to reword the stem (e.g. M followed by E and then T)."}
+{"id":"msse-intel:42qdwmnv7l","verdict":"pass","note":""}
+{"id":"msse-intel:v4r83ybaph","verdict":"pass","note":""}
+{"id":"msse-intel:k8432tnmms","verdict":"pass","note":"Options kept in English as printed; fine."}
+{"id":"msse-intel:tajmeh9f2w","verdict":"pass","note":""}
+{"id":"msse-intel:slkw02mzlf","verdict":"pass","note":""}
+{"id":"msse-intel:zoxvjhbz1q","verdict":"pass","note":"Symbols unchanged; backslash intact."}
+{"id":"msse-intel:mqrqee77lo","verdict":"fix","note":"Wording: standard Marathi grammar term for homophones is समानोच्चारी शब्द; replaced समध्वनी (less usual). Nothing else changed.","mr":{"stem":"पुढीलपैकी समानोच्चारी शब्दांचे (homophone) योग्य उदाहरण कोणते ? (सर्व जोड्या इंग्रजी शब्दांच्या आहेत.)","options":["Seek - sick","Ship - sheep","Two - to","Ate - at"],"explanation":"Homophones म्हणजे असे शब्द ज्यांचा उच्चार अगदी सारखा असतो पण अर्थ व स्पेलिंग वेगळे असतात : ‘two’ आणि ‘to’. Seek-sick, ship-sheep आणि ate-at यांचे उच्चार वेगवेगळे आहेत.","hint":"प्रत्येक जोडी मोठ्याने म्हणून पहा."}}
+{"id":"msse-intel:zfq993vryg","verdict":"pass","note":""}
+{"id":"msse-intel:7zdnjuzs1z","verdict":"pass","note":""}
+{"id":"msse-intel:2whfo98l4g","verdict":"pass","note":""}
+{"id":"msse-intel:hh57or8cwy","verdict":"pass","note":"Stimulus code table unchanged."}
+{"id":"msse-intel:fgq3yd3f0l","verdict":"pass","note":"English option misprint \"flack\" (for flock) is a harmless distractor, kept as printed."}
+{"id":"msse-intel:fmcq3t7gjs","verdict":"pass","note":""}
+{"id":"msse-intel:rwk1cnx35f","verdict":"pass","note":""}
+{"id":"msse-intel:0rqciim1mx","verdict":"pass","note":""}
+{"id":"msse-intel:ib5ad6cc1o","verdict":"flag","note":"English item is genuinely ambiguous (cup-saucer is as much two things as table chair; 3 or 5 defensible). Translation is faithful and discloses this in the explanation; owner should decide whether to keep the item."}
+{"id":"msse-intel:nlsstke7iw","verdict":"pass","note":"Reading \"exactly two\" is natural; the explanation already notes the alternative."}
+{"id":"msse-intel:2vt0cfu94p","verdict":"pass","note":""}
+{"id":"msse-intel:d1sae3i0i4","verdict":"pass","note":""}
+{"id":"msse-intel:01te1c03jl","verdict":"pass","note":""}

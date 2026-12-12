@@ -2,15 +2,20 @@
 // Adds content.mr to English-medium-only items: the translator's `mr` (english-medium.translations.jsonl),
 // replaced by the independent reviewer's `mr` on "fix", written as reviewed only when the review is pass/fix.
 // keep-english rows and flagged rows are left without Marathi.
-// usage: node apply-english-medium.js <repo> [--dry-run]
+// usage: node apply-english-medium.js <repo> [--dry-run] [--translations <file>] [--review <file>] [--class <class>]
+//   defaults: the first round (english-medium.translations.jsonl / .review.jsonl, class "translate").
+//   The keep-english round (instruction lines translated, English puzzle text kept) passes its own two files and --class keep-english.
 "use strict";
 const fs = require("fs"), path = require("path");
-const [repo] = process.argv.slice(2).filter(a => !a.startsWith("--"));
-const dry = process.argv.includes("--dry-run");
+const argv = process.argv.slice(2);
+const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
+const [repo] = argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && ["--translations", "--review", "--class"].includes(argv[i - 1])));
+const dry = argv.includes("--dry-run");
+const CLASS = opt("--class", "translate");
 const V = path.join(repo, "reports/content/marathi-l10n/verdicts");
 const read = f => fs.readFileSync(f, "utf8").split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
-const tr = read(path.join(V, "english-medium.translations.jsonl"));
-const rv = new Map(read(path.join(V, "english-medium.review.jsonl")).map(r => [r.id, r]));
+const tr = read(path.join(V, opt("--translations", "english-medium.translations.jsonl")));
+const rv = new Map(read(path.join(V, opt("--review", "english-medium.review.jsonl"))).map(r => [r.id, r]));
 const py = v => v === null || typeof v !== "object" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(py).join(", ") + "]" : "{" + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + py(x)).join(", ") + "}";
 const files = new Map();
 const out = { added: 0, keep: 0, flagged: [], refused: [] };
@@ -18,7 +23,7 @@ for (const t of tr) {
   const r = rv.get(t.id);
   if (!r) { out.refused.push(t.id + ": no review row"); continue; }
   if (r.verdict === "flag") { out.flagged.push(t.id + ": " + r.note); continue; }
-  if (t.class !== "translate") { out.keep++; continue; }
+  if (t.class !== CLASS) { out.keep++; continue; }
   const mr = r.verdict === "fix" ? r.mr : t.mr;
   const bank = t.id.split(":")[0];
   for (const f of fs.readdirSync(path.join(repo, "content", bank)).filter(f => f.endsWith(".jsonl"))) {

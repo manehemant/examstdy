@@ -1,0 +1,26 @@
+{"id":"msse-intel:y8lftixy73","verdict":"pass","checked":"Solved: I,N shared -> 4,5; N=4 from NO=74, O=7, I=5, T=6, F=2; FONT=2746 = key 3.","note":""}
+{"id":"msse-intel:cyeewog8vy","verdict":"pass","checked":"Viewed figure: option (1) is triangle-dot, circle-cross, ||, =, star; (2) is X first (E M A O Y), (3) M A O R Y; matches key 0. Code table itself is in the set stimulus, not seen here.","note":"Explanation matches picture; English letters unchanged."}
+{"id":"msse-intel:90j6s3th4j","verdict":"pass","checked":"ADJECTIVE: middle 5th = C; 3rd to the left = D, matches key 0.","note":""}
+{"id":"msse-intel:6ruadda480","verdict":"pass","checked":"Vowels 2+2+2+1+1 = 8, matches key 2.","note":""}
+{"id":"msse-intel:zllyx6u5xb","verdict":"pass","checked":"O is 6th; 4th to right = 10th = N, matches key 3.","note":""}
+{"id":"msse-intel:dj0bj9xro6","verdict":"flag","checked":"Counted: M E T occurs twice (places 2-4, 12-14) = key 1; literal reading (E before M, T after) occurs 0 times.","note":"English item defective: wording is back to front (no M is preceded by E); key only works as the M E T reading. Marathi stem is a faithful translation of the defective wording and the explanation discloses it. Owner should decide whether to reword the stem (e.g. M followed by E and then T)."}
+{"id":"msse-intel:42qdwmnv7l","verdict":"pass","checked":"Pattern: first word qualifies second (step mother, snow white, spring time) -> Foot print, matches key 1.","note":""}
+{"id":"msse-intel:v4r83ybaph","verdict":"pass","checked":"T=3, O=5, P=1, C=7, A=4 -> COAT=7543, matches key 1.","note":""}
+{"id":"msse-intel:k8432tnmms","verdict":"pass","checked":"7-letter: Shivaji, Maharaj, Maratha =3; 5-letter: great =1; more by 2 = key 2.","note":"Options kept in English as printed; fine."}
+{"id":"msse-intel:tajmeh9f2w","verdict":"pass","checked":"Letters form OBEDIENT; 3rd from right = E, matches key 3.","note":""}
+{"id":"msse-intel:slkw02mzlf","verdict":"pass","checked":"strong -> weak (not homophone week), matches key 3.","note":""}
+{"id":"msse-intel:zoxvjhbz1q","verdict":"pass","checked":"Viewed code table (A triangle, B square, D plus ...); BAD = square, triangle, plus = option 0, matches key.","note":"Symbols unchanged; backslash intact."}
+{"id":"msse-intel:mqrqee77lo","verdict":"fix","mr":{"stem":"पुढीलपैकी समानोच्चारी शब्दांचे (homophone) योग्य उदाहरण कोणते ? (सर्व जोड्या इंग्रजी शब्दांच्या आहेत.)","options":["Seek - sick","Ship - sheep","Two - to","Ate - at"],"explanation":"Homophones म्हणजे असे शब्द ज्यांचा उच्चार अगदी सारखा असतो पण अर्थ व स्पेलिंग वेगळे असतात : ‘two’ आणि ‘to’. Seek-sick, ship-sheep आणि ate-at यांचे उच्चार वेगवेगळे आहेत.","hint":"प्रत्येक जोडी मोठ्याने म्हणून पहा."},"checked":"Two-to is the only true homophone pair, matches key 2.","note":"Wording: standard Marathi grammar term for homophones is समानोच्चारी शब्द; replaced समध्वनी (less usual). Nothing else changed."}
+{"id":"msse-intel:zfq993vryg","verdict":"pass","checked":"3-letter: how, you, are, the, the, sky =6; 7-letter: Twinkle x2, diamond =3; more by 3 = key 0.","note":""}
+{"id":"msse-intel:7zdnjuzs1z","verdict":"pass","checked":"TONGUE; from right E,U,G,N -> N, matches key 1.","note":""}
+{"id":"msse-intel:2whfo98l4g","verdict":"pass","checked":"Dozen is the exact-number word, others collective; matches key 2.","note":""}
+{"id":"msse-intel:hh57or8cwy","verdict":"pass","checked":"Viewed table image: C ○, T ⊕, R ●, Y 卐, B +, V △, M ▼, A ↑, E ↓ identical to the stimulus text.","note":"Stimulus code table unchanged."}
+{"id":"msse-intel:fgq3yd3f0l","verdict":"pass","checked":"Mountain:range :: stars:cluster, matches key 2.","note":"English option misprint \"flack\" (for flock) is a harmless distractor, kept as printed."}
+{"id":"msse-intel:fmcq3t7gjs","verdict":"pass","checked":"Doubtful:sure opposites; succeed (come after) -> precede, matches key 3.","note":""}
+{"id":"msse-intel:rwk1cnx35f","verdict":"pass","checked":"BRAVE = + ● ↑ △ ↓ = option 2, matches key.","note":""}
+{"id":"msse-intel:0rqciim1mx","verdict":"pass","checked":"Options decode to CAR, TAB, CVA, CRV; only CAR is a vehicle = option 0, matches key.","note":""}
+{"id":"msse-intel:ib5ad6cc1o","verdict":"flag","checked":"Official key 4 (all but table chair) reproduced; cannot be derived rigorously.","note":"English item is genuinely ambiguous (cup-saucer is as much two things as table chair; 3 or 5 defensible). Translation is faithful and discloses this in the explanation; owner should decide whether to keep the item."}
+{"id":"msse-intel:nlsstke7iw","verdict":"pass","checked":"Only Konkan (o,a) has exactly two different vowels -> 1, matches key 0.","note":"Reading \"exactly two\" is natural; the explanation already notes the alternative."}
+{"id":"msse-intel:2vt0cfu94p","verdict":"pass","checked":"CAN/ANT give C=○; ANT/NOT give N=□, T=✳, A=△, O=+; COT = ○ + ✳ = key 0.","note":""}
+{"id":"msse-intel:d1sae3i0i4","verdict":"pass","checked":"VENDOR; 2nd left of D = E, matches key 2.","note":""}
+{"id":"msse-intel:01te1c03jl","verdict":"pass","checked":"Synonyms of happy: cheerful, matches key 3.","note":""}

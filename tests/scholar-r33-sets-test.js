@@ -107,7 +107,8 @@ function nodeChecks() {
   // Every place a passage is drawn goes through stimulusHtml (so the figure shows in all of them).
   const mk = read("core/mock.js"), rn = read("core/runner.js");
   const viaStim = (src) => (src.match(/QTYPES\.get\("set"\)\.stimulusHtml\(q\)/g) || []).length;
-  check(viaStim(mk) === 2 && viaStim(rn) === 2 && !/passage\)\s*\}?\s*<\/div>|textContent = q\.passage/.test(mk + rn),
+  // mock.js has a third call since Marathi checkpoint 1 (821569e8): the stimulus is redrawn when the language switches mid-mock.
+  check(viaStim(mk) === 3 && viaStim(rn) === 2 && !/passage\)\s*\}?\s*<\/div>|textContent = q\.passage/.test(mk + rn),
     "core/mock.js and core/runner.js draw the passage (paper/practice screen and review) only through stimulusHtml", { mock: viaStim(mk), runner: viaStim(rn) });
 
   // The sweep: every set with a figure that the two packs serve.

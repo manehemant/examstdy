@@ -1,0 +1,44 @@
+{"id":"msse-intel:ftjam0r2bp","verdict":"pass","note":""}
+{"id":"msse-intel:j0nbtpzr35","verdict":"pass","note":""}
+{"id":"msse-intel:9u2uyyrqqi","verdict":"fix","fix":{"stem":"प्रश्न क्र. 29 ते 33 साठी सूचना - पहिल्या पदाचा दुसऱ्या पदाशी जसा संबंध आहे; तसाच संबंध तिसऱ्या पदाचा चौथ्या पदाशी आहे, हे लक्षात घेऊन प्रश्नचिन्हाच्या जागी येणारे पद पर्यायांतून निवडा.\n\nश्यामची आई : साने गुरुजी :: अग्निपंख : ?"},"note":"standard spelling, consistent with explanation"}
+{"id":"msse-intel:nykyn412n6","verdict":"pass","note":"English/key defect: ambiguous relation; English says MSCE accepts 27, 21 or 30. Translation faithful."}
+{"id":"msse-intel:zcjwgrcqe8","verdict":"pass","note":""}
+{"id":"msse-intel:cigce8qa35","verdict":"pass","note":""}
+{"id":"msse-intel:4swtune7n4","verdict":"pass","note":""}
+{"id":"msse-intel:incxvkr6eq","verdict":"pass","note":"English/key defect: two defensible answers (42 and 48); English explanation says so. Translation faithful."}
+{"id":"msse-intel:k7uyjzkdow","verdict":"pass","note":""}
+{"id":"msse-intel:tw06el6jnw","verdict":"pass","note":""}
+{"id":"msse-intel:sqnl5hd6bl","verdict":"pass","note":""}
+{"id":"msse-intel:rb60t3hxca","verdict":"pass","note":""}
+{"id":"msse-intel:eaw56gfavi","verdict":"pass","note":""}
+{"id":"msse-intel:lujtdmu4th","verdict":"pass","note":""}
+{"id":"msse-intel:tgbrc481t8","verdict":"pass","note":""}
+{"id":"msse-intel:78itncjfoy","verdict":"pass","note":""}
+{"id":"msse-intel:smvqns3sdf","verdict":"pass","note":""}
+{"id":"msse-intel:3d9gguefky","verdict":"pass","note":""}
+{"id":"msse-intel:d085bvkbh6","verdict":"fix","fix":{"stem":"एका सांकेतिक भाषेत COW = 274, CAT = 684 आणि WET = 825 असे लिहितात, तर त्याच सांकेतिक भाषेत GOAT हा शब्द कसा लिहाल?\n(सूचना: अक्षरे व अंकांचा क्रम सारखा असेलच असे नाही.)"},"note":"removed stray line break inside the sentence"}
+{"id":"msse-intel:pzzvz76u3k","verdict":"pass","note":""}
+{"id":"msse-intel:7fei4g1xsm","verdict":"pass","note":""}
+{"id":"msse-intel:md3cchnhcs","verdict":"flag","note":"English/key defect: checked the net (opposite pairs 1-3, 2-4, 5-6): cube 2 (1 beside 3) AND cube 3 (1 top, 2 front, 6 right, wrong handedness) cannot be formed; cubes 1 and 4 can. Two correct answers, key says 2. Marathi mirrors English; also Marathi adds ठळक (bold) to the lines."}
+{"id":"msse-intel:y1gaht7r4n","verdict":"pass","note":""}
+{"id":"msse-intel:rez536a9g0","verdict":"pass","note":""}
+{"id":"msse-intel:5x8n16eq4o","verdict":"fix","fix":{"stem":"मावळत्या सूर्याकडे तोंड करून उभी असलेली वर्षा 135 अंशातून दोन वेळा उजवीकडे वळून तिने सरळ घरात प्रवेश केला, तर घराचे प्रवेशद्वार कोणत्या दिशेस असेल?"},"note":"नमस्कार करणारी (saluting) is not in the English; facing the sun"}
+{"id":"msse-intel:1hruo90l0e","verdict":"pass","note":""}
+{"id":"msse-intel:y0iv15yeud","verdict":"pass","note":""}
+{"id":"msse-intel:rpuse32q31","verdict":"pass","note":"English wording \"difference\" is loose (means letters between); Marathi clarifies, acceptable"}
+{"id":"msse-intel:wl60cflpb4","verdict":"pass","note":""}
+{"id":"msse-intel:mqac5o6o9d","verdict":"fix","fix":{"stem":"प्रश्न क्र. 61 ते 65 साठी सूचना - गटात न बसणारे पद ओळखा."},"note":"removed OMR instruction (colour the circle) absent in English"}
+{"id":"msse-intel:kvwpy085nt","verdict":"fix","fix":{"stem":"प्रश्न क्र. 61 ते 65 साठी सूचना - गटात न बसणारे पद ओळखा."},"note":"removed OMR instruction absent in English; English key accepts 54/66/36 (defect)"}
+{"id":"msse-intel:q19k2aazbw","verdict":"fix","fix":{"stem":"प्रश्न क्र. 61 ते 65 साठी सूचना - गटात न बसणारे पद ओळखा."},"note":"removed OMR instruction absent in English"}
+{"id":"msse-intel:ljbdbhjx8g","verdict":"fix","fix":{"stem":"प्रश्न क्र. 61 ते 65 साठी सूचना - गटात न बसणारे पद ओळखा.\nप्रश्नाकृत्या व उत्तर आकृत्या (आकृतीत दाखवल्या आहेत)."},"note":"removed OMR instruction absent in English; English notes option 4 also accepted"}
+{"id":"msse-intel:tl79qxvh2l","verdict":"fix","fix":{"stem":"प्रश्न क्र. 61 ते 65 साठी सूचना - गटात न बसणारे पद ओळखा.\nप्रश्नाकृत्या व उत्तर आकृत्या (आकृतीत दाखवल्या आहेत)."},"note":"removed OMR instruction absent in English"}
+{"id":"msse-intel:x3eznaynw5","verdict":"fix","fix":{"stem":"रहीमचे आजचे वय रामच्या आजच्या वयाच्या दुप्पट असून जॉनच्या आजच्या वयाच्या $\\frac{4}{3}$ पट आहे. रामचे तीन वर्षांपूर्वीचे वय 9 वर्षे होते; तर त्या तिघांच्या आजच्या वयांची बेरीज किती वर्षे असेल?"},"note":"tense: was 9 -> होते (draft had असेल)"}
+{"id":"msse-intel:0qj8sks31y","verdict":"fix","fix":{"stem":"एका सांकेतिक भाषेत वाघाला सिंह म्हटले, सिंहाला शेकरू म्हटले, शेकरूला हरिण म्हटले, हरणाला हत्ती म्हटले; तर महाराष्ट्राचा राज्यप्राणी कोणास म्हणावे?"},"note":"dropped phrase \"in a certain code language\" restored"}
+{"id":"msse-intel:okn7m7639v","verdict":"pass","note":""}
+{"id":"msse-intel:6at3pqc101","verdict":"pass","note":""}
+{"id":"msse-intel:ept4sugn09","verdict":"pass","note":""}
+{"id":"msse-intel:r8xwad5th4","verdict":"pass","note":""}
+{"id":"msse-intel:znnlnrjvh9","verdict":"pass","note":""}
+{"id":"msse-intel:hfwi98dtsx","verdict":"pass","note":""}
+{"id":"msse-intel:0xjojkdtcy","verdict":"pass","note":""}
+{"id":"msse-intel:jvngy05075","verdict":"fix","fix":{"options":["काम बदलून देण्याचा आग्रह धरेन.","कामाचे स्वरूप समजावून घेऊन ते काम नीट करण्याचा प्रयत्न करेन.","काम बदलून न दिल्यास त्यांच्या वागणुकीचा चुकीचा अर्थ काढेन.","कामाचे स्वरूप समजून न घेता जबाबदारी स्वीकारेन."]},"note":"option 3 changed meaning (गैरहजर राहीन = will stay absent); English: misinterpret their behaviour"}

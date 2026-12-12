@@ -1,0 +1,54 @@
+{"id":"msse-intel:2lu6hzloed","verdict":"pass","note":""}
+{"id":"msse-intel:r887381why","verdict":"fix","fix":{"stimulus":"प्रश्न क्र. 29 व 30 साठी सूचना - खालील प्रश्नाकृतीची पाण्यातील प्रतिमा कशी दिसेल ते पर्यायी उत्तर आकृत्यांमधून निश्चित करा."},"note":"house term: पाण्यातील प्रतिमा"}
+{"id":"msse-intel:k8lmem3upj","verdict":"pass","note":""}
+{"id":"msse-intel:h4mhstd7t7","verdict":"pass","note":""}
+{"id":"msse-intel:r9oi8ncb6s","verdict":"pass","note":""}
+{"id":"msse-intel:id6m1avzq7","verdict":"pass","note":""}
+{"id":"msse-intel:u6pulvlu7n","verdict":"pass","note":""}
+{"id":"msse-intel:kzrg6vn0dq","verdict":"pass","note":""}
+{"id":"msse-intel:g0o6q57gk5","verdict":"pass","note":""}
+{"id":"msse-intel:s7ar926nq0","verdict":"pass","note":""}
+{"id":"msse-intel:strub25ozv","verdict":"pass","note":""}
+{"id":"msse-intel:mm8wysqs29","verdict":"fix","fix":{"explanation":"पाण्यातील प्रतिमेत संख्या फक्त वर-खाली उलटते; अंकांचा क्रम (डावीकडून 6, 7, 1) तोच राहतो आणि प्रत्येक अंक वर-खाली उलटतो: 6 चा गोल भाग वर जातो आणि दांडी डावीकडेच राहते, 7 ची आडवी रेघ खाली जाते, आणि 1 चा छोटा झेंडा खाली-डावीकडे जातो. आकृती (3) हे दाखवते. आकृती (1) म्हणजे संख्या अर्धा फेरा फिरवलेली (1 पहिला येतो), आकृती (2) मध्ये 6 वर-खाली ऐवजी डावी-उजवी उलटला आहे, आणि आकृती (4) मध्ये संख्या बदललेलीच नाही."},"note":"house term: पाण्यातील प्रतिमा"}
+{"id":"msse-intel:tjzgzj5wc2","verdict":"pass","note":""}
+{"id":"msse-intel:nekzisjf58","verdict":"pass","note":""}
+{"id":"msse-intel:p4i81z69f4","verdict":"fix","fix":{"explanation":"पहिल्या समांतरभुजातून दुसऱ्यात प्रत्येक चिन्हांचा गट दुसऱ्या भागात जातो आणि त्यातील एक चिन्ह कमी होते (7 बदाम ते 6, 6 थेंब ते 5, 5 वर्तुळे ते 4). त्रिकोणात 7 चांदण्या, 4 थेंब, 3 लांबट आकार, 2 टिंब; म्हणून उत्तरात 6, 3, 2 आणि 1 हवे: आकृती (3). आकृती (1) मध्ये फक्त 5 चांदण्या आहेत."},"note":"English sentence on figure (1) was dropped"}
+{"id":"msse-intel:kmwjw674yf","verdict":"pass","note":""}
+{"id":"msse-intel:aniorm5qcm","verdict":"pass","note":"Marathi fine (identical TeX is expected). Content: rule gives 15/11, not an option; key accepts 3 of 4 per MSCE - English/key doubtful."}
+{"id":"msse-intel:6s110wvu2e","verdict":"fix","fix":{"explanation":"प्रश्नाकृतीतील प्रत्येक तपशील (चांदणीचा आकार, फुलीसारख्या हत्याराची जागा व पाते) पर्यायांशी जुळवा. फक्त आकृती (4) सर्व बाबतीत जुळते. बाकी प्रत्येक आकृतीत एक तपशील बदललेला आहे (उदा. (2) मधील चांदणीची टोके गोलसर आहेत)."},"note":"English remark on the other figures was dropped"}
+{"id":"msse-intel:a3t77nuij7","verdict":"pass","note":""}
+{"id":"msse-intel:wfi4bgxe3r","verdict":"pass","note":""}
+{"id":"msse-intel:876jzs16du","verdict":"pass","note":""}
+{"id":"msse-intel:9tztk5j3z2","verdict":"pass","note":""}
+{"id":"msse-intel:pjrmb8at4c","verdict":"pass","note":""}
+{"id":"msse-intel:s7dygdbzoo","verdict":"pass","note":""}
+{"id":"msse-intel:rgv6g8hk4y","verdict":"pass","note":""}
+{"id":"msse-intel:rpehi8kgcx","verdict":"fix","fix":{"stem":"प्रश्नचिन्हाच्या जागी कोणती संख्या येईल ते पर्यायातून निवडा.","explanation":"प्रत्येक चौरसात समोरासमोरच्या (कर्णावरील) कोपऱ्यांच्या संख्यांची बेरीज करून त्या दोन बेरजांचा गुणाकार करा: (1 + 3) × (2 + 4) = 24, (2 + 4) × (3 + 5) = 48, (3 + 5) × (4 + 6) = 80. शेवटचा चौरस: (4 + 6) × (5 + 7) = 10 × 12 = 120."},"note":"stem singular; explanation had '...' replacing the worked examples"}
+{"id":"msse-intel:ejbn17fmzd","verdict":"pass","note":""}
+{"id":"msse-intel:c0jq1m9efs","verdict":"pass","note":""}
+{"id":"msse-intel:rtb5620njz","verdict":"pass","note":"Content: key (2) per MSCE; figure not independently verified."}
+{"id":"msse-intel:vkj0brc4iz","verdict":"fix","fix":{"explanation":"प्रत्येक जोडीत 2 ने फरक असलेल्या दोन मूळ संख्या (जुळ्या मूळ संख्या) आहेत: 73 व 71, 61 व 59, 31 व 29. फक्त (19, 17) अशी जोडी आहे; 21 व 39 या मूळ संख्या नाहीत, आणि (31, 33) मध्ये दुसरी संख्या मोठी लिहिली आहे व 33 ही मूळ संख्या नाही."},"note":"dropped parts of the English explanation restored"}
+{"id":"msse-intel:wlsbsnp5q0","verdict":"pass","note":""}
+{"id":"msse-intel:5167fpcskh","verdict":"pass","note":""}
+{"id":"msse-intel:j3v1zi0k3n","verdict":"pass","note":""}
+{"id":"msse-intel:ne37y3ebiu","verdict":"pass","note":""}
+{"id":"msse-intel:ahpzixh0iw","verdict":"pass","note":""}
+{"id":"msse-intel:fy2ikwod05","verdict":"fix","fix":{"stem":"चित्रकलेच्या तासाला तुम्ही काढलेल्या चित्रावर तुमच्या चुकीमुळे पाणी पडले तर तुम्ही काय कराल?","options":["रडत बसाल.","शिक्षकांना मित्रामुळे पाणी पडल्याचे खोटे कारण सांगाल.","पुन्हा दुसरे चित्र काढाल.","मित्राला दोष देत बसाल."]},"note":"English has no 'सुंदर'; option 3 person made consistent with the other options (काढाल)"}
+{"id":"msse-intel:exdf7iozas","verdict":"pass","note":""}
+{"id":"msse-intel:mox9pwpmt9","verdict":"pass","note":""}
+{"id":"msse-intel:3varaaxboz","verdict":"pass","note":""}
+{"id":"msse-intel:ojfry3jwh8","verdict":"pass","note":""}
+{"id":"msse-intel:fqymux0gk0","verdict":"pass","note":""}
+{"id":"msse-intel:e60md0yaqq","verdict":"pass","note":"Figure checked; Marathi faithful. Content: English explanation is arguable (odd-one-out rests on MSCE key)."}
+{"id":"msse-intel:x8lgc40upv","verdict":"flag","note":"English itself admits the difference that singles out figure (1) is not clear (figure checked: (1) and (3) both differ from (2),(4)); keep MSCE key but item is doubtful."}
+{"id":"msse-intel:5nlbiera9o","verdict":"pass","note":""}
+{"id":"msse-intel:omh12vskhg","verdict":"pass","note":""}
+{"id":"msse-intel:w7fqu052a3","verdict":"pass","note":""}
+{"id":"msse-intel:6ch9lfli9t","verdict":"pass","note":""}
+{"id":"msse-intel:e4w6vpm4p5","verdict":"pass","note":""}
+{"id":"msse-intel:xexupk0sg8","verdict":"pass","note":"Content: two readings both valid; MSCE accepts 178 or 206, key picks 178."}
+{"id":"msse-intel:knkeitjhoz","verdict":"pass","note":""}
+{"id":"msse-intel:7qhz04lq9t","verdict":"pass","note":""}
+{"id":"msse-intel:wl6c50acin","verdict":"pass","note":""}
+{"id":"msse-intel:7761nijbt9","verdict":"pass","note":""}
+{"id":"msse-intel:n08vbk2y99","verdict":"pass","note":""}
