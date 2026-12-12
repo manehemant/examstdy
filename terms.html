@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms</title>
+  <script src="supabase/functions/_shared/brand.js?v=28"></script>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <script>
+    (function () {
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; } catch (e) {}
+      var dark = s.theme === "dark" || (s.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-font-size", "m");
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=91" />
+  <style>
+    .policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
+    .policy h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
+    .policy h2 { font-size: 1.15rem; font-weight: 800; margin: 2rem 0 0.5rem; }
+    .policy p, .policy li { color: var(--ink-soft); font-size: 0.98rem; }
+    .policy p { margin: 0 0 0.75rem; }
+    .policy ul { padding-left: 1.25rem; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .policy b { color: var(--ink); }
+    .policy a { color: var(--accent-ink); font-weight: 600; }
+    /* inline-flex drops a plain space before the brand span ("Back to" ran into the name), so the link uses &nbsp; there. */
+    .policy .back { display: inline-flex; align-items: center; min-height: 44px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <article class="policy">
+      <a class="back" href="./">← Back to&nbsp;<span data-brand></span></a>
+      <h1>Terms</h1>
+      <p>Last updated: 13 December 2026. These are the terms for using <span data-brand></span>, in plain language. By ticking the box when you sign up, you agree to them and to our <a href="privacy.html">Privacy notice</a>.</p>
+
+      <h2>Who signs up</h2>
+      <ul>
+        <li>You sign up as the parent or guardian. Your child practises in your account, and you are responsible for what happens in it.</li>
+        <li>Parent accounts are for families living in India for now.</li>
+        <li>Keep your password to yourself. If you think someone else has it, change it in Settings.</li>
+      </ul>
+
+      <h2>What <span data-brand></span> is</h2>
+      <ul>
+        <li><span data-brand></span> is an independent practice site. It is not run by, or connected to, any exam body, and the exam names on it are only there to say which exam the practice is for.</li>
+        <li>The questions, explanations and tests are made for practice. We work to make them right, but we can't promise any result in an exam.</li>
+        <li>If a feature has a price, we show it before you pay. Plans and payments are described in the app where you choose them.</li>
+      </ul>
+
+      <h2>Using it fairly</h2>
+      <ul>
+        <li>Use it for your family's own practice. Please don't copy the questions or explanations to publish or sell them, and don't try to break or overload the site.</li>
+        <li>Anything you send us (for example a report about a question) may be used to improve the site.</li>
+      </ul>
+
+      <h2>Your account and your data</h2>
+      <ul>
+        <li>You can download your data or delete your account at any time in Settings. Deleting it removes your account and everything linked to it.</li>
+        <li>What we collect and how we look after it is in the <a href="privacy.html">Privacy notice</a>.</li>
+      </ul>
+
+      <h2>Changes and stopping</h2>
+      <ul>
+        <li>We may change the site or these terms. If a change matters, we'll tell you in the app before it takes effect.</li>
+        <li>We may stop an account that breaks these terms. You can stop using the site whenever you like.</li>
+      </ul>
+
+      <h2>The law</h2>
+      <p>These terms are governed by the laws of India. Questions about them: <b data-operator="privacyEmail"></b>.</p>
+
+      <p class="tm-notice" data-tm-short><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+    </article>
+  </main>
+</body>
+</html>

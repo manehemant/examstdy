@@ -43,6 +43,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"], "checkout.html": ["/checkout.html"] };
   check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html, /checkout.html)", headers.map(h => h.path + " " + h.name));
   check(cspOf("/") === cspOf("/index.html"), "/ and /index.html get the same policy");
+  check(!!cspOf("/terms.html") && cspOf("/terms.html") === cspOf("/privacy.html"), "/terms.html (the sign-up consent line's Terms page) gets privacy.html's policy: its inline theme script is the same");
   // Directory pages (scholar-r14; deploy report scholar-r12 D3: live, /auth/confirm/ had no CSP,
   // as Render doesn't match a rule written "/x/" to /x/). Every page served from a directory index
   // gets the same headers at /x/, /x/index.html and /x, matched as Render does: every

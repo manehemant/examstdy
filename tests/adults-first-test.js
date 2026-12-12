@@ -723,8 +723,12 @@ async function gis() {
       await panelShown(g.page, "signup", 5000);
       const onSignup = await panelShown(g.page, "signup");
       await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
+      // The consent box (2026-12-13): until it is ticked our own button stands in (Google's is an iframe the box can't stop).
+      const before = await buttons(g.page, "signup");
+      check(onSignup && before.ours && !before.stub, "GIS: on the sign-up panel our own button shows until the consent box is ticked", { onSignup, before });
+      await g.page.click('[data-panel="signup"] [name="agree"]');
       const bs = await buttons(g.page, "signup");
-      check(onSignup && bs.stub && !bs.ours && g.seen.gsi.filter(p => p === "/gsi/client").length === 1, "GIS: the sign-up panel gets the official button too (the script isn't loaded again)", { onSignup, bs, gsi: g.seen.gsi });
+      check(onSignup && bs.stub && !bs.ours && g.seen.gsi.filter(p => p === "/gsi/client").length === 1, "GIS: once ticked, the sign-up panel gets the official button too (the script isn't loaded again)", { onSignup, bs, gsi: g.seen.gsi });
 
       // Success: signInWithIdToken resolves, and the page reloads (boot() takes the session from there).
       const init = await g.page.evaluate(() => {

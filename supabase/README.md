@@ -279,11 +279,19 @@ paths and the query) to the Redirect URLs; best do both. With only
 `https://examstdy.com/` listed and a different Site URL, Auth would send people
 to the Site URL instead (wrong host).
 
-**Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
-password length 8. (Same as `config.toml`, which configures only the local
-stack: set it in the hosted project too.) **Confirm email must stay on:** a parent
-adds a child only from a confirmed address (the `family` function checks
-`email_confirmed_at`; that confirmation is the first step of "email plus").
+**Authentication → Providers → Email**: enabled, minimum password length 8.
+**Confirm email: off for the hosted project from 2026-12-13** (owner: the
+one-screen sign-up signs the parent in at once and returns them to the question
+they were on; 4 of 7 people who pressed Create stopped at "check your email").
+The page copes with either setting: with no session after a sign-up it says
+plainly that one last step is left (account.js, `check.madeLink`). `config.toml`
+(the local stack only) still has `enable_confirmations = true`, which is what the
+SQL and mock suites expect. **Consequence:** with Confirm email off Auth sets
+`email_confirmed_at` at sign-up without anyone opening a link, so the `family`
+function's "confirmed address" check for adding a child (the first step of
+"email plus") no longer proves the address. Family accounts are parked
+(`FEATURES.minorAccounts` off), so nothing uses it today; before they open again,
+add a confirmation of the parent's address that doesn't gate sign-in.
 
 ## 6. Google sign-in
 

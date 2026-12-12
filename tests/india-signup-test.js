@@ -51,7 +51,25 @@ function unit() {
     "the countries for profiles given one (the parent form): consent.js SIGNUP_COUNTRIES and the migration's signup_countries() agree (India)", { js: C.SIGNUP_COUNTRIES, sql: sqlList });
   check(C.signupOpen("IN") && !C.signupOpen("US") && !C.signupOpen("GB") && !C.signupOpen("") && !C.signupOpen(undefined), "consent.js signupOpen: India yes; the US, the UK and nothing no");
   // User-facing strings only (comments are left out).
-  const strings = (src) => (src.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'/g) || []).join("\n");
+  // A small lexer, not a regex over the whole file: an apostrophe in a comment ("Google's") must not pair with
+  // a quote further down and swallow code (it did once comments about Facebook were added, 2026-12-13).
+  const strings = (src) => {
+    const out = [];
+    for (let i = 0; i < src.length;) {
+      const c = src[i], n = src[i + 1];
+      if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+      if (c === "/" && n === "*") { const e = src.indexOf("*/", i + 2); i = e < 0 ? src.length : e + 2; continue; }
+      if (c === '"' || c === "'" || c === "`") {
+        let j = i + 1;
+        while (j < src.length && src[j] !== c) j += src[j] === "\\" ? 2 : 1;
+        out.push(src.slice(i, j + 1));
+        i = j + 1;
+        continue;
+      }
+      i++;
+    }
+    return out.join("\n");
+  };
   const stripTags = (html) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
   const files = { "account.js": strings(fs.readFileSync(path.join(ROOT, "account.js"), "utf8")), "backend.js": strings(fs.readFileSync(path.join(ROOT, "backend.js"), "utf8")),
     "core/runner.js": strings(fs.readFileSync(path.join(ROOT, "core/runner.js"), "utf8")), "core/workspace.js": strings(fs.readFileSync(path.join(ROOT, "core/workspace.js"), "utf8")),
@@ -179,7 +197,7 @@ async function browser() {
       await page.click('#pfGuest [data-guest-act="signup"]');
       await waitPanel(page, "signup");
       const f = await page.evaluate(() => [...document.querySelectorAll('[data-panel="signup"] input, [data-panel="signup"] select')].filter(e => e.getClientRects().length).map(e => e.name));
-      check(JSON.stringify(f) === '["email","password"]', "the sign-up panel: email and password, no country or birth year", f);
+      check(JSON.stringify(f) === '["agree","email","password"]', "the sign-up panel: the consent box, email and password, no country or birth year", f);
       await fill(page, "signup", { email: "ny-adult@example.com", password: "adult-pass-1" });
       await submit(page, "signup");
       check(await waitPanel(page, "check-email"), "a sign-up from a US time zone: the account is made (confirm your email)");

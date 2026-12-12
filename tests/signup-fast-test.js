@@ -13,12 +13,13 @@
  *              Chrome, Google's button and no helper
  *   onescreen  /upsc-pre/?q=hs8k43xuyy at 360 wide in Instagram's browser
  *              (the landing, core/landing.js, since 2026-11-29): the question
- *              first; tap = answer; Sign up free opens ONE step (email and
- *              password, no birth year, country or grade, one button, the
- *              privacy link); 5 touches to "check your email" (the answer,
- *              Sign up free, the two fields, the button; was 6 with the birth
- *              year); no horizontal scroll at 360; desktop at 1280 too; no 18+
- *              or downplaying copy
+ *              first; tap = answer; Sign up free opens ONE step (the consent
+ *              box, email and password, no birth year, country or grade, one
+ *              button, the Terms and Privacy links); 6 touches to "check your
+ *              email" (the answer, Sign up free, the consent box, the two
+ *              fields, the button); no horizontal scroll at 360; desktop at
+ *              1280 too; no 18+ or downplaying copy (the one-screen sign-up's
+ *              own checks: tests/signup-onescreen-test.js)
  *   grade      no grade field, for the SAT and PSAT either (one-step sign-up)
  *   track      the bare counts qlink_answered, signup_opened, signup_submitted
  *              (no session id, nothing stored), once each; none for an
@@ -127,14 +128,15 @@ scenarios.inapp = async (browser) => {
     await page.click('#lpTop [data-guest-act="signup"]');
     check(await waitPanel(page, "signup"), "inapp (Instagram, Android): Sign up free opens the sign-up screen");
     const s = await panelLook(page, "signup");
-    check(!s.google && !s.or && !s.gis, "inapp (Instagram, Android): no Google button (ours or Google's), no 'or' line, no Google script", s);
+    // (Facebook, the way in that works there, shows instead, so the "or" line stays: tests/signup-onescreen-test.js.)
+    check(!s.google && !s.gis, "inapp (Instagram, Android): no Google button (ours or Google's), no Google script", s);
     const want = "intent://127.0.0.1:" + PORT + "/" + LINK + "#Intent;scheme=http;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(BASE + LINK) + ";end";
-    check(s.help && /Use Google\?/.test(s.helpText) && /Open in Chrome/.test(s.helpText) && s.android === want && !s.ios,
-      "inapp (Instagram, Android): 'Use Google? Open in Chrome', an intent:// link to the same address in Chrome (?q= and utm kept)", s);
+    check(s.help && /Open in Chrome to use Google/.test(s.helpText) && s.android === want && !s.ios,
+      "inapp (Instagram, Android): 'Open in Chrome to use Google', an intent:// link to the same address in Chrome (?q= and utm kept)", s);
     await page.click('[data-panel="signup"] [data-go="signin"]');
     check(await waitPanel(page, "signin"), "inapp: the sign-in panel");
     const si = await panelLook(page, "signin");
-    check(!si.google && si.help && si.android === want, "inapp (Instagram, Android): sign-in has no Google button either, and the same helper", si);
+    check(!si.google && si.help && si.android === want && /Use Google\?/.test(si.helpText), "inapp (Instagram, Android): sign-in has no Google button either, and the same link to Chrome", si);
     check(log.blocked.length === 0 && !log.requests.some(u => /accounts\.google\.com/.test(u)), "inapp: nothing requested from Google or outside 127.0.0.1", log.blocked.slice(0, 3));
     check(errs(log).length === 0, "inapp (Android): no page errors", errs(log).slice(0, 3));
     await ctx.close();
@@ -148,7 +150,7 @@ scenarios.inapp = async (browser) => {
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
     check(!s.google && s.help && s.ios && !s.android && /•••/.test(s.helpText) && /Open in external browser/.test(s.helpText),
-      "inapp (Facebook, iPhone): no Google button; 'Tap ••• at the top, then Open in external browser'", s);
+      "inapp (Facebook, iPhone): no Google button; 'To use Google, tap ••• at the top, then Open in external browser'", s);
     check(errs(log).length === 0, "inapp (iPhone): no page errors", errs(log).slice(0, 3));
     await ctx.close();
   }
@@ -160,7 +162,7 @@ scenarios.inapp = async (browser) => {
     await page.click('#lpTop [data-guest-act="signup"]');
     await waitPanel(page, "signup");
     const s = await panelLook(page, "signup");
-    check(s.google && s.or && !s.help, "desktop Chrome: the Google button and 'or with email' show; no in-app helper", s);
+    check(s.google && s.or && !s.help, "desktop Chrome: the Google button and 'Or sign up with email' show; no in-app helper", s);
     await ctx.close();
   }
 };
@@ -174,7 +176,8 @@ const signupLook = (page) => page.evaluate((bad) => {
   return {
     fields, buttons: [...p.querySelectorAll('button[type="submit"]')].filter(vis).map(b => b.textContent.trim()),
     grade: vis(p.querySelector('[name="grade"]')), agePanel: !!document.querySelector('[data-panel="age"]'),
-    fine: fine ? fine.innerText : "", privacy: fine && fine.querySelector('a[href="privacy.html"]') ? true : false,
+    // The consent line (2026-12-13) carries the Terms and Privacy notice links now; .auth-fine is gone from this panel.
+    fine: p.querySelector(".auth-consent").innerText, privacy: !!p.querySelector('.auth-consent a[href="privacy.html"]') && !!p.querySelector('.auth-consent a[href="terms.html"]'),
     text: document.getElementById("authScreen").innerText, bad: bad ? new RegExp(bad, "i").exec(document.getElementById("authScreen").innerText) : null,
     scroll: document.documentElement.scrollWidth <= innerWidth,
     title: (p.querySelector(".auth-title") || {}).textContent,
@@ -200,18 +203,19 @@ scenarios.onescreen = async (browser) => {
     check(await waitPanel(page, "signup"), `${tag}: one tap to the sign-up screen`);
     const s = await signupLook(page);
     const names = s.fields.map(f => f.name).join();
-    check(names === "email,password" && !s.grade && !s.agePanel, `${tag}: ONE step: email and password (no birth year, country or grade, no age panel)`, names);
-    check(s.buttons.length === 1 && s.buttons[0] === "Create free account", `${tag}: one primary button`, s.buttons);
-    check(s.privacy && !/law requires|birth year|country/i.test(s.fine), `${tag}: the privacy link, and nothing about a birth year or country`, s.fine);
+    check(names === "agree,email,password" && !s.grade && !s.agePanel, `${tag}: ONE step: the consent box, email and password (no birth year, country or grade, no age panel)`, names);
+    check(s.buttons.length === 1 && s.buttons[0] === "Sign up", `${tag}: one primary button`, s.buttons);
+    check(s.privacy && !/law requires|birth year|country/i.test(s.fine), `${tag}: the consent line links the Terms and the Privacy notice, and says nothing about a birth year or country`, s.fine);
     check(!s.bad && !/13 to 17/.test(s.text), `${tag}: no 18+, adults-only, easy or downplaying copy, nothing about age`, s.bad && s.bad[0]);
     check(s.scroll, `${tag}: no horizontal scroll`);
-    // Typing: two fields (a tap each), then the button.
+    // The consent box (a tap), typing: two fields (a tap each), then the button.
+    taps++; await page.click('[data-panel="signup"] [name="agree"]');
     for (const n of ["email", "password"]) { taps++; await page.click(`[data-panel="signup"] [name="${n}"]`); }
     await page.type('[data-panel="signup"] [name="email"]', "fast-" + tag.slice(0, 3) + "@example.com");
     await page.type('[data-panel="signup"] [name="password"]', PASS);
     await tap('[data-panel="signup"] button[type=submit]');
     check(await waitPanel(page, "check-email"), `${tag}: "Check your email"`);
-    check(taps === 5, `${tag}: ${taps} touches from the question link to "check your email" (was 6 with the birth year)`, taps);
+    check(taps === 6, `${tag}: ${taps} touches from the question link to "check your email" (the answer, Sign up free, the consent box, the two fields, the button)`, taps);
     info(`${tag}: touches from landing to "check your email": ${taps}`);
     const m = (await outbox(page)).find(x => /Confirm your/.test(x.subject));
     check(!!m && /[?&]q=hs8k43xuyy/.test(m.links[0].url) && /[?&]qa=3/.test(m.links[0].url), `${tag}: the confirmation link carries the question and the choice back`, m && m.links[0].url);
@@ -376,6 +380,8 @@ scenarios.google = async (browser) => {
     await waitPanel(page, "signup");
     // A spy for Supabase's signInWithIdToken (the mock has none): counts the calls, fails like the network.
     await page.evaluate(() => { window.__idt = 0; SATPREP_ACCOUNT.backend.signInWithIdToken = async () => { window.__idt++; const e = new Error("network"); e.code = "network"; throw e; }; });
+    // The consent box comes first (2026-12-13; Google's own callback is refused until it is ticked).
+    await page.$eval('[data-panel="signup"] [name="agree"]', el => { el.checked = true; });
     if (via === "our button") await page.click('[data-panel="signup"] [data-act="google"]');
     else await page.evaluate(() => SATPREP_ACCOUNT.testGisCredential("header.payload.sig"));
     await sleep(400);

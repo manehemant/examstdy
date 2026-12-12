@@ -124,9 +124,9 @@ function nodeChecks() {
   check(!/birth year in Settings|in Settings \(or on the parent page\)|keeps you 18 or over|If your birth year is wrong and you're under 18|change it on the parent page/.test(priv)
     && byRow.includes("To correct your birth year, email privacy@examstdy.com. Your country can't be changed."),
     "N4: privacy.html claims no Settings or parent-page birth-year control; to correct a birth year, email privacy@", byRow.slice(0, 120));
-  // "Last updated" is today's (the notice already changed on 2026-12-09, so the date stays).
+  // "Last updated" is the day of the latest change (2026-12-13: Facebook sign-in, release funnel-2; the pin is in phase4c-unit-test.js).
   const brand = read("supabase/functions/_shared/brand.js");
-  check(/const PRIVACY_UPDATED = "2026-12-09";/.test(brand), "N4: brand.js PRIVACY_UPDATED is the day of the change (2026-12-09)");
+  check(/const PRIVACY_UPDATED = "2026-12-13";/.test(brand), "N4: brand.js PRIVACY_UPDATED is the day of the change (2026-12-13)");
 
   // ── Fix 4: the add box ──
   I.set("mr");
@@ -243,12 +243,12 @@ async function homeChecks(base, errors) {
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
         const el = n.parentElement, t = n.nodeValue.trim();
         if (!el || !t || !el.getClientRects().length || el.closest("[hidden],script,style,.brand-name,.brand-mark,.lang-switch,.mock-inbox-btn")) continue;
-        // Names stay as they are written: the brand, Google, the exams' own names.
-        if (/[A-Za-z]/.test(t.replace(/ExamStdy|Google|JEE Main|JEE Advanced|NEET-UG/g, ""))) out.push(t);
+        // Names stay as they are written: the brand, Google, Facebook, the exams' own names.
+        if (/[A-Za-z]/.test(t.replace(/ExamStdy|Google|Facebook|JEE Main|JEE Advanced|NEET-UG/g, ""))) out.push(t);
       }
       return out;
     });
-    check(latin.length === 0, "fix 4: the Marathi sign-up screen has no English text (the brand, Google and exam names aside)", latin);
+    check(latin.length === 0, "fix 4: the Marathi sign-up screen has no English text (the brand, Google, Facebook and exam names aside)", latin);
     await ctx.close();
 
     // ── L-a: the Trademarks link sits centred under the Privacy link ──

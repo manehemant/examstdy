@@ -31,8 +31,9 @@
  * account-deleted (currentUser: the saved session's account no longer exists;
  * err.userId says which), unknown):
  *   auth   init, signUp, signInWithPassword, signInWithMagicLink,
- *          signInWithGoogle, signInWithIdToken (Supabase only: Google
- *          Identity Services' ID token and its raw nonce, account.js),
+ *          signInWithGoogle, signInWithFacebook (the OAuth redirect; the mock
+ *          asks for a fake email, as for Google), signInWithIdToken (Supabase
+ *          only: Google Identity Services' ID token and its raw nonce, account.js),
  *          requestPasswordReset, updatePassword,
  *          resendVerification, signOut, onAuthChange (sync), currentUser,
  *          sessionUserId (no network), storedUserId (synchronous: the saved
@@ -820,6 +821,13 @@
       },
       async signInWithGoogle() {
         unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } }));
+        return { redirected: true };
+      },
+      // Facebook: the way in that works inside the Facebook and Instagram apps' own browsers
+      // (Google refuses them). The same redirect back to the exam path and question as
+      // Google's; Facebook's "email" permission is where Supabase reads the address from.
+      async signInWithFacebook() {
+        unwrap(await sb.auth.signInWithOAuth({ provider: "facebook", options: { redirectTo: returnUrl(), scopes: "email" } }));
         return { redirected: true };
       },
       // Google's own button (Google Identity Services, account.js): its ID
@@ -2062,6 +2070,20 @@
       }
     } catch (_) {}
 
+    async function mockOAuth(provider, email) {
+      net();
+      email = normEmail(email);
+      if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+      await tx(async (db) => {
+        const u = findUser(db, email);
+        const id = u ? u.id : newUser(db, email, { provider });
+        db.users[id].confirmed = true;
+        setSession(id);
+      });
+      emit("SIGNED_IN", getSession());
+      return { redirected: false };
+    }
+
     const api = {
       kind: "mock", isMock: true, ephemeral,
       // A reset link opened through /auth/confirm/ (verifyEmailLink, in this tab) lands with #type=recovery.
@@ -2096,9 +2118,12 @@
           else { db.profiles[id].consentStatus = computeConsent(db.profiles[id]); db.profiles[id].timezone = browserTimeZone(); }
           // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
           if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
+          // SATPREP_TEST_HOOK.confirmEmail === false: the project's "Confirm email" switched off (the
+          // setting wanted from 2026-12-13): the new account is signed in at once and no email goes out.
+          if (root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.confirmEmail === false) { u.confirmed = true; setSession(id); return { needsVerification: false, signedIn: true }; }
           authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), minorYear(birthYear) ? returnBase() : returnUrl()));
           return { needsVerification: true };
-        });
+        }).then((r) => { if (r && r.signedIn) { emit("SIGNED_IN", getSession()); return { needsVerification: false, alreadyRegistered: false }; } return r; });
       },
       async signInWithPassword({ email, password }) {
         net();
@@ -2120,20 +2145,9 @@
           authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1), returnUrl()));
         });
       },
-      // The mock has no Google: account.js asks which (fake) Google email to use.
-      async signInWithGoogle({ email } = {}) {
-        net();
-        email = normEmail(email);
-        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
-        await tx(async (db) => {
-          const u = findUser(db, email);
-          const id = u ? u.id : newUser(db, email, { provider: "google" });
-          db.users[id].confirmed = true;
-          setSession(id);
-        });
-        emit("SIGNED_IN", getSession());
-        return { redirected: false };
-      },
+      // The mock has no Google or Facebook: account.js asks which (fake) email to use.
+      async signInWithGoogle({ email } = {}) { return mockOAuth("google", email); },
+      async signInWithFacebook({ email } = {}) { return mockOAuth("facebook", email); },
       async requestPasswordReset(email) {
         net();
         await tx(async (db) => {

@@ -3526,6 +3526,18 @@ body.has-update-banner .float-dock { display: none !important; }
 .pin-dialog-text { margin: 0 0 0.6rem; }
 .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; }
 .g-logo { width: 18px; height: 18px; flex-shrink: 0; }
+/* The sign-up screen's social buttons (Google, Facebook, the in-app helper): one column, full width,
+   big enough to tap with a thumb. In the Facebook and Instagram apps' browsers (account.js inAppUi
+   sets data-inapp; Google refuses them) Facebook goes first and Google is only a hint. */
+.auth-social { display: flex; flex-direction: column; gap: 0.6rem; }
+.auth-social .btn-google { min-height: 48px; }
+[data-inapp] .auth-social .btn-facebook { order: -1; }
+[data-inapp] .auth-social .btn-facebook:not([hidden]) { background: #1877f2; border-color: #1877f2; color: #fff; }
+[data-inapp] .auth-social .btn-facebook:not([hidden]) .g-logo path { fill: #fff; }
+.auth-inapp { font-size: 0.88rem; line-height: 1.45; color: var(--ink-soft); text-align: center; }
+.auth-inapp-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--accent-ink); text-decoration: underline; }
+/* The consent line (index.html, sign-up): its links are the point of it, so they read as links. */
+.auth-consent a { color: var(--accent-ink); font-weight: 600; text-decoration: underline; }
 /* Google's own button (Google Identity Services, account.js gisMount): room for
    it while it loads (its "large" size is 40px tall), centred in the panel. */
 .gis-btn { display: flex; justify-content: center; min-height: 40px; max-width: 100%; overflow: hidden; color-scheme: light; }

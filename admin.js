@@ -791,7 +791,7 @@
     bars($("trFunnel"), visits ? [
       { key: "landing", label: "Visited the site", n: visits, text: int(visits) },
       { key: "exam_picked", label: "Picked an exam", n: stepCount(tr, "exam_picked"), text: int(stepCount(tr, "exam_picked")) + " · " + pct(ratio(stepCount(tr, "exam_picked"), visits)) },
-      ...(signupSteps ? [stepBar("qlink_answered", "Answered a first question on the landing page"), stepBar("signup_opened", "Opened sign-up"), stepBar("signup_submitted", "Pressed Create free account")] : []),
+      ...(signupSteps ? [stepBar("qlink_answered", "Answered a first question on the landing page"), stepBar("signup_opened", "Opened sign-up"), stepBar("signup_submitted", "Pressed Sign up")] : []),
       { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
       { key: "first_question", label: "Started practice (signed in)", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
     ] : [], visits, "No visits in these dates yet.");
@@ -827,7 +827,7 @@
   // kind. headline: completed all five, left in between (shown, not all five), signed up (the
   // sign-up went through on a landing page).
   const LP_PLACES = [[10, "the slim bar's button"], [1, "the lock on Q1"], [2, "the lock on Q2"], [3, "the lock on Q3"], [4, "the lock on Q4"], [5, "the lock on Q5"], [20, "the score card"]];
-  const LP_ERRORS = [[1, "email or password not accepted by the form"], [2, "the server refused or failed"], [3, "the email already has an account"]];
+  const LP_ERRORS = [[1, "email or password not accepted by the form"], [2, "the server refused or failed"], [3, "the email already has an account"], [4, "the consent box was not ticked"]];
   function landingFunnel(lp) {
     const st = (lp && lp.steps) || {};
     const n = (k) => num(st[k]);

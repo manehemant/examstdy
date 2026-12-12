@@ -254,7 +254,8 @@ async function parents(browser, exam) {
     });
     const want = lang === "mr" ? "तुमच्या मुलासाठी सराव" : "Practice for your child";
     check(p.title === want, `parents' wording (${lang}): sign-up reads "${want}"`, p.title);
-    check(p.fields.join() === "email,password", `parents' wording (${lang}): sign-up asks only the parent's email and a password (no child name, age or birth year)`, p.fields);
+    // The consent box ("agree": Terms and Privacy notice, 2026-12-13) is a tick, not a question about anyone's age.
+    check(p.fields.join() === "agree,email,password", `parents' wording (${lang}): sign-up asks the consent tick, the parent's email and a password (no child name, age or birth year)`, p.fields);
     check(!/\b18\b|adult|प्रौढ|birth|जन्म|वय\b/i.test(p.words), `parents' wording (${lang}): no "18", "adult", age or birth-year words on the sign-in screen`, (p.words.match(/.{0,30}(\b18\b|adult|प्रौढ|birth|जन्म|वय\b).{0,30}/i) || [])[0]);
     check(errorsOf(log).length === 0, `parents' wording (${lang}): no errors in the console`, errorsOf(log));
     await shot(page, "parent-signup-" + lang + "-390");

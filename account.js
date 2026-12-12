@@ -130,6 +130,9 @@
   // GOOGLE_CLIENT_ID set (config.js), Google's own button takes its place on
   // the sign-in and sign-up panels (Google Identity Services, see gisMount).
   let googleOn = false;
+  // Same for "Continue with Facebook" (external.facebook): the way in inside the Facebook and
+  // Instagram apps' own browsers, where Google refuses. Shown only when the provider is on.
+  let facebookOn = false;
   (function googleButtons() {
     if (backend.isMock) return;
     const ready = document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve();
@@ -142,6 +145,7 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((st) => ready.then(() => {
         googleOn = !!(st && st.external && st.external.google);
+        facebookOn = !!(st && st.external && st.external.facebook);
         googleUi();
         // A sign-in or sign-up panel already open gets Google's button now.
         const open = authScreen && !authScreen.hidden && panels.find((p) => !p.hidden);
@@ -264,6 +268,7 @@
     if (saved) saved.hidden = true;
     window.scrollTo(0, 0);
     inAppUi(name);
+    googleUi(); // (the mock backend never gets its first call from the settings answer)
     gisMount(name);
     // The sign-up screen showed (a bare count, once per page load: track.js).
     if (name === "signup") trackOnce("signup_opened");
@@ -398,6 +403,8 @@
     if (!help) return;
     const on = inApp();
     help.hidden = !on;
+    // CSS puts Facebook first in an in-app browser (styles.css .auth-social).
+    if (on) p.dataset.inapp = ""; else delete p.dataset.inapp;
     if (!on) return;
     for (const g of p.querySelectorAll('[data-act="google"], [data-gis]')) g.hidden = true;
     const os = self.INAPP.here().os;
@@ -407,30 +414,35 @@
     if (link) a.href = link;
     help.querySelector("[data-inapp-ios]").hidden = os !== "ios";
     help.querySelector("[data-inapp-other]").hidden = os === "ios" || !!link;
-    // The "or" line belongs to Google's button: none here.
-    const or = help.nextElementSibling;
-    if (or && or.classList.contains("auth-or")) or.hidden = true;
+    // (The "or" line follows the social buttons on show: googleUi.)
   }
 
   const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
     !knownMinor() && !inApp() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
 
-  // Shows Google's button or ours (and the "or" line under them) on every panel that has one.
-  // In an in-app browser, neither (see above), with the mock backend too.
+  // The sign-up screen's consent box (one line: parent or guardian, Terms, Privacy notice). Google's
+  // own button is Google's iframe, so the box can't stop a press on it: on the sign-up panel our
+  // button (which checks the box) stands in until the box is ticked, then Google's takes its place.
+  const signupConsentGiven = () => { const c = panel("signup").elements.agree; return !!(c && c.checked); };
+
+  // Shows Google's button or ours, and Facebook's, on every panel that has them, and the "or" line
+  // under them only while one of them is on show. In an in-app browser no Google button (ours or
+  // Google's: Google refuses it there; the panel's helper says how to get to Chrome) and Facebook
+  // leads. The mock backend keeps both buttons (tests use them).
   function googleUi() {
-    if (inApp()) {
-      document.querySelectorAll('#authScreen [data-act="google"], #authScreen [data-gis]').forEach((b) => { b.hidden = true; });
-      document.querySelectorAll('#authScreen [data-inapp-help] + .auth-or').forEach((or) => { or.hidden = true; });
-      return;
-    }
-    if (backend.isMock) return;
-    const gis = gisWanted();
+    const inA = inApp();
+    const gis = !inA && !backend.isMock && gisWanted();
     document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
-      b.hidden = !googleOn || gis;
       const box = b.parentNode.querySelector("[data-gis]");
-      if (box) box.hidden = !gis;
-      const or = b.parentNode.querySelector("[data-inapp-help] + .auth-or") || b.nextElementSibling;
-      if (or && or.classList.contains("auth-or")) or.hidden = !googleOn;
+      const gisHere = gis && (!b.closest('[data-panel="signup"]') || signupConsentGiven());
+      b.hidden = inA || (!backend.isMock && (!googleOn || gisHere));
+      if (box) box.hidden = !gisHere;
+    });
+    document.querySelectorAll('#authScreen [data-act="facebook"]').forEach((b) => { b.hidden = !(backend.isMock || facebookOn); });
+    document.querySelectorAll("#authScreen .auth-social").forEach((box) => {
+      const or = box.nextElementSibling;
+      if (!or || !or.classList.contains("auth-or")) return;
+      or.hidden = ![...box.querySelectorAll('[data-act="google"], [data-act="facebook"], [data-gis]')].some((b) => !b.hidden);
     });
   }
   function gisFail() {
@@ -513,6 +525,8 @@
     const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
     const nonce = gisNonce;
     if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
+    // Belt and braces: Google's button only shows once the box is ticked (googleUi).
+    if (name === "signup" && !consentOk(name)) return;
     googleStarted(name);
     try {
       await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
@@ -665,19 +679,28 @@
     if (act) actions[act.dataset.act] && actions[act.dataset.act](act);
   });
 
+  // Google and Facebook, one handler: the sign-up screen's consent box must be ticked first; then
+  // the OAuth redirect (Supabase), which brings the parent back to this address and question.
+  async function social(provider, btn) {
+    const from = btn.closest("[data-panel]").dataset.panel;
+    if (from === "signup" && !consentOk(from)) return;
+    googleStarted(from);
+    if (backend.isMock) {
+      const email = panel(from).querySelector("[name=email]");
+      mockProvider = provider;
+      panel("google-mock").querySelector("[data-mock-provider]").textContent = provider === "facebook" ? "Facebook (mock)" : "Google (mock)";
+      panel("google-mock").elements.email.value = email ? email.value : "";
+      showPanel("google-mock");
+      return;
+    }
+    track(from === "signup" ? "signup_started" : "sign_in", { value: 2 });
+    try { await busy(panel(from), () => (provider === "facebook" ? backend.signInWithFacebook() : backend.signInWithGoogle())); } catch (e) { showError(from, errorText(e)); }
+  }
+  let mockProvider = "google";
+
   const actions = {
-    google: async (btn) => {
-      const from = btn.closest("[data-panel]").dataset.panel;
-      googleStarted(from);
-      if (backend.isMock) {
-        const email = panel(from).querySelector("[name=email]");
-        panel("google-mock").elements.email.value = email ? email.value : "";
-        showPanel("google-mock");
-        return;
-      }
-      track(from === "signup" ? "signup_started" : "sign_in", { value: 2 });
-      try { await busy(panel(from), () => backend.signInWithGoogle()); } catch (e) { showError(from, errorText(e)); }
-    },
+    google: (btn) => social("google", btn),
+    facebook: (btn) => social("facebook", btn),
     magic: async () => {
       const f = panel("signin");
       const email = f.elements.email.value.trim();
@@ -896,14 +919,32 @@
 
   // The one sign-up screen (see the top): Google (where Google allows it) or an
   // email and password, then one button. No birth year, no country, no grade.
+  // The consent line's box (index.html: Terms and Privacy notice, as the parent or guardian). Not
+  // ticked: nothing is sent, the box is pointed at, and the error says what to do.
+  function consentOk(name) {
+    const box = panel(name).elements.agree;
+    if (!box || box.checked) return true;
+    trackOnce("signup_error", { value: 4 });
+    showError(name, "Tick the box to agree to the Terms and the Privacy notice.");
+    try { box.focus(); } catch (_) {}
+    return false;
+  }
+  // Ticking it brings Google's own button (googleUi); the error about it goes.
+  panel("signup").addEventListener("change", (e) => {
+    if (!e.target || e.target.name !== "agree") return;
+    if (e.target.checked) { const er = panel("signup").querySelector("[data-error]"); if (er) er.hidden = true; }
+    googleUi();
+  });
+
   panel("signup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
     // A press of the button, once per page load (a bare count, track.js).
     trackOnce("signup_submitted");
+    if (!consentOk("signup")) return;
     // How it ended, as bare counts too (the landing funnel, once per page load each): signup_created
     // (value 1: email), or signup_error (1: the form's own check, 2: the server refused or failed,
-    // 3: the email already has an account).
+    // 3: the email already has an account, 4: the consent box not ticked).
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
     if (!C.isEmail(email)) { trackOnce("signup_error", { value: 1 }); showError("signup", "Enter a valid email."); return; }
     if (password.length < 8) { trackOnce("signup_error", { value: 1 }); showError("signup", "Use a password of at least 8 characters."); return; }
@@ -914,8 +955,12 @@
       if (res.alreadyRegistered) { trackOnce("signup_error", { value: 3 }); return showExistingAccount(email); }
       track("signup_completed", { value: 1 });
       trackOnce("signup_created", { value: 1 });
-      if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
-      else await resolve();
+      // No confirmation gate (owner, 2026-12-12): the project's "Confirm email" is off, so the parent
+      // has a session at once and resolve() opens the question they were on (the saved intent).
+      if (!res.needsVerification) { await resolve(); return; }
+      // Auth still answered with no session ("Confirm email" is on): say so plainly. The account is made;
+      // the link opens it, here or in another browser (the panel's button), and can be sent again.
+      checkEmail(email, `Your account is made. One last step: open the link we sent to ${email}, then you're in. No email? Look in Spam, or tap “Send it again”.`, true);
     } catch (err) { trackOnce("signup_error", { value: 2 }); showError("signup", errorText(err)); }
   });
 
@@ -923,15 +968,17 @@
   // panel it came from, for the first time the account opens (route): a new
   // account's ad tags (M0, recordAcquisition; the server keeps them only on a
   // profile made in the last hour with none yet) and, from sign-up, the count.
-  const GOOGLE_KEY = "examstdy.google-start";
+  const GOOGLE_KEY = "examstdy.google-start"; // (Facebook's too)
+  const SOCIAL = { google: 2, facebook: 3 };
   function googleStarted(from) {
     try { sessionStorage.setItem(GOOGLE_KEY, from === "signup" ? "signup" : "signin"); } catch (_) {}
   }
   function googleFinished(u) {
     let from = null;
     try { from = sessionStorage.getItem(GOOGLE_KEY); sessionStorage.removeItem(GOOGLE_KEY); } catch (_) { from = null; }
-    if (!from || !u || u.provider !== "google" || u.role === "child" || u.role === "parent") return;
-    if (from === "signup") { track("signup_completed", { value: 2 }); trackOnce("signup_created", { value: 2 }); }
+    if (!from || !u || !SOCIAL[u.provider] || u.role === "child" || u.role === "parent") return;
+    // signup_created / signup_completed value: 2 Google, 3 Facebook (1 is email).
+    if (from === "signup") { track("signup_completed", { value: SOCIAL[u.provider] }); trackOnce("signup_created", { value: SOCIAL[u.provider] }); }
     backend.recordAcquisition().catch(() => {});
   }
 
@@ -977,7 +1024,8 @@
     e.preventDefault();
     const f = e.currentTarget;
     try {
-      await busy(f, () => backend.signInWithGoogle({ email: f.elements.email.value.trim() }));
+      const email = f.elements.email.value.trim();
+      await busy(f, () => (mockProvider === "facebook" ? backend.signInWithFacebook({ email }) : backend.signInWithGoogle({ email })));
       await resolve();
     } catch (err) { showError("google-mock", errorText(err)); }
   });
@@ -1578,11 +1626,11 @@
     // Settings (a modal dialog) may be open over the child's practice: the panel shows on top of the page.
     for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
     const p = panel("pin-reset"), par = parentOf() || {};
-    const google = par.provider === "google";
+    const google = par.provider === "google" || par.provider === "facebook";
     p.querySelector("[data-pin-reset-password]").hidden = google;
     p.querySelector("[data-pin-reset-submit]").hidden = google;
     p.querySelector("[data-pin-reset-sub]").textContent = google
-      ? "Your account signs in with Google, so we'll email you a link to set a new parent PIN."
+      ? `Your account signs in with ${par.provider === "facebook" ? "Facebook" : "Google"}, so we'll email you a link to set a new parent PIN.`
       : "Enter your account password, then choose a new parent PIN. Or we can email you a link.";
     for (const el of p.querySelectorAll("input")) el.value = "";
     p.querySelector("[data-saved]").hidden = true;
@@ -2014,7 +2062,7 @@
     contacts: $("acctContacts"), note: $("acctContactsNote"), addForm: $("acctAddForm"), addEmail: $("acctAddEmail"),
     contactsError: $("acctContactsError"), report: $("acctReport"), reportLabel: $("acctReportLabel"), reportNote: $("acctReportNote"), error: $("acctError"),
   };
-  const PROVIDERS = { google: "Signed in with Google", email: "Signed in with email" };
+  const PROVIDERS = { google: "Signed in with Google", facebook: "Signed in with Facebook", email: "Signed in with email" };
 
   // Settings has no birth-year control (owner: no age or birth-year prompts; compliance N1 of
   // 654bdb64, ported from msse-polish-2). A year already on the account only shows in the line
@@ -2578,7 +2626,31 @@
       await refreshUser().catch(() => {});
       return showPanel("reset");
     }
-    return resolve();
+    const oauthError = takeOAuthError();
+    await resolve();
+    // Back from Google or Facebook with an error and no session: say what happened, on the sign-up
+    // screen with its other ways in, never a silent landing with nothing signed in.
+    if (oauthError && !user && !appBooted && !parentBooted) { showPanel("signup"); showError("signup", oauthError); }
+  }
+
+  // Supabase Auth sends a failed provider sign-in back to the page with #error=…&error_description=…
+  // (and the same in the query). Takes them out of the address (keeping the rest of the query, so the
+  // question stays) and returns the words for the parent, or "" when the address had no such error.
+  // The common one is Facebook handing over no email (a phone-number-only Facebook account).
+  function takeOAuthError() {
+    try {
+      const h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+      const q = new URLSearchParams(location.search);
+      const code = h.get("error") || q.get("error");
+      const desc = h.get("error_description") || q.get("error_description") || "";
+      if (!code && !desc) return "";
+      for (const k of ["error", "error_code", "error_description"]) { h.delete(k); q.delete(k); }
+      const hs = h.toString(), qs = q.toString();
+      history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + (hs ? "#" + hs : ""));
+      if (/email/i.test(desc)) return "We couldn't get an email address from that account. Sign up with your email below, or use Google.";
+      if (/access_denied|cancel/i.test(code + " " + desc)) return "That sign-in was cancelled. You can try again, or sign up with your email below.";
+      return "That sign-in didn't finish. Please try again, or sign up with your email below.";
+    } catch (_) { return ""; }
   }
 
   boot();

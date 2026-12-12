@@ -448,6 +448,20 @@ function instrument(page) {
   page.on("request", r => log.requests.push(r.url()));
   page.on("response", r => { if (r.status() >= 400) log.failed.push(r.status() + " " + r.url()); log.responses.push({ url: r.url(), status: r.status(), fromSW: r.fromServiceWorker(), fromCache: r.fromCache() }); });
   page.on("dialog", async d => { log.lastDialog = d.message(); const act = page._dialogAction || "accept"; if (act === "accept") await d.accept(); else await d.dismiss(); });
+  // The sign-up screen's consent box (release funnel-2, 2026-12-13): Sign up, Continue with Google and Continue
+  // with Facebook do nothing until it is ticked. Most suites are about something else and sign up as a
+  // parent who has agreed, so a press on that panel ticks the box first (capture phase, before the panel's own
+  // handler). tests/signup-onescreen-test.js tests the box itself and sets window.__noAutoConsent to switch this off.
+  page.evaluateOnNewDocument(() => {
+    const agree = (e) => {
+      if (window.__noAutoConsent || !e.target || !e.target.closest) return;
+      const hit = e.type === "submit" ? e.target.matches('[data-panel="signup"]') : e.target.closest('[data-panel="signup"] [data-act="google"], [data-panel="signup"] [data-act="facebook"]');
+      const box = hit && document.querySelector('[data-panel="signup"] [name="agree"]');
+      if (box && !box.checked) box.checked = true;
+    };
+    document.addEventListener("submit", agree, true);
+    document.addEventListener("click", agree, true);
+  }).catch(() => {});
   return log;
 }
 

@@ -321,7 +321,8 @@ function copyBan() {
   const opening = (/<p>Last updated:[\s\S]*?<\/p>/.exec(privacy) || [""])[0].replace(/<[^>]+>/g, "");
   check(/is a practice app for the Maharashtra scholarship exams \(Class 4 and Class 7\)\./.test(opening) && /other exams it offered before 8 December 2026 is paused/.test(opening) && /practice data is still kept/.test(opening) && !/entrance|\bP?SAT\b|JEE|NEET/i.test(opening),
     "privacy: the opening line names the scholarship exams only, and says the other exams' practice data is still kept", opening);
-  check(B.privacyUpdated === "2026-12-09", "privacy: 'Last updated' moved to the day of the change", B.privacyUpdated);
+  // (2026-12-13: Facebook sign-in beside Google's, release funnel-2; the pin with the text is in phase4c-unit-test.js.)
+  check(B.privacyUpdated === "2026-12-13", "privacy: 'Last updated' moved to the day of the change", B.privacyUpdated);
 }
 
 // ── Browser ──

@@ -408,6 +408,7 @@ async function signUpFromLanding(page, email, choice) {
   await tap(page, choice); taps++;
   await page.click('.lp-lockmsg [data-guest-act="signup"]'); taps++;
   check(await waitPanel(page, "signup"), email + ": Sign up free to see opens the sign-up panel");
+  await page.click('[data-panel="signup"] [name="agree"]'); taps++; // the consent box (2026-12-13)
   await fill(page, "signup", { email, password: PASS });
   await page.click('[data-panel="signup"] button[type=submit]'); taps++;
   check(await waitPanel(page, "check-email"), email + ": 'Check your email'");
@@ -442,13 +443,13 @@ scenarios.signup = async (browser) => {
     const vis = (el) => el.getClientRects().length > 0;
     return { fields: [...f.querySelectorAll("input, select")].filter(vis).map(e => e.name), buttons: [...f.querySelectorAll("button")].filter(vis).map(b => b.textContent.trim()), text: f.innerText, wide: document.documentElement.scrollWidth > innerWidth };
   });
-  check(JSON.stringify(p.fields) === '["email","password"]' && p.buttons.includes("Create free account") && !/birth|country|grade|year/i.test(p.text) && !p.wide && !BAD_WORDS.test(p.text),
-    "signup: one step: email and password only (no birth year, country or grade), one button, no 18+ copy, no horizontal scroll at 360", p);
+  check(JSON.stringify(p.fields) === '["agree","email","password"]' && p.buttons.includes("Sign up") && !/birth|country|grade|year/i.test(p.text) && !p.wide && !BAD_WORDS.test(p.text),
+    "signup: one step: the consent box, email and password only (no birth year, country or grade), one button, no 18+ copy, no horizontal scroll at 360", p);
   await page.close();
   const { page: pg } = await newPage(ctx, { viewport: PHONE });
   const email = "onestep@example.com";
   const { url, taps } = await signUpFromLanding(pg, email, 2);
-  check(taps === 3, `signup: from the ad's question to "Check your email" in ${taps} button taps (answer, Sign up free to see, Create free account) plus typing the email and password`, taps);
+  check(taps === 4, `signup: from the ad's question to "Check your email" in ${taps} button taps (answer, Sign up free to see, the consent box, Sign up) plus typing the email and password`, taps);
   check(!!url && /[?&]q=hs8k43xuyy/.test(url) && /[?&]qa=2/.test(url), "signup: the confirmation link carries the question and their choice", url);
   await pg.goto(url, { waitUntil: "load" });
   check(await waitPanel(pg, "app", 30000), "signup: confirmed, signed in");
@@ -505,7 +506,7 @@ scenarios.inapp = async (browser) => {
     return { google: [...p.querySelectorAll('[data-act="google"], [data-gis]')].some(vis), help: vis(p.querySelector("[data-inapp-help]")) ? p.querySelector("[data-inapp-help]").innerText : "",
       gis: !!document.querySelector('script[src*="accounts.google.com"]'), fields: [...p.querySelectorAll("input, select")].filter(vis).map(e => e.name) };
   });
-  check(!s.google && !s.gis && /Use Google\?/.test(s.help) && /Open in Chrome/.test(s.help) && JSON.stringify(s.fields) === '["email","password"]', "inapp: no Google button or script; 'Use Google? Open in Chrome'; email and password only", s);
+  check(!s.google && !s.gis && /Open in Chrome to use Google/.test(s.help) && JSON.stringify(s.fields) === '["agree","email","password"]', "inapp: no Google button or script; 'Open in Chrome to use Google'; the consent box, email and password only", s);
   check(errs(log).length === 0, "inapp: no page errors", errs(log).slice(0, 3));
   await ctx.close();
 };

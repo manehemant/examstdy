@@ -444,7 +444,7 @@ scenarios.adult = async () => {
   // One step (2026-11-29): email and password; no birth year, country or grade.
   check(await waitPanel(page, "signup"), "adult: Sign up opens the one-step sign-up");
   const sf = await page.evaluate(() => [...document.querySelectorAll('[data-panel="signup"] input, [data-panel="signup"] select')].filter(el => el.getClientRects().length > 0).map(el => el.name));
-  check(JSON.stringify(sf) === '["email","password"]' && !(await page.$('[data-panel="age"]')), "adult: email and password only (no birth year, country or grade; no age step)", sf);
+  check(JSON.stringify(sf) === '["agree","email","password"]' && !(await page.$('[data-panel="age"]')), "adult: the consent box, email and password only (no birth year, country or grade; no age step)", sf);
   await fill(page, "signup", { email: "adult@example.com", password: "adult-pass-1", birthYear: year - 30, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), "adult: confirm your email");

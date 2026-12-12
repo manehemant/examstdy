@@ -125,10 +125,26 @@
     "signup.sub": { en: "Every answer explained, and your progress saved on every device.", mr: "प्रत्येक उत्तराचे स्पष्टीकरण, आणि तुमची प्रगती प्रत्येक डिव्हाइसवर जतन.",
       parent: { en: "Sign up as the parent. Your child practises in your account, with every answer explained and progress saved on every device.",
         mr: "पालक म्हणून नोंदणी करा. तुमचे मूल तुमच्याच खात्यात सराव करेल. प्रत्येक उत्तराचे स्पष्टीकरण मिळेल आणि प्रगती प्रत्येक डिव्हाइसवर जतन राहील." } },
-    "signup.google": { en: "Sign up with Google", mr: "Google खात्याने नोंदणी करा" },
-    "signup.submit": { en: "Create free account", mr: "मोफत खाते उघडा",
-      parent: { en: "Create my free account", mr: "माझे मोफत खाते उघडा" } },
     "signup.have": { en: "Already have an account?", mr: "आधीच खाते आहे?" },
+    // The one consent line (2026-12-13): "I agree to the [Terms] and the [Privacy notice], as the parent or
+    // guardian signing up." Each piece is its own text node in index.html, so the Marathi reads
+    // "मी [अटी] आणि [गोपनीयता सूचना] यांना, ... सहमत आहे." (the verb last).
+    "signup.consentA": { en: "I agree to the", mr: "मी" },
+    "signup.terms": { en: "Terms", mr: "अटी" },
+    "signup.consentAnd": { en: "and the", mr: "आणि" },
+    "signup.consentTail": { en: ", as the parent or guardian signing up.", mr: " यांना, नोंदणी करणारे पालक म्हणून, सहमत आहे." },
+    "signup.consentNeeded": { en: "Tick the box to agree to the Terms and the Privacy notice.", mr: "पुढे जाण्यासाठी अटी आणि गोपनीयता सूचना मान्य असल्याचा चौकोन निवडा." },
+    "signup.facebook": { en: "Continue with Facebook", mr: "Facebook खात्याने पुढे चला" },
+    "signup.orEmail": { en: "Or sign up with email", mr: "किंवा ईमेलने नोंदणी करा" },
+    // In the Facebook and Instagram apps' browsers (Google refuses them): the hint under Facebook's button.
+    "signup.openChromeGoogle": { en: "Open in Chrome to use Google", mr: "Google वापरण्यासाठी Chrome मध्ये उघडा" },
+    "signup.tapGoogle": { en: "To use Google, tap", mr: "Google वापरण्यासाठी सर्वात वरच्या" },
+    "signup.openExternal": { en: "Open in external browser", mr: "बाह्य ब्राउझरमध्ये उघडा" },
+    "signup.browserGoogle": { en: "To use Google, open this page in your phone's browser.", mr: "Google वापरण्यासाठी हे पान फोनच्या ब्राउझरमध्ये उघडा." },
+    // Back from Google or Facebook with an error (account.js takeOAuthError).
+    "signup.oauthEmail": { en: "We couldn't get an email address from that account. Sign up with your email below, or use Google.", mr: "त्या खात्यावरून ईमेल पत्ता मिळाला नाही. खाली तुमच्या ईमेलने नोंदणी करा, किंवा Google वापरा." },
+    "signup.oauthCancelled": { en: "That sign-in was cancelled. You can try again, or sign up with your email below.", mr: "तो साइन इन रद्द झाला. तुम्ही पुन्हा प्रयत्न करू शकता, किंवा खाली तुमच्या ईमेलने नोंदणी करा." },
+    "signup.oauthFailed": { en: "That sign-in didn't finish. Please try again, or sign up with your email below.", mr: "तो साइन इन पूर्ण झाला नाही. कृपया पुन्हा प्रयत्न करा, किंवा खाली तुमच्या ईमेलने नोंदणी करा." },
 
     // ── Check your email, forgot, reset ──
     "check.title": { en: "Check your email", mr: "तुमचा ईमेल पाहा" },
@@ -139,6 +155,8 @@
     "check.sentChildren": { en: "We sent a link to {email}. Open it to confirm your email; then you can add your children.", mr: "आम्ही {email} वर लिंक पाठवली आहे. तुमचा ईमेल पक्का करण्यासाठी ती उघडा; मग तुम्ही मुलांना जोडू शकाल." },
     "check.signinLink": { en: "We sent a sign-in link to {email}. Open it on this device to sign in. If you're new, you'll set up your account next.", mr: "आम्ही {email} वर साइन इनची लिंक पाठवली आहे. साइन इन करण्यासाठी ती याच डिव्हाइसवर उघडा. तुम्ही नवीन असाल, तर पुढे तुमचे खाते तयार कराल." },
     "check.unconfirmed": { en: "Confirm your email to finish signing up: open the link we sent to {email}.", mr: "नोंदणी पूर्ण करण्यासाठी तुमचा ईमेल पक्का करा: आम्ही {email} वर पाठवलेली लिंक उघडा." },
+    // Auth gave no session after sign-up (the project's "Confirm email" is on): said plainly, not a dead end.
+    "check.madeLink": { en: "Your account is made. One last step: open the link we sent to {email}, then you're in. No email? Look in Spam, or tap “Send it again”.", mr: "तुमचे खाते तयार झाले आहे. शेवटची पायरी: आम्ही {email} वर पाठवलेली लिंक उघडा; मग तुम्ही आत याल. ईमेल आला नाही? स्पॅम तपासा, किंवा “पुन्हा पाठवा” दाबा." },
     "check.again": { en: "Sent again. It can take a minute to arrive.", mr: "पुन्हा पाठवली. ती यायला एखादे मिनिट लागू शकते." },
     "forgot.title": { en: "Reset your password", mr: "नवा पासवर्ड ठेवा" },
     "forgot.sub": { en: "We'll email you a link to choose a new one.", mr: "नवा पासवर्ड निवडण्याची लिंक आम्ही ईमेलवर पाठवू." },
