@@ -768,6 +768,8 @@
     "lp.again": { en: "Try again", mr: "पुन्हा सोडवा" },
     "lp.allAnswered": { en: "All {n} answered", mr: "सर्व {n} सोडवले", dom: false },
     "lp.qOf": { en: "Question {n} of {total}", mr: "प्रश्न {n} / {total}", dom: false },
+    // Under the answer on the ad's question while the rest of the page loads (core/precard.js).
+    "lp.preWait": { en: "Your next question is on its way…", mr: "तुमचा पुढचा प्रश्न येत आहे…", dom: false },
 
     // ── A paused exam (#examPaused, from the civil-pause branch) ──
     "paused.title": { en: "This exam is paused.", mr: "या परीक्षेचा सराव सध्या थांबवला आहे." },

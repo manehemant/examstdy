@@ -706,8 +706,12 @@
       // A pack with a landing (core/landing.js; UPSC and MPSC): its five questions (a ?q= one
       // first) and the marketing section, in place of the pattern, syllabus and chart.
       if (ready && root.LANDING && root.LANDING.has(pack)) root.LANDING.render(pack, q);
-      else if (q) root.QLINK.renderGuest(pack, q);
-      else root.RUNNER.renderGuest(pack);
+      else {
+        // The ad's question drawn ahead of the page (core/precard.js) is only ever followed by the landing.
+        if (root.PRECARD) root.PRECARD.finish();
+        if (q) root.QLINK.renderGuest(pack, q);
+        else root.RUNNER.renderGuest(pack);
+      }
       return;
     }
     // A pack that asks the school medium (onboarding.medium) asks it first, once.

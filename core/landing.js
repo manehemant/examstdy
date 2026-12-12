@@ -510,10 +510,14 @@
     try { if (root.TRACK && st) root.TRACK.once(type, Number.isInteger(value) ? { exam: st.pack.id, value } : { exam: st.pack.id }); } catch (_) {}
   }
 
+  // The ad's question drawn ahead of this page (core/precard.js) goes away the moment the landing
+  // draws, in the same task: { id, pick } for what it showed and the visitor's tap, or null.
+  const endPre = () => { try { return root.PRECARD && root.PRECARD.finish ? root.PRECARD.finish() : null; } catch (_) { return null; } };
+
   function render(pack, q) {
     const box = $("ehPractice");
     layout(false);
-    if (!box || !has(pack)) return Promise.resolve(false);
+    if (!box || !has(pack)) { endPre(); return Promise.resolve(false); }
     const c = conf(pack);
     const scheme = schemeOf(pack);
     box.innerHTML = `<p class="pf-home-note ql-loading" role="status">${esc(L("common.loadingThe"))}</p>`;
@@ -532,7 +536,9 @@
       const found = ids.filter(id => byId.has(id));
       if (!found.length || !scheme) { root.RUNNER.renderGuest(pack); return false; }
       // Figures load first (each at most 5 s), so whether a question fits is judged with them.
-      return preloadFigs(found.map(id => byId.get(id))).then(() => ({ lead, found, byId }));
+      // Only the first ones' (the ad's question and the five: what is almost always shown); a spare's
+      // figure, needed only when one of those doesn't fit, loads as it draws (fit() sizes it on load).
+      return preloadFigs(found.slice(0, MAX + 1).map(id => byId.get(id))).then(() => ({ lead, found, byId }));
     }).then((r) => {
       if (!r || !still()) return false;
       const { lead, found, byId } = r;
@@ -546,6 +552,9 @@
         lock: T(c.lock) || "", letters: [0, 1, 2, 3].map(k => (numeric ? String(k + 1) : String.fromCharCode(65 + k))),
         subjects: subjectNames(pack, [...byId.values()]) };
       const hook = T(c.hook) || T(c.kicker) || "";
+      // The ad's question the visitor may already be answering (core/precard.js) gives way here:
+      // from this line to draw() is one task, so the page goes from that card to this one with no frame between.
+      const pre = endPre();
       box.innerHTML = `<section class="lp" id="lpFive" aria-labelledby="lpTitle">` + topHtml() +
         `<h1 class="lp-hook" id="lpTitle" tabindex="-1">${esc(hook)}</h1><div class="lp-stage" id="lpStage" aria-live="polite"></div></section>`;
       layout(true);
@@ -558,12 +567,14 @@
       count("lp_q_shown", 1);
       const t = document.activeElement;
       if (!t || t === document.body || t.id === "ehTitle") $("lpTitle").focus({ preventScroll: true });
+      // Their tap on the card that was here: the same question, answered the same way (counted once).
+      if (pre && Number.isInteger(pre.pick) && leadOk && pre.id === lead && shortId(st.items[0].id) === lead) choose(pre.pick);
       return true;
     }).catch(err => {
       console.warn("Landing didn't load: " + (err && err.stack || err));
       if (still()) { layout(false); root.RUNNER.renderGuest(pack); }
       return false;
-    });
+    }).then(ok => { if (!ok) endPre(); return ok; });
   }
   function preloadFigs(items) {
     const urls = [...new Set(items.filter(j => j && j.fig && typeof j.fig.src === "string").map(j => "content-dist/" + j.fig.src))].filter(u => !figDims[u]);

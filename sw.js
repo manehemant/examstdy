@@ -53,6 +53,7 @@ const SHELL_FILES = [
   "core/preview.js",
   "core/intent.js",
   "core/inapp.js",
+  "core/precard.js",
   "core/qlink.js",
   "core/landing.js",
   "core/strings.js",

@@ -4561,6 +4561,16 @@ body[data-workspace] #settingsHelp { display: none; }
   .ql-opt-text { flex: 1 1 0; }
   .ql-opt-mark { flex-basis: 100%; margin-left: 2.7rem; padding-left: 0; font-size: 0.8125rem; }
 }
+/* The ad's question, first (core/precard.js): while it shows, nothing else on the page does (the
+   attribute is on <html> from the head script until core/landing.js takes over, so no flash of
+   the page's other screens). It is the landing's own markup (.lp-*) in the landing's own column. */
+html[data-precard] body > :not(#preCard) { display: none !important; }
+.pre-card[hidden] { display: none; }
+.pre-card {
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; min-height: 100dvh; box-sizing: border-box;
+  max-width: 48rem; margin: 0 auto; padding: 0 max(0.75rem, env(safe-area-inset-right)) 1rem max(0.75rem, env(safe-area-inset-left));
+}
+.pre-card .lp-stem .ql-fig img { height: auto; max-height: 38vh; max-height: 38svh; }
 /* The signed-out landing (core/landing.js; UPSC and MPSC): "The <Exam> Prelims 5" on ONE
    screen (owner, 2026-12-02): a question, the question answered and the score card each fit
    100dvh with no page scroll, from 360x600 phones (the Facebook and Instagram browsers) up to

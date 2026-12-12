@@ -560,7 +560,7 @@ async function browserChecks(site) {
       const page = await browser.newPage();
       watch(page, "visitor");
       await page.goto(BASE + "msse-4/?q=" + FX.SHOWCASE.split(":")[1], { waitUntil: "load" });
-      await page.waitForFunction(() => document.body.classList.contains("lp-on") || document.querySelector(".lp, #lp, [data-lp]"), { timeout: 20000 }).catch(() => null);
+      await page.waitForFunction(() => document.body.classList.contains("lp-on") || document.querySelector("#lpCard, #lp, [data-lp]"), { timeout: 20000 }).catch(() => null);
       const lp = await page.evaluate(() => ({ has: !!(window.LANDING && LANDING.has(EXAM_PACKS.get("msse-4"))), text: (document.querySelector("#ehPractice") || {}).textContent || "", medium: !!document.getElementById("ehMediumCard") }));
       // Q27, or प्रश्न २७ where the page is Marathi (the source line is all Marathi, tester B5 2026-12-08;
       // joined by a no-break space on the card since scholar-polish-2, LANDING.keepNumbers).

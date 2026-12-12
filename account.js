@@ -240,6 +240,12 @@
     if (name === "age") name = "signup";
     if (previewOn() && PREVIEW_EXIT_PANELS.has(name)) return leavePreview(name);
     clearTimeout(loadingTimer);
+    // The ad's question drawn ahead of the page (core/precard.js) stays through the spinner; any
+    // real screen (sign-in, a notice) is the page's answer instead, so the card goes.
+    if (self.PRECARD && self.PRECARD.state()) {
+      if (name === "loading") return;
+      self.PRECARD.finish();
+    }
     for (const p of panels) p.hidden = p.dataset.panel !== name;
     authScreen.hidden = false;
     appMain.hidden = true;
@@ -1673,6 +1679,7 @@
   // ── Starting the app ──
 
   async function enterApp(u, { offline = false } = {}) {
+    if (self.PRECARD) self.PRECARD.finish();   // a signed-in visitor's page is the app (core/precard.js)
     user = u;
     adultSignedIn(u);
     offlineStart = offline;
