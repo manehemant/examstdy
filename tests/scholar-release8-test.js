@@ -73,7 +73,7 @@ function nodeChecks() {
   const parents = (/<h2 id="parents">[\s\S]*?<\/p>/.exec(priv) || [""])[0];
   check(parents.includes("Parents can't add new child profiles at present; the profiles already added keep working as described here.") && !/coming soon|from May|in 2027 we/i.test(parents),
     "task 1: privacy.html says parents can't add new child profiles at present and existing ones keep working (no date promised)", parents.slice(-260));
-  check(/const PRIVACY_UPDATED = "2026-12-09";/.test(read("supabase/functions/_shared/brand.js")), "task 1: \"Last updated\" (PRIVACY_UPDATED) is the day of the change, 2026-12-09");
+  check(/const PRIVACY_UPDATED = "2026-12-13";/.test(read("supabase/functions/_shared/brand.js")), "task 1: \"Last updated\" (PRIVACY_UPDATED) is the day of the latest privacy change, 2026-12-13 (2026-12-09 when written)");
 
   // ── Task 2: stale tests retired ──
   const fin = noComments(read("tests/p4c-final-parent-test.js"));

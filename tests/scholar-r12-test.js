@@ -67,7 +67,7 @@ function nodeChecks() {
   const idx = read("index.html");
   check((idx.match(/<span data-tm-line><\/span>/g) || []).length >= 10, "1: index.html's SAT screens keep their footer line (unchanged)", (idx.match(/<span data-tm-line><\/span>/g) || []).length);
   const BR = (() => { const ctx = {}; require("vm").runInNewContext(read("supabase/functions/_shared/brand.js"), Object.assign(ctx, { globalThis: ctx })); return ctx.SATPREP_BRAND; })();
-  check(BR.privacyUpdated === "2026-12-09", "1/3: privacy.html's \"Last updated\" (brand.js PRIVACY_UPDATED) is the day of this change, 2026-12-09", BR.privacyUpdated);
+  check(BR.privacyUpdated === "2026-12-13", "1/3: privacy.html's \"Last updated\" (brand.js PRIVACY_UPDATED) is the day of the latest privacy change, 2026-12-13 (2026-12-09 when this test was written)", BR.privacyUpdated);
 
   // ── 2 ──
   const co = read("checkout.html");
@@ -138,7 +138,7 @@ async function privacyChecks(browser, base, errors) {
     const t = r.text.replace(/\s+/g, " ");
     check(!CB.test(t) && r.lines === 0 && r.foot === "Trademarks and disclaimers →" && r.href === "/trademarks/", `1 (${lang} stored): privacy.html shows no College Board mark or line; the footer is the Trademarks link alone`, { foot: r.foot, lines: r.lines, hit: (t.match(new RegExp(".{0,40}(?:" + CB.source + ").{0,40}")) || [])[0] });
     check([NEW_70, NEW_71, NEW_78, NEW_123].every(s => t.includes(s)), `1/3 (${lang} stored): the new wording shows on the page`);
-    check(r.lang === "en" && r.updated === "2026-12-09", `1 (${lang} stored): the page is the English notice, last updated 2026-12-09`, { lang: r.lang, updated: r.updated });
+    check(r.lang === "en" && r.updated === "2026-12-13", `1 (${lang} stored): the page is the English notice, last updated 2026-12-13`, { lang: r.lang, updated: r.updated });
     await pp.setViewport(PHONE);
     await settle();
     const over = await pp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
