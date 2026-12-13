@@ -30,6 +30,9 @@
  *               other-browser button, not a dead end; the link still works
  *   facebook    Facebook through the mock account chooser signs in with provider
  *               facebook and opens the question; the sign-up count says value 3
+ *   terms       terms.html: Marathi first (the same examstdy.lang choice as the other
+ *               pages), English one tap away, six matching sections, no banned wording,
+ *               privacy@examstdy.com, no sideways scroll at 360 and 1366
  *   realbackend the real backend's calls with a fake supabase-js: signInWithOAuth
  *               provider facebook (scopes email) and redirectTo this exam path with
  *               ?q= and qa=; Facebook only when Auth says the provider is on;
@@ -170,14 +173,67 @@ scenarios.screen = async (browser) => {
       await ctx.close();
     }
   }
-  // The Terms page the line links to.
+  // The Terms page the line links to (its Marathi and English texts: scenario "terms").
   const ctx = await browser.createBrowserContext();
   const { page, log } = await newPage(ctx, { viewport: { width: 360, height: 740 } });
   const res = await page.goto(BASE + "terms.html", { waitUntil: "load" });
-  const t = await page.evaluate(() => ({ h1: document.querySelector("h1").textContent, text: document.body.innerText, sw: document.documentElement.scrollWidth, iw: innerWidth, brand: !!document.querySelector("[data-brand]").textContent, mail: !!document.querySelector("[data-operator]").textContent }));
-  check(res.status() === 200 && t.h1 === "Terms" && t.sw <= t.iw && t.brand && t.mail, "terms.html: loads (200), titled Terms, the brand and contact filled in, no sideways scroll at 360", t);
-  check(!BAD_WORDS.test(t.text.replace(/Last updated/i, "")) && /parent or guardian/.test(t.text) && /Privacy notice/.test(t.text), "terms.html: written for the parent or guardian, links the Privacy notice, no banned wording", (BAD_WORDS.exec(t.text) || [])[0]);
+  check(res.status() === 200 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "terms.html: loads (200), no sideways scroll at 360");
   check(errs(log).length === 0, "terms.html: no page errors", errs(log).slice(0, 3));
+  await ctx.close();
+};
+
+// terms.html in Marathi (first, for parents) and English, one tap apart, the same choice (examstdy.lang) as every other page.
+scenarios.terms = async (browser) => {
+  const shown = (page) => page.evaluate(() => {
+    const blocks = [...document.querySelectorAll("div.tx[lang]")];
+    const on = blocks.filter((e) => e.getClientRects().length > 0);
+    return {
+      htmlLang: document.documentElement.lang, stored: (() => { try { return localStorage.getItem("examstdy.lang"); } catch (_) { return null; } })(),
+      visibleLangs: on.map((b) => b.lang), h1: on[0] ? on[0].querySelector("h1").textContent : "", text: document.querySelector(".policy").innerText,
+      h2s: blocks.map((b) => b.querySelectorAll("h2").length), brand: [...document.querySelectorAll("[data-brand]")].every((e) => !!e.textContent),
+      mail: [...document.querySelectorAll("[data-operator]")].every((e) => /^privacy@examstdy\.com$/.test(e.textContent)),
+      pressed: [...document.querySelectorAll(".lang-switch [data-lang-set]")].map((b) => b.dataset.langSet + ":" + b.getAttribute("aria-pressed")).join(),
+      sw: document.documentElement.scrollWidth, iw: innerWidth,
+      switchBox: (() => { const r = document.querySelector(".lang-switch").getBoundingClientRect(); return r.right <= innerWidth + 0.5 && r.left >= -0.5; })(),
+      all: document.querySelector(".policy").textContent,
+    };
+  });
+  for (const vp of [{ width: 360, height: 740 }, { width: 1366, height: 768 }]) {
+    const tag = vp.width + "px";
+    const ctx = await browser.createBrowserContext();
+    const { page, log } = await newPage(ctx, { viewport: vp, hook: { paused: true } });
+    await page.goto(BASE + "terms.html", { waitUntil: "load" });
+    let t = await shown(page);
+    check(t.htmlLang === "mr" && t.visibleLangs.join() === "mr" && t.h1 === "अटी" && t.pressed === "mr:true,en:false", tag + ": terms.html opens in Marathi by default (only the Marathi text shows, मराठी is pressed)", t);
+    check(/[ऀ-ॿ]/.test(t.text) && !/The law|Who signs up/.test(t.text), tag + ": the Marathi page shows no English body text", t.text.slice(0, 120));
+    check(t.h2s.length === 2 && t.h2s[0] === t.h2s[1] && t.h2s[0] === 6, tag + ": Marathi and English have the same six sections", t.h2s);
+    check(t.brand && t.mail, tag + ": the brand and privacy@examstdy.com are filled in", { brand: t.brand, mail: t.mail });
+    check(t.sw <= t.iw && t.switchBox, tag + ": Marathi: no sideways scroll, the language switch is inside the screen", { sw: t.sw, iw: t.iw });
+    await page.click('.lang-switch [data-lang-set="en"]');
+    await sleep(200);
+    t = await shown(page);
+    check(t.htmlLang === "en" && t.visibleLangs.join() === "en" && t.h1 === "Terms" && t.stored === "en" && t.pressed === "mr:false,en:true" && /Who signs up/.test(t.text), tag + ": the English button shows the English text and saves examstdy.lang=en", t);
+    check(t.sw <= t.iw && t.switchBox, tag + ": English: no sideways scroll", { sw: t.sw, iw: t.iw });
+    await page.reload({ waitUntil: "load" });
+    t = await shown(page);
+    check(t.htmlLang === "en" && t.h1 === "Terms", tag + ": the choice survives a reload (the site's one language choice)", t);
+    await page.click('.lang-switch [data-lang-set="mr"]');
+    await sleep(200);
+    t = await shown(page);
+    check(t.htmlLang === "mr" && t.h1 === "अटी" && t.stored === "mr", tag + ": and back to Marathi", t);
+    // Wording rules, on both texts whether shown or not.
+    const all = t.all.replace(/Last updated/i, "");
+    check(!BAD_WORDS.test(all) && !/\b(rank|ranks|guarantee)\b/i.test(all) && !/१८\s*\+|प्रौढ|अधिकृत|ऑफिशियल|ऑफिशिअल/.test(all), tag + ": both texts: no 18+, adult-only, age, official, rank or guarantee wording", (BAD_WORDS.exec(all) || [])[0]);
+    check(/parent or guardian/.test(all) && /पालक/.test(all) && /Privacy notice/.test(all) && /गोपनीयता सूचना/.test(all) && !/founder|संस्थापक/i.test(all), tag + ": both texts address the parent, link the Privacy notice and name no founder");
+    check(errs(log).length === 0 && log.blocked.length === 0, tag + ": no page errors, nothing outside 127.0.0.1", errs(log).concat(log.blocked).slice(0, 3));
+    await ctx.close();
+  }
+  // A saved English choice opens English at once.
+  const ctx = await browser.createBrowserContext();
+  const { page } = await newPage(ctx, { lang: "en", hook: { paused: true } });
+  await page.goto(BASE + "terms.html", { waitUntil: "load" });
+  const t = await shown(page);
+  check(t.htmlLang === "en" && t.h1 === "Terms", "a visitor who chose English sees the English terms first", t);
   await ctx.close();
 };
 

@@ -722,11 +722,11 @@ async function gis() {
       await g.page.click('[data-panel="signin"] [data-go="signup"]').catch(() => {});
       await panelShown(g.page, "signup", 5000);
       const onSignup = await panelShown(g.page, "signup");
-      await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
       // The consent box (2026-12-13): until it is ticked our own button stands in (Google's is an iframe the box can't stop).
       const before = await buttons(g.page, "signup");
       check(onSignup && before.ours && !before.stub, "GIS: on the sign-up panel our own button shows until the consent box is ticked", { onSignup, before });
       await g.page.click('[data-panel="signup"] [name="agree"]');
+      await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
       const bs = await buttons(g.page, "signup");
       check(onSignup && bs.stub && !bs.ours && g.seen.gsi.filter(p => p === "/gsi/client").length === 1, "GIS: once ticked, the sign-up panel gets the official button too (the script isn't loaded again)", { onSignup, bs, gsi: g.seen.gsi });
 
@@ -744,6 +744,28 @@ async function gis() {
       check(args.token === "header.payload.ok" && sha(args.nonce || "") === init, "GIS callback: on success the page reloads, after signInWithIdToken({ token, nonce: raw })", { args, init });
       check(g.seen.outside.length === 0 && g.seen.supabase.every(x => /\/auth\/v1\/(settings|token\?grant_type=id_token)/.test(x)), "GIS, supabase profile: nothing but the stubbed settings and ID-token calls went to Supabase; nothing else left the machine", { supabase: g.seen.supabase, outside: g.seen.outside });
       check(errs(g.log).length === 0, "GIS, supabase profile: no console errors", errs(g.log));
+    }
+
+    // 2b. Sign-up opened first (a parent from an ad): Google's script is not requested until the consent box is ticked.
+    {
+      const g = await open({ supa: true });
+      await g.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(g.page, "examPicker");
+      await g.page.evaluate(() => { window.__noAutoConsent = true; SATPREP_GUEST.signUp(); });
+      const shown = await panelShown(g.page, "signup");
+      await sleep(1500); // the settings answer arrives and Google would be mounted by now
+      const before = await buttons(g.page, "signup");
+      check(shown && g.seen.gsi.length === 0 && before.ours && !before.stub, "GIS: the sign-up panel opened first requests nothing from accounts.google.com before the consent box is ticked (our own button shows)", { shown, gsi: g.seen.gsi, before });
+      await g.page.click('[data-panel="signup"] [name="agree"]');
+      await g.page.waitForFunction(() => window.__gis && __gis.render.some((r) => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
+      const after = await buttons(g.page, "signup");
+      check(g.seen.gsi.filter((p) => p === "/gsi/client").length === 1 && after.stub && !after.ours, "GIS: ticking the box loads Google's script (once) and draws the official button on sign-up", { gsi: g.seen.gsi, after });
+      // Unticking and ticking again does not load the script a second time.
+      await g.page.click('[data-panel="signup"] [name="agree"]');
+      await g.page.click('[data-panel="signup"] [name="agree"]');
+      await sleep(500);
+      check(g.seen.gsi.filter((p) => p === "/gsi/client").length === 1, "GIS: ticking again does not load Google's script again", g.seen.gsi);
+      check(errs(g.log).length === 0, "GIS, sign-up first: no console errors", errs(g.log));
     }
 
     // 3. At 360 px: the button fits the panel; no horizontal scroll.

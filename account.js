@@ -303,8 +303,8 @@
   // Google's own button, so Google's dialog names our site (examstdy.com), not
   // the Supabase project. Only with the Supabase backend, Google on in the
   // project (googleButtons above) and config.js GOOGLE_CLIENT_ID set; Google's
-  // script (accounts.google.com/gsi/client) is loaded only when the sign-in or
-  // sign-up panel shows, never on the exam search or in the app. Each time one
+  // script (accounts.google.com/gsi/client) is loaded only when the sign-in
+  // panel shows, or the sign-up panel's consent box is ticked, never on the exam search or in the app. Each time one
   // of them shows, GIS is set up again with a fresh nonce (Google puts its
   // SHA-256 in the ID token; Supabase checks it against the raw one) and the
   // button is drawn in that panel. A popup, no One Tap (no prompt()). The ID
@@ -472,6 +472,9 @@
   // Draws Google's button in a sign-in or sign-up panel (name), if it should be there.
   async function gisMount(name) {
     if (!GIS_PANELS.has(name) || !gisWanted()) return;
+    // Sign-up: nothing from accounts.google.com loads until the parent has ticked the consent box
+    // (the change handler below calls this again then); our own button stands in meanwhile.
+    if (name === "signup" && !signupConsentGiven()) return;
     const p = panel(name);
     const ours = p && p.querySelector('[data-act="google"]');
     if (!ours) return;
@@ -934,6 +937,7 @@
     if (!e.target || e.target.name !== "agree") return;
     if (e.target.checked) { const er = panel("signup").querySelector("[data-error]"); if (er) er.hidden = true; }
     googleUi();
+    if (e.target.checked) gisMount("signup"); // Google's script loads only now
   });
 
   panel("signup").addEventListener("submit", async (e) => {
