@@ -58,6 +58,8 @@
     "common.trademarks": { en: "Trademarks", mr: "ट्रेडमार्क" },
     "common.trademarksLong": { en: "Trademarks and disclaimers", mr: "ट्रेडमार्क आणि स्पष्टीकरणे" },
     "common.trademarksArrow": { en: "Trademarks and disclaimers →", mr: "ट्रेडमार्क आणि स्पष्टीकरणे →" },
+    // The score chart's screen-reader text before any score is saved (index.html, script.js).
+    "chart.none": { en: "No scores yet.", mr: "अजून गुण नाहीत." },
     "common.email": { en: "Email", mr: "ईमेल", parent: { en: "Your email", mr: "तुमचा ईमेल" } },
     "common.password": { en: "Password", mr: "पासवर्ड" },
     "common.min8": { en: "(at least 8 characters)", mr: "(किमान ८ अक्षरे)" },

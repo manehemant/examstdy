@@ -251,6 +251,43 @@ async function resultStringChecks(browser, base, errors) {
   await page.close();
 }
 
+// r41: the school-medium card and the line naming the chosen medium, in Marathi: the Marathi name only
+// (no "Marathi medium (and semi-English)" left over); English keeps both names (Marathi first).
+async function mediumChecks(browser, base, errors) {
+  const latin = (el) => /[A-Za-z]{3,}/.test(el);
+  for (const id of ["msse-4", "msse-7"]) {
+    for (const lang of ["mr", "en"]) {
+      const page = await browser.newPage();
+      page.on("pageerror", err => errors.push(id + " " + lang + " medium: " + err.message));
+      await page.evaluateOnNewDocument((lang) => { try { localStorage.setItem("examstdy.lang", lang); } catch (_) {} }, lang);
+      await page.setViewport({ width: 1280, height: 900 });
+      await page.goto(base + id + "/", { waitUntil: "load" });
+      await page.waitForFunction(() => { const s = document.getElementById("examHome"); return s && !s.hidden; }, { timeout: 30000 });
+      // An earlier check on this browser stored a medium: then the card opens from "Change".
+      await page.waitForFunction(() => document.querySelector("#ehMediumCard [data-medium]") || (document.querySelector("[data-medium-change]") && !document.getElementById("ehMedium").hidden), { timeout: 30000 });
+      if (!(await page.$("#ehMediumCard"))) await page.click("[data-medium-change]");
+      await page.waitForSelector("#ehMediumCard [data-medium=\"mr\"]", { timeout: 30000 });
+      const btns = () => page.evaluate(() => [...document.querySelectorAll("#ehMediumCard [data-medium]")].map(b => b.innerText.replace(/\s+/g, " ").trim()));
+      const first = await btns();
+      if (lang === "mr") {
+        check(first.length === 2 && first.every(t => /[ऀ-ॿ]/.test(t) && !latin(t)), id + " mr: the medium buttons are Marathi only", first);
+        await page.evaluate(() => I18N.set("en"));
+        const en = await btns();
+        check(en.every(t => /[ऀ-ॿ]/.test(t) && /medium/i.test(t)), id + ": switching to English adds the English names (Marathi first) without a reload", en);
+        await page.evaluate(() => I18N.set("mr"));
+        check((await btns()).every(t => !latin(t)), id + ": and back to Marathi drops them again", await btns());
+      } else check(first.every(t => /[ऀ-ॿ]/.test(t) && /medium/i.test(t)), id + " en: the medium buttons keep both names (Marathi first)", first);
+      // (a language switch redraws the exam home, which opens the practice screen once a medium is stored)
+      if (!(await page.$("#ehMediumCard"))) { await page.waitForSelector("[data-medium-change]", { timeout: 20000 }); await page.click("[data-medium-change]"); await page.waitForSelector("#ehMediumCard", { timeout: 20000 }); }
+      await page.click("#ehMediumCard [data-medium=\"mr\"]");
+      await page.waitForFunction(() => { const m = document.getElementById("ehMedium"); return m && !m.hidden && m.textContent.trim(); }, { timeout: 20000 });
+      const line = await page.evaluate(() => document.getElementById("ehMedium").innerText.replace(/\s+/g, " ").trim());
+      check(lang === "mr" ? !latin(line) && /मराठी माध्यम/.test(line) : /Marathi medium/.test(line) && /मराठी माध्यम/.test(line), id + " " + lang + ": the line naming the medium: " + line);
+      await page.close();
+    }
+  }
+}
+
 async function browserChecks() {
   const RS = require("./route-server");
   const pub = RS.build();
@@ -260,6 +297,7 @@ async function browserChecks() {
   const { browser } = await L.launch({ exam: null, viewport: { width: 1280, height: 900 } });
   try {
     await hintChecks(browser, base, errors);
+    await mediumChecks(browser, base, errors);
     await screenChecks(browser, base, errors);
     await resultStringChecks(browser, base, errors);
     await barChecks(browser, base, errors);

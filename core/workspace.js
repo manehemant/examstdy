@@ -280,7 +280,15 @@
     }).join("");
   }
   // The page's language changed (core/i18n.js): the cards again in it.
-  if (root.I18N && typeof root.I18N.onChange === "function") root.I18N.onChange(() => { const p = $("examPicker"); if (p && !p.hidden) renderSchList(); });
+  if (root.I18N && typeof root.I18N.onChange === "function") root.I18N.onChange(() => {
+    const p = $("examPicker"); if (p && !p.hidden) renderSchList();
+    // The school-medium card and its line name the medium in the new language too (r41).
+    const pk = current && P() && P().get(current);
+    if (pk && pk.json.onboarding && pk.json.onboarding.medium) {
+      if ($("ehMediumCard")) $("ehPractice").innerHTML = mediumHtml(pk.json);
+      else syncMedium(pk);
+    }
+  });
 
   function renderPicker() {
     renderScholarship();
@@ -748,13 +756,15 @@
   }
 
   // ── The school medium (pack.json onboarding.medium) ──
-  // Each option names its variant in both languages the pack has (Marathi first).
+  // Each option names its variant in both languages the pack has (Marathi first); with the page in
+  // Marathi only the Marathi name, so no English is left on the screen (r41).
+  const mrPage = () => !!(root.I18N && root.I18N.lang() === "mr");
   function mediumHtml(J) {
     const M = J.onboarding.medium;
     const opts = M.options.map(o => {
       const v = P().variantOf(J, M.variant[o]) || {}, n = v.name || {};
       return `<li><button type="button" class="btn btn-secondary eh-medium-opt" data-medium="${esc(o)}">` +
-        (n.mr ? `<span class="eh-medium-mr" lang="mr">${esc(n.mr)}</span>` : "") + `<span class="eh-medium-en" lang="en">${esc(n.en || T(n) || o)}</span></button></li>`;
+        (n.mr ? `<span class="eh-medium-mr" lang="mr">${esc(n.mr)}</span>` : "") + (n.mr && mrPage() ? "" : `<span class="eh-medium-en" lang="en">${esc(n.en || T(n) || o)}</span>`) + `</button></li>`;
     }).join("");
     return `<section class="eh-card eh-medium-card" id="ehMediumCard" aria-labelledby="ehMediumTitle"><h2 id="ehMediumTitle" class="eh-card-title" tabindex="-1">${esc(MEDIUM_TEXT.title)}</h2>` +
       `<p class="eh-text">${esc(MEDIUM_TEXT.intro)}</p><ul class="eh-medium-list">${opts}</ul></section>`;
@@ -766,7 +776,7 @@
     const stored = M && !gated() ? root.STORAGE_KEYS.readVariant(localStorage, pack.id) : null;
     if (!stored) { el.hidden = true; el.innerHTML = ""; return; }
     const n = (P().variantOf(J, stored) || {}).name || {};
-    el.innerHTML = `<span>${esc(MEDIUM_TEXT.current)}</span> ` + (n.mr ? `<span lang="mr">${esc(n.mr)}</span> · ` : "") + `<span lang="en">${esc(n.en || T(n))}</span> ` +
+    el.innerHTML = `<span>${esc(MEDIUM_TEXT.current)}</span> ` + (n.mr ? `<span lang="mr">${esc(n.mr)}</span>` : "") + (n.mr && mrPage() ? "" : (n.mr ? " · " : "") + `<span lang="en">${esc(n.en || T(n))}</span>`) + " " +
       `<button type="button" class="link-btn" data-medium-change>${esc(MEDIUM_TEXT.change)}</button>`;
     el.hidden = false;
   }
