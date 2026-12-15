@@ -498,7 +498,8 @@
     if (ks === "solved") return keyWord("pyq.markedSolved");
     // The examiner's name, the way the provisional line names it (genitive on a Marathi page).
     const e = examConfig(q), name = e ? e.examiner : String(q._pyq.exam).split(" ")[0];
-    const body = lang() !== "mr" ? name : MSCE.includes(name) || name === "MSCE" ? keyWord("pyq.ofMsce") : COMMISSIONS.includes(name) ? keyWord("pyq.ofCommission") : keyWord("pyq.ofName").replace("{body}", name);
+    // English names MSCE for its paper codes (PUP, PSS, PSE, UPS), never the code itself (r43 B1).
+    const body = lang() !== "mr" ? (MSCE.includes(name) ? "MSCE" : name) : MSCE.includes(name) || name === "MSCE" ? keyWord("pyq.ofMsce") : COMMISSIONS.includes(name) ? keyWord("pyq.ofCommission") : keyWord("pyq.ofName").replace("{body}", name);
     if (ks === "official-provisional") return keyWord("pyq.markedProvisional").replace("{body}", body);
     return keyWord("pyq.markedOfficial").replace("{body}", body);
   }
