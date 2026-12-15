@@ -2891,7 +2891,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "a14111042ec6",
+    "version": "f94cd10d3f6e",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-11",
     "banks": {
@@ -3268,7 +3268,7 @@
         "id": "msse-intel.analogy",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/analogy.4bee374b17a5.en.json",
+        "file": "msse-intel/analogy.2bcd38017377.en.json",
         "topics": [
           "msse-intel.analogy.words",
           "msse-intel.analogy.figures",
@@ -3277,13 +3277,13 @@
         ],
         "count": 114,
         "bytes": 132938,
-        "sha256": "4bee374b17a5cf121d37bff293525e26ec3f7bc1daaaf4379be0fa30b5e6b944",
+        "sha256": "2bcd38017377e60dd96b470828eef6f95bc458b113356eaf93dae4ea2cb0bcbf",
         "langs": {
           "mr": {
-            "file": "msse-intel/analogy.f219eecfa675.mr.json",
+            "file": "msse-intel/analogy.a14f758ce3b9.mr.json",
             "count": 93,
             "bytes": 118630,
-            "sha256": "f219eecfa67589fc630ef7b99d1aa701cb6ad14fa54ab2c6589cc1180bd0eebb"
+            "sha256": "a14f758ce3b9a7bf0ee955a0f120fc531c136f5ac59076fc99a62fe30fed82ae"
           }
         }
       },
@@ -3403,7 +3403,7 @@
         "id": "msse-intel.puzzles",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/puzzles.4f2f271642f6.en.json",
+        "file": "msse-intel/puzzles.fbb617b05191.en.json",
         "topics": [
           "msse-intel.puzzles.queue-position",
           "msse-intel.puzzles.directions",
@@ -3414,14 +3414,14 @@
           "msse-intel.puzzles.number-rule"
         ],
         "count": 175,
-        "bytes": 152729,
-        "sha256": "4f2f271642f6724e7186d9843684615e48a78624a9294ffbc465f7878c0c2cb6",
+        "bytes": 152561,
+        "sha256": "fbb617b051914400694a189baec569f06eed024273eeff24a2f0ce5a1a720c86",
         "langs": {
           "mr": {
-            "file": "msse-intel/puzzles.8d83d110a518.mr.json",
+            "file": "msse-intel/puzzles.6e62a1448694.mr.json",
             "count": 157,
-            "bytes": 155878,
-            "sha256": "8d83d110a5189002a384c9a6d081c5a517f788577f36ba89e5e3bc7b746a5ffe"
+            "bytes": 155715,
+            "sha256": "6e62a1448694a720867f970387f4ec6842c8faa46044b84df59778a40e5eddd3"
           }
         }
       },
@@ -3429,7 +3429,7 @@
         "id": "msse-intel.coding",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/coding.31753ba1fed6.en.json",
+        "file": "msse-intel/coding.9dea8fa42bcd.en.json",
         "topics": [
           "msse-intel.coding.symbols-numbers-words",
           "msse-intel.coding.figures",
@@ -3437,8 +3437,8 @@
           "msse-intel.coding.letters"
         ],
         "count": 102,
-        "bytes": 99206,
-        "sha256": "31753ba1fed676a9e7213f39c1696c83d375193c961c7dc0119d1d5146679350",
+        "bytes": 99109,
+        "sha256": "9dea8fa42bcd5d80f4109c613490284b00d295fa19ded06c3e9caf9c5f3f6ab9",
         "langs": {
           "mr": {
             "file": "msse-intel/coding.2246555b2bc3.mr.json",
@@ -3496,7 +3496,7 @@
         "id": "msse-intel.figure-analysis",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/figure-analysis.1c412bf08691.en.json",
+        "file": "msse-intel/figure-analysis.6ceef8bc93c2.en.json",
         "topics": [
           "msse-intel.figure-analysis.complete-figure",
           "msse-intel.figure-analysis.identical-figure",
@@ -3504,14 +3504,14 @@
           "msse-intel.figure-analysis.hidden-figure"
         ],
         "count": 51,
-        "bytes": 89842,
-        "sha256": "1c412bf08691ce2098d5e7ceb86f6d9a3ae5b411af118a64cb43aab5efbae6ad",
+        "bytes": 90518,
+        "sha256": "6ceef8bc93c2f2cafd42f5aa63c80fcf92570df09e6ac946774fb8b447f0473c",
         "langs": {
           "mr": {
-            "file": "msse-intel/figure-analysis.01ae0277509d.mr.json",
+            "file": "msse-intel/figure-analysis.56ac721ec1ab.mr.json",
             "count": 46,
             "bytes": 66709,
-            "sha256": "01ae0277509d9f68831d7b047181810d72b871ca49a641909952ab018752808f"
+            "sha256": "56ac721ec1ab6934cee9e37d8005ee2a05c5efc22d16f75d3465e15ab3274a57"
           }
         }
       },
@@ -3519,7 +3519,7 @@
         "id": "msse-math.numbers",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/numbers.06f0020244c1.en.json",
+        "file": "msse-math/numbers.2a921bb37064.en.json",
         "topics": [
           "msse-math.numbers.international-numerals",
           "msse-math.numbers.five-digit",
@@ -3536,13 +3536,13 @@
         ],
         "count": 123,
         "bytes": 80142,
-        "sha256": "06f0020244c1d58d5633b9c48e20a49ff7315a89f8be0dc8996c811a48dd5667",
+        "sha256": "2a921bb37064a2640a0a0f6e91b37f9027a9f64963aa59169baf1c6ed5bd3911",
         "langs": {
           "mr": {
-            "file": "msse-math/numbers.5bc579f8c9d1.mr.json",
+            "file": "msse-math/numbers.f0a2afb2a2b9.mr.json",
             "count": 117,
             "bytes": 89771,
-            "sha256": "5bc579f8c9d16d81a7fe94fc444f82f1d4af2346347f9b77ee173e28cde73bcd"
+            "sha256": "f0a2afb2a2b9a50aceba213c1cbc174592848f21230d4e9d718ac21ab7957365"
           }
         }
       },
@@ -3610,7 +3610,7 @@
         "id": "msse-math.geometry",
         "bank": "msse-math",
         "idPrefix": "msse-math:",
-        "file": "msse-math/geometry.2fe1b377b18e.en.json",
+        "file": "msse-math/geometry.04b2b2d2faa0.en.json",
         "topics": [
           "msse-math.geometry.angles",
           "msse-math.geometry.symmetry",
@@ -3629,14 +3629,14 @@
           "msse-math.geometry.quadrilateral-properties"
         ],
         "count": 165,
-        "bytes": 124011,
-        "sha256": "2fe1b377b18e378c8ab7cab756467a4b2de2dd8d174b93b8c38ac1dcb073f9bd",
+        "bytes": 124025,
+        "sha256": "04b2b2d2faa0916101449fc0d4d46b1cb0fa639b7b1da469c064ab9b93854a9c",
         "langs": {
           "mr": {
-            "file": "msse-math/geometry.5f12d9d16142.mr.json",
+            "file": "msse-math/geometry.21288661b24b.mr.json",
             "count": 163,
             "bytes": 138655,
-            "sha256": "5f12d9d161422bb264ac6f67dddaefcf8446825074a51110fb10e6888c61a6ac"
+            "sha256": "21288661b24bd09ed9fa0233c383f6c3cc08996eb792a86df745ea7db7ab2689"
           }
         }
       },
@@ -3725,7 +3725,7 @@
         "id": "msse-mr.fl-vocabulary",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-vocabulary.cd3011746bf1.en.json",
+        "file": "msse-mr/fl-vocabulary.b2001073143a.en.json",
         "topics": [
           "msse-mr.fl-vocabulary.synonyms",
           "msse-mr.fl-vocabulary.antonyms",
@@ -3744,13 +3744,13 @@
         ],
         "count": 173,
         "bytes": 238091,
-        "sha256": "cd3011746bf14b0a2a6aa2b6c90fa8633be76d0033704ada27bcf5ce41171711"
+        "sha256": "b2001073143adae3fea17861f2409159abaa5f20f44cf5c80d16cabf51a7059b"
       },
       {
         "id": "msse-mr.fl-grammar",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/fl-grammar.0d01e92a4347.en.json",
+        "file": "msse-mr/fl-grammar.45218f1f1462.en.json",
         "topics": [
           "msse-mr.fl-grammar.alphabet",
           "msse-mr.fl-grammar.dictionary-order",
@@ -3769,8 +3769,8 @@
           "msse-mr.fl-grammar.sentence-types"
         ],
         "count": 172,
-        "bytes": 209415,
-        "sha256": "0d01e92a434794c56f247e57b1fb6a3349b00fa673a6bbed99d0f05ab5e9827f"
+        "bytes": 209455,
+        "sha256": "45218f1f14625dcdadea38c261c56b16695b9af4825568ffcd9821ed4f221539"
       },
       {
         "id": "msse-mr.fl-literature",
@@ -3807,7 +3807,7 @@
         "id": "msse-mr.tl-vocabulary",
         "bank": "msse-mr",
         "idPrefix": "msse-mr:",
-        "file": "msse-mr/tl-vocabulary.ad6f27b8e695.en.json",
+        "file": "msse-mr/tl-vocabulary.0ab07742bb61.en.json",
         "topics": [
           "msse-mr.tl-vocabulary.synonyms",
           "msse-mr.tl-vocabulary.antonyms",
@@ -3824,7 +3824,7 @@
         ],
         "count": 204,
         "bytes": 237840,
-        "sha256": "ad6f27b8e6955cfb593cd0182b0c9d7957a0aa4be94d122b663a92985221ad37"
+        "sha256": "0ab07742bb61ba6e8a34e0f9959a47fe84348d0d38abbe8bc45161460fb34514"
       },
       {
         "id": "msse-mr.tl-grammar",
@@ -4899,13 +4899,13 @@
       },
       "msse-math.geometry.pythagoras": {
         "hard": {
-          "mcq-single": 5
+          "mcq-single": 4
         },
         "medium": {
           "mcq-single": 8
         },
         "medium-hard": {
-          "mcq-single": 7
+          "mcq-single": 8
         }
       },
       "msse-math.geometry.quadrilateral-properties": {
@@ -5701,7 +5701,7 @@
       "msse-math.geometry.basic-concepts": "hard|MSCE PSS Class 8|2024|0|2;medium-hard|MSCE PSS Class 8|2017|0|2;medium-hard|MSCE PSS Class 8|2019|0|2;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE PSS Class 8|2023|0|1;medium-hard|MSCE PSS Class 8|2025|0|1;medium-hard|MSCE PSS Class 8|2026|0|2;medium|MSCE PSS Class 8|2021|0|2;medium|MSCE PSS Class 8|2021|1|1;medium|MSCE PSS Class 8|2022|0|1;medium|MSCE PSS Class 8|2023|1|1;medium|MSCE UPS Class 7|2026|0|2",
       "msse-math.geometry.circle-arcs": "hard|MSCE PSS Class 8|2019|0|1;hard|MSCE PSS Class 8|2023|0|1;hard|MSCE PSS Class 8|2024|0|2;hard|MSCE PSS Class 8|2026|0|1;hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE PSS Class 8|2017|0|2;medium-hard|MSCE PSS Class 8|2018|0|2;medium|MSCE PSS Class 8|2017|1|1;medium|MSCE PSS Class 8|2021|0|1;medium|MSCE PSS Class 8|2022|0|1;medium|MSCE PSS Class 8|2022|1|1;medium|MSCE PSS Class 8|2023|0|1;medium|MSCE PSS Class 8|2026|0|1",
       "msse-math.geometry.parallel-lines": "hard|MSCE PSS Class 8|2018|0|2;hard|MSCE PSS Class 8|2019|0|1;hard|MSCE PSS Class 8|2024|0|1;hard|MSCE UPS Class 7|2026|0|1;medium-hard|MSCE PSS Class 8|2017|0|1;medium-hard|MSCE PSS Class 8|2021|0|1;medium-hard|MSCE PSS Class 8|2023|0|1;medium-hard|MSCE PSS Class 8|2025|0|1;medium-hard|MSCE PSS Class 8|2026|0|2;medium|MSCE PSS Class 8|2022|0|1",
-      "msse-math.geometry.pythagoras": "hard|MSCE PSS Class 8|2018|0|1;hard|MSCE PSS Class 8|2021|0|1;hard|MSCE PSS Class 8|2025|0|2;hard|MSCE PSS Class 8|2026|2|1;medium-hard|MSCE PSS Class 8|2018|0|1;medium-hard|MSCE PSS Class 8|2019|0|1;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE PSS Class 8|2023|0|1;medium-hard|MSCE PSS Class 8|2024|0|1;medium-hard|MSCE UPS Class 7|2026|0|2;medium|MSCE PSS Class 8|2017|0|2;medium|MSCE PSS Class 8|2018|0|1;medium|MSCE PSS Class 8|2019|0|1;medium|MSCE PSS Class 8|2021|1|2;medium|MSCE PSS Class 8|2022|0|1;medium|MSCE PSS Class 8|2026|0|1",
+      "msse-math.geometry.pythagoras": "hard|MSCE PSS Class 8|2018|0|1;hard|MSCE PSS Class 8|2021|0|1;hard|MSCE PSS Class 8|2025|0|1;hard|MSCE PSS Class 8|2026|2|1;medium-hard|MSCE PSS Class 8|2018|0|1;medium-hard|MSCE PSS Class 8|2019|0|1;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE PSS Class 8|2023|0|1;medium-hard|MSCE PSS Class 8|2024|0|1;medium-hard|MSCE PSS Class 8|2025|0|1;medium-hard|MSCE UPS Class 7|2026|0|2;medium|MSCE PSS Class 8|2017|0|2;medium|MSCE PSS Class 8|2018|0|1;medium|MSCE PSS Class 8|2019|0|1;medium|MSCE PSS Class 8|2021|1|2;medium|MSCE PSS Class 8|2022|0|1;medium|MSCE PSS Class 8|2026|0|1",
       "msse-math.geometry.quadrilateral-properties": "hard|MSCE PSS Class 8|2023|0|1;hard|MSCE PSS Class 8|2026|0|1;medium-hard|MSCE PSS Class 8|2017|0|1;medium-hard|MSCE PSS Class 8|2018|0|1;medium-hard|MSCE PSS Class 8|2021|0|1;medium-hard|MSCE PSS Class 8|2021|0|1|marathi-medium;medium-hard|MSCE PSS Class 8|2022|0|2;medium-hard|MSCE PSS Class 8|2024|0|2;medium-hard|MSCE PSS Class 8|2025|0|1;medium-hard|MSCE PSS Class 8|2026|0|1;medium-hard|MSCE UPS Class 7|2026|0|1;medium|MSCE PSS Class 8|2018|0|1;medium|MSCE PSS Class 8|2019|0|1",
       "msse-math.geometry.solids-nets": "medium|MSCE UPS Class 7|2026|1|2",
       "msse-math.geometry.triangle-properties": "hard|MSCE PSS Class 8|2026|0|1;medium-hard|MSCE PSS Class 8|2021|0|1;medium-hard|MSCE PSS Class 8|2022|0|1;medium-hard|MSCE PSS Class 8|2023|0|1;medium-hard|MSCE PSS Class 8|2024|0|2;medium-hard|MSCE PSS Class 8|2025|0|1;medium|MSCE PSS Class 8|2017|0|1;medium|MSCE PSS Class 8|2018|0|1;medium|MSCE PSS Class 8|2021|0|1;medium|MSCE PSS Class 8|2023|0|1;medium|MSCE UPS Class 7|2026|0|1",
