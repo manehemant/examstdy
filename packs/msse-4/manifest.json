@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "a9c99d5ff7a8",
+  "version": "7b100e8344eb",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-11",
   "banks": {
@@ -255,7 +255,7 @@
       "id": "msse-en.tl-punctuation",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-punctuation.89f0eb3c6807.en.json",
+      "file": "msse-en/tl-punctuation.f1fdcb9ad132.en.json",
       "topics": [
         "msse-en.tl-punctuation.capitals",
         "msse-en.tl-punctuation.comma",
@@ -266,7 +266,7 @@
       ],
       "count": 33,
       "bytes": 21790,
-      "sha256": "89f0eb3c68070b9bb029ddbb837c1dc8b5ba9f029b21bb9e5f45cbb4fb43822d"
+      "sha256": "f1fdcb9ad13260fff0769f6e1f723d47fad31d499955d34a832c394c65a6ef00"
     },
     {
       "id": "msse-en.tl-numerical",
@@ -393,7 +393,7 @@
       "id": "msse-intel.analogy",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/analogy.4bee374b17a5.en.json",
+      "file": "msse-intel/analogy.2bcd38017377.en.json",
       "topics": [
         "msse-intel.analogy.words",
         "msse-intel.analogy.figures",
@@ -402,13 +402,13 @@
       ],
       "count": 114,
       "bytes": 132938,
-      "sha256": "4bee374b17a5cf121d37bff293525e26ec3f7bc1daaaf4379be0fa30b5e6b944",
+      "sha256": "2bcd38017377e60dd96b470828eef6f95bc458b113356eaf93dae4ea2cb0bcbf",
       "langs": {
         "mr": {
-          "file": "msse-intel/analogy.f219eecfa675.mr.json",
+          "file": "msse-intel/analogy.a14f758ce3b9.mr.json",
           "count": 93,
           "bytes": 118630,
-          "sha256": "f219eecfa67589fc630ef7b99d1aa701cb6ad14fa54ab2c6589cc1180bd0eebb"
+          "sha256": "a14f758ce3b9a7bf0ee955a0f120fc531c136f5ac59076fc99a62fe30fed82ae"
         }
       }
     },
@@ -507,19 +507,19 @@
       "id": "msse-intel.similar-figures",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/similar-figures.a5bba45effa2.en.json",
+      "file": "msse-intel/similar-figures.f8fa53a5e0e0.en.json",
       "topics": [
         "msse-intel.similar-figures.figures"
       ],
       "count": 23,
-      "bytes": 30400,
-      "sha256": "a5bba45effa2da9bfa46bf45e8c3886a5088093b8074a0e2e45fea02378d88a3",
+      "bytes": 32763,
+      "sha256": "f8fa53a5e0e0bc77b99b54054cc73dc057a3a409065d2270e595af396c67b8b8",
       "langs": {
         "mr": {
-          "file": "msse-intel/similar-figures.5feccfb74fb9.mr.json",
+          "file": "msse-intel/similar-figures.b3dffdb6c749.mr.json",
           "count": 22,
-          "bytes": 24390,
-          "sha256": "5feccfb74fb92b65f85447501d9d0396fe383b7cc8a35aaf30067b84b8361347"
+          "bytes": 24714,
+          "sha256": "b3dffdb6c749e57859e6ad839e8df5225e09eeba6db8530cd2808cca43c0625f"
         }
       }
     },
@@ -548,7 +548,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.4f2f271642f6.en.json",
+      "file": "msse-intel/puzzles.f474d880a3a8.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -559,14 +559,14 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 152729,
-      "sha256": "4f2f271642f6724e7186d9843684615e48a78624a9294ffbc465f7878c0c2cb6",
+      "bytes": 152603,
+      "sha256": "f474d880a3a87b71c1a38aa645400c5f4f7c27194ceb9ffaaf91e15286256f38",
       "langs": {
         "mr": {
-          "file": "msse-intel/puzzles.8d83d110a518.mr.json",
+          "file": "msse-intel/puzzles.fbef944d14c0.mr.json",
           "count": 157,
-          "bytes": 155878,
-          "sha256": "8d83d110a5189002a384c9a6d081c5a517f788577f36ba89e5e3bc7b746a5ffe"
+          "bytes": 155974,
+          "sha256": "fbef944d14c03902636874d73b12b9f3b5f6bbff3f7cf36a4044478d44701ce2"
         }
       }
     },
@@ -574,7 +574,7 @@
       "id": "msse-intel.coding",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/coding.31753ba1fed6.en.json",
+      "file": "msse-intel/coding.9dea8fa42bcd.en.json",
       "topics": [
         "msse-intel.coding.symbols-numbers-words",
         "msse-intel.coding.figures",
@@ -582,8 +582,8 @@
         "msse-intel.coding.letters"
       ],
       "count": 102,
-      "bytes": 99206,
-      "sha256": "31753ba1fed676a9e7213f39c1696c83d375193c961c7dc0119d1d5146679350",
+      "bytes": 99109,
+      "sha256": "9dea8fa42bcd5d80f4109c613490284b00d295fa19ded06c3e9caf9c5f3f6ab9",
       "langs": {
         "mr": {
           "file": "msse-intel/coding.2246555b2bc3.mr.json",
@@ -617,7 +617,7 @@
       "id": "msse-math.numbers",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/numbers.06f0020244c1.en.json",
+      "file": "msse-math/numbers.2a921bb37064.en.json",
       "topics": [
         "msse-math.numbers.international-numerals",
         "msse-math.numbers.five-digit",
@@ -634,13 +634,13 @@
       ],
       "count": 123,
       "bytes": 80142,
-      "sha256": "06f0020244c1d58d5633b9c48e20a49ff7315a89f8be0dc8996c811a48dd5667",
+      "sha256": "2a921bb37064a2640a0a0f6e91b37f9027a9f64963aa59169baf1c6ed5bd3911",
       "langs": {
         "mr": {
-          "file": "msse-math/numbers.5bc579f8c9d1.mr.json",
+          "file": "msse-math/numbers.f0a2afb2a2b9.mr.json",
           "count": 117,
           "bytes": 89771,
-          "sha256": "5bc579f8c9d16d81a7fe94fc444f82f1d4af2346347f9b77ee173e28cde73bcd"
+          "sha256": "f0a2afb2a2b9a50aceba213c1cbc174592848f21230d4e9d718ac21ab7957365"
         }
       }
     },
@@ -680,7 +680,7 @@
       "id": "msse-math.fractions",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/fractions.687894a4a549.en.json",
+      "file": "msse-math/fractions.70da8d33d07f.en.json",
       "topics": [
         "msse-math.fractions.meaning",
         "msse-math.fractions.like-unlike",
@@ -688,13 +688,13 @@
       ],
       "count": 84,
       "bytes": 51694,
-      "sha256": "687894a4a549fc0dbf748b372324e54e75b9a7a04b777444d595d5f300fdccd3",
+      "sha256": "70da8d33d07ffbecef8a9c860263e6b38d40c26f6a8247b16bb231d57b981574",
       "langs": {
         "mr": {
-          "file": "msse-math/fractions.bee319f9abf3.mr.json",
+          "file": "msse-math/fractions.3b5e85d95c67.mr.json",
           "count": 84,
           "bytes": 55057,
-          "sha256": "bee319f9abf394899372cd2829ec096411c75b43f473f481a6bff7f275185bc6"
+          "sha256": "3b5e85d95c67396ee0ca344d4e6172530fdd4d7c60d14cbbbcb5cb5dbc53b190"
         }
       }
     },
@@ -752,7 +752,7 @@
       "id": "msse-math.geometry",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/geometry.2fe1b377b18e.en.json",
+      "file": "msse-math/geometry.04b2b2d2faa0.en.json",
       "topics": [
         "msse-math.geometry.angles",
         "msse-math.geometry.symmetry",
@@ -771,14 +771,14 @@
         "msse-math.geometry.quadrilateral-properties"
       ],
       "count": 165,
-      "bytes": 124011,
-      "sha256": "2fe1b377b18e378c8ab7cab756467a4b2de2dd8d174b93b8c38ac1dcb073f9bd",
+      "bytes": 124025,
+      "sha256": "04b2b2d2faa0916101449fc0d4d46b1cb0fa639b7b1da469c064ab9b93854a9c",
       "langs": {
         "mr": {
-          "file": "msse-math/geometry.5f12d9d16142.mr.json",
+          "file": "msse-math/geometry.21288661b24b.mr.json",
           "count": 163,
           "bytes": 138655,
-          "sha256": "5f12d9d161422bb264ac6f67dddaefcf8446825074a51110fb10e6888c61a6ac"
+          "sha256": "21288661b24bd09ed9fa0233c383f6c3cc08996eb792a86df745ea7db7ab2689"
         }
       }
     },
@@ -786,13 +786,13 @@
       "id": "msse-math.pictographs",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/pictographs.894f5cd756c2.en.json",
+      "file": "msse-math/pictographs.eb5398af529a.en.json",
       "topics": [
         "msse-math.pictographs.reading"
       ],
       "count": 23,
       "bytes": 16489,
-      "sha256": "894f5cd756c24d5fd5f68532da50512c332d631ecce70622e494862e7ed94eaf",
+      "sha256": "eb5398af529ad2e05d6cad005dc9f6f7907faf8b2dad0a1a45f73f7ea9d7eb40",
       "langs": {
         "mr": {
           "file": "msse-math/pictographs.5795cfb7680b.mr.json",
@@ -822,7 +822,7 @@
       "id": "msse-mr.fl-vocabulary",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-vocabulary.cd3011746bf1.en.json",
+      "file": "msse-mr/fl-vocabulary.b2001073143a.en.json",
       "topics": [
         "msse-mr.fl-vocabulary.synonyms",
         "msse-mr.fl-vocabulary.antonyms",
@@ -841,13 +841,13 @@
       ],
       "count": 173,
       "bytes": 238091,
-      "sha256": "cd3011746bf14b0a2a6aa2b6c90fa8633be76d0033704ada27bcf5ce41171711"
+      "sha256": "b2001073143adae3fea17861f2409159abaa5f20f44cf5c80d16cabf51a7059b"
     },
     {
       "id": "msse-mr.fl-grammar",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-grammar.0d01e92a4347.en.json",
+      "file": "msse-mr/fl-grammar.45218f1f1462.en.json",
       "topics": [
         "msse-mr.fl-grammar.alphabet",
         "msse-mr.fl-grammar.dictionary-order",
@@ -866,8 +866,8 @@
         "msse-mr.fl-grammar.sentence-types"
       ],
       "count": 172,
-      "bytes": 209415,
-      "sha256": "0d01e92a434794c56f247e57b1fb6a3349b00fa673a6bbed99d0f05ab5e9827f"
+      "bytes": 209455,
+      "sha256": "45218f1f14625dcdadea38c261c56b16695b9af4825568ffcd9821ed4f221539"
     },
     {
       "id": "msse-mr.fl-literature",
@@ -904,7 +904,7 @@
       "id": "msse-mr.tl-vocabulary",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/tl-vocabulary.ad6f27b8e695.en.json",
+      "file": "msse-mr/tl-vocabulary.0ab07742bb61.en.json",
       "topics": [
         "msse-mr.tl-vocabulary.synonyms",
         "msse-mr.tl-vocabulary.antonyms",
@@ -921,7 +921,7 @@
       ],
       "count": 204,
       "bytes": 237840,
-      "sha256": "ad6f27b8e6955cfb593cd0182b0c9d7957a0aa4be94d122b663a92985221ad37"
+      "sha256": "0ab07742bb61ba6e8a34e0f9959a47fe84348d0d38abbe8bc45161460fb34514"
     },
     {
       "id": "msse-mr.tl-grammar",
@@ -2712,7 +2712,7 @@
     "msse-intel.mirror-image.numbers": "medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1",
     "msse-intel.puzzles.calendar": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2019|0|1|marathi-medium;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2023|0|2;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|2;medium-hard|MSCE PUP Class 5|2019|0|1|english-medium;medium-hard|MSCE PUP Class 5|2020|0|2;medium-hard|MSCE PUP Class 5|2021|0|2;medium|MSCE PUP Class 5|2018|1|1;medium|MSCE PUP Class 5|2019|1|1",
     "msse-intel.puzzles.directions": "hard|MSCE PUP Class 5|2022|2|1;hard|MSCE PUP Class 5|2024|0|2;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1|english-medium;medium-hard|MSCE PSE Class 4|2026|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2018|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2022|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium|MSCE PUP Class 5|2017|0|2;medium|MSCE PUP Class 5|2020|0|1;medium|MSCE PUP Class 5|2023|0|1",
-    "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|1;hard|MSCE PUP Class 5|2023|2|1;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2024|2|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1|english-medium;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2019|0|1",
+    "msse-intel.puzzles.numbers-in-figures": "hard|MSCE PSE Class 4|2026|0|2;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2021|0|1;hard|MSCE PUP Class 5|2022|0|2;hard|MSCE PUP Class 5|2023|0|2;hard|MSCE PUP Class 5|2024|0|1;hard|MSCE PUP Class 5|2024|2|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1|english-medium;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2025|0|1;medium-hard|MSCE PUP Class 5|2026|0|1;medium|MSCE PUP Class 5|2019|0|1",
     "msse-intel.puzzles.queue-position": "hard|MSCE PUP Class 5|2019|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2017|0|2;medium-hard|MSCE PUP Class 5|2020|0|1|marathi-medium;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2023|0|2;medium-hard|MSCE PUP Class 5|2024|0|1;medium-hard|MSCE PUP Class 5|2025|0|2;medium|MSCE PSE Class 4|2026|1|1;medium|MSCE PUP Class 5|2020|1|1",
     "msse-intel.puzzles.venn": "hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PSE Class 4|2026|0|1;medium-hard|MSCE PUP Class 5|2018|0|1;medium-hard|MSCE PUP Class 5|2019|0|2;medium-hard|MSCE PUP Class 5|2026|0|3;medium|MSCE PSE Class 4|2026|0|1;medium|MSCE PUP Class 5|2017|0|1;medium|MSCE PUP Class 5|2018|0|1;medium|MSCE PUP Class 5|2020|0|1|english-medium;medium|MSCE PUP Class 5|2020|0|1|marathi-medium;medium|MSCE PUP Class 5|2021|1|1;medium|MSCE PUP Class 5|2022|0|1;medium|MSCE PUP Class 5|2024|1|1;medium|MSCE PUP Class 5|2025|0|1",
     "msse-intel.series.figures": "hard|MSCE PSE Class 4|2026|0|1;hard|MSCE PUP Class 5|2018|0|1;hard|MSCE PUP Class 5|2022|0|1;hard|MSCE PUP Class 5|2025|0|1;hard|MSCE PUP Class 5|2026|0|1;medium-hard|MSCE PUP Class 5|2019|0|1;medium-hard|MSCE PUP Class 5|2020|0|1;medium-hard|MSCE PUP Class 5|2021|0|1;medium-hard|MSCE PUP Class 5|2023|0|1;medium-hard|MSCE PUP Class 5|2024|0|1;medium|MSCE PUP Class 5|2017|0|1;medium|MSCE PUP Class 5|2024|0|1",
@@ -2824,10 +2824,10 @@
     "msse-mr.tl-vocabulary": "msse-mr:xgk2p3qkwj=medium-hard|MSCE PUP Class 5|2019|0||english-medium;msse-mr:w1qks2d04b=medium-hard|MSCE PUP Class 5|2020|0||english-medium"
   },
   "linkIds": {
-    "file": "links/msse-4.035e60dff71d.json",
-    "count": 1197,
-    "bytes": 15624,
-    "sha256": "035e60dff71d877a998133ef92578be29539ed2d0a6afe8f50accc4bf2e08a2b"
+    "file": "links/msse-4.ed80ce3feae9.json",
+    "count": 1198,
+    "bytes": 15637,
+    "sha256": "ed80ce3feae922123bd719aa308ad4f3e8ccb205aa754ad20627470f83e20e42"
   },
   "pyq": {
     "papers": [
