@@ -277,7 +277,8 @@ scenarios.plan = async () => {
   await playSet(page, (i) => i % 2 === 0);
   await page.click("#menuBtn");
   st = await read();
-  check(st.tasks[0].done && st.goal === "10 of 10 questions today", "finished task is checked off; goal 10 of 10", st);
+  // The goal line reads "Today across all your exams: 10 of 10 questions" since goals count every exam.
+  check(st.tasks[0].done && /10 of 10 questions/.test(st.goal), "finished task is checked off; goal 10 of 10", st);
   check(/met/.test(st.week[0]), "today's goal met shows in the week view", st.week[0]);
   // Tuesday: a new plan; Monday shows 1 of its tasks done.
   await setNow(page, nyTime(2026, 10, 6, 8));
@@ -305,7 +306,7 @@ scenarios.plan = async () => {
   await page.select("#goalAmount", "45");
   await page.click('#goalForm button[type="submit"]');
   st = await read();
-  check(st.goal === "0 of 45 minutes today", "daily goal can be set in minutes", st.goal);
+  check(/0 of 45 minutes/.test(st.goal), "daily goal can be set in minutes", st.goal);
   check(st.tasks.length >= 1, "after the test date: a default plan", st.tasks);
   check(realErrors(log).length === 0, "no errors in plan scenario", realErrors(log));
   await L.shot(page, "p3-plan-1280");

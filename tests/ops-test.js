@@ -58,9 +58,12 @@ function nodeChecks(pub) {
   check(files.includes("core/report.js") && files.includes("admin.html") && files.includes("admin.js"), "build: core/report.js, admin.html and admin.js are published");
   const text = files.filter(f => /\.(html|js|json|webmanifest|css)$/.test(f) && !f.startsWith("vendor/") && !f.startsWith("data/") && !f.startsWith("content-dist/"));
   // A link or a URL in code names it in quotes or after a slash (comments may mention it).
-  const linking = text.filter(f => f !== "admin.html" && /["'`=\/]admin\.html|admin\.html["'`?#]/.test(fs.readFileSync(path.join(pub, f), "utf8")));
-  check(linking.length === 0, "no published page or script links to admin.html (no href, URL or path to it)", linking);
-  const naming = text.filter(f => f !== "admin.html" && /admin\.js/.test(fs.readFileSync(path.join(pub, f), "utf8")));
+  // /insights/ is the owner's short address for the page (dfd564f3, redirects/insights/index.html): the one page that names it.
+  const linking = text.filter(f => f !== "admin.html" && f !== "insights/index.html" && /["'`=\/]admin\.html|admin\.html["'`?#]/.test(fs.readFileSync(path.join(pub, f), "utf8")));
+  check(linking.length === 0, "no published page or script links to admin.html (no href, URL or path to it; /insights/ is the owner's redirect to it)", linking);
+  // Script comments may mention admin.js (backend.js: "admin.js landingPaths()"); code may not.
+  const noComments = (s) => s.split("\n").filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+  const naming = text.filter(f => f !== "admin.html" && /admin\.js/.test(noComments(fs.readFileSync(path.join(pub, f), "utf8"))));
   check(naming.length === 0, "only admin.html names admin.js", naming);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const shell = /const SHELL_FILES = \[([\s\S]*?)\];/.exec(sw)[1];
@@ -102,7 +105,8 @@ async function mcqIds(page, pack, n) {
   return page.evaluate((p, k) => {
     const st = LOADER.forPack(p);
     return Promise.all(st.chunkIds().map(c => st.loadChunk(c))).then(ds => [].concat(...ds.map(d => d.questions))
-      .filter(q => q._levels && q._levels[p] && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
+      // Not easy: practice never serves those (core/runner.js servable), and a set of only those goes back home.
+      .filter(q => q._levels && q._levels[p] && q._levels[p] !== "easy" && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
   }, pack, n);
 }
 async function answerPf(page) {
@@ -304,7 +308,7 @@ async function demoScenario() {
   page._dialogAction = "accept";
   // P2 turned the first-visit flow on by default in a demo; this scenario is the
   // demo's signed-in guest account (tests/onboarding-test.js covers guests' reports).
-  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { firstVisit: false } }); });
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { firstVisit: false }, paused: false /* NEET is paused (2026-12-08): as offered, like L.launch */ }); });
   try {
     await page.goto(url, { waitUntil: "load" });
     await shown(page, "examPicker");

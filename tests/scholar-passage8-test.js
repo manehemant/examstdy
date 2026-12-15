@@ -48,7 +48,8 @@ const BUCKET = { easy: "easy", medium: "medium", "medium-hard": "hard", hard: "h
 // The practice key tools/build-content.js practiceBucket writes, from a format 4 chunk row.
 function rowKey(q, p) {
   const py = q.py, flags = (q.tg === 1 ? 1 : 0) | (py && py.kd ? 2 : 0) | (py && py.a ? 4 : 0);
-  return [q.lv[p], py ? py.e : "", py ? py.y : 0, flags].join("|");
+  // "||shift" for a past question printed for one medium (build-content.js practiceBucket, ea50bca5).
+  return [q.lv[p], py ? py.e : "", py ? py.y : 0, flags].join("|") + (py && py.s ? "||" + py.s : "");
 }
 
 function nodeChecks() {
@@ -95,7 +96,7 @@ function nodeChecks() {
   check(/const unitBucket = \(levels\) => levels\.some\(l => BUCKET\[l\] === "hard"\) \? "hard" : \(BUCKET\[levels\[0\]\] \|\| "medium"\);/.test(runner) &&
     /const bucketOf = \(u\) => unitBucket\(u\.map\(q => levelOf\(C, q\)\)\);/.test(runner),
     "core/runner.js: pickUnits buckets a passage by unitBucket (Hard when any of its questions is)");
-  check(/const by = unitBy\(C, chapters\), has = /.test(runner) && /const one = diff === "mixed" \? 0 : unitBy\(C, chapters\)\[diff\]/.test(runner),
+  check(/const by = unitBy\(C, chapters\), n = \(d\) => by\[d\] \|\| 0;/.test(runner) && /const one = diff === "mixed" \? 0 : unitBy\(C, chapters\)\[diff\]/.test(runner),
     "core/runner.js: servedDiff and taskServes read unitBy (the counts per set difficulty)");
 }
 

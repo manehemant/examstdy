@@ -499,7 +499,7 @@ async function browser() {
         check(s.hasTick && !s.ticked && /^\s*Email me at au•••@example\.test when it's ready\s*$/.test(s.label), `${vp.tag} signed in: "Email me at <masked email> when it's ready", not ticked`, s.label);
         const pl = await page.evaluate(() => { const a = document.querySelector("#examBuild .xb-consent .xb-privacy"), c = document.querySelector("#examBuild .xb-check"); return a && c ? { href: a.getAttribute("href"), text: a.textContent, near: Math.abs(a.getBoundingClientRect().top - c.getBoundingClientRect().top) < 60 } : null; });
         check(pl && pl.href === "privacy.html" && pl.text === "Privacy notice" && pl.near, `${vp.tag} signed in: a "Privacy notice" link right next to the email checkbox`, pl);
-        check(s.related.join() === "jee-main,jee-adv,neet" && /Meanwhile, these practise similar subjects/.test(s.text) && s.title === "All exams" && s.cards === 7 && /See all exams/.test(s.text),
+        check(s.related.join() === "jee-main,jee-adv,neet" && /Meanwhile, these practise similar subjects/.test(s.text) && s.title === "All exams" && s.cards >= 7 /* 7 before the two MSSE exams were listed (2026-12-11): 9 */ && /See all exams/.test(s.text),
           `${vp.tag} Olympiad: related JEE Main, JEE Advanced, NEET-UG; then all exams`, s);
         check(!s.vote && !s.find && s.extraBox === 0 && !s.hscroll, `${vp.tag} Olympiad: no vote wording, no "Find my exam", no second text box, no horizontal scroll`, s);
         await shot(page, `olympiad-signed-in-before-${vp.tag}`);

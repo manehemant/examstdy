@@ -62,7 +62,11 @@ const dirOf = (out) => { const m = /DIR (\S+)/.exec(out || ""); return m ? m[1] 
     const d = dirOf(r.stdout);
     check(!!d && !fs.existsSync(d), `cleanup: the process's temp folder is gone after ${how === "exit" ? "a normal exit" : "an uncaught error"}`, { d, status: r.status });
   }
-  for (const sig of ["SIGTERM", "SIGINT"]) {
+  // Windows has no signals: Node's child.kill() and spawnSync's timeout end the process outright
+  // (TerminateProcess), so no handler can run. What a killed run leaves behind there is the next
+  // start-up sweep's job (checked above), so the kill cases are skipped, not failed.
+  if (L.IS_WIN) console.log("  SKIP cleanup after SIGTERM, SIGINT, a timeout kill and a killed run's Chrome: Windows can't deliver signals to a node process (start-up sweep covers it)");
+  for (const sig of L.IS_WIN ? [] : ["SIGTERM", "SIGINT"]) {
     const c = spawn(process.execPath, ["-e", CHILD, "wait"], { env: Object.assign({}, process.env, { SATPREP_NO_SWEEP: "1" }) });
     let out = "";
     c.stdout.on("data", (b) => { out += b; });
@@ -72,11 +76,13 @@ const dirOf = (out) => { const m = /DIR (\S+)/.exec(out || ""); return m ? m[1] 
     check(!!d && !fs.existsSync(d), `cleanup: gone after ${sig} (exit ${code})`, { d, code });
   }
   // run-suites' timeout: spawnSync with a timeout sends SIGTERM.
-  const r = spawnSync(process.execPath, ["-e", CHILD, "wait"], { encoding: "utf8", timeout: 1500, env: Object.assign({}, process.env, { SATPREP_NO_SWEEP: "1" }) });
-  const d = dirOf(r.stdout);
-  check(!!d && !fs.existsSync(d) && r.error && r.error.code === "ETIMEDOUT", "cleanup: gone after a run-suites style timeout kill", { d, err: r.error && r.error.code });
+  if (!L.IS_WIN) {
+    const r = spawnSync(process.execPath, ["-e", CHILD, "wait"], { encoding: "utf8", timeout: 1500, env: Object.assign({}, process.env, { SATPREP_NO_SWEEP: "1" }) });
+    const d = dirOf(r.stdout);
+    check(!!d && !fs.existsSync(d) && r.error && r.error.code === "ETIMEDOUT", "cleanup: gone after a run-suites style timeout kill", { d, err: r.error && r.error.code });
+  }
   // A browser launched by a killed run: Chrome is killed and its profile folder removed.
-  {
+  if (!L.IS_WIN) {
     const BCHILD = `
       const L = require(${JSON.stringify(path.join(__dirname, "lib.js"))});
       L.launch({ autologin: false, exam: null }).then(({ browser, userDataDir }) => { console.log("DIR " + userDataDir + " PID " + browser.process().pid); setInterval(() => {}, 1000); });

@@ -21,6 +21,14 @@ const run = (...args) => spawnSync(PY, [TOOL, ...args], { encoding: "utf8", env,
 
 const src = fs.readFileSync(TOOL, "utf8");
 ok(/^MIN_DAILY_INR = 95$/m.test(src), "floor is ₹95");
+// No python here (Windows' "python" is often only the Store stub, which exits non-zero): the two runs below
+// can't happen, so they are skipped, not failed. The floor itself is still checked from the source above.
+const py = spawnSync(PY, ["--version"], { encoding: "utf8" });
+if (py.error || py.status !== 0) {
+  console.log("  SKIP set-budget refusals: python isn't available (" + PY + ")");
+  console.log(`meta-ads-budget-floor-test: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}
 let r = run("set-budget", "--owner-approved", "123", "94");
 ok(r.status !== 0 && /at least ₹95/.test(r.stderr + r.stdout), "₹94 refused before any Meta call", (r.stderr || r.stdout).slice(-200));
 r = run("set-budget", "123", "95");

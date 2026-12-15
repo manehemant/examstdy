@@ -122,8 +122,9 @@ const tags = (html) => [...html.matchAll(/<span class="detail-tag">([^<]*)<\/spa
   // At least (r13 moved core/strings.js on to v20; a later release may move the others).
   check(v(/core\/strings\.js\?v=(\d+)/) >= 19 && v(/core\/qtypes\.js\?v=(\d+)/) >= 11 && v(/backend\.js\?v=(\d+)/) >= 55, "versions: index.html loads core/strings.js v19+, core/qtypes.js v11+, backend.js v55+");
   const pages = ["admin.html", "checkout.html", "confirm.html", "auth/confirm/index.html"];
-  const off = pages.filter(f => v(/backend\.js\?v=(\d+)/, read(f)) !== 55);
-  check(off.length === 0, "versions: every other page loads backend.js v55", off);
+  // The same version as index.html (v57 by 2026-12-15; the test first pinned 55): one backend.js URL for every page, or a page could keep an older cached copy.
+  const off = pages.filter(f => v(/backend\.js\?v=(\d+)/, read(f)) !== v(/backend\.js\?v=(\d+)/));
+  check(off.length === 0, "versions: every other page loads the same backend.js version as index.html", off);
   check(/plans\.json\?v=4"/.test(read("backend.js")), "versions: backend.js fetches plans.json?v=4 (mockPapers changed)");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(read("sw.js"));
   check(sw && Number(sw[1]) >= 144, "versions: sw.js SHELL_VERSION 144 or later", sw && sw[1]);

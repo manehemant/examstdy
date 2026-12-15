@@ -82,7 +82,8 @@ scenarios.once = async () => {
     if (i === 1) await L.shot(page, "tour-1280-step3", false);
   }
   info("texts: " + texts.join(" | "));
-  check(/follow the PSAT 8\/9 format/.test(texts[2]), "mock step names the exam from the pack", texts[2]);
+  // PSAT 8/9 was taken off the offer (tests/no-psat89-test.js): the pack's default test names the exam.
+  check(/follow the PSAT\/NMSQT & PSAT 10 format/.test(texts[2]), "mock step names the exam from the pack", texts[2]);
   check(s.next === "Start today's practice", "last step's button is Start today's practice", s.next);
   await page.click("dialog.tour .tour-back");
   await settle();

@@ -83,6 +83,10 @@ const chk = (token, purpose, extra = {}) => links({ action: "check", token, purp
   await db.exec(STUBS);
   for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort())
     await db.exec(fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
+  // Written for the student-consent path (a 12-year-old's own account): what accounts made before it ended
+  // still go through (tests/lib.js minorAccountsOn, legacyMinorRules).
+  await require("./lib").minorAccountsOn(db);
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["account", "links", "daily-report", "stripe-webhook"]) await load(n);
   const q1 = async (sql, p) => (await db.query(sql, p)).rows[0];

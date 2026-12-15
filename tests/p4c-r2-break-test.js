@@ -19,6 +19,8 @@
  * Serve the repo first:  python3 -m http.server 5500 --bind 127.0.0.1
  *   node tests/p4c-r2-break-test.js [scenario ...]
  */
+// Written for the student-consent path (under-18 and non-India accounts of their own): the mock's rules from before the family picker.
+process.env.SATPREP_LEGACY_MINOR_RULES = "1";
 const L = require("./lib");
 const { check, info, sleep, BASE } = L;
 const YEAR = new Date().getFullYear();

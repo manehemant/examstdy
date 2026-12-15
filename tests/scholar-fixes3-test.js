@@ -115,7 +115,10 @@ async function difficultyChecks(browser, base, errors) {
         return { ch, by: c.by, med: RUNNER.taskDiff(t("medium")), hard: RUNNER.taskDiff(t("hard")), easy: RUNNER.taskDiff(t("easy")), line: RUNNER.taskLabel(t("medium")) };
       });
     });
-    const bad = all.filter(x => x.med !== ((x.by.medium || 0) > 0 ? "medium" : "hard") || x.easy !== x.med || !x.line.endsWith(", " + x.med) || [x.med, x.hard].includes("easy"));
+    // A "10-question" medium task serves hard when the chapter has fewer than 10 medium and more hard
+    // (tester B7, 2cd3938b; core/runner.js servedDiff with the task's length), else medium.
+    const served = (by) => ((by.medium || 0) < 10 && (by.hard || 0) > (by.medium || 0)) ? "hard" : "medium";
+    const bad = all.filter(x => x.med !== served(x.by) || x.easy !== x.med || !x.line.endsWith(", " + x.med) || [x.med, x.hard].includes("easy"));
     check(all.length > 0 && bad.length === 0, `fix 1: ${id}: every chapter's medium task names what it serves (medium, else hard; an old easy task the same), never easy (${all.length} chapters)`, bad.slice(0, 5));
     const hardOnly = all.filter(x => !(x.by.medium > 0) && x.by.hard > 0);
     info(`${id}: chapters with no medium questions: ` + JSON.stringify(hardOnly.map(x => x.ch + " " + JSON.stringify(x.by))));

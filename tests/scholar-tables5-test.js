@@ -93,9 +93,10 @@ async function resultsState(page) {
       if (vis(document.getElementById("pfResults"))) return "done";
       const next = document.getElementById("pfNext");
       if (vis(next)) { next.click(); return "next"; }
-      const opt = document.querySelector("#pfOptions .option:not([disabled])");
+      const opts = [...document.querySelectorAll("#pfOptions .option:not([disabled])")];
       const sub = document.getElementById("pfSubmit");
-      if (opt && vis(sub)) { opt.click(); sub.click(); return "answered"; }
+      // A "select two" item (r16: Submit waits for exactly two picks) needs a second option picked; a single-answer one is fine with either.
+      if (opts.length && vis(sub)) { opts[0].click(); if (sub.disabled && opts[1]) opts[1].click(); sub.click(); return "answered"; }
       return "wait";
     });
     if (s === "done") break;

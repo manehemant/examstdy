@@ -9,6 +9,8 @@
  * the writes go to those keys, each from its current rev.
  *   node tests/p4c-r2-mock-atomic-test.js
  */
+// Written for the student-consent path (under-18 and non-India accounts of their own): the mock's rules from before the family picker.
+process.env.SATPREP_LEGACY_MINOR_RULES = "1";
 const L = require("./lib");
 const { check, info, BASE } = L;
 const YEAR = new Date().getFullYear();

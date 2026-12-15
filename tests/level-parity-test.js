@@ -15,8 +15,10 @@
  */
 const L = require("./lib");
 const { check, info, sleep } = L;
-const OLD = process.env.OLD_URL || "http://127.0.0.1:5730/";
-const NEW = process.env.NEW_URL || "http://127.0.0.1:5600/";
+// A comparison of two builds served by hand: with no addresses given there is nothing to compare.
+if (!process.env.OLD_URL || !process.env.NEW_URL) { console.log("  SKIP level-parity-test: set OLD_URL and NEW_URL to two served builds (it compares them; SAT workspace only)"); process.exit(0); }
+const OLD = process.env.OLD_URL;
+const NEW = process.env.NEW_URL;
 const day = (off) => { const x = new Date(); x.setDate(x.getDate() + off); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
 
 async function open(base, seed, viewport) {

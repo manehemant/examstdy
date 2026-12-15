@@ -46,7 +46,9 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  check(files[files.length - 1] === "20261210000001_landing_funnel.sql", "every migration runs; the landing funnel's sorts last (after 20261208000001_funnel_steps.sql)", files.slice(-3));
+  // Later migrations (msse_packs, 2026-12-11, ...) may follow it: what matters is that it runs after the funnel steps.
+  check(files.includes("20261210000001_landing_funnel.sql") && files.indexOf("20261210000001_landing_funnel.sql") > files.indexOf("20261208000001_funnel_steps.sql") && files.indexOf("20261208000001_funnel_steps.sql") >= 0,
+    "every migration runs; the landing funnel's runs after 20261208000001_funnel_steps.sql", files.slice(-3));
 
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];

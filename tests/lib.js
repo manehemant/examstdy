@@ -111,8 +111,32 @@ const PYTHON = process.env.PYTHON || (IS_WIN ? "python" : "python3");
 // Only these PIDs are ever stopped, and any still running when the suite exits
 // (also on a crash) are stopped then.
 const servers = new Set();
+// No python on PATH (the ops PC; Windows' "python" is often only the Store stub, which exits
+// non-zero): a node child process serves the folder the same way, so the suites that start
+// their own server no longer need python.
+let pythonOk = null;
+const havePython = () => pythonOk === null ? (pythonOk = (() => { try { return require("child_process").spawnSync(PYTHON, ["--version"], { stdio: "ignore", windowsHide: true }).status === 0; } catch (_) { return false; } })()) : pythonOk;
+const NODE_STATIC = `
+const http = require("http"), fs = require("fs"), path = require("path");
+const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon", ".txt": "text/plain", ".woff2": "font/woff2" };
+const root = process.cwd();
+http.createServer((req, res) => {
+  let p; try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (_) { res.writeHead(400); return res.end(); }
+  let f = path.join(root, p);
+  if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
+  try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); } catch (_) {}
+  fs.readFile(f, (e, d) => {
+    if (e) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("not found"); }
+    // Like python's http.server: a Last-Modified, no cache directives.
+    res.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream", "Last-Modified": fs.statSync(f).mtime.toUTCString() });
+    res.end(d);
+  });
+}).listen(Number(process.argv[1]), "127.0.0.1");
+`;
 function serveStatic(dir, port) {
-  const p = spawn(PYTHON, ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore", windowsHide: true });
+  const p = havePython()
+    ? spawn(PYTHON, ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore", windowsHide: true })
+    : spawn(process.execPath, ["-e", NODE_STATIC, String(port)], { cwd: dir, stdio: "ignore", windowsHide: true });
   servers.add(p);
   p.on("exit", () => servers.delete(p));
   return p;
@@ -385,6 +409,9 @@ async function launch(opts = {}) {
       // opts.args: more switches (e.g. --host-resolver-rules for a non-test host name).
       ...(opts.args || [])],
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
+    // A long in-page computation (phase2c-test's score table runs minutes of simulation in one evaluate)
+    // outlasts puppeteer's 180 s default on a slower PC; 10 minutes.
+    protocolTimeout: 600000,
   });
   await guardDownloads(browser);
   launched.add(browser);
@@ -400,12 +427,17 @@ async function launch(opts = {}) {
     : { backend: "mock", autologin: String(opts.autologin === undefined || opts.autologin === true ? AUTOLOGIN : opts.autologin),
         // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
         // real one (owner tag, write guard, sync state all real) instead of memory.
-        ...(process.env.SATPREP_PERSIST === "1" ? { persist: true } : {}), ...(opts.hook || {}) };
+        ...(process.env.SATPREP_PERSIST === "1" ? { persist: true } : {}),
+        ...(opts.hook || {}) };
   const newPage = browser.newPage.bind(browser);
   browser.newPage = async (...args) => {
     const page = guardGoto(await newPage(...args));
     clickCountCompat(page.mouse);
     if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    // SATPREP_LEGACY_MINOR_RULES=1 (a suite sets it before requiring this file): the mock's rules from
+    // before the family picker (backend.js legacyMinors), for the suites of the student-consent path.
+    // Added to the hook whether or not there is one (a suite with autologin: false has none).
+    if (process.env.SATPREP_LEGACY_MINOR_RULES === "1") await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { legacyMinorRules: true, features: Object.assign({}, (window.SATPREP_TEST_HOOK || {}).features, { minorAccounts: true }) }); });
     // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
     // suites written for SAT open SAT there (opts.exam: null keeps the picker).
     if (opts.exam !== null) await page.evaluateOnNewDocument((x) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: x }); }, opts.exam || "sat");
