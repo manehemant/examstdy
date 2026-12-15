@@ -2967,7 +2967,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "3b7044624d35",
+    "version": "7b100e8344eb",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-11",
     "banks": {
@@ -3470,19 +3470,19 @@
         "id": "msse-intel.similar-figures",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/similar-figures.cff90a00c2f1.en.json",
+        "file": "msse-intel/similar-figures.f8fa53a5e0e0.en.json",
         "topics": [
           "msse-intel.similar-figures.figures"
         ],
         "count": 23,
         "bytes": 32763,
-        "sha256": "cff90a00c2f11c6236cea98a1818454e9dbedf1e377ac0887788e11a0fe05a17",
+        "sha256": "f8fa53a5e0e0bc77b99b54054cc73dc057a3a409065d2270e595af396c67b8b8",
         "langs": {
           "mr": {
-            "file": "msse-intel/similar-figures.da4a6e8eee5d.mr.json",
+            "file": "msse-intel/similar-figures.b3dffdb6c749.mr.json",
             "count": 22,
-            "bytes": 24643,
-            "sha256": "da4a6e8eee5d86bfb2954fdc73d6b32e5f6bc5f504bc5023bd36c8af6d4bb68b"
+            "bytes": 24714,
+            "sha256": "b3dffdb6c749e57859e6ad839e8df5225e09eeba6db8530cd2808cca43c0625f"
           }
         }
       },
@@ -3511,7 +3511,7 @@
         "id": "msse-intel.puzzles",
         "bank": "msse-intel",
         "idPrefix": "msse-intel:",
-        "file": "msse-intel/puzzles.fbb617b05191.en.json",
+        "file": "msse-intel/puzzles.f474d880a3a8.en.json",
         "topics": [
           "msse-intel.puzzles.queue-position",
           "msse-intel.puzzles.directions",
@@ -3522,14 +3522,14 @@
           "msse-intel.puzzles.number-rule"
         ],
         "count": 175,
-        "bytes": 152561,
-        "sha256": "fbb617b051914400694a189baec569f06eed024273eeff24a2f0ce5a1a720c86",
+        "bytes": 152603,
+        "sha256": "f474d880a3a87b71c1a38aa645400c5f4f7c27194ceb9ffaaf91e15286256f38",
         "langs": {
           "mr": {
-            "file": "msse-intel/puzzles.6e62a1448694.mr.json",
+            "file": "msse-intel/puzzles.fbef944d14c0.mr.json",
             "count": 157,
-            "bytes": 155715,
-            "sha256": "6e62a1448694a720867f970387f4ec6842c8faa46044b84df59778a40e5eddd3"
+            "bytes": 155974,
+            "sha256": "fbef944d14c03902636874d73b12b9f3b5f6bbff3f7cf36a4044478d44701ce2"
           }
         }
       },

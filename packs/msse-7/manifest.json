@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "f94cd10d3f6e",
+  "version": "ee0542920a06",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-11",
   "banks": {
@@ -516,7 +516,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.fbb617b05191.en.json",
+      "file": "msse-intel/puzzles.f474d880a3a8.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -527,14 +527,14 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 152561,
-      "sha256": "fbb617b051914400694a189baec569f06eed024273eeff24a2f0ce5a1a720c86",
+      "bytes": 152603,
+      "sha256": "f474d880a3a87b71c1a38aa645400c5f4f7c27194ceb9ffaaf91e15286256f38",
       "langs": {
         "mr": {
-          "file": "msse-intel/puzzles.6e62a1448694.mr.json",
+          "file": "msse-intel/puzzles.fbef944d14c0.mr.json",
           "count": 157,
-          "bytes": 155715,
-          "sha256": "6e62a1448694a720867f970387f4ec6842c8faa46044b84df59778a40e5eddd3"
+          "bytes": 155974,
+          "sha256": "fbef944d14c03902636874d73b12b9f3b5f6bbff3f7cf36a4044478d44701ce2"
         }
       }
     },
