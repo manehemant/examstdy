@@ -183,9 +183,9 @@ async function takePaper(page, packId, year, paperId, plan, shotName) {
     await takePaper(page, "upsc-pre", 2026, "gs1", [{ n: 82, how: "right" }], null);
     const u26 = await page.evaluate(() => [...document.querySelectorAll(".pyq-dispute")].map(d => d.textContent));
     check(u26.length === 1 && /^Disputed key\. UPSC's provisional key: option \(a\).*Marked here by UPSC's provisional key\.$/.test(u26[0]), "UPSC 2026 GS review: Q82 note ends 'Marked here by UPSC's provisional key.'", u26.map(t => t.slice(-60)));
-    check(U.res.disputes.length === 2, "UPSC 2017 (official key) disputes present");
-    const u17end = U.res.disputes.filter(d => /Marked here by the official key\.$/.test(d));
-    check(u17end.length === 2, "UPSC 2017 review: 'Marked here by the official key.' twice", u17end.length);
+    check(U.res.disputes.length === 2, "UPSC 2017 (UPSC's key) disputes present");
+    const u17end = U.res.disputes.filter(d => /Marked here by UPSC's key\.$/.test(d));
+    check(u17end.length === 2, "UPSC 2017 review: 'Marked here by UPSC's key.' twice", u17end.length);
     await L.shot(page, "pyqrel-upsc2026-results-1280");
     await page.click("#mkResHome").catch(() => {});
     // ── 360 wide ──

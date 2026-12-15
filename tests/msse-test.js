@@ -296,10 +296,10 @@ function disputeLanguage(PY, id, kd) {
   if (!global.I18N_STRINGS) require(path.join(ROOT, "core", "strings.js"));
   const had = global.I18N;
   const as = (l, f) => { global.I18N = { lang: () => l }; try { return f(); } finally { if (had) global.I18N = had; else delete global.I18N; } };
-  const MR = { off: "येथे गुण परीक्षेच्या अधिकृत उत्तरसूचीनुसारच दिले आहेत.", prov: "येथे गुण परीक्षा परिषदेच्या तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", solved: "येथे गुण आम्ही प्रश्न स्वतः सोडवून तयार केलेल्या उत्तरसूचीनुसार दिले आहेत." };
+  const MR = { off: "येथे गुण परीक्षा परिषदेच्या उत्तरसूचीनुसार दिले आहेत.", prov: "येथे गुण परीक्षा परिषदेच्या तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", solved: "येथे गुण आम्ही प्रश्न स्वतः सोडवून तयार केलेल्या उत्तरसूचीनुसार दिले आहेत." };
   const en = as("en", () => kd.map(q => PY.disputeHtml(q))), mr = as("mr", () => kd.map(q => PY.disputeHtml(q)));
   const enEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  const enOk = kd.every((q, i) => en[i].startsWith('<div class="pyq-dispute"><b>Disputed key.</b> ') && en[i].includes(enEsc(q._pyq.disputeNote)) && /Marked here by (the official key|MSCE's provisional key|our solved key)\.<\/div>$/.test(en[i]));
+  const enOk = kd.every((q, i) => en[i].startsWith('<div class="pyq-dispute"><b>Disputed key.</b> ') && en[i].includes(enEsc(q._pyq.disputeNote)) && /Marked here by (MSCE(&#39;|')s key|MSCE(&#39;|')s provisional key|our solved key)\.<\/div>$/.test(en[i]));
   const want = (q) => '<div class="pyq-dispute"><b>उत्तरसूचीवर शंका.</b> ' + (q._pyq.keySource === "solved" ? MR.solved : q._pyq.keySource === "official-provisional" ? MR.prov : MR.off) + "</div>";
   const mrOk = kd.every((q, i) => mr[i] === want(q) && !/[A-Za-z]{2,}/.test(mr[i].replace(/<[^>]+>/g, "")));
   check(kd.length > 0 && enOk && mrOk,
@@ -309,7 +309,7 @@ function disputeLanguage(PY, id, kd) {
   const fake = (keySource, exam) => ({ _pyq: { exam, keySource, keyDisputed: true, disputeNote: "Note." } });
   const sources = [["official", "MSCE PSS Class 8"], ["official-provisional", "MSCE PSS Class 8"], ["solved", "MSCE PUP Class 5"], ["official-provisional", "Some Board Exam"]];
   const fe = as("en", () => sources.map(([k, e]) => PY.disputeHtml(fake(k, e)))), fm = as("mr", () => sources.map(([k, e]) => PY.disputeHtml(fake(k, e))));
-  check(fe[0].endsWith("<b>Disputed key.</b> Note. Marked here by the official key.</div>") && /<b>Disputed key\.<\/b> Note\. Marked here by (MSCE|PSS)(&#39;|')s provisional key\.<\/div>$/.test(fe[1]) &&
+  check(/<b>Disputed key\.<\/b> Note\. Marked here by (MSCE|PSS)(&#39;|')s key\.<\/div>$/.test(fe[0]) && !/official/i.test(fe[0] + fm[0]) && /<b>Disputed key\.<\/b> Note\. Marked here by (MSCE|PSS)(&#39;|')s provisional key\.<\/div>$/.test(fe[1]) &&
     fe[2].endsWith("Note. Marked here by our solved key.</div>") && /Marked here by Some(&#39;|')s provisional key\.<\/div>$/.test(fe[3]) &&
     fm[0].endsWith("<b>उत्तरसूचीवर शंका.</b> " + MR.off + "</div>") && fm[1].endsWith("<b>उत्तरसूचीवर शंका.</b> " + MR.prov + "</div>") && fm[2].endsWith("<b>उत्तरसूचीवर शंका.</b> " + MR.solved + "</div>") &&
     fm[3].endsWith("येथे गुण Someच्या तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.</div>") && fm.every(h => !h.includes("Note.")),

@@ -4,7 +4,7 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "d1b91f28dfdf",
+  "version": "a14111042ec6",
   "generator": "tools/build-content.js",
   "asOf": "2026-12-11",
   "banks": {
@@ -78,7 +78,7 @@
       "id": "msse-en.fl-word-games",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-word-games.61fa8999679b.en.json",
+      "file": "msse-en/fl-word-games.1d5d50df3588.en.json",
       "topics": [
         "msse-en.fl-word-games.puzzles",
         "msse-en.fl-word-games.word-register",
@@ -91,14 +91,14 @@
         "msse-en.fl-word-games.grid"
       ],
       "count": 29,
-      "bytes": 22609,
-      "sha256": "61fa8999679bdc5063a84f504bbae1699e5bedb670cb7ffcf041451a51d9a1d6"
+      "bytes": 22603,
+      "sha256": "1d5d50df3588f029256de18b8e225c4fb9160aaceb426a227014ae43bbe77b4d"
     },
     {
       "id": "msse-en.fl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-grammar.2a22c7f34e86.en.json",
+      "file": "msse-en/fl-grammar.ee066c25ecc4.en.json",
       "topics": [
         "msse-en.fl-grammar.nouns",
         "msse-en.fl-grammar.pronouns",
@@ -118,14 +118,14 @@
         "msse-en.fl-grammar.wh-questions"
       ],
       "count": 99,
-      "bytes": 68037,
-      "sha256": "2a22c7f34e8651874503281a476f1851b0974f4bf1790a5d441113654039ebfd"
+      "bytes": 68031,
+      "sha256": "ee066c25ecc468a4228cb665ac28cc0e3f2e29ddb2e28308201dfcfa9356640e"
     },
     {
       "id": "msse-en.fl-language-study",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-language-study.b6542a6c115d.en.json",
+      "file": "msse-en/fl-language-study.4af9586b78e5.en.json",
       "topics": [
         "msse-en.fl-language-study.punctuation",
         "msse-en.fl-language-study.contractions",
@@ -143,14 +143,14 @@
         "msse-en.fl-language-study.figures-of-speech"
       ],
       "count": 63,
-      "bytes": 46850,
-      "sha256": "b6542a6c115dc2a9905a359a55dee5eaaaab23e1fb81c07836e68f8ce91e0a01"
+      "bytes": 46844,
+      "sha256": "4af9586b78e5aae1b35a2748e955835bbce3b133dc61e78e004b9b9e885cc876"
     },
     {
       "id": "msse-en.fl-creative-writing",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-creative-writing.c3df96926e18.en.json",
+      "file": "msse-en/fl-creative-writing.5bfeeeb21977.en.json",
       "topics": [
         "msse-en.fl-creative-writing.titles-captions",
         "msse-en.fl-creative-writing.paragraph-story",
@@ -167,14 +167,14 @@
         "msse-en.fl-creative-writing.write-up"
       ],
       "count": 49,
-      "bytes": 50177,
-      "sha256": "c3df96926e18349659af069a772d16840a13274cb1fbc0d23c6afec1566ddcfd"
+      "bytes": 50175,
+      "sha256": "5bfeeeb21977d29fff3acf31baf928534e659d2dff456d384b321094cb4846d1"
     },
     {
       "id": "msse-en.fl-reading",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/fl-reading.788c09b90e51.en.json",
+      "file": "msse-en/fl-reading.e04d11158695.en.json",
       "topics": [
         "msse-en.fl-reading.passages",
         "msse-en.fl-reading.leaflet",
@@ -189,8 +189,8 @@
         "msse-en.fl-reading.compering"
       ],
       "count": 159,
-      "bytes": 149315,
-      "sha256": "788c09b90e51bd5de327e8ebc11ae488676f8f6baed039e3d70e1a928761e7e3"
+      "bytes": 149309,
+      "sha256": "e04d111586952e95a369c2c5a56cb9b5086bcd6e0a915189de9721ed550216bb"
     },
     {
       "id": "msse-en.fl-misc",
@@ -213,7 +213,7 @@
       "id": "msse-en.tl-vocabulary",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-vocabulary.b67ba351cb34.en.json",
+      "file": "msse-en/tl-vocabulary.fddcf045f4d3.en.json",
       "topics": [
         "msse-en.tl-vocabulary.picture-words",
         "msse-en.tl-vocabulary.rhyming",
@@ -235,14 +235,14 @@
         "msse-en.tl-vocabulary.homophones"
       ],
       "count": 115,
-      "bytes": 79416,
-      "sha256": "b67ba351cb343fcda28ba1dff4923085f22e448ac626638b829c4e358d3e5f03"
+      "bytes": 79394,
+      "sha256": "fddcf045f4d3999d054ff8f16d278f85b65aeab1a01a749909197c65da006244"
     },
     {
       "id": "msse-en.tl-grammar",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-grammar.c2af2369d03d.en.json",
+      "file": "msse-en/tl-grammar.1e074e1f256e.en.json",
       "topics": [
         "msse-en.tl-grammar.nouns",
         "msse-en.tl-grammar.pronouns",
@@ -256,8 +256,8 @@
         "msse-en.tl-grammar.degrees"
       ],
       "count": 53,
-      "bytes": 36406,
-      "sha256": "c2af2369d03dc09011f363284b51b1dcc4f4acd89edb0fcb83a3e00dab503f10"
+      "bytes": 36400,
+      "sha256": "1e074e1f256e342f8b7d29e54ad50eb83fb3cab1c820a205a2659b617375ee4a"
     },
     {
       "id": "msse-en.tl-reading",
@@ -275,20 +275,20 @@
       "id": "msse-en.tl-word-puzzles",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-word-puzzles.420a1c268582.en.json",
+      "file": "msse-en/tl-word-puzzles.b00ef985b570.en.json",
       "topics": [
         "msse-en.tl-word-puzzles.crosswords-riddles",
         "msse-en.tl-word-puzzles.grid"
       ],
       "count": 20,
-      "bytes": 16822,
-      "sha256": "420a1c26858232995053c2e74b82a3297148657be068f0ba78a1d385e94ab1d7"
+      "bytes": 16816,
+      "sha256": "b00ef985b5700f3774120fa0511c9a5d899ad107723296a8d34a1b147edb88b4"
     },
     {
       "id": "msse-en.tl-language-study",
       "bank": "msse-en",
       "idPrefix": "msse-en:",
-      "file": "msse-en/tl-language-study.e7d7079ea8ae.en.json",
+      "file": "msse-en/tl-language-study.c529ea5fb982.en.json",
       "topics": [
         "msse-en.tl-language-study.sentence-formation",
         "msse-en.tl-language-study.sentence-types",
@@ -297,8 +297,8 @@
         "msse-en.tl-language-study.tenses"
       ],
       "count": 63,
-      "bytes": 44448,
-      "sha256": "e7d7079ea8ae90fcf699afdf9142a071ac40458b42221d44205b93dfc4b45724"
+      "bytes": 44442,
+      "sha256": "c529ea5fb9824e1374022e12edd03bd76eadf016a08485603a4110ce732dc564"
     },
     {
       "id": "msse-en.tl-creative-writing",
@@ -336,15 +336,15 @@
       "id": "msse-intel.comprehension",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/comprehension.2337a8ee171c.en.json",
+      "file": "msse-intel/comprehension.1f38627ff9d1.en.json",
       "topics": [
         "msse-intel.comprehension.instructions",
         "msse-intel.comprehension.number-sequence",
         "msse-intel.comprehension.alphabet"
       ],
       "count": 112,
-      "bytes": 98655,
-      "sha256": "2337a8ee171c4919ac144d74613a7053769b5d2abd34256a4303399800147c65",
+      "bytes": 98649,
+      "sha256": "1f38627ff9d1115c9fb4b4b4e8fb2192b37ffd990e5755053e077377c75e4789",
       "langs": {
         "mr": {
           "file": "msse-intel/comprehension.399548e6b1cc.mr.json",
@@ -404,7 +404,7 @@
       "id": "msse-intel.series",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/series.8828d07a12cc.en.json",
+      "file": "msse-intel/series.736a97f7b9d4.en.json",
       "topics": [
         "msse-intel.series.numbers",
         "msse-intel.series.figures",
@@ -413,8 +413,8 @@
         "msse-intel.series.alphabet"
       ],
       "count": 107,
-      "bytes": 96353,
-      "sha256": "8828d07a12cc18aef21becfb535b43bd3c882a56660df91b7120cabb669e7bbb",
+      "bytes": 96347,
+      "sha256": "736a97f7b9d4f90b4ebcd8eda4f665f0dba05a213e65f833772dc2f2b0a4bb2f",
       "langs": {
         "mr": {
           "file": "msse-intel/series.5df737064ee1.mr.json",
@@ -516,7 +516,7 @@
       "id": "msse-intel.puzzles",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/puzzles.d936cfdb0083.en.json",
+      "file": "msse-intel/puzzles.4f2f271642f6.en.json",
       "topics": [
         "msse-intel.puzzles.queue-position",
         "msse-intel.puzzles.directions",
@@ -527,8 +527,8 @@
         "msse-intel.puzzles.number-rule"
       ],
       "count": 175,
-      "bytes": 152741,
-      "sha256": "d936cfdb00830c71c03a31ca0a7c68449da32ef402667979f5c713f25b6d884b",
+      "bytes": 152729,
+      "sha256": "4f2f271642f6724e7186d9843684615e48a78624a9294ffbc465f7878c0c2cb6",
       "langs": {
         "mr": {
           "file": "msse-intel/puzzles.8d83d110a518.mr.json",
@@ -587,15 +587,15 @@
       "id": "msse-intel.pyramids",
       "bank": "msse-intel",
       "idPrefix": "msse-intel:",
-      "file": "msse-intel/pyramids.d55ab136b88d.en.json",
+      "file": "msse-intel/pyramids.c11b0c93b54d.en.json",
       "topics": [
         "msse-intel.pyramids.numbers",
         "msse-intel.pyramids.letters",
         "msse-intel.pyramids.signs"
       ],
       "count": 27,
-      "bytes": 26937,
-      "sha256": "d55ab136b88d4a052f989ce0313783eb0804731bc9ad778935bd5caecb3465a4",
+      "bytes": 26925,
+      "sha256": "c11b0c93b54d95d562aa1accf0b3ad5307df3056af84f49b3f2f8de9e46344b2",
       "langs": {
         "mr": {
           "file": "msse-intel/pyramids.50a89a621fb7.mr.json",
@@ -632,7 +632,7 @@
       "id": "msse-math.numbers",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/numbers.e83527ff3a2a.en.json",
+      "file": "msse-math/numbers.06f0020244c1.en.json",
       "topics": [
         "msse-math.numbers.international-numerals",
         "msse-math.numbers.five-digit",
@@ -648,8 +648,8 @@
         "msse-math.numbers.number-line"
       ],
       "count": 123,
-      "bytes": 80148,
-      "sha256": "e83527ff3a2af3c55d973829e88f16a5ba68b10c2132764c05ff936389090f39",
+      "bytes": 80142,
+      "sha256": "06f0020244c1d58d5633b9c48e20a49ff7315a89f8be0dc8996c811a48dd5667",
       "langs": {
         "mr": {
           "file": "msse-math/numbers.5bc579f8c9d1.mr.json",
@@ -663,7 +663,7 @@
       "id": "msse-math.operations",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/operations.2c4435f1e432.en.json",
+      "file": "msse-math/operations.cd776e6ec5bc.en.json",
       "topics": [
         "msse-math.operations.addition",
         "msse-math.operations.subtraction",
@@ -680,8 +680,8 @@
         "msse-math.operations.average"
       ],
       "count": 190,
-      "bytes": 116828,
-      "sha256": "2c4435f1e432bc9e0694c6822597ad7f555f99d0bbd9fc368577480c8ddff074",
+      "bytes": 116816,
+      "sha256": "cd776e6ec5bccbb0bd68186929224bf0e829922174a0d4d9bf901ddaa86f18ff",
       "langs": {
         "mr": {
           "file": "msse-math/operations.b4f2fa3da49b.mr.json",
@@ -695,7 +695,7 @@
       "id": "msse-math.measurement",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/measurement.47f7ade9a523.en.json",
+      "file": "msse-math/measurement.80bcf98c4a28.en.json",
       "topics": [
         "msse-math.measurement.metric-units",
         "msse-math.measurement.time",
@@ -708,8 +708,8 @@
         "msse-math.measurement.surface-volume"
       ],
       "count": 257,
-      "bytes": 169623,
-      "sha256": "47f7ade9a523da81306e60df5dde8d58c7c6accbf74dec01df164c3ff0a9ae4c",
+      "bytes": 169615,
+      "sha256": "80bcf98c4a281718ce3f75f98e398bb829fbb75626f67a76db474b8976d8e6a3",
       "langs": {
         "mr": {
           "file": "msse-math/measurement.4f6f407ffdfc.mr.json",
@@ -723,7 +723,7 @@
       "id": "msse-math.geometry",
       "bank": "msse-math",
       "idPrefix": "msse-math:",
-      "file": "msse-math/geometry.83b58f922f55.en.json",
+      "file": "msse-math/geometry.2fe1b377b18e.en.json",
       "topics": [
         "msse-math.geometry.angles",
         "msse-math.geometry.symmetry",
@@ -742,8 +742,8 @@
         "msse-math.geometry.quadrilateral-properties"
       ],
       "count": 165,
-      "bytes": 124017,
-      "sha256": "83b58f922f55df94b440f6cf969328edd4c7e42c2ef5964356a9ccf4b501f44a",
+      "bytes": 124011,
+      "sha256": "2fe1b377b18e378c8ab7cab756467a4b2de2dd8d174b93b8c38ac1dcb073f9bd",
       "langs": {
         "mr": {
           "file": "msse-math/geometry.5f12d9d16142.mr.json",
@@ -822,7 +822,7 @@
       "id": "msse-mr.fl-comprehension",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-comprehension.591ab9163525.en.json",
+      "file": "msse-mr/fl-comprehension.4b3dcce96468.en.json",
       "topics": [
         "msse-mr.fl-comprehension.passage",
         "msse-mr.fl-comprehension.poem",
@@ -831,14 +831,14 @@
         "msse-mr.fl-comprehension.advertisement"
       ],
       "count": 136,
-      "bytes": 244600,
-      "sha256": "591ab9163525b5bd964d6d37fdb8a07f29e1777c9fef2767e2b47811fba60a36"
+      "bytes": 244574,
+      "sha256": "4b3dcce96468c7afeb561d86a59602b00057ec2771ee9404971de6275223ab98"
     },
     {
       "id": "msse-mr.fl-vocabulary",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-vocabulary.f847854e854f.en.json",
+      "file": "msse-mr/fl-vocabulary.cd3011746bf1.en.json",
       "topics": [
         "msse-mr.fl-vocabulary.synonyms",
         "msse-mr.fl-vocabulary.antonyms",
@@ -856,14 +856,14 @@
         "msse-mr.fl-vocabulary.technical-terms"
       ],
       "count": 173,
-      "bytes": 238111,
-      "sha256": "f847854e854f338e68c0fa68b8b1a0dbce2916927cd5cd0ce1df4686d684cc6c"
+      "bytes": 238091,
+      "sha256": "cd3011746bf14b0a2a6aa2b6c90fa8633be76d0033704ada27bcf5ce41171711"
     },
     {
       "id": "msse-mr.fl-grammar",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-grammar.06ea7c3a94a7.en.json",
+      "file": "msse-mr/fl-grammar.0d01e92a4347.en.json",
       "topics": [
         "msse-mr.fl-grammar.alphabet",
         "msse-mr.fl-grammar.dictionary-order",
@@ -882,14 +882,14 @@
         "msse-mr.fl-grammar.sentence-types"
       ],
       "count": 172,
-      "bytes": 209439,
-      "sha256": "06ea7c3a94a7ff0bce7e99950ff9002e6a91db59b6189a132e7cd612f31f0501"
+      "bytes": 209415,
+      "sha256": "0d01e92a434794c56f247e57b1fb6a3349b00fa673a6bbed99d0f05ab5e9827f"
     },
     {
       "id": "msse-mr.fl-literature",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/fl-literature.e022bc84de7f.en.json",
+      "file": "msse-mr/fl-literature.ee15b3cbe2de.en.json",
       "topics": [
         "msse-mr.fl-literature.authors-poets",
         "msse-mr.fl-literature.sports",
@@ -898,14 +898,14 @@
         "msse-mr.fl-literature.literature-awards"
       ],
       "count": 31,
-      "bytes": 41902,
-      "sha256": "e022bc84de7faeda7559a16a5bd0059cc5789a6e43fe308a9aaf6b7bdd2b8c6e"
+      "bytes": 41903,
+      "sha256": "ee15b3cbe2de72c30e1e67213e80ee5b4394a4688dbe70a612440e7be195ad4d"
     },
     {
       "id": "msse-mr.tl-comprehension",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/tl-comprehension.c11492a06c46.en.json",
+      "file": "msse-mr/tl-comprehension.561b4a690ba5.en.json",
       "topics": [
         "msse-mr.tl-comprehension.passage",
         "msse-mr.tl-comprehension.poem",
@@ -913,14 +913,14 @@
         "msse-mr.tl-comprehension.coherent-paragraph"
       ],
       "count": 113,
-      "bytes": 186190,
-      "sha256": "c11492a06c46c04ffb3589296d1eb473147b7c036bb99bc103e9ff79f8776950"
+      "bytes": 186184,
+      "sha256": "561b4a690ba574b776221e2f247108765ebf9c6263e485a76228665082fe2bb7"
     },
     {
       "id": "msse-mr.tl-vocabulary",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/tl-vocabulary.29f050952e49.en.json",
+      "file": "msse-mr/tl-vocabulary.ad6f27b8e695.en.json",
       "topics": [
         "msse-mr.tl-vocabulary.synonyms",
         "msse-mr.tl-vocabulary.antonyms",
@@ -936,14 +936,14 @@
         "msse-mr.tl-vocabulary.correct-spelling"
       ],
       "count": 204,
-      "bytes": 237852,
-      "sha256": "29f050952e4944e50fabdb227d28a21eacfe34ed64bea087e2eff06a66c3bf56"
+      "bytes": 237840,
+      "sha256": "ad6f27b8e6955cfb593cd0182b0c9d7957a0aa4be94d122b663a92985221ad37"
     },
     {
       "id": "msse-mr.tl-grammar",
       "bank": "msse-mr",
       "idPrefix": "msse-mr:",
-      "file": "msse-mr/tl-grammar.791ab49711e3.en.json",
+      "file": "msse-mr/tl-grammar.1c1d63727ff4.en.json",
       "topics": [
         "msse-mr.tl-grammar.parts-of-speech",
         "msse-mr.tl-grammar.gender",
@@ -954,8 +954,8 @@
         "msse-mr.tl-grammar.tense"
       ],
       "count": 137,
-      "bytes": 147821,
-      "sha256": "791ab49711e36f9df1fedc518ec31e5a236e9aa5d93cc7e7db445e10fb04fce1"
+      "bytes": 147815,
+      "sha256": "1c1d63727ff4a72169a38160353dc05f4c75485b7fa218d7f75b56d77d8df785"
     },
     {
       "id": "msse-mr.tl-literature",

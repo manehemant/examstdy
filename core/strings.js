@@ -686,10 +686,10 @@
     "pyq.byCommission": { en: "the commission", mr: "आयोगाने", dom: false },
     "pyq.byName": { en: "{body}", mr: "{body}ने", dom: false },
     // A disputed key in the review, and which key marked the question there (core/pyq.js disputeHtml,
-    // markedBy; r25). "Official" is the examiner's key, never ours. {body} of the provisional key is
+    // markedBy; r25). The key is the examiner's (MSCE's key), never called "official". {body} is
     // its examiner in the genitive in Marathi (pyq.of*); the English keeps the examiner's name.
     "pyq.disputed": { en: "Disputed key.", mr: "उत्तरसूचीवर शंका.", dom: false },
-    "pyq.markedOfficial": { en: "Marked here by the official key.", mr: "येथे गुण परीक्षेच्या अधिकृत उत्तरसूचीनुसारच दिले आहेत.", dom: false },
+    "pyq.markedOfficial": { en: "Marked here by {body}'s key.", mr: "येथे गुण {body} उत्तरसूचीनुसार दिले आहेत.", dom: false },
     "pyq.markedProvisional": { en: "Marked here by {body}'s provisional key.", mr: "येथे गुण {body} तात्पुरत्या उत्तरसूचीनुसार दिले आहेत.", dom: false },
     "pyq.markedSolved": { en: "Marked here by our solved key.", mr: "येथे गुण आम्ही प्रश्न स्वतः सोडवून तयार केलेल्या उत्तरसूचीनुसार दिले आहेत.", dom: false },
     "pyq.ofMsce": { en: "MSCE", mr: "परीक्षा परिषदेच्या", dom: false },
