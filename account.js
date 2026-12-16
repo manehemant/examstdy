@@ -1937,6 +1937,14 @@
   function forgetPersonLists() {
     try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
   }
+  // Device flags that belong to one account but hold no progress: the "SAT default
+  // checked" flag (keyed by the account id) and the opened-links record that
+  // confirm.html keeps for guarded email links. They must not outlive the
+  // account's session here (sign-out) or the account itself (withdrawal).
+  function forgetAccountFlags(uid) {
+    if (uid) device.remove("sat-default-checked:" + uid);
+    device.remove("opened-links");
+  }
   // Keeps an account's device progress for when it signs in here again. Only
   // ever stashes data tagged as that account's: anything else is left alone.
   function putAside(uid) {
@@ -2011,6 +2019,7 @@
       device.remove("sync:" + uid);
       device.remove("sync:" + uid + ":w");
       if (device.get("owner:sat-prep-settings") === uid) device.remove("owner:sat-prep-settings");
+      forgetAccountFlags(uid);
       const cached = readJson("account");
       if (cached && cached.id === uid) device.remove("account");
     }
@@ -2026,7 +2035,9 @@
   async function signOut() {
     if (locked) return;
     signingOut = true;
+    const uid = user && user.id;
     await releaseData();
+    forgetAccountFlags(uid);
     device.remove("account");
     device.remove(ACTIVE_KEY);
     // The across-sets window of recent templates (core/variety.js, always in localStorage) is this person's: it goes too (compliance V1).

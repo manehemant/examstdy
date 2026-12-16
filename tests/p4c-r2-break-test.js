@@ -427,7 +427,7 @@ scenarios.withdraw = async () => {
     owner: localStorage.getItem("satprep:owner"),
     keys: Object.keys(localStorage).sort(),
   }));
-  const leftKeys = dev.keys.filter(x => /^sat-prep-/.test(x) || x.includes(before.owner || "@@"));
+  const leftKeys = dev.keys.filter(x => /^sat-prep-|^satprep:(opened-links|sat-default-checked)/.test(x) || x.includes(before.owner || "@@"));
   check(dev.text && dev.owner === "-" && !leftKeys.length, "[withdraw] student's device: notice shown, owner '-', no progress or per-account keys left", dev);
   await L.shot(app, "p4c-r2-account-deleted");
   check(alog.errors.length === 0, "[withdraw] no page errors", alog.errors);
@@ -447,7 +447,7 @@ scenarios.signout = async () => {
   await app.bringToFront();
   await app.waitForFunction(() => document.getElementById("authScreen").hidden && typeof showScreen === "function", { timeout: 15000 }).catch(() => {});
   if (await app.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(app);
-  await app.evaluate(() => { localStorage.setItem("sat-prep-stats", JSON.stringify({ total: 3, correct: 2 })); localStorage.setItem("sat-prep-settings", JSON.stringify({ theme: "dark" })); });
+  await app.evaluate(() => { localStorage.setItem("satprep:opened-links", "{}"); localStorage.setItem("sat-prep-stats", JSON.stringify({ total: 3, correct: 2 })); localStorage.setItem("sat-prep-settings", JSON.stringify({ theme: "dark" })); });
   await app.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
   await sleep(1500);
   const mid = await app.evaluate(() => Object.keys(localStorage).sort());
@@ -456,7 +456,7 @@ scenarios.signout = async () => {
   await sleep(1000);
   const after = await app.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k).slice(0, 80)])));
   // sat-prep-settings / -layout stay on purpose (sync.js KEEP_ON_SIGN_OUT: device preferences).
-  const left = Object.keys(after).filter(x => x.includes(k.uid) || /owner:sat-prep-settings|^sat-prep-(?!settings$|layout$)/.test(x));
+  const left = Object.keys(after).filter(x => x.includes(k.uid) || /owner:sat-prep-settings|^satprep:(opened-links|sat-default-checked)|^sat-prep-(?!settings$|layout$)/.test(x));
   check(!left.length && after["satprep:owner"] === "-", "[signout] clean sign-out: no sync, settings-owner or progress leftovers", after);
   check(log.errors.length === 0, "[signout] no page errors", log.errors);
   await browser.close();

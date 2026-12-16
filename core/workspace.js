@@ -416,6 +416,19 @@
     }
     html += `<p class="xb-all"><a href="#exams" data-home-jump="exams">See all exams <span aria-hidden="true">↓</span></a></p>`;
     host.innerHTML = html;
+    clearOfTabBar($("examBuildGo"));
+  }
+
+  // On phones the fixed tab bar covers the bottom of the screen. When the
+  // Request button first shows up under it, bring it above the bar so it can be
+  // tapped without hunting for it (extra page padding can't do that: the button
+  // sits mid-page, above the exam list).
+  function clearOfTabBar(el) {
+    const nav = $("appNav");
+    if (!el || !nav || nav.hidden || getComputedStyle(nav).position !== "fixed") return;
+    const limit = root.innerHeight - nav.offsetHeight - 8;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > limit) root.scrollBy(0, Math.ceil(r.bottom - limit));
   }
 
   function requestCard(view, who) {
