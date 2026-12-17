@@ -426,7 +426,11 @@
   function clearOfTabBar(el) {
     const nav = $("appNav");
     if (!el || !nav || nav.hidden || getComputedStyle(nav).position !== "fixed") return;
-    const limit = root.innerHeight - nav.offsetHeight - 8;
+    // On desktop the nav is a full-height left sidebar, not a bottom bar: only
+    // compensate when it really sits in the lower half of the screen.
+    const nr = nav.getBoundingClientRect();
+    if (nr.top <= root.innerHeight / 2) return;
+    const limit = nr.top - 8;
     const r = el.getBoundingClientRect();
     if (r.bottom > limit) root.scrollBy(0, Math.ceil(r.bottom - limit));
   }

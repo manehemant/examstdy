@@ -96,10 +96,12 @@ scenarios.browser = async (browser) => {
     const { ctx, page, log } = await newPage(browser, { width: w, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, { hold: 8000, seed: MR });
     await page.goto(BASE + "msse-4/?q=" + AD4 + "&utm_source=ig&utm_medium=paid_social", { waitUntil: "domcontentloaded" });
     check(await page.waitForSelector("#lpPreCard .lp-opt", { timeout: 20000 }).then(() => true).catch(() => false), `browser ${w}: the card draws while script.js is still held back`);
+    // "held" = script.js has not arrived. window.LANDING is no sign of it: core/landing.js loads
+    // (in order) before script.js, so it is defined whenever it wins the race against this check.
     const s = await page.evaluate(() => {
       const opts = [...document.querySelectorAll("#lpPreCard .lp-opt")].map(b => b.getBoundingClientRect());
       const vis = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; };
-      return { precard: document.documentElement.dataset.precard, held: !window.LANDING, n: opts.length, bottom: Math.max(...opts.map(r => r.bottom)), vh: innerHeight, scrollW: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+      return { precard: document.documentElement.dataset.precard, held: !performance.getEntriesByType("resource").some(e => /\/script\.js/.test(e.name)), n: opts.length, bottom: Math.max(...opts.map(r => r.bottom)), vh: innerHeight, scrollW: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
         hook: document.getElementById("lpPreHook").textContent, pill: document.querySelector("#lpPreCard .lp-pill").textContent, auth: vis("authScreen"), app: vis("appMain"), lang: document.documentElement.lang,
         small: opts.every(r => r.height >= 44) };
     });
