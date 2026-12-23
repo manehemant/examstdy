@@ -2967,7 +2967,7 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "1c0a1d378ac2",
+    "version": "d7f452502fe8",
     "generator": "tools/build-content.js",
     "asOf": "2026-12-23",
     "banks": {
@@ -3437,10 +3437,10 @@
         "sha256": "5d9111c065cbb20053ed124d506b2572ff0b6280ed562654279149dc79d2af24",
         "langs": {
           "mr": {
-            "file": "msse-intel/water-image.0ae8f12daa3d.mr.json",
-            "count": 34,
-            "bytes": 43913,
-            "sha256": "0ae8f12daa3d1d910b836fb3af830e3ae4e04f158483c507a41281737f727d5f"
+            "file": "msse-intel/water-image.cd11a920f452.mr.json",
+            "count": 35,
+            "bytes": 44568,
+            "sha256": "cd11a920f452b1e817dab35919999dec86ef5e948f6acfe488e9f107a831cda1"
           }
         }
       },
@@ -3526,10 +3526,10 @@
         "sha256": "631fae53946185a68fb8509a318fe612d16f59f25f763cb6cea30c2d2327d673",
         "langs": {
           "mr": {
-            "file": "msse-intel/puzzles.f083905cbafa.mr.json",
-            "count": 156,
-            "bytes": 155415,
-            "sha256": "f083905cbafab33340b2b74e64a9ca5b59978d3201b4e96d47ca8ee10e83af63"
+            "file": "msse-intel/puzzles.51783c173aea.mr.json",
+            "count": 157,
+            "bytes": 156019,
+            "sha256": "51783c173aea56f83283d495c5b5735bd5d7a0902deab95271a04e3a54bc7547"
           }
         }
       },
