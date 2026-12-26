@@ -1,0 +1,60 @@
+    0 major    tr.berries-for-carnivore e.g. 
+    0 minor    tr.still-still e.g. 
+  245 minor    tr.concession-scenario-reuse e.g. w6ea9244158 w213f96b6e0 wa5d04ae496
+   72 minor    tr.fictional-animal-reuse e.g. w2788e7ffa5 waf438ccfd5 w117b903891
+    0 major    w.name-pronoun-mismatch e.g. 
+    0 major    w.concession-she-template e.g. 
+    0 minor    w.concise-made-distractor e.g. 
+    0 minor    w.an-before-vowel-number e.g. 
+    0 minor    w.synthesis-implausible-place e.g. 
+    0 minor    w.synthesis-singular-landmark e.g. 
+    7 minor    w.hardSynthesis-key-longest e.g. w462981bf18 w00a29b6fbe w8b4f42ec4a
+   22 minor    w.style-hard-easy-pattern e.g. w61f4c38f36 w3bda5163b9 w0694f80322
+    0 major    r.shapeB-detail-verbatim-key e.g. 
+    0 minor    r.shapeB-key-only-overlap e.g. 
+    0 major    r.shapeB-near-verbatim-key e.g. 
+    0 critical r.shapeB-hopeful-two-defensible e.g. 
+    0 major    r.shapeB-lightness-relief-ambiguous e.g. 
+    8 minor    r.argMainIdea-plural-explains e.g. r92b030ea99 r177a914687 ra0e653bcd2
+    3 minor    r.crosstext-agreement e.g. r82977866a7 r4da65c4047 rd89520962f
+    0 minor    r.crosstext-its-no-antecedent e.g. 
+    0 minor    r.crosstext-odd-scope e.g. 
+    0 minor    r.hyp-study-in-study e.g. 
+    0 minor    r.hyp-lustrel-repeat e.g. 
+   14 minor    r.hyp-1-meters e.g. r954e6af99c r6de2e2cd3f rb64cdb65fc
+  158 minor    r.hyp-counterintuitive e.g. r307a7478d1 r9ec080fa5f r88270e330c
+    0 major    r.study-surname-collision e.g. 
+    0 minor    r.shapeB-worse-outcome e.g. 
+    0 minor    r.criticTone-exhibit-forgettable e.g. 
+  283 minor    r.study-passage-reuse e.g. r3aa9abbefe r1017e75d29 rb70c0dc256
+    0 minor    r.study-first-sentence-anaphora-cue e.g. 
+    0 major    r.study-inference-dangling-reference e.g. 
+    0 minor    r.study-inference-circular-explanation e.g. 
+    0 major    r.false-or-unverifiable-real-world-claim e.g. 
+    0 critical r.vonNeumann-outside-knowledge e.g. 
+    0 minor    r.vocab-word-for-phrase e.g. 
+    0 critical m.x2-equals-4-equivalent-choices e.g. 
+    0 minor    m.number-prime-order e.g. 
+    0 minor    m.survey-in-survey e.g. 
+  869 minor    m.caret-exponent e.g. m1076bcdfc2 m3b4badb25e me3261e0a93
+  156 minor    m.negative-exponent-unparenthesized e.g. me3261e0a93 m7627e90afd m51ebe4b03c
+    0 minor    m.hist-1-pets e.g. 
+    0 minor    m.raw-float-option e.g. 
+    1 minor    m.sum-roots-degenerate e.g. m153bdc14bc
+    2 minor    m.explanation-omits-key e.g. m3ff9634331 maeadae4b79
+    0 critical m.scatter-assoc-ambiguous e.g. 
+    0 critical tr.planned-carefully-cause-distractor e.g. 
+    0 major    tr.planned-carefully-concessive-key e.g. 
+    0 major    tr.expected-week-cause-or-concessive e.g. 
+    0 critical wc.neg-clue-arguable-distractor e.g. 
+    0 major    r.shapeB-guessed-heard-overlap e.g. 
+    0 minor    r.shapeB-laugh-later-contradiction e.g. 
+    0 minor    r.shapeB-photo-book-no-antecedent e.g. 
+   24 minor    r.criticTone-unreserved-vs-strengths-weaknesses e.g. rcabbda3987 r0dc997240f r1b49858980
+    0 minor    r.crosstext-blooms-it e.g. 
+    0 minor    w.weather-indoor-activity e.g. 
+  721 minor    w.proposal-frame-exposure e.g. wdac2cc2beb wb680d25cb7 wde08002a2f
+   22 minor    tr.noun-mismatch e.g. w95ccd445d2 we20bdf3cfe wcf91d015de
+    0 minor    m.scatter-assoc-s-shape e.g. 
+    0 major    m.percent-subgroup-question-ambiguous e.g. 
+    1 minor    r.textev-worry-impatience-near-fit e.g. r534d3380e4

@@ -1,0 +1,1830 @@
+{
+  "bank": "msse-en",
+  "version": "2026.12",
+  "status": "draft",
+  "name": {
+    "en": "English: first and third language (MSCE scholarship exams)",
+    "mr": "इंग्रजी: प्रथम व तृतीय भाषा (शिष्यवृत्ती परीक्षा)"
+  },
+  "usedBy": [
+    "msse-4",
+    "msse-7"
+  ],
+  "note": "Union of the msse-4 (Class 4, PSE) and msse-7 (Class 7, UPS) draft packs' syllabus for this bank (packs/msse/*.pack.draft.json). Each chapter's weight is MSCE's official unit weightage (भारांश) within its section (msce-syllabus-2025-11); a topic's 'in' lists the packs whose official syllabus has it. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-12-06",
+  "sources": {
+    "msce-syllabus-2025-11": {
+      "url": "https://2027.puppssmsce.in/scholarship-syllabus",
+      "title": "MSCE syllabus PDFs for PSE (Std 4) and UPS (Std 7), issued under शासन पत्र क्र. संकीर्ण-2025/प्र.क्र.23/एसडी-5 (E-1142170), 04/11/2025; file list and hashes in packs/msse/facts.md",
+      "date": "2025-11-04"
+    }
+  },
+  "weightMethods": {
+    "msce-syllabus-2025-11-unit-weight": "Official. MSCE's syllabus PDF gives each unit a weightage (भारांश); the value is that share of its section (first language, third language, mathematics or intelligence test)."
+  },
+  "chapters": [
+    {
+      "id": "msse-en.fl-vocabulary",
+      "name": {
+        "en": "Vocabulary",
+        "mr": "शब्दसंग्रह"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-vocabulary.word-formation",
+          "name": {
+            "en": "Word formation"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.homophones",
+          "name": {
+            "en": "Homophones"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.antonyms-synonyms",
+          "name": {
+            "en": "Antonyms and synonyms"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.compound-words",
+          "name": {
+            "en": "Compound words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.one-word",
+          "name": {
+            "en": "One word for many"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.young-ones",
+          "name": {
+            "en": "Names of young ones"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.professions",
+          "name": {
+            "en": "Professions"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.jumbled-spellings",
+          "name": {
+            "en": "Jumbled spellings"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.word-puzzles",
+          "name": {
+            "en": "Word puzzles"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.alphabetical-order",
+          "name": {
+            "en": "Alphabetical order"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.sound-words",
+          "name": {
+            "en": "Words for sounds"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.singular-plural",
+          "name": {
+            "en": "Singular and plural"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.short-from-long",
+          "name": {
+            "en": "Short words from long words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.spelling",
+          "name": {
+            "en": "Correctly spelt words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.synonyms-antonyms",
+          "name": {
+            "en": "Similar and opposite words"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.homonyms",
+          "name": {
+            "en": "Homonyms"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.word-building",
+          "name": {
+            "en": "Word building (adjectives, adverbs, nouns), prefixes and suffixes"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.phrasal-verbs",
+          "name": {
+            "en": "Phrasal verbs and noun phrases"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.contextual-meaning",
+          "name": {
+            "en": "Contextual meaning of words"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.clue-words",
+          "name": {
+            "en": "Writing words from clues"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-vocabulary.abbreviations",
+          "name": {
+            "en": "Abbreviations"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-word-games",
+      "name": {
+        "en": "Word games",
+        "mr": "शब्दखेळ"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-word-games.puzzles",
+          "name": {
+            "en": "Puzzles"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.word-register",
+          "name": {
+            "en": "Word register"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.related-words",
+          "name": {
+            "en": "Related words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.words-pictures",
+          "name": {
+            "en": "Matching words and pictures"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.crosswords",
+          "name": {
+            "en": "Crossword puzzles"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.riddles",
+          "name": {
+            "en": "Riddles"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.word-ladders",
+          "name": {
+            "en": "Word ladders"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.word-web",
+          "name": {
+            "en": "Word web"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-word-games.grid",
+          "name": {
+            "en": "Grid"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-grammar",
+      "name": {
+        "en": "Grammar",
+        "mr": "व्याकरण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-grammar.nouns",
+          "name": {
+            "en": "Nouns: common, proper, collective, abstract"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.pronouns",
+          "name": {
+            "en": "Personal pronouns"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.adjectives",
+          "name": {
+            "en": "Adjectives and degrees of comparison"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.verbs",
+          "name": {
+            "en": "Verbs: conjugation, main and auxiliary"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.adverbs",
+          "name": {
+            "en": "Adverbs"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.prepositions",
+          "name": {
+            "en": "Prepositions"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.conjunctions",
+          "name": {
+            "en": "Conjunctions"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.articles",
+          "name": {
+            "en": "Articles (vowel and consonant sounds)"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.subject-predicate",
+          "name": {
+            "en": "Subject and predicate"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.voice",
+          "name": {
+            "en": "Active and passive voice"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.speech",
+          "name": {
+            "en": "Direct and indirect speech"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.degrees",
+          "name": {
+            "en": "Degrees of comparison"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.transformation",
+          "name": {
+            "en": "Transformation (negative, question tag, exclamatory/assertive/interrogative)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.correlative-conjunctions",
+          "name": {
+            "en": "Correlative conjunctions"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.compound-conjunctions",
+          "name": {
+            "en": "Compound conjunctions"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-grammar.wh-questions",
+          "name": {
+            "en": "Wh- questions"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-language-study",
+      "name": {
+        "en": "Language study",
+        "mr": "भाषाभ्यास"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-language-study.punctuation",
+          "name": {
+            "en": "Punctuation marks"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.contractions",
+          "name": {
+            "en": "Contracted and expanded forms"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.idioms-phrases",
+          "name": {
+            "en": "Idioms and phrases"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.proverbs",
+          "name": {
+            "en": "Proverbs"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.instructions-signs",
+          "name": {
+            "en": "Following instructions and road signs"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.story-elements",
+          "name": {
+            "en": "Elements of a story"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.tenses",
+          "name": {
+            "en": "Tenses: present, past, future"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.sentence-making",
+          "name": {
+            "en": "Making meaningful sentences"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.parts-of-speech-tenses",
+          "name": {
+            "en": "Parts of speech and tenses"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.modals",
+          "name": {
+            "en": "Modal auxiliaries"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.clauses",
+          "name": {
+            "en": "Main and subordinate clauses"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.sentence-types",
+          "name": {
+            "en": "Simple, compound and complex sentences"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.sentence-kinds",
+          "name": {
+            "en": "Assertive, interrogative, exclamatory, imperative sentences"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-language-study.figures-of-speech",
+          "name": {
+            "en": "Figures of speech"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-creative-writing",
+      "name": {
+        "en": "Creative writing",
+        "mr": "सर्जनशील लेखन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-creative-writing.titles-captions",
+          "name": {
+            "en": "Titles, captions and headlines"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.paragraph-story",
+          "name": {
+            "en": "Paragraphs, stories, processes, events, speeches, flow charts"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.autobiography",
+          "name": {
+            "en": "Autobiography of a thing"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.letters",
+          "name": {
+            "en": "Formal and informal letters"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.responding",
+          "name": {
+            "en": "Responding"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.news-ads",
+          "name": {
+            "en": "News and advertisements"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.digital",
+          "name": {
+            "en": "Emails, websites and SMS"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.slogans",
+          "name": {
+            "en": "Completing slogans"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.dialogue",
+          "name": {
+            "en": "Dialogue writing and conversation"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.letter",
+          "name": {
+            "en": "Letter writing"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.diary-play-story",
+          "name": {
+            "en": "Diary, play, debate and short story writing"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.report",
+          "name": {
+            "en": "Report writing"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-creative-writing.write-up",
+          "name": {
+            "en": "Write-ups"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-reading",
+      "name": {
+        "en": "Reading skills (comprehension)",
+        "mr": "वाचन कौशल्य (आकलन)"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-reading.passages",
+          "name": {
+            "en": "Descriptive, informative, narrative and imaginative passages"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.leaflet",
+          "name": {
+            "en": "Leaflets"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.skit-conversation",
+          "name": {
+            "en": "Short skits and conversations"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.poem",
+          "name": {
+            "en": "Poems"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.quotations-extracts",
+          "name": {
+            "en": "Quotations and extracts"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.prose",
+          "name": {
+            "en": "Prose (70 to 80 words)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.news",
+          "name": {
+            "en": "News"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.dialogues",
+          "name": {
+            "en": "Dialogues"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.notices",
+          "name": {
+            "en": "Invitations, leaflets and notices"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.write-up",
+          "name": {
+            "en": "Write-ups"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-reading.compering",
+          "name": {
+            "en": "Compering"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.fl-misc",
+      "name": {
+        "en": "Miscellaneous",
+        "mr": "संकीर्ण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "en-fl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.fl-misc.numbers",
+          "name": {
+            "en": "Cardinal and ordinal numbers"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-misc.non-english-words",
+          "name": {
+            "en": "Non-English words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-misc.maps",
+          "name": {
+            "en": "Reading maps"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-misc.charts",
+          "name": {
+            "en": "Charts"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.fl-misc.stock-expressions",
+          "name": {
+            "en": "Stock expressions"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.fl-misc.loan-words",
+          "name": {
+            "en": "Loan words and Indian words used in textbooks (code mixing)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-alphabet",
+      "name": {
+        "en": "Letters of the alphabet",
+        "mr": "वर्णमाला"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-alphabet.letter-sounds",
+          "name": {
+            "en": "Letter names and their sounds"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-alphabet.word-formation",
+          "name": {
+            "en": "Forming words from given letters"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-vocabulary",
+      "name": {
+        "en": "Vocabulary",
+        "mr": "शब्दसंग्रह"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.28,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-vocabulary.picture-words",
+          "name": {
+            "en": "Words for pictures (action and describing words)"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.rhyming",
+          "name": {
+            "en": "Rhyming words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.opposites",
+          "name": {
+            "en": "Opposite words"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.word-register",
+          "name": {
+            "en": "Word register"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.small-words",
+          "name": {
+            "en": "Small words in a bigger word"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.contractions",
+          "name": {
+            "en": "Contracted forms"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.dictionary-skills",
+          "name": {
+            "en": "Dictionary skills"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.body-plants-animals",
+          "name": {
+            "en": "Parts of the body, plants and animals"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.animals-homes-sounds",
+          "name": {
+            "en": "Birds and animals: homes and sounds"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.comparisons",
+          "name": {
+            "en": "Comparisons (as ... as)"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.names",
+          "name": {
+            "en": "Colours, things, shapes, vegetables, fruits, games"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.clue-words",
+          "name": {
+            "en": "Words from clues and contextual meanings"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.singular-plural-opposites",
+          "name": {
+            "en": "Singular and plural; opposite and similar words"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.word-formation",
+          "name": {
+            "en": "Word formation"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.phrases",
+          "name": {
+            "en": "Phrases"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.one-word",
+          "name": {
+            "en": "One-word substitutes"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.figures-of-speech",
+          "name": {
+            "en": "Figures of speech (simile, metaphor, personification, hyperbole)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-vocabulary.homophones",
+          "name": {
+            "en": "Homophones"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-punctuation",
+      "name": {
+        "en": "Punctuation marks",
+        "mr": "विरामचिन्हे"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-punctuation.capitals",
+          "name": {
+            "en": "Capital letters"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-punctuation.comma",
+          "name": {
+            "en": "Comma"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-punctuation.full-stop",
+          "name": {
+            "en": "Full stop"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-punctuation.question-mark",
+          "name": {
+            "en": "Question mark"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-punctuation.apostrophe",
+          "name": {
+            "en": "Apostrophe"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-punctuation.exclamation",
+          "name": {
+            "en": "Exclamation mark"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-numerical",
+      "name": {
+        "en": "Numerical information",
+        "mr": "संख्यात्मक माहिती"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-numerical.days",
+          "name": {
+            "en": "Days of the week"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-numerical.months",
+          "name": {
+            "en": "Months of the year"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-numerical.cardinal-ordinal",
+          "name": {
+            "en": "Cardinal and ordinal numbers"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-numerical.directions-maps",
+          "name": {
+            "en": "Directions and map reading"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-creative-thinking",
+      "name": {
+        "en": "Creative thinking",
+        "mr": "सर्जनशील विचार"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-creative-thinking.clue-words",
+          "name": {
+            "en": "Words from clues or pictures"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-thinking.mottos-messages",
+          "name": {
+            "en": "Mottos and messages"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-thinking.puzzles",
+          "name": {
+            "en": "Puzzles with clues"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-thinking.riddles",
+          "name": {
+            "en": "Riddles with clues"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-stock-expressions",
+      "name": {
+        "en": "Stock expressions",
+        "mr": "रूढ वाक्प्रयोग"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-stock-expressions.greetings",
+          "name": {
+            "en": "Greetings"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-stock-expressions.instructions-pictures",
+          "name": {
+            "en": "Matching instructions, expressions and pictures"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-grammar",
+      "name": {
+        "en": "Grammar",
+        "mr": "व्याकरण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-grammar.nouns",
+          "name": {
+            "en": "Nouns"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.pronouns",
+          "name": {
+            "en": "Pronouns"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.adverbs",
+          "name": {
+            "en": "Adverbs"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.prepositions",
+          "name": {
+            "en": "Prepositions"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.articles",
+          "name": {
+            "en": "Articles"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.simple-tenses",
+          "name": {
+            "en": "Simple present, past and future"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.singular-plural",
+          "name": {
+            "en": "Singular and plural"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.punctuation",
+          "name": {
+            "en": "Punctuation"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.speech",
+          "name": {
+            "en": "Direct and indirect speech (statements)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-grammar.degrees",
+          "name": {
+            "en": "Degrees (statements)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-reading",
+      "name": {
+        "en": "Comprehension",
+        "mr": "आकलन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.2,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-reading.prose",
+          "name": {
+            "en": "Prose (up to 20 words)"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-word-puzzles",
+      "name": {
+        "en": "Word puzzles",
+        "mr": "शब्दकोडी"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-word-puzzles.crosswords-riddles",
+          "name": {
+            "en": "Crossword puzzles and riddles"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-word-puzzles.grid",
+          "name": {
+            "en": "Grid"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-language-study",
+      "name": {
+        "en": "Language study",
+        "mr": "भाषाभ्यास"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-language-study.sentence-formation",
+          "name": {
+            "en": "Sentence formation"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-language-study.sentence-types",
+          "name": {
+            "en": "Types of sentences"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-language-study.parts-of-speech",
+          "name": {
+            "en": "Parts of speech"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-language-study.modals",
+          "name": {
+            "en": "Modal auxiliaries"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-language-study.tenses",
+          "name": {
+            "en": "Tenses: simple, progressive, perfect"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-creative-writing",
+      "name": {
+        "en": "Creative writing",
+        "mr": "सर्जनशील लेखन"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.16,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-creative-writing.short-note",
+          "name": {
+            "en": "Short notes"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.dialogue",
+          "name": {
+            "en": "Dialogues"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.slogans",
+          "name": {
+            "en": "Slogans"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.advertisements",
+          "name": {
+            "en": "Advertisements"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.news",
+          "name": {
+            "en": "News"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.email",
+          "name": {
+            "en": "E-mail"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.websites",
+          "name": {
+            "en": "Websites"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-creative-writing.stock-expressions",
+          "name": {
+            "en": "Stock expressions"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-en.tl-misc",
+      "name": {
+        "en": "Miscellaneous",
+        "mr": "संकीर्ण"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "en-tl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-en.tl-misc.games",
+          "name": {
+            "en": "Games"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-en.tl-misc.clock",
+          "name": {
+            "en": "Clock"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+ "campaign_id": "120251134746970061",
+ "adset_id": "120251134747040061",
+ "ad_id": "120251134747270061",
+ "creative_id": "1634340541766210",
+ "status": "PAUSED",
+ "daily_budget_inr": 100,
+ "created": "2026-11-22T11:07:09",
+ "superseded_by": {
+  "ad_id": "120251221498450061",
+  "spec": "in-starter-upsc-2612-ig.v3q.json",
+  "on": "2026-11-28",
+  "reason": "owner-approved 2026-11-27: link now opens the ad's own question (?q=); same copy, image, ad set and budget"
+ },
+ "paused_at": "2026-11-28"
+}

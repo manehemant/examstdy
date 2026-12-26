@@ -1,0 +1,38 @@
+{"id":"msse-intel:rn46hhki7t","verdict":"pass","note":""}
+{"id":"msse-intel:11cls29b6k","verdict":"pass","note":""}
+{"id":"msse-intel:ewopedscvd","verdict":"fix","fix":{"explanation":"समांतरभुज, वर्तुळ आणि षटकोन यांत निम्मे भाग छायांकित आहेत (4 पैकी 2, 8 पैकी 4, 6 पैकी 3). चौरसात 8 पैकी फक्त 2 भाग छायांकित, म्हणजे एक चतुर्थांश; म्हणून तो वेगळा."},"note":"रेखांकित (drawn/underlined) -> छायांकित (shaded); figure checked"}
+{"id":"msse-intel:vbd5b8381f","verdict":"pass","note":""}
+{"id":"msse-intel:fl2qd7daqb","verdict":"pass","note":""}
+{"id":"msse-intel:47epiiv77a","verdict":"pass","note":""}
+{"id":"msse-intel:cmqf4opv7n","verdict":"pass","note":""}
+{"id":"msse-intel:i7uyqq5v1q","verdict":"pass","note":""}
+{"id":"msse-intel:5l1zc31twg","verdict":"pass","note":""}
+{"id":"msse-intel:6o7zwjer6g","verdict":"pass","note":""}
+{"id":"msse-intel:i23w0y83d2","verdict":"pass","note":""}
+{"id":"msse-intel:vx0r6qbguo","verdict":"pass","note":""}
+{"id":"msse-intel:81vv1sf3xn","verdict":"pass","note":""}
+{"id":"msse-intel:awpnp4is3m","verdict":"pass","note":""}
+{"id":"msse-intel:0dyrl9ujub","verdict":"pass","note":""}
+{"id":"msse-intel:lwyj3v57ch","verdict":"pass","note":""}
+{"id":"msse-intel:3kk4bdd71f","verdict":"fix","fix":{"stem":"पुढील संख्यामालिकेतील चुकीचे पद ओळखा.\n3, 11, 27, 57, 123, 251"},"note":"प्रश्नमालिका -> संख्यामालिका (number series)"}
+{"id":"msse-intel:l5n0zlcqvr","verdict":"pass","note":""}
+{"id":"msse-intel:6xz2421s0f","verdict":"pass","note":""}
+{"id":"msse-intel:dm5k3n7ldd","verdict":"pass","note":""}
+{"id":"msse-intel:om3e5b4vgi","verdict":"pass","note":""}
+{"id":"msse-intel:7raa4akeve","verdict":"pass","note":""}
+{"id":"msse-intel:yvykl40eph","verdict":"pass","note":""}
+{"id":"msse-intel:3fiqf2pngx","verdict":"pass","note":""}
+{"id":"msse-intel:7frgq56ijr","verdict":"pass","note":"English defect: stem says Monkey, Marathi correctly says बंदर (port); Marathi consistent with key (lighthouse). English stem/explanation should be corrected to Port."}
+{"id":"msse-intel:szv45d89ad","verdict":"pass","note":""}
+{"id":"msse-intel:vrw2yh7fs7","verdict":"pass","note":""}
+{"id":"msse-intel:jn1a3j5q3m","verdict":"pass","note":""}
+{"id":"msse-intel:mqdblzupqv","verdict":"pass","note":""}
+{"id":"msse-intel:cqfvusgfpy","verdict":"pass","note":""}
+{"id":"msse-intel:fnirfjokyd","verdict":"pass","note":""}
+{"id":"msse-intel:6278fwd9pv","verdict":"fix","fix":{"explanation":"डोळ्यांचे छायांकन, नाक, तोंड आणि कोणता कान छायांकित आहे हे एकेक तपासा. फक्त आकृती (3) सर्वांत जुळते."},"note":"रेखांकित -> छायांकित (shading)"}
+{"id":"msse-intel:y5ik116t5q","verdict":"pass","note":""}
+{"id":"msse-intel:i2qqvd5pqi","verdict":"pass","note":""}
+{"id":"msse-intel:hc013gy0jj","verdict":"fix","fix":{"explanation":"सांकेतिक किमती: 3 → 4, 2 → 5, 7 → 9. मग 4 + 5 × 9 = 4 + 45 = 49 (आधी गुणाकार)."},"note":"spelling किंमती -> किमती, consistent with hint"}
+{"id":"msse-intel:mtr42ae9gl","verdict":"pass","note":""}
+{"id":"msse-intel:f2id4s3tea","verdict":"fix","fix":{"stem":"शिक्षकांनी तुमच्या मित्राच्या निबंधाचे कौतुक केले तर तुम्ही काय कराल ?"},"note":"removed added word खूप"}
+{"id":"msse-intel:gtplzoiqyk","verdict":"pass","note":""}

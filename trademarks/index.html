@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trademarks and disclaimers</title>
+  <!-- The full trademark and non-affiliation notice (owner, 2026-11-17): page
+       footers and emails carry one line linking here (brand.js trademarkLine).
+       A real directory, so Render serves /trademarks/ (render.yaml copies it and
+       gives it privacy.html's headers; the inline script below is privacy.html's,
+       byte for byte, so the same CSP hash allows it). Paths are absolute: this
+       page lives one level down. -->
+  <script src="/supabase/functions/_shared/brand.js?v=28"></script>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <script>
+    (function () {
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; } catch (e) {}
+      var dark = s.theme === "dark" || (s.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-font-size", "m");
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css?v=91" />
+  <style>
+    .policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
+    .policy h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
+    .policy h2 { font-size: 1.15rem; font-weight: 800; margin: 2rem 0 0.5rem; }
+    .policy p { color: var(--ink-soft); font-size: 0.98rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+    .policy a { color: var(--accent-ink); font-weight: 600; }
+    /* inline-flex drops a plain space before the brand span ("Back to" ran into the name), so the link uses &nbsp; there. */
+    .policy .back { display: inline-flex; align-items: center; min-height: 44px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <article class="policy">
+      <a class="back" href="/">← Back to&nbsp;<span data-brand></span></a>
+      <h1>Trademarks and disclaimers</h1>
+      <p>Last updated: <span data-trademarks-updated></span>.</p>
+      <p data-tm-line></p>
+      <h2>Trademarks</h2>
+      <p class="tm-full" data-tm-notice></p>
+    </article>
+  </main>
+</body>
+</html>

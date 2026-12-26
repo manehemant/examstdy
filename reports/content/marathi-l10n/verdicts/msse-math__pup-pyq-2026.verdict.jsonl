@@ -1,0 +1,50 @@
+{"id":"msse-math:v048fxm36q","verdict":"pass","note":"Booklet's Q26-27 instruction prints only 'खालील चित्ररुप माहितीच्या आधारे प्रश्नांची उत्तरे लिहा' without the English's second sentence; 'चित्ररुप' spelling as printed. Checked against text layer."}
+{"id":"msse-math:smm5zwf4f8","verdict":"pass","note":""}
+{"id":"msse-math:c2p8y71w84","verdict":"pass","note":""}
+{"id":"msse-math:d01sba7m65","verdict":"pass","note":""}
+{"id":"msse-math:qky6lfr9ke","verdict":"pass","note":""}
+{"id":"msse-math:waqjy2wx7p","verdict":"pass","note":"Booklet writes 'five' as पाच; text layer confirms."}
+{"id":"msse-math:joyp6qgiu1","verdict":"pass","note":""}
+{"id":"msse-math:o8slxfjvj9","verdict":"fix","fix":{"explanation":"एका वर्तुळात वेगवेगळ्या लांबीच्या जीवा काढता येतात; व्यास सर्वात मोठी जीवा. म्हणून ‘सर्व जीवा समान’ हे विधान अयोग्य; इतर तीन विधाने योग्य आहेत."},"note":"Restored the English's closing note that the other three statements are true."}
+{"id":"msse-math:yellwiw35e","verdict":"pass","note":""}
+{"id":"msse-math:yh3mg8so54","verdict":"pass","note":""}
+{"id":"msse-math:6njyzd2mdx","verdict":"pass","note":""}
+{"id":"msse-math:icnddx8eju","verdict":"pass","note":""}
+{"id":"msse-math:8hwmgjl69o","verdict":"pass","note":"Marathi faithful to the English, which already discusses the disputed MSCE key (20 percentage points vs 50%). Content-level dispute only, not translation."}
+{"id":"msse-math:e2y5yy7m66","verdict":"pass","note":""}
+{"id":"msse-math:7idv3afxlq","verdict":"pass","note":""}
+{"id":"msse-math:rp0ca2zc01","verdict":"pass","note":""}
+{"id":"msse-math:pmblnvrt9l","verdict":"pass","note":""}
+{"id":"msse-math:dx857vqgxw","verdict":"pass","note":""}
+{"id":"msse-math:843tonexoa","verdict":"pass","note":""}
+{"id":"msse-math:9xl3ygyvo0","verdict":"pass","note":"Booklet writes 3 hours as तीन तास."}
+{"id":"msse-math:4wm2t0c53d","verdict":"pass","note":""}
+{"id":"msse-math:vo44bc10pd","verdict":"pass","note":""}
+{"id":"msse-math:xrsmiamstw","verdict":"pass","note":""}
+{"id":"msse-math:qvugt8v4i1","verdict":"pass","note":"Options spell रूपये (booklet's own spelling, confirmed in text layer) while stem has रुपये; kept as printed."}
+{"id":"msse-math:kj3dwh6w54","verdict":"pass","note":""}
+{"id":"msse-math:gi0c0v0j9w","verdict":"pass","note":""}
+{"id":"msse-math:rfwjz6wxo0","verdict":"pass","note":""}
+{"id":"msse-math:kvy3feguou","verdict":"pass","note":""}
+{"id":"msse-math:ot92x9li2y","verdict":"pass","note":""}
+{"id":"msse-math:2tfw2wr7qq","verdict":"pass","note":""}
+{"id":"msse-math:63yom4lv3m","verdict":"pass","note":""}
+{"id":"msse-math:bysti42lhu","verdict":"pass","note":"Booklet names flowers मोगरा, जाई, सदाफुली (English: mogra, lily, marigold); confirmed in text layer."}
+{"id":"msse-math:fopzvy8con","verdict":"pass","note":""}
+{"id":"msse-math:hnnp25an32","verdict":"pass","note":""}
+{"id":"msse-math:rroh2nixo4","verdict":"pass","note":""}
+{"id":"msse-math:jhecweq2ie","verdict":"pass","note":""}
+{"id":"msse-math:gbj1psq3sv","verdict":"pass","note":""}
+{"id":"msse-math:ryaclox2w5","verdict":"pass","note":""}
+{"id":"msse-math:yst1bt8p3q","verdict":"pass","note":""}
+{"id":"msse-math:2c9e1rhry9","verdict":"pass","note":""}
+{"id":"msse-math:i9fsgcnn8x","verdict":"pass","note":""}
+{"id":"msse-math:u86439qvw3","verdict":"pass","note":""}
+{"id":"msse-math:sjnloq47cc","verdict":"pass","note":""}
+{"id":"msse-math:icp3ixlg68","verdict":"pass","note":"Booklet says एककस्थानी/दशकस्थानी 3 without 'two-digit' numerals; fine."}
+{"id":"msse-math:x5uq97s5da","verdict":"pass","note":""}
+{"id":"msse-math:wauu9viisk","verdict":"pass","note":""}
+{"id":"msse-math:vpevojksrw","verdict":"pass","note":""}
+{"id":"msse-math:u8u077gfxv","verdict":"pass","note":""}
+{"id":"msse-math:ls9n4y7qof","verdict":"pass","note":""}
+{"id":"msse-math:9thtwf0t7b","verdict":"fix","fix":{"explanation":"49 = 40 + 9 = XL + IX = XLIX. एकच अक्षर चार वेळा लिहीत नाहीत, म्हणून XXXXIX चुकीचे आहे."},"note":"Restored the English's note that XXXXIX is wrong."}

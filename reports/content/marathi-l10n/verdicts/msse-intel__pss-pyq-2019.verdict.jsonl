@@ -1,0 +1,42 @@
+{"id": "msse-intel:zo2j3y025l", "verdict": "pass", "note": ""}
+{"id": "msse-intel:rv1ogkxnrg", "verdict": "pass", "note": ""}
+{"id": "msse-intel:omteg7tbec", "verdict": "flag", "note": "Stem reads 'प्र. 27 ते 31 के साठी': the stray 'के' looks like a transcription slip (probably for 'प्र.क्र.' or a dropped word), repeated on all five items of this instruction group. I could not render the booklet scan on this PC (no PDF renderer available), so the scan check is outstanding. Explanation, hint and options are otherwise correct."}
+{"id": "msse-intel:36r9ohm0r3", "verdict": "flag", "note": "Stem reads 'प्र. 27 ते 31 के साठी': the stray 'के' looks like a transcription slip (probably for 'प्र.क्र.' or a dropped word), repeated on all five items of this instruction group. I could not render the booklet scan on this PC (no PDF renderer available), so the scan check is outstanding. Explanation, hint and options are otherwise correct."}
+{"id": "msse-intel:eee37ond38", "verdict": "flag", "note": "Stem reads 'प्र. 27 ते 31 के साठी': the stray 'के' looks like a transcription slip (probably for 'प्र.क्र.' or a dropped word), repeated on all five items of this instruction group. I could not render the booklet scan on this PC (no PDF renderer available), so the scan check is outstanding. Explanation, hint and options are otherwise correct."}
+{"id": "msse-intel:w9e3acew0o", "verdict": "flag", "note": "Stem reads 'प्र. 27 ते 31 के साठी': the stray 'के' looks like a transcription slip (probably for 'प्र.क्र.' or a dropped word), repeated on all five items of this instruction group. I could not render the booklet scan on this PC (no PDF renderer available), so the scan check is outstanding. Explanation, hint and options are otherwise correct."}
+{"id": "msse-intel:3fubrytd57", "verdict": "flag", "note": "Stem reads 'प्र. 27 ते 31 के साठी': the stray 'के' looks like a transcription slip (probably for 'प्र.क्र.' or a dropped word), repeated on all five items of this instruction group. I could not render the booklet scan on this PC (no PDF renderer available), so the scan check is outstanding. Explanation, hint and options are otherwise correct."}
+{"id": "msse-intel:cew0f5njq1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:sr27z93x99", "verdict": "pass", "note": ""}
+{"id": "msse-intel:e6i0kt06f3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:0r8tzj1l86", "verdict": "pass", "note": ""}
+{"id": "msse-intel:846pakxdha", "verdict": "pass", "note": ""}
+{"id": "msse-intel:j0ezx55f6u", "verdict": "pass", "note": "Marathi mirrors the English faithfully. Note for content owners: the stored key (16) is MSCE's, while the explanation says no standard count reaches 16 (17 or 18); that is an English-side decision, not a translation issue."}
+{"id": "msse-intel:fjjw9yttwm", "verdict": "pass", "note": ""}
+{"id": "msse-intel:8hgu5q5eja", "verdict": "pass", "note": ""}
+{"id": "msse-intel:2bju1pj75y", "verdict": "pass", "note": ""}
+{"id": "msse-intel:l5yg1a1vug", "verdict": "pass", "note": ""}
+{"id": "msse-intel:99fa2ejafe", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ikzzt4loje", "verdict": "fix", "fix": {"explanation": "मालिकेत षटकोनात प्रत्येक पायरीला एक रेषा किंवा पट्टी वाढते (आधी एक रेषा, मग समांतर रेषांची पट्टी, मग पट्टी व तिला छेदणारी रेषा) आणि ती ठराविक दिशेने फिरते. ही मांडणी आकृती (3) मध्ये पुढे जाते; MSCE च्या उत्तरसूचीनुसार आकृती (3)."}, "note": "Explanation dropped the English's step-by-step description (one line, a band of parallel lines, the band with a crossing line); restored."}
+{"id": "msse-intel:ygdxckpf0w", "verdict": "flag", "note": "Stem ends 'दिलेल्या पर्यायां पैकी की कोणती ?': the doubled 'की' (and 'हाता लगतची') look like possible transcription slips; also the stem spells नैऋत्य while option 3 spells नैर्ऋत्य (both valid spellings, may be the booklet's). Could not render the scan to confirm. Explanation and hint are correct."}
+{"id": "msse-intel:k6z8ur4hgq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5sane7s40r", "verdict": "flag", "note": "Stem 'खालील प्रश्नाकृतीचे जलप्रतिबिंब असणारी कोणती ?' seems to have lost a word ('असणारी आकृती कोणती ?'); scan could not be rendered to confirm. Separately the explanation omits the English's last clause about figures (1) and (3); suggested full explanation: \"जलप्रतिबिंबात वरचा भाग खाली जातो, डावी-उजवी बाजू तशीच राहते. म्हणून 956 चा क्रम (डावीकडून 9, 5, 6) तसाच राहून प्रत्येक अंक उलटा होतो; आकृती (2). आकृती (4) मध्ये फक्त अंकांचा क्रम उलटला आहे, आणि आकृती (1) व (3) मध्ये काही अंक चुकीच्या दिशेने उलटले आहेत.\""}
+{"id": "msse-intel:ikgy0o7ijv", "verdict": "pass", "note": "'प्रश्नाकृतिची' (short i) is presumably the booklet's own spelling."}
+{"id": "msse-intel:ja5e6eanno", "verdict": "pass", "note": "'प्रश्नाकृतिची' (short i) is presumably the booklet's own spelling."}
+{"id": "msse-intel:g9qw8kusp9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:h4oh6b9qjf", "verdict": "pass", "note": ""}
+{"id": "msse-intel:hfz8mevrnv", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5jqiqym54l", "verdict": "pass", "note": ""}
+{"id": "msse-intel:qpt3c34xfh", "verdict": "flag", "note": "Option 4 is 'v-k-8-17-5' in Marathi but 'v-k-8-1-7-5' in English (a distractor, key unaffected). One of the two transcriptions is wrong; the scan could not be rendered here to decide which."}
+{"id": "msse-intel:54qs90omb3", "verdict": "pass", "note": "Marathi stem has lower-case 'j' where the English has 'J'; the Marathi is the more sensible reading."}
+{"id": "msse-intel:aih8fbd0se", "verdict": "flag", "note": "Options differ from English: option 1 'd-n-p-13-r.' has a trailing full stop, and option 2 reads 'd-h-p-12-r' where English has 'd-n-p-12-r' (distractor, key unaffected). Could be booklet print or transcription; scan could not be rendered to confirm."}
+{"id": "msse-intel:ytm3zwl171", "verdict": "pass", "note": ""}
+{"id": "msse-intel:rcobtkrjcq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3nt6xojan4", "verdict": "flag", "note": "Marathi booklet uses its own sentence and word groups (legitimate; key option 4 'कनवाळू' is absent in both versions). But option 2 'अन्न देणार' looks like a lost letter for 'अन्न देणारा' (the explanation copies it). Scan could not be rendered to confirm."}
+{"id": "msse-intel:d0mtses9fl", "verdict": "pass", "note": ""}
+{"id": "msse-intel:dtjy4ytg4e", "verdict": "pass", "note": ""}
+{"id": "msse-intel:6o7t09m02h", "verdict": "flag", "note": "Stem says '‘एका’ ऐवजी ‘व’' but the action is 'ऐका' (listen), as option 3 and the explanation say; 'एका' may be a transcription slip or the booklet's misprint ('आणी', 'गटातिल' look like booklet spellings). Counts in the explanation verified (व 7, ब 6, उ 4, ल 3, ए 2). Scan could not be rendered to confirm."}
+{"id": "msse-intel:c2oeuto832", "verdict": "flag", "note": "Stem ends 'कसा लिहिला आईल ?': 'आईल' is almost certainly 'जाईल' (and 'लिहतात' for 'लिहितात'); could be transcription or booklet misprint, scan could not be rendered to confirm. Explanation/hint are fine (CUT working is condensed but correct)."}
+{"id": "msse-intel:367uje9sj7", "verdict": "pass", "note": ""}
+{"id": "msse-intel:eqx0ymtp1u", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1us34owb99", "verdict": "pass", "note": ""}
+{"id": "msse-intel:cj8uuz4xje", "verdict": "pass", "note": ""}

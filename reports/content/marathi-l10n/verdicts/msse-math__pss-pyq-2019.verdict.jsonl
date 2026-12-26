@@ -1,0 +1,47 @@
+{"id":"msse-math:yasltvc3g7","verdict":"pass","note":"Booklet text layer (p. with Q73-75) reads \"दर्शविलेला आहेत\" and \"रामरावानी\"; kept as printed."}
+{"id":"msse-math:79eejy90o1","verdict":"pass","note":""}
+{"id":"msse-math:mkmpjg0xpb","verdict":"pass","note":""}
+{"id":"msse-math:fxwg004kjb","verdict":"pass","note":"Booklet options print \"Rs.\" (e.g. \"900000 Rs.\") in the Marathi paper; kept as printed."}
+{"id":"msse-math:5jcncjh9cz","verdict":"pass","note":""}
+{"id":"msse-math:aifvxfzavv","verdict":"pass","note":""}
+{"id":"msse-math:xkxmy6a6lc","verdict":"pass","note":""}
+{"id":"msse-math:fgc8hqty0j","verdict":"pass","note":"English explanation's remark about the English stem wording is not needed for the Marathi stem, which states the equal-count meaning directly."}
+{"id":"msse-math:v2u2jf8r0l","verdict":"pass","note":""}
+{"id":"msse-math:jmf51zy32i","verdict":"pass","note":""}
+{"id":"msse-math:lllmm07r37","verdict":"pass","note":""}
+{"id":"msse-math:bgajuchhj9","verdict":"pass","note":""}
+{"id":"msse-math:ah0pa0bwa4","verdict":"pass","note":""}
+{"id":"msse-math:c0652uti30","verdict":"pass","note":""}
+{"id":"msse-math:dx402w5mmh","verdict":"pass","note":""}
+{"id":"msse-math:15d212wi1z","verdict":"pass","note":""}
+{"id":"msse-math:ln648tbw7b","verdict":"pass","note":""}
+{"id":"msse-math:fxwwgwww8i","verdict":"pass","note":""}
+{"id":"msse-math:tm8jbwd38y","verdict":"pass","note":""}
+{"id":"msse-math:jwii9xv1sd","verdict":"pass","note":""}
+{"id":"msse-math:0fxsy2h1ew","verdict":"pass","note":""}
+{"id":"msse-math:yw40ikisao","verdict":"pass","note":""}
+{"id":"msse-math:lf362g59zy","verdict":"pass","note":""}
+{"id":"msse-math:99cu492mjo","verdict":"pass","note":""}
+{"id":"msse-math:zepge8li2x","verdict":"pass","note":""}
+{"id":"msse-math:hqlbo36rn7","verdict":"pass","note":""}
+{"id":"msse-math:vyomubdb0n","verdict":"pass","note":""}
+{"id":"msse-math:8wt541uofq","verdict":"pass","note":""}
+{"id":"msse-math:6czgif7x6e","verdict":"pass","note":""}
+{"id":"msse-math:lrc3m2dutn","verdict":"pass","note":""}
+{"id":"msse-math:z4l1p78tv7","verdict":"pass","note":"Booklet text layer confirms \"हातमाग मंडाळाने\" and \"विक्रिवर\" as printed."}
+{"id":"msse-math:0ydxsrx7j1","verdict":"pass","note":""}
+{"id":"msse-math:f9bqcge8mo","verdict":"pass","note":""}
+{"id":"msse-math:86ufd5cbvc","verdict":"pass","note":""}
+{"id":"msse-math:wwum4d8bq1","verdict":"fix","fix":{"explanation":"माती = 60 × 40 × 5 = 12000 घमी. रस्ता 1000 × 24 = 24000 चौमी. जाडी 0.5 मी = 50 सेमी. दोन्ही पर्याय (50 सेमी व 0.5 मी) एकच लांबी दर्शवतात."},"note":"Restored the English remark that options 1 and 3 give the same length."}
+{"id":"msse-math:t41vyxpael","verdict":"pass","note":""}
+{"id":"msse-math:a1jw9bx4mk","verdict":"pass","note":""}
+{"id":"msse-math:jo60b2gia3","verdict":"pass","note":""}
+{"id":"msse-math:ylbzopmmgn","verdict":"pass","note":""}
+{"id":"msse-math:roh44ijkyo","verdict":"fix","fix":{"explanation":"6a² = 384, म्हणून a² = 64, a = 8 सेमी. घनफळ = 8³ = 512 घसेमी. (0.512 घमी हे हजार पट जास्त आहे: 512 घसेमी = 0.000512 घमी.)"},"note":"Restored the dropped wrong-option note on 0.512 cu.m."}
+{"id":"msse-math:qs676l4wva","verdict":"pass","note":""}
+{"id":"msse-math:6dqlv7dzom","verdict":"pass","note":""}
+{"id":"msse-math:10ualzbrag","verdict":"pass","note":""}
+{"id":"msse-math:c95txy8fpq","verdict":"pass","note":"Booklet text layer confirms \"दर्शावीलेली आहेत\" as printed."}
+{"id":"msse-math:n8rxutg8ip","verdict":"pass","note":""}
+{"id":"msse-math:004a3d1478","verdict":"pass","note":""}
+{"id":"msse-math:tk235zds3e","verdict":"pass","note":""}

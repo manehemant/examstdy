@@ -1,0 +1,900 @@
+{
+  "bank": "msse-mr",
+  "version": "2026.12",
+  "status": "draft",
+  "name": {
+    "en": "Marathi: first and third language (MSCE scholarship exams)",
+    "mr": "मराठी: प्रथम व तृतीय भाषा (शिष्यवृत्ती परीक्षा)"
+  },
+  "usedBy": [
+    "msse-4",
+    "msse-7"
+  ],
+  "note": "Union of the msse-4 (Class 4, PSE) and msse-7 (Class 7, UPS) draft packs' syllabus for this bank (packs/msse/*.pack.draft.json). Each chapter's weight is MSCE's official unit weightage (भारांश) within its section (msce-syllabus-2025-11); a topic's 'in' lists the packs whose official syllabus has it. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-12-06",
+  "sources": {
+    "msce-syllabus-2025-11": {
+      "url": "https://2027.puppssmsce.in/scholarship-syllabus",
+      "title": "MSCE syllabus PDFs for PSE (Std 4) and UPS (Std 7), issued under शासन पत्र क्र. संकीर्ण-2025/प्र.क्र.23/एसडी-5 (E-1142170), 04/11/2025; file list and hashes in packs/msse/facts.md",
+      "date": "2025-11-04"
+    }
+  },
+  "weightMethods": {
+    "msce-syllabus-2025-11-unit-weight": "Official. MSCE's syllabus PDF gives each unit a weightage (भारांश); the value is that share of its section (first language, third language, mathematics or intelligence test)."
+  },
+  "chapters": [
+    {
+      "id": "msse-mr.fl-comprehension",
+      "name": {
+        "en": "Comprehension",
+        "mr": "आकलन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.fl-comprehension.passage",
+          "name": {
+            "en": "Passage-based questions",
+            "mr": "उतारा व त्यावर आधारित प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-comprehension.poem",
+          "name": {
+            "en": "Poem-based questions",
+            "mr": "कविता व त्यावर आधारित प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-comprehension.dialogue",
+          "name": {
+            "en": "Dialogue-based questions",
+            "mr": "संवादावर आधारित प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-comprehension.coherent-paragraph",
+          "name": {
+            "en": "Paragraph of coherent sentences",
+            "mr": "सुसंगत वाक्यांचा परिच्छेद"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-comprehension.advertisement",
+          "name": {
+            "en": "Advertisement-based questions",
+            "mr": "जाहिरातीवर आधारित प्रश्न"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.fl-vocabulary",
+      "name": {
+        "en": "Command of vocabulary",
+        "mr": "शब्दसंपत्तीवरील प्रभुत्व"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.4,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.fl-vocabulary.synonyms",
+          "name": {
+            "en": "Synonyms",
+            "mr": "समानार्थी शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.antonyms",
+          "name": {
+            "en": "Antonyms",
+            "mr": "विरुद्धार्थी शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.collective-words",
+          "name": {
+            "en": "Collective words",
+            "mr": "समूहदर्शक शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.one-word",
+          "name": {
+            "en": "One word for a group of words",
+            "mr": "शब्दसमूहाबद्दल एक शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.figurative-words",
+          "name": {
+            "en": "Figurative words",
+            "mr": "आलंकारिक शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.paired-words",
+          "name": {
+            "en": "Paired words",
+            "mr": "जोडशब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.crossword",
+          "name": {
+            "en": "Word puzzles",
+            "mr": "शब्दकोडी"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.multiple-meanings",
+          "name": {
+            "en": "Different meanings of one word",
+            "mr": "एकाच शब्दाचे भिन्न अर्थ शोधणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.word-building",
+          "name": {
+            "en": "Making meaningful words from letters",
+            "mr": "अक्षर जुळवून अर्थपूर्ण शब्द तयार करणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.young-home-sound",
+          "name": {
+            "en": "Words for young ones, homes and sounds",
+            "mr": "पिलू दर्शक, घर दर्शक, ध्वनी दर्शक शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.proverbs",
+          "name": {
+            "en": "Proverbs",
+            "mr": "म्हणी"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.idioms",
+          "name": {
+            "en": "Idioms",
+            "mr": "वाक्प्रचार"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.correct-spelling",
+          "name": {
+            "en": "Correct and incorrect words",
+            "mr": "शुद्ध-अशुद्ध शब्द"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-vocabulary.technical-terms",
+          "name": {
+            "en": "Technical terms",
+            "mr": "पारिभाषिक शब्द"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.fl-grammar",
+      "name": {
+        "en": "Functional grammar",
+        "mr": "कार्यात्मक व्याकरण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.32,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.48,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.fl-grammar.alphabet",
+          "name": {
+            "en": "The alphabet",
+            "mr": "वर्णमाला"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.dictionary-order",
+          "name": {
+            "en": "Dictionary order",
+            "mr": "शब्दकोशाप्रमाणे शब्दांचा क्रम लावणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.parts-of-speech",
+          "name": {
+            "en": "Parts of speech: noun, pronoun, adjective, verb",
+            "mr": "शब्दांच्या जाती: नाम, सर्वनाम, विशेषण, क्रियापद"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.gender",
+          "name": {
+            "en": "Gender",
+            "mr": "लिंग"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.number",
+          "name": {
+            "en": "Number",
+            "mr": "वचन"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.tense",
+          "name": {
+            "en": "Tense",
+            "mr": "काळ"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.punctuation",
+          "name": {
+            "en": "Punctuation",
+            "mr": "विरामचिन्हे"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.sentence-parts",
+          "name": {
+            "en": "Parts of a sentence",
+            "mr": "वाक्यांचे भाग"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.correct-spelling",
+          "name": {
+            "en": "Correct and incorrect words",
+            "mr": "शुद्ध-अशुद्ध शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.affixes",
+          "name": {
+            "en": "Words formed with suffixes and prefixes",
+            "mr": "प्रत्यय घटित व उपसर्ग घटित शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.phonology",
+          "name": {
+            "en": "Letters and sounds",
+            "mr": "वर्णविचार"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.sandhi",
+          "name": {
+            "en": "Sandhi: vowel, consonant, visarga, purvarupa, pararupa",
+            "mr": "संधी: स्वरसंधी, व्यंजनसंधी, विसर्ग संधी, पूर्वरूप संधी, पररूप संधी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.cases",
+          "name": {
+            "en": "Cases, case meanings and oblique forms",
+            "mr": "विभक्ती, कारकार्थ व शब्दाचे सामान्यरूप"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.voice",
+          "name": {
+            "en": "Prayog: kartari, karmani, bhave (transitive and intransitive)",
+            "mr": "प्रयोग: कर्तरी, कर्मणी, भावे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-grammar.sentence-types",
+          "name": {
+            "en": "Sentence types: simple, complex, compound; affirmative and negative without change of meaning",
+            "mr": "वाक्यांचे प्रकार: केवल, मिश्र, संयुक्त व होकारार्थी-नकारार्थी"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.fl-literature",
+      "name": {
+        "en": "Language-related general knowledge",
+        "mr": "भाषाविषयक सामान्यज्ञान"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 1",
+          "subject": "mr-fl",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.fl-literature.authors-poets",
+          "name": {
+            "en": "Authors and poets: works and pen names",
+            "mr": "लेखक, कवी: ग्रंथ व टोपणनावे"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-literature.sports",
+          "name": {
+            "en": "Games and players",
+            "mr": "खेळ-खेळाडू"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-literature.days",
+          "name": {
+            "en": "Days of note",
+            "mr": "दिनविशेष"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-literature.awards",
+          "name": {
+            "en": "Awards and titles",
+            "mr": "विविध पुरस्कार, पदवी / किताब"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.fl-literature.literature-awards",
+          "name": {
+            "en": "Literature, writers and literary awards",
+            "mr": "साहित्य व साहित्यिक, साहित्य क्षेत्रातील पुरस्कार"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.tl-comprehension",
+      "name": {
+        "en": "Comprehension",
+        "mr": "आकलन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.tl-comprehension.passage",
+          "name": {
+            "en": "Passage-based questions",
+            "mr": "उतारा व त्यावरील प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-comprehension.poem",
+          "name": {
+            "en": "Poem-based questions",
+            "mr": "कविता व त्यावरील प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-comprehension.dialogue",
+          "name": {
+            "en": "Dialogue-based questions",
+            "mr": "संवाद व त्यावरील प्रश्न"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-comprehension.coherent-paragraph",
+          "name": {
+            "en": "Paragraph of coherent sentences",
+            "mr": "सुसंगत वाक्यांचा परिच्छेद"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.tl-vocabulary",
+      "name": {
+        "en": "Vocabulary",
+        "mr": "शब्दसंपत्ती"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.44,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.36,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.tl-vocabulary.synonyms",
+          "name": {
+            "en": "Synonyms",
+            "mr": "समानार्थी शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.antonyms",
+          "name": {
+            "en": "Antonyms",
+            "mr": "विरुद्ध अर्थाचे शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.one-word",
+          "name": {
+            "en": "One word for a group of words",
+            "mr": "शब्द समूहाबद्दल एक शब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.sound-words",
+          "name": {
+            "en": "Sound words",
+            "mr": "ध्वनिदर्शक शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.collective-words",
+          "name": {
+            "en": "Collective words",
+            "mr": "समूहदर्शक शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.home-words",
+          "name": {
+            "en": "Words for homes",
+            "mr": "घरदर्शक शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.idioms",
+          "name": {
+            "en": "Idioms and their meanings",
+            "mr": "वाक्प्रचार व त्यांचे अर्थ"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.proverbs",
+          "name": {
+            "en": "Proverbs and their meanings",
+            "mr": "म्हणी व त्यांचे अर्थ"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.multiple-meanings",
+          "name": {
+            "en": "Different meanings of one word",
+            "mr": "एकाच शब्दाचे भिन्न अर्थ"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.paired-words",
+          "name": {
+            "en": "Paired words",
+            "mr": "जोडशब्द"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.word-building",
+          "name": {
+            "en": "Making meaningful words from given letters",
+            "mr": "दिलेल्या अक्षरांपासून अर्थपूर्ण शब्द तयार करणे"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-vocabulary.correct-spelling",
+          "name": {
+            "en": "Correct and incorrect words",
+            "mr": "शुद्ध व अशुद्ध शब्द"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.tl-grammar",
+      "name": {
+        "en": "Functional grammar",
+        "mr": "कार्यात्मक व्याकरण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.24,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.32,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.tl-grammar.parts-of-speech",
+          "name": {
+            "en": "Parts of speech: noun and verb",
+            "mr": "शब्दांच्या जाती: नाम व क्रियापद"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.gender",
+          "name": {
+            "en": "Gender",
+            "mr": "लिंग"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.number",
+          "name": {
+            "en": "Number",
+            "mr": "वचन"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.punctuation",
+          "name": {
+            "en": "Punctuation: full stop, comma, question mark",
+            "mr": "विरामचिन्हे: पूर्णविराम, स्वल्पविराम, प्रश्नचिन्ह"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.correct-spelling",
+          "name": {
+            "en": "Correct and incorrect words",
+            "mr": "शुद्ध व अशुद्ध शब्द"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.phonology",
+          "name": {
+            "en": "Letters and sounds (vowels, consonants)",
+            "mr": "वर्ण विचार (स्वर, व्यंजने, स्वरादी)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-grammar.tense",
+          "name": {
+            "en": "Tense",
+            "mr": "काळ"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-mr.tl-literature",
+      "name": {
+        "en": "General knowledge of Marathi (Sulabhbharati, Classes 1-4)",
+        "mr": "1 ली ते 4 थी मराठी (सुलभभारती) विषयाशी संबंधित सामान्यज्ञान"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "mr-tl",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-mr.tl-literature.authors-pen-names",
+          "name": {
+            "en": "Writers' works and pen names",
+            "mr": "साहित्यिकांचे साहित्य व त्यांची टोपण नावे"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-mr.tl-literature.literary-gk",
+          "name": {
+            "en": "Literary general knowledge",
+            "mr": "साहित्य विषयक सामान्यज्ञान"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    }
+  ]
+}

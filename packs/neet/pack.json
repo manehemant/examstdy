@@ -1,0 +1,1726 @@
+{
+  "id": "neet",
+  "version": "2026.1",
+  "status": "beta",
+  "paused": true,
+  "names": {
+    "en": "NEET-UG",
+    "long": {
+      "en": "NEET (UG)"
+    }
+  },
+  "description": { "en": "Physics, Chemistry and Biology practice for NEET (UG)." },
+  "tagline": { "en": "Your white coat starts with today's set." },
+  "trademark": {
+    "mark": null,
+    "notice": {
+      "en": "This product is not affiliated with, endorsed by or approved by the National Testing Agency (NTA) or the National Medical Commission (NMC)."
+    }
+  },
+  "languages": {
+    "ui": [
+      "en",
+      "hi"
+    ],
+    "content": [
+      "en",
+      "hi"
+    ],
+    "bilingualToggle": true
+  },
+  "audience": {
+    "typicalAge": [
+      16,
+      20
+    ],
+    "minorsExpected": true,
+    "countries": [
+      "IN"
+    ]
+  },
+  "facts": {
+    "file": "packs/neet/facts.md",
+    "verifiedOn": "2026-11-13",
+    "sources": [
+      "neet26-ib",
+      "neet26-syl",
+      "neet26-reexam",
+      "neet26-measures",
+      "neet26-result",
+      "neet25-ib",
+      "ncert-bio11",
+      "ncert-bio12",
+      "sec-cbt2027"
+    ]
+  },
+  "sources": {
+    "neet26-ib": {
+      "title": "Information Bulletin, NEET (UG) 2026",
+      "body": "NTA",
+      "date": "2026-02-08",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf"
+    },
+    "neet26-syl": {
+      "title": "Syllabus for NEET (UG) 2026 (NMC UGMEB public notice dated 22.12.2025)",
+      "body": "NMC, published by NTA",
+      "date": "2025-12-22",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/01/202601081066816297.pdf"
+    },
+    "neet26-reexam": {
+      "title": "Public Notice: Conduct of Re-examination for NEET (UG) 2026",
+      "body": "NTA",
+      "date": "2026-05-15",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/05/20260515960654684.pdf"
+    },
+    "neet26-measures": {
+      "title": "Public Notice: Student-Friendly Measures Introduced for NEET (UG) 2026",
+      "body": "NTA",
+      "date": "2026-06-12",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/06/202606121235115637.pdf"
+    },
+    "neet26-result": {
+      "title": "Press Release: NTA Declares Result of NEET (UG) 2026",
+      "body": "NTA",
+      "date": "2026-07-16",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/07/20260716477215762.pdf"
+    },
+    "neet25-ib": {
+      "title": "Information Bulletin, NEET (UG) 2025 (dates the 180-compulsory pattern)",
+      "body": "NTA",
+      "date": "2025-02",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2025/02/2025020754.pdf"
+    },
+    "ncert-bio11": {
+      "title": "NCERT Biology Textbook for Class XI, contents (Reprint 2026-27)",
+      "body": "NCERT",
+      "date": "2026",
+      "url": "https://ncert.nic.in/textbook/pdf/kebo1ps.pdf"
+    },
+    "ncert-bio12": {
+      "title": "NCERT Biology Textbook for Class XII, contents (Reprint 2026-27)",
+      "body": "NCERT",
+      "date": "2026",
+      "url": "https://ncert.nic.in/textbook/pdf/lebo1ps.pdf"
+    },
+    "sec-cbt2027": {
+      "title": "News reports: NEET-UG to move to CBT from 2027 (Union Education Minister, 15 May 2026; NTA to Supreme Court)",
+      "body": "India Today NE; Medical Dialogues",
+      "date": "2026-05",
+      "secondary": true,
+      "url": "https://www.indiatodayne.in/national/story/neet-ug-to-go-fully-computer-based-from-2027-after-paper-leak-row-union-education-minister-dharmendra-pradhan-1392240-2026-05-15"
+    }
+  },
+  "exam": {
+    "conductingBody": "National Testing Agency (NTA); syllabus by National Medical Commission (NMC, UGMEB)",
+    "mode": "omr",
+    "modeText": "single day, single shift, pen and paper (OMR answer sheet)",
+    "mode2027": {
+      "value": "cbt",
+      "status": "announced by the Union Education Minister (15 May 2026) and reported as stated by NTA to the Supreme Court; no NTA notice or 2027 bulletin yet",
+      "secondary": true,
+      "source": [
+        "sec-cbt2027"
+      ],
+      "verifiedOn": "2026-11-13"
+    },
+    "date2026": "2026-05-03 (cancelled; re-examination held 2026-06-21)",
+    "timing2026": "14:00-17:00 IST in the bulletin; 14:00-17:15 IST for the 21 June 2026 re-examination (195-minute window incl. formalities)",
+    "languages": [
+      "as",
+      "bn",
+      "en",
+      "gu",
+      "hi",
+      "kn",
+      "ml",
+      "mr",
+      "or",
+      "pa",
+      "ta",
+      "te",
+      "ur"
+    ],
+    "languageRule": "English booklet, or bilingual English + Hindi, or English + chosen regional language (regional media only at centres in the listed states/UTs); medium cannot be changed; English version final.",
+    "eligibility": {
+      "minAge": "17 years on or before 31 December of the year of the NEET-UG examination",
+      "upperAge": null
+    },
+    "source": [
+      "neet26-ib",
+      "neet26-reexam",
+      "neet26-measures"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "onboarding": {
+    "stage": {
+      "options": [
+        "class11",
+        "class12",
+        "dropper"
+      ],
+      "levelPrior": {
+        "class11": "easy",
+        "class12": "medium",
+        "dropper": "medium-hard"
+      }
+    },
+    "examDate": true,
+    "target": {
+      "kind": "marks",
+      "min": 0,
+      "max": 720
+    }
+  },
+  "variants": [
+    {
+      "id": "2026",
+      "name": "NEET (UG) 2026 pattern",
+      "default": true,
+      "sectionScale": null,
+      "subjectScales": {
+        "phy": [
+          -45,
+          180
+        ],
+        "chem": [
+          -45,
+          180
+        ],
+        "bio": [
+          -90,
+          360
+        ]
+      },
+      "source": [
+        "neet26-ib"
+      ],
+      "verifiedOn": "2026-11-13"
+    }
+  ],
+  "syllabus": {
+    "banks": [
+      "phy",
+      "chem",
+      "bio"
+    ],
+    "bankFiles": {
+      "phy": "content/phy/syllabus.json",
+      "chem": "content/chem/syllabus.json",
+      "bio": "content/bio/syllabus.json"
+    },
+    "weighting": {
+      "estimated": true,
+      "official": false,
+      "method": "Not published by the conducting body. Estimated as the chapter's share of this pack's in-syllabus topics within its subject (topics = clauses of the official syllabus, see content/<bank>/syllabus.json); to be replaced by question-count shares once official papers are tagged.",
+      "verifiedOn": "2026-11-13"
+    },
+    "bands": {
+      "meaning": "band = [min, max] item toughness (question schema difficulty.toughness, 1-5) drawn for this pack's chapter; a platform choice, not an exam fact",
+      "default": [
+        1,
+        4
+      ]
+    },
+    "subjects": [
+      {
+        "id": "phy",
+        "bank": "phy",
+        "name": "Physics",
+        "topics": [
+          "phy.units-measurements",
+          "phy.kinematics",
+          "phy.laws-of-motion",
+          "phy.work-energy-power",
+          "phy.rotational-motion",
+          "phy.gravitation",
+          "phy.solids-fluids",
+          "phy.thermal-properties",
+          "phy.thermodynamics",
+          "phy.kinetic-theory",
+          "phy.oscillations",
+          "phy.waves",
+          "phy.electrostatics",
+          "phy.current-electricity",
+          "phy.magnetic-effects",
+          "phy.emi-ac",
+          "phy.em-waves",
+          "phy.ray-optics",
+          "phy.wave-optics",
+          "phy.dual-nature",
+          "phy.atoms-nuclei",
+          "phy.semiconductors",
+          "phy.experimental-skills"
+        ]
+      },
+      {
+        "id": "chem",
+        "bank": "chem",
+        "name": "Chemistry",
+        "topics": [
+          "chem.basic-concepts",
+          "chem.atomic-structure",
+          "chem.chemical-bonding",
+          "chem.thermodynamics",
+          "chem.solutions",
+          "chem.equilibrium",
+          "chem.redox-electrochemistry",
+          "chem.kinetics",
+          "chem.periodicity",
+          "chem.p-block",
+          "chem.d-f-block",
+          "chem.coordination",
+          "chem.purification-characterisation",
+          "chem.goc",
+          "chem.hydrocarbons",
+          "chem.haloalkanes",
+          "chem.oxygen-compounds",
+          "chem.nitrogen-compounds",
+          "chem.biomolecules",
+          "chem.practical"
+        ]
+      },
+      {
+        "id": "bio",
+        "bank": "bio",
+        "name": "Biology (Botany & Zoology)",
+        "topics": [
+          "bio.living-world",
+          "bio.biological-classification",
+          "bio.plant-kingdom",
+          "bio.animal-kingdom",
+          "bio.morphology-plants",
+          "bio.anatomy-plants",
+          "bio.animal-organisation",
+          "bio.cell",
+          "bio.biomolecules",
+          "bio.cell-cycle",
+          "bio.photosynthesis",
+          "bio.respiration-plants",
+          "bio.plant-growth",
+          "bio.breathing",
+          "bio.circulation",
+          "bio.excretion",
+          "bio.locomotion",
+          "bio.neural-control",
+          "bio.chemical-coordination",
+          "bio.plant-reproduction",
+          "bio.human-reproduction",
+          "bio.reproductive-health",
+          "bio.inheritance",
+          "bio.molecular-inheritance",
+          "bio.evolution",
+          "bio.health-disease",
+          "bio.microbes-welfare",
+          "bio.biotech-principles",
+          "bio.biotech-applications",
+          "bio.organisms-populations",
+          "bio.ecosystem",
+          "bio.biodiversity"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "id": "phy",
+        "name": "Physics",
+        "subjects": [
+          "phy"
+        ],
+        "domains": [
+          {
+            "id": "phy-mechanics",
+            "name": "Mechanics",
+            "topics": [
+              {
+                "id": "phy.units-measurements",
+                "subject": "phy",
+                "name": "Units and Measurements",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "phy.kinematics",
+                "subject": "phy",
+                "name": "Kinematics",
+                "class": 11,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.laws-of-motion",
+                "subject": "phy",
+                "name": "Laws of Motion",
+                "class": 11,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              },
+              {
+                "id": "phy.work-energy-power",
+                "subject": "phy",
+                "name": "Work, Energy and Power",
+                "class": 11,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.rotational-motion",
+                "subject": "phy",
+                "name": "System of Particles and Rotational Motion",
+                "class": 11,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              },
+              {
+                "id": "phy.gravitation",
+                "subject": "phy",
+                "name": "Gravitation",
+                "class": 11,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-matter-thermal",
+            "name": "Properties of Matter and Thermal Physics",
+            "topics": [
+              {
+                "id": "phy.solids-fluids",
+                "subject": "phy",
+                "name": "Properties of Solids and Liquids",
+                "class": 11,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.thermal-properties",
+                "subject": "phy",
+                "name": "Thermal Properties of Matter",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.thermodynamics",
+                "subject": "phy",
+                "name": "Thermodynamics",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.kinetic-theory",
+                "subject": "phy",
+                "name": "Kinetic Theory of Gases",
+                "class": 11,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-oscillations-waves",
+            "name": "Oscillations and Waves",
+            "topics": [
+              {
+                "id": "phy.oscillations",
+                "subject": "phy",
+                "name": "Oscillations",
+                "class": 11,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.waves",
+                "subject": "phy",
+                "name": "Waves",
+                "class": 11,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "phy-electromagnetism",
+            "name": "Electricity and Magnetism",
+            "topics": [
+              {
+                "id": "phy.electrostatics",
+                "subject": "phy",
+                "name": "Electrostatics",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.current-electricity",
+                "subject": "phy",
+                "name": "Current Electricity",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.magnetic-effects",
+                "subject": "phy",
+                "name": "Magnetic Effects of Current and Magnetism",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "phy.emi-ac",
+                "subject": "phy",
+                "name": "Electromagnetic Induction and Alternating Currents",
+                "class": 12,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6,
+                "partial": true
+              },
+              {
+                "id": "phy.em-waves",
+                "subject": "phy",
+                "name": "Electromagnetic Waves",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              }
+            ]
+          },
+          {
+            "id": "phy-optics",
+            "name": "Optics",
+            "topics": [
+              {
+                "id": "phy.ray-optics",
+                "subject": "phy",
+                "name": "Ray Optics",
+                "class": 12,
+                "weight": 0.052,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "phy.wave-optics",
+                "subject": "phy",
+                "name": "Wave Optics",
+                "class": 12,
+                "weight": 0.041,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "phy-modern",
+            "name": "Modern Physics and Electronics",
+            "topics": [
+              {
+                "id": "phy.dual-nature",
+                "subject": "phy",
+                "name": "Dual Nature of Radiation and Matter",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "phy.atoms-nuclei",
+                "subject": "phy",
+                "name": "Atoms and Nuclei",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "partial": true
+              },
+              {
+                "id": "phy.semiconductors",
+                "subject": "phy",
+                "name": "Semiconductor Electronics",
+                "class": 12,
+                "weight": 0.031,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              }
+            ]
+          },
+          {
+            "id": "phy-experimental",
+            "name": "Experimental Skills",
+            "topics": [
+              {
+                "id": "phy.experimental-skills",
+                "subject": "phy",
+                "name": "Experimental Skills",
+                "class": null,
+                "weight": 0.062,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chem",
+        "name": "Chemistry",
+        "subjects": [
+          "chem"
+        ],
+        "domains": [
+          {
+            "id": "chem-physical",
+            "name": "Physical Chemistry",
+            "topics": [
+              {
+                "id": "chem.basic-concepts",
+                "subject": "chem",
+                "name": "Some Basic Concepts of Chemistry",
+                "class": 11,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.atomic-structure",
+                "subject": "chem",
+                "name": "Atomic Structure",
+                "class": 11,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.chemical-bonding",
+                "subject": "chem",
+                "name": "Chemical Bonding and Molecular Structure",
+                "class": 11,
+                "weight": 0.072,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6
+              },
+              {
+                "id": "chem.thermodynamics",
+                "subject": "chem",
+                "name": "Chemical Thermodynamics",
+                "class": 11,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.solutions",
+                "subject": "chem",
+                "name": "Solutions",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.equilibrium",
+                "subject": "chem",
+                "name": "Equilibrium",
+                "class": 11,
+                "weight": 0.088,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 7
+              },
+              {
+                "id": "chem.redox-electrochemistry",
+                "subject": "chem",
+                "name": "Redox Reactions and Electrochemistry",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "partial": true
+              },
+              {
+                "id": "chem.kinetics",
+                "subject": "chem",
+                "name": "Chemical Kinetics",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "partial": true
+              }
+            ]
+          },
+          {
+            "id": "chem-inorganic",
+            "name": "Inorganic Chemistry",
+            "topics": [
+              {
+                "id": "chem.periodicity",
+                "subject": "chem",
+                "name": "Classification of Elements and Periodicity",
+                "class": 11,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2
+              },
+              {
+                "id": "chem.p-block",
+                "subject": "chem",
+                "name": "p-Block Elements",
+                "class": 12,
+                "weight": 0.012,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "partial": true
+              },
+              {
+                "id": "chem.d-f-block",
+                "subject": "chem",
+                "name": "d- and f-Block Elements",
+                "class": 12,
+                "weight": 0.036,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "chem.coordination",
+                "subject": "chem",
+                "name": "Coordination Compounds",
+                "class": 12,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              }
+            ]
+          },
+          {
+            "id": "chem-organic",
+            "name": "Organic Chemistry",
+            "topics": [
+              {
+                "id": "chem.purification-characterisation",
+                "subject": "chem",
+                "name": "Purification and Characterisation of Organic Compounds",
+                "class": 11,
+                "weight": 0.036,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3
+              },
+              {
+                "id": "chem.goc",
+                "subject": "chem",
+                "name": "Basic Principles of Organic Chemistry",
+                "class": 11,
+                "weight": 0.072,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 6,
+                "partial": true
+              },
+              {
+                "id": "chem.hydrocarbons",
+                "subject": "chem",
+                "name": "Hydrocarbons",
+                "class": 11,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.haloalkanes",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Halogens",
+                "class": 12,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "chem.oxygen-compounds",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Oxygen",
+                "class": 12,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5
+              },
+              {
+                "id": "chem.nitrogen-compounds",
+                "subject": "chem",
+                "name": "Organic Compounds Containing Nitrogen",
+                "class": 12,
+                "weight": 0.024,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "partial": true
+              },
+              {
+                "id": "chem.biomolecules",
+                "subject": "chem",
+                "name": "Biomolecules",
+                "class": 12,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4
+              },
+              {
+                "id": "chem.practical",
+                "subject": "chem",
+                "name": "Principles of Practical Chemistry",
+                "class": null,
+                "weight": 0.06,
+                "estimated": true,
+                "band": [
+                  1,
+                  3
+                ],
+                "topicCount": 5
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bio",
+        "name": "Biology (Botany & Zoology)",
+        "subjects": [
+          "bio"
+        ],
+        "domains": [
+          {
+            "id": "bio-diversity",
+            "name": "Diversity in Living World",
+            "topics": [
+              {
+                "id": "bio.living-world",
+                "subject": "bio",
+                "name": "The Living World",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "general"
+              },
+              {
+                "id": "bio.biological-classification",
+                "subject": "bio",
+                "name": "Biological Classification",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.plant-kingdom",
+                "subject": "bio",
+                "name": "Plant Kingdom",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.animal-kingdom",
+                "subject": "bio",
+                "name": "Animal Kingdom",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-structural",
+            "name": "Structural Organisation in Animals and Plants",
+            "topics": [
+              {
+                "id": "bio.morphology-plants",
+                "subject": "bio",
+                "name": "Morphology of Flowering Plants",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.anatomy-plants",
+                "subject": "bio",
+                "name": "Anatomy of Flowering Plants",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.animal-organisation",
+                "subject": "bio",
+                "name": "Structural Organisation in Animals",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-cell",
+            "name": "Cell Structure and Function",
+            "topics": [
+              {
+                "id": "bio.cell",
+                "subject": "bio",
+                "name": "Cell: The Unit of Life",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.biomolecules",
+                "subject": "bio",
+                "name": "Biomolecules",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.cell-cycle",
+                "subject": "bio",
+                "name": "Cell Cycle and Cell Division",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "botany"
+              }
+            ]
+          },
+          {
+            "id": "bio-plant-physiology",
+            "name": "Plant Physiology",
+            "topics": [
+              {
+                "id": "bio.photosynthesis",
+                "subject": "bio",
+                "name": "Photosynthesis in Higher Plants",
+                "class": 11,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.respiration-plants",
+                "subject": "bio",
+                "name": "Respiration in Plants",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.plant-growth",
+                "subject": "bio",
+                "name": "Plant Growth and Development",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "botany"
+              }
+            ]
+          },
+          {
+            "id": "bio-human-physiology",
+            "name": "Human Physiology",
+            "topics": [
+              {
+                "id": "bio.breathing",
+                "subject": "bio",
+                "name": "Breathing and Exchange of Gases",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.circulation",
+                "subject": "bio",
+                "name": "Body Fluids and Circulation",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.excretion",
+                "subject": "bio",
+                "name": "Excretory Products and their Elimination",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.locomotion",
+                "subject": "bio",
+                "name": "Locomotion and Movement",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.neural-control",
+                "subject": "bio",
+                "name": "Neural Control and Coordination",
+                "class": 11,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.chemical-coordination",
+                "subject": "bio",
+                "name": "Chemical Coordination and Integration",
+                "class": 11,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-reproduction",
+            "name": "Reproduction",
+            "topics": [
+              {
+                "id": "bio.plant-reproduction",
+                "subject": "bio",
+                "name": "Sexual Reproduction in Flowering Plants",
+                "class": 12,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.human-reproduction",
+                "subject": "bio",
+                "name": "Human Reproduction",
+                "class": 12,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.reproductive-health",
+                "subject": "bio",
+                "name": "Reproductive Health",
+                "class": 12,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-genetics-evolution",
+            "name": "Genetics and Evolution",
+            "topics": [
+              {
+                "id": "bio.inheritance",
+                "subject": "bio",
+                "name": "Principles of Inheritance and Variation",
+                "class": 12,
+                "weight": 0.048,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.molecular-inheritance",
+                "subject": "bio",
+                "name": "Molecular Basis of Inheritance",
+                "class": 12,
+                "weight": 0.053,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 5,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.evolution",
+                "subject": "bio",
+                "name": "Evolution",
+                "class": 12,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-human-welfare",
+            "name": "Biology and Human Welfare",
+            "topics": [
+              {
+                "id": "bio.health-disease",
+                "subject": "bio",
+                "name": "Human Health and Disease",
+                "class": 12,
+                "weight": 0.042,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 4,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.microbes-welfare",
+                "subject": "bio",
+                "name": "Microbes in Human Welfare",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "botany"
+              }
+            ]
+          },
+          {
+            "id": "bio-biotechnology",
+            "name": "Biotechnology and Its Applications",
+            "topics": [
+              {
+                "id": "bio.biotech-principles",
+                "subject": "bio",
+                "name": "Biotechnology: Principles and Processes",
+                "class": 12,
+                "weight": 0.011,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 1,
+                "strand": "zoology"
+              },
+              {
+                "id": "bio.biotech-applications",
+                "subject": "bio",
+                "name": "Biotechnology and its Applications",
+                "class": 12,
+                "weight": 0.032,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 3,
+                "strand": "zoology"
+              }
+            ]
+          },
+          {
+            "id": "bio-ecology",
+            "name": "Ecology and Environment",
+            "topics": [
+              {
+                "id": "bio.organisms-populations",
+                "subject": "bio",
+                "name": "Organisms and Populations",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.ecosystem",
+                "subject": "bio",
+                "name": "Ecosystem",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "botany"
+              },
+              {
+                "id": "bio.biodiversity",
+                "subject": "bio",
+                "name": "Biodiversity and Conservation",
+                "class": 12,
+                "weight": 0.021,
+                "estimated": true,
+                "band": [
+                  1,
+                  4
+                ],
+                "topicCount": 2,
+                "strand": "botany"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "source": [
+      "neet26-syl",
+      "ncert-bio11",
+      "ncert-bio12"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "paper": {
+    "mode": "omr",
+    "totalMinutes": 180,
+    "pwdExtraMinutes": 60,
+    "breaks": [],
+    "subjectOrder": [
+      "phy",
+      "chem",
+      "bio"
+    ],
+    "totalQuestions": 180,
+    "totalMarks": 720,
+    "sections": [
+      {
+        "id": "phy",
+        "name": "Physics",
+        "subject": "phy",
+        "count": 45,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 45
+        },
+        "marking": "neet-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "chem",
+        "name": "Chemistry",
+        "subject": "chem",
+        "count": 45,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 45
+        },
+        "marking": "neet-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        }
+      },
+      {
+        "id": "bio",
+        "name": "Biology (Botany & Zoology)",
+        "subject": "bio",
+        "count": 90,
+        "qtype": [
+          "mcq-single"
+        ],
+        "options": 4,
+        "attemptRule": {
+          "compulsory": 90
+        },
+        "marking": "neet-mcq",
+        "blueprint": {
+          "byChapterWeight": true,
+          "difficultyMix": null
+        },
+        "strandSplit": {
+          "botany": null,
+          "zoology": null,
+          "note": "not stated in the bulletin"
+        }
+      }
+    ],
+    "attemptRules": "180 compulsory questions in 180 minutes (no optional section since 2025)",
+    "attemptRulesSource": [
+      "neet26-ib",
+      "neet25-ib"
+    ],
+    "adaptivity": {
+      "kind": "none"
+    },
+    "tools": {
+      "calculator": "none",
+      "referenceSheet": false,
+      "periodicTable": false,
+      "omrSheet": true,
+      "roughWorkPages": 4
+    },
+    "source": [
+      "neet26-ib",
+      "neet26-measures"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "marking": {
+    "neet-mcq": {
+      "correct": 4,
+      "wrong": -1,
+      "blank": 0,
+      "anomalies": {
+        "multipleCorrect": "+4 to those who marked any correct option",
+        "allCorrect": "+4 to all who attempted",
+        "noneCorrectOrDropped": "+4 to all candidates who appeared, attempted or not"
+      },
+      "source": [
+        "neet26-ib"
+      ],
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "scoring": {
+    "model": "raw-marks",
+    "scales": [
+      {
+        "id": "total",
+        "min": -180,
+        "max": 720
+      },
+      {
+        "id": "phy",
+        "min": -45,
+        "max": 180
+      },
+      {
+        "id": "chem",
+        "min": -45,
+        "max": 180
+      },
+      {
+        "id": "bio",
+        "min": -90,
+        "max": 360
+      }
+    ],
+    "qualifying": {
+      "kind": "percentile",
+      "basis": "highest marks in the All India common merit list",
+      "minPercentile": {
+        "GEN": 50,
+        "GEN-EWS": 50,
+        "OBC-NCL": 40,
+        "SC": 40,
+        "ST": 40,
+        "PwBD-UR/EWS": 45,
+        "PwBD-SC/ST/OBC": 40
+      },
+      "note": "Central Government may lower the minimum for a year"
+    },
+    "tieBreak": [
+      "Biology marks/percentile",
+      "Chemistry",
+      "Physics",
+      "lower incorrect:correct ratio overall",
+      "same ratio in Biology",
+      "in Chemistry",
+      "in Physics",
+      "random process under an expert committee"
+    ],
+    "bands": {
+      "kind": "rank",
+      "table": null,
+      "label": "estimate"
+    },
+    "source": [
+      "neet26-ib"
+    ],
+    "verifiedOn": "2026-11-13"
+  },
+  "practice": {
+    "setLengths": [
+      5,
+      10,
+      20
+    ],
+    "defaultLength": 10,
+    "difficulties": [
+      "auto",
+      "mixed",
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "mixed": {
+      "id": "mixed",
+      "name": "Mixed"
+    },
+    "qtypeShare": {}
+  },
+  "levels": {
+    "ladder": [
+      "easy",
+      "medium",
+      "medium-hard",
+      "hard"
+    ],
+    "default": "medium"
+  },
+  "dashboard": {
+    "series": [
+      {
+        "key": "phy",
+        "color": "s1"
+      },
+      {
+        "key": "chem",
+        "color": "s2"
+      },
+      {
+        "key": "bio",
+        "color": "s3"
+      }
+    ],
+    "chartScale": {
+      "min": 0,
+      "max": 100,
+      "unit": "percent"
+    },
+    "thresholds": [],
+    "estimateCard": {
+      "total": "sum",
+      "showBand": false
+    }
+  },
+  "keys": {
+    "prefix": "xp.neet."
+  }
+}

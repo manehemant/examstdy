@@ -1,0 +1,36 @@
+{
+ "_draft_notes": [
+  "DRAFT v4 (social marketer, 2026-12-02, coordinator's instruction; owner 2026-12-02: 'OK publish the ads and turn it on. Make the entire workflow live'). New copy and new creative, so satprep-compliance-reviewer passes it before activation. Added PAUSED with add-ad into the existing ACTIVE v3 ad set: no new ad set, no budget change.",
+  "Hook: the landing-v2 'Prelims 5' (production 873d3b58). The link's ?q= opens this question first, flagged 'The question from the ad', then four of pack.json landing.five, then the score card (score with each question's paper's marking, then the newest verified published cut-off and Mains qualifiers). Checked in headless Chrome on production 2026-12-02.",
+  "Numbers: '72 seconds a question' is the landing's own sub line (pyq.papers: 100 questions in 120 minutes, for both UPSC gs1 and MPSC GS Paper I). The cut-off is named by year and category only; the card shows the figure and links its source. 'since 2016' and 'toughest' are the landing's own title (compliance GO 2026-11-29/30). No 'X% got it right' or 'most aspirants' figure: the landing shows none.",
+  "No disclaimer, age or coverage line; no 'official'; no rank, selection or score promise. English only: Marathi creative variants stay off until a native review (launch plan G7/V4). The landing text is English too.",
+  "Image is 4:5 (1080x1350) for every placement, Instagram Feed included: these questions don't fit a 1080x1080 square at large text sizes. Answer not shown. Rendered by ads/artwork/render-ads-v4.js.",
+  "Item: mh-gs:yw4j5aqht4, MPSC Prelims 2023, GS Paper I, Q32 (set A), content/mh-gs/mpsc-pyq-2023.jsonl; key from MPSC's final answer key, Paper 1, published 18-07-2023 (key_source official); level hard (toughness 4); approved; no dispute or factCheck; validUntil null; payload live (content-dist/q/yw4j5aqht4.json). One of landing.five, so the landing shows exactly the five, this one first.",
+  "Ad set: MPSC IG 120251134747370061 (campaign 120251134747320061), Instagram Feed. MPSC FB stays off (owner's choice)."
+ ],
+ "name": "in-starter-mpsc-2612",
+ "ad_name": "b-v4",
+ "headline": "The MPSC Prelims 5: how many can you get?",
+ "primary_text": "MPSC Prelims 2023, GS Paper I, Q32: why is the Sahyadri range curved at so many places? On the day you get 72 seconds a question. Answer it, then four more of the toughest questions from MPSC's recent Prelims papers, and see your score with MPSC's negative marking against the 2026 Open General cut-off. We prepare you for questions like this. Try all five, then sign up free to see why each answer is right.",
+ "description": "Five real past-paper questions. Your score.",
+ "cta": "SIGN_UP",
+ "image": "marketing/examstdy/ads/artwork/mpsc-v4-feed-1080x1350.png",
+ "link": "https://examstdy.com/mpsc-pre/?q=yw4j5aqht4&utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=in-starter-mpsc-2612&utm_content=b-v4",
+ "age_min": 19,
+ "age_max": 38,
+ "geo": {
+  "regions": [
+   {
+    "key": "1735"
+   }
+  ]
+ },
+ "placements": {
+  "publisher_platforms": [
+   "instagram"
+  ],
+  "instagram_positions": [
+   "stream"
+  ]
+ }
+}

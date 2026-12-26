@@ -1,0 +1,3 @@
+{
+  "no-psat89-test.js": "one check, in the SAT workspace only (paused 2026-12-08, no address serves it): at 360px with Large text Settings' test select is 3px too narrow for \"PSAT/NMSQT® & PSAT™ 10\". The rest of the suite (no PSAT 8/9 on any served page, College Board notice) passes and is live compliance, so it stays."
+}

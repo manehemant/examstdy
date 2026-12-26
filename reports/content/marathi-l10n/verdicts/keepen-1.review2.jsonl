@@ -1,0 +1,26 @@
+{"id":"msse-intel:1tt48mfe6d","verdict":"pass","checked":"Figure code table viewed: A=circle, B=boxed cross, C=x, F, L=triangle, M=slashed circle, P=down arrow, R=black square, T=+; Marathi stimulus matches English, nothing added.","note":"Set stimulus pass."}
+{"id":"msse-intel:elp7b7mdqo","verdict":"pass","checked":"LAMB = L▽ A○ M⦸ B⊠ = option 2 (index 1) per figure; Marathi stem adds only 'in English / code that word' clarification.","note":"Pass; clear that the word is English."}
+{"id":"msse-intel:nu3l3w6rri","verdict":"pass","checked":"Decoded ↓○■+ = PART via figure, index 0 correct; options unchanged Latin.","note":"Pass."}
+{"id":"msse-intel:fgi7pfrxny","verdict":"pass","checked":"Counted 4-letter words: Take, care, bind, your, song = 5 (index 0); poem kept in English, options number words translated.","note":"Pass."}
+{"id":"msse-intel:x7bkj5ynp4","verdict":"pass","checked":"KNOWLEDGE (9), middle 5th = L, neighbours W and E = indices 1,2; letters unchanged, 'choose two' kept.","note":"Pass."}
+{"id":"msse-intel:gju4jmotow","verdict":"pass","checked":"GERMINATION (11), 6th N, 2nd to right = 8th T, index 1.","note":"Pass."}
+{"id":"msse-intel:z0wfhmwdi2","verdict":"pass","checked":"Codes MAT 427, CAN 584, NOT 597 copied exactly; added only 'English word' clarification.","note":"Set stimulus pass."}
+{"id":"msse-intel:x34b3gwl7x","verdict":"pass","checked":"REOM -> MORE; OR = 2nd and 3rd letters, index 1; ordinal options translated.","note":"Pass."}
+{"id":"msse-intel:hkosnw7nff","verdict":"pass","checked":"Divine/Deity/God vs Ghost, index 3; English words kept, says English words.","note":"Pass."}
+{"id":"msse-intel:uz18ehpkyf","verdict":"pass","checked":"Cause:Reason (synonyms) so Perfect:Ideal, index 3; analogy kept in English.","note":"Pass."}
+{"id":"msse-intel:bmtgnvlc56","verdict":"pass","checked":"A=4 (common to 427/584), T=7, N=5, so M=2, C=8, O=9; C = 8 is index 2.","note":"Pass."}
+{"id":"msse-intel:avazdusjj9","verdict":"pass","checked":"2+8-7=3, index 1; stem identical to English.","note":"Pass."}
+{"id":"msse-intel:lmnb4uoqda","verdict":"pass","checked":"CHANDRAYAAN has 11 letters, 3rd last is 9th A, left Y, right A = indices 1,2; order right/left kept as in English.","note":"Pass."}
+{"id":"msse-intel:5lywalg53b","verdict":"pass","checked":"'Made efforts' = to try hard, 'no use' = in vain, indices 2,3; English options kept.","note":"Pass; English phrase 'keep abreast' is odd but not a defect of the key."}
+{"id":"msse-intel:sudpwhqnwm","verdict":"pass","checked":"King Lear by Shakespeare, index 3; explanation faithfully carries the R. S./R. L. Stevenson misprint note.","note":"Pass. English defect: 'R. S. Stevenson' should be R. L. Stevenson (harmless to key). Hint names Hamlet/Macbeth, as English does; mild but not the answer word."}
+{"id":"msse-intel:zw1b9rx1kz","verdict":"pass","checked":"Cricket:pitch = game:place of play; Wrestling:Arena (index 3) matches key; Marathi mirrors English explanation including the ring/akhada remark.","note":"Pass. English defect: the true venue is a ring, so 'Arena' is the best of the offered options only; explanation already acknowledges it."}
+{"id":"msse-intel:bl8qfhhql7","verdict":"pass","checked":"Shift +3 (SUN->VXQ, TON->WRQ); VEX -3 = SBU, index 0.","note":"Pass."}
+{"id":"msse-intel:xoqnb9fhnb","verdict":"pass","checked":"Opposite of YES = NO; +3 gives QR, index 1.","note":"Pass. English defect: stem does not state the code; it silently relies on the previous question (Marathi and explanation say 'previous question' as English does)."}
+{"id":"msse-intel:kyls27bjde","verdict":"pass","checked":"Health is wealth = good health is real wealth / as important as wealth, indices 0,1; English option sentences kept.","note":"Pass."}
+{"id":"msse-intel:tgom8s7y2x","verdict":"pass","checked":"H=5, D=3, A=2, E=1, S=4, I=9, so HIS = 594, index 2.","note":"Pass."}
+{"id":"msse-intel:0s4m2ntufm","verdict":"pass","checked":"S=4, A=2, I=9, D=3 so 4293 = SAID, index 3.","note":"Pass."}
+{"id":"msse-intel:yuupbn39o7","verdict":"pass","checked":"Opposite of beautiful = ugly: U21 G7 L12 Y25, index 2; editor's note translated, A=1 kept.","note":"Pass."}
+{"id":"msse-intel:2sghyg5bjr","verdict":"pass","checked":"talented/intelligent/bright vs dull, index 1.","note":"Pass."}
+{"id":"msse-intel:6tbpla7efv","verdict":"pass","checked":"Malgudi Days: R.K. Narayan so Broken Wings: Sarojini Naidu, index 2; English titles/names kept.","note":"Pass. English defect: actual title is 'The Broken Wing', not 'Broken Wings'."}
+{"id":"msse-intel:602ry0uf83","verdict":"pass","checked":"T L E O D E F C = COLD FEET (8 letters, all used), meaning becomes nervous, index 1; meaning options translated, letters Latin.","note":"Pass. English stem refers to a figure but there is none (letters are listed in text); same in Marathi."}
+{"id":"msse-intel:670sowez0y","verdict":"pass","checked":"INCOMPREHENSIBILITIES (21 letters) has I at 1,13,15,17,19 = 5, index 0.","note":"Pass."}

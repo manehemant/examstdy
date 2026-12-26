@@ -1,0 +1,95 @@
+== Duplicates ==
+reading {"items":28729,"distinctContent":28729,"redundantCopies":0,"groups":0,"largestGroup":0,"groupsTaggedTwoDifficulties":0,"distinctPassageStem":28729,"itemsSharingPassageStem":0}
+writing {"items":29054,"distinctContent":19552,"redundantCopies":9502,"groups":2916,"largestGroup":24,"groupsTaggedTwoDifficulties":0,"distinctPassageStem":9619,"itemsSharingPassageStem":21431}
+math {"items":17745,"distinctContent":13727,"redundantCopies":4018,"groups":1604,"largestGroup":29,"groupsTaggedTwoDifficulties":37,"distinctPassageStem":10944,"itemsSharingPassageStem":8360}
+
+== Key position (A,B,C,D) == {"reading":[7080,7124,7219,7306],"writing":[7322,7215,7373,7144],"math":[3226,3140,3100,3152]}
+
+== Writing distinct prompts by level == {"easy":737,"medium":7362,"hard":1488}
+
+== Reading shapes == {"other|main-idea":16,"other|vocabulary":11,"other|detail":3,"other|inference":13,"other|purpose":8,"other|tone":4,"A|main-idea":3385,"C|main-idea":1608,"A|vocabulary":3386,"C|vocabulary":1609,"B|inference":2437,"A|inference":2555,"B|detail":2483,"C|detail":1267,"A|purpose":3747,"B|tone":2497,"other|cross-text":1200,"other|evidence-text":1300,"other|evidence-data":1200}
+
+== Math recompute == {"ok":12590,"wrong":43,"skip":5112}
+
+== Cues (per section|topic: n, key longest by >30%, key verbatim in passage, only key verbatim) ==
+  reading|main-idea            5009 5002 99.9% 0 0
+  reading|vocabulary           5006 1138 22.7% 3386 3386
+  reading|detail               3753 184 4.9% 956 956
+  reading|inference            5005 8 0.2% 0 0
+  reading|purpose              3755 5 0.1% 0 0
+  reading|tone                 2501 155 6.2% 0 0
+  reading|cross-text           1200 4 0.3% 4 4
+  reading|evidence-text        1300 0 0.0% 0 0
+  reading|evidence-data        1200 0 0.0% 0 0
+  writing|grammar              6258 1 0.0% 0 0
+  writing|structure            5012 167 3.3% 0 0
+  writing|punctuation          5405 0 0.0% 0 0
+  writing|word-choice          5005 444 8.9% 0 0
+  writing|style                4014 0 0.0% 0 0
+  writing|transitions          1860 150 8.1% 0 0
+  writing|synthesis            1500 0 0.0% 0 0
+  math|linear-equations        965 1 0.1% 0 0
+  math|geometry                1080 38 3.5% 0 0
+  math|percentages             707 0 0.0% 0 0
+  math|algebra                 607 0 0.0% 0 0
+  math|arithmetic              762 14 1.8% 0 0
+  math|functions               607 0 0.0% 0 0
+  math|numbers                 532 0 0.0% 0 0
+  math|ratios                  503 20 4.0% 0 0
+  math|exponents               806 0 0.0% 0 0
+  math|statistics              605 0 0.0% 0 0
+  math|systems                 503 0 0.0% 0 0
+  math|quadratics              555 108 19.5% 0 0
+  math|probability             653 7 1.1% 0 0
+  math|geo-figures             822 12 1.5% 0 0
+  math|line-graphs             415 4 1.0% 0 0
+  math|parabola-graphs         537 0 0.0% 0 0
+  math|scatterplots            810 0 0.0% 0 0
+  math|data-displays           581 0 0.0% 0 0
+  math|two-way-tables          568 1 0.2% 0 0
+
+== Fault counters ==
+  dup-exact-writing                                    9502 wa0f3ff9001 w2be49752e5 web44f874fa wd14bf50d6a
+  dup-exact-math                                       4018 mda02f066ea m6ee977b233 m61dcd640a1 m439a3de44a
+  no-difficulty-tag                                    109 wfeba3a95da wa5c40cd196 w2d48cc7622 w5327d9f6d5
+  root-set-distractors-equal                           5 mf6a2d3bbb3 m3ea7aa0727 m33e8c4ef32 m05d3ec9578
+  choices-equivalent-math                              17 mf6a2d3bbb3 m4cd8cf1f8b m5fcd7aebab mf3fa7a31c3
+  CRITICAL-key-root-set-equals-another-choice          9 m4cd8cf1f8b m5fcd7aebab mf3fa7a31c3 mafbc8cb113
+  choice-repeats-same-root                             9 m4cd8cf1f8b m5fcd7aebab mf3fa7a31c3 mafbc8cb113
+  key-much-longer-than-others-reading                  6496 ra7c78fe079 r7aa6479f3c r858612ee1f r97aa702e4a
+  reading-key-copied-verbatim-from-passage             4346 r5c30bf1ca5 r1568066223 rcc0d29a4fc r60b33fd577
+  key-much-longer-than-others-writing                  762 w5bb3a34ae7 w37ebbbe0d8 wdd94d3b35f wee6a1b9975
+  math-explanation-never-states-key                    40 m3ff9634331 maeadae4b79 meaf9e8abb9 m62406c31ec
+  lint-space-before-punct                              3 r3c80e4ef7e rde88d263be w56be3fa930
+  lint-a-before-vowel                                  323 r2449d0e1e7 r1beccc58cb ra42f1b4f2c redc849635c
+  math-caret-exponent-shown-raw                        1201 m1076bcdfc2 m3b4badb25e me3261e0a93 mbb839a13e7
+  lint-plus-zero                                       9 m24c4b4b914 m84a79cc7fd m3cea936c70 m45a789dbb8
+  math-negative-exponent-unparenthesized               250 me3261e0a93 m7627e90afd m51ebe4b03c m83fb1e2e4d
+  ratio-not-in-lowest-terms                            114 maf5f93b7bf mdd72292254 mf50cbd1af8 m0c70c12b05
+  math-plain-text-fraction-division                    34 me19a521131 mcd44e9aecc m68820a18de m3ab83f4846
+  rdA-main-idea-key-ungrammatical-splice               3385 r3af67ab33d ref1576c01a rd601faa1a1 rd4510c7fc6
+  rdC-invented-history-about-real-custom               4484 rb9d6ee5b81 r29d2e755df rb89608fb45 rc0bc0783bd
+  rdC-main-idea-key-overgeneralizes-one-custom         1608 rb9d6ee5b81 r29d2e755df rb89608fb45 rc0bc0783bd
+  rdC-passage-self-contradicts-(apparent|enduring)     918 r1b588d5b15 r286072a28e rb72c7c1736 r50a8328ea6
+  rdC-modern-invention-distractor-arguably-true        541 r8e90291281 r5775565460 rb72c7c1736 r50a8328ea6
+  rdA-vocab-term-defined-verbatim-in-passage           3386 r5c30bf1ca5 r1568066223 rcc0d29a4fc r60b33fd577
+  rdA-inference-same-key-every-item                    2555 r2849b7921a rf9ac2af4c5 r7250c5f587 r138382a917
+  rdB-embarrassed-inference-unsupported-no-laugh       106 r32e82f611e rf29a49f335 r938b2aa9dd r01578c99d5
+  rdA-purpose-same-key-every-item                      3747 r853a08162b r99ab5bafc3 r010cce6c8a r8e2a0ee5ab
+  math-recompute-mismatch                              43 m4cd8cf1f8b m5fcd7aebab mf3fa7a31c3 mafbc8cb113
+
+== Top reused keys ==
+  3747 reading|purpose|name and define the pattern the passage has just described
+  2555 reading|inference|is now viewed very differently than it once was
+  1620 writing|grammar|is
+  1608 reading|main-idea|the original reason behind many long-running customs is often forgotten even as the custom itself persists
+  750 writing|punctuation|morning;
+  746 writing|punctuation|early, and
+  608 writing|punctuation|After finishing the report,
+  587 writing|grammar|than
+  533 writing|grammar|among
+  528 writing|grammar|me
+  514 writing|grammar|have finished
+  477 writing|grammar|except
+
+wrote reports/content/2026-10-07-bank-checks.json

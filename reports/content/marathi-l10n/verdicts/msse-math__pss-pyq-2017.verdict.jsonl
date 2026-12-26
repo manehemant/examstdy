@@ -1,0 +1,49 @@
+{"id": "msse-math:24j7a326ms", "verdict": "pass", "note": ""}
+{"id": "msse-math:xzth2mm8la", "verdict": "pass", "note": ""}
+{"id": "msse-math:q0c6luwicu", "verdict": "pass", "note": ""}
+{"id": "msse-math:cks5vidam1", "verdict": "fix", "fix": {"hint": "मुलींची संख्या मुलग्यांच्या संख्येच्या रूपात लिहा आणि एकूण संख्या वापरा."}, "note": "Hint said 'write the girls in the boys' number' (संख्येत लिहा); 'in terms of' is संख्येच्या रूपात."}
+{"id": "msse-math:fcbt55ucut", "verdict": "pass", "note": ""}
+{"id": "msse-math:yo2nq1fxdq", "verdict": "pass", "note": ""}
+{"id": "msse-math:rhu9ckfrl9", "verdict": "pass", "note": ""}
+{"id": "msse-math:abzcmtq94x", "verdict": "fix", "fix": {"hint": "नवा दर आणि नवा खप यांच्या गुणाकाराची जुन्या गुणाकाराशी तुलना करा."}, "note": "Hint ungrammatical: the object of तुलना needs the genitive (यांच्या गुणाकाराची)."}
+{"id": "msse-math:v5p5v2oxlk", "verdict": "pass", "note": ""}
+{"id": "msse-math:rcb4xcobrg", "verdict": "pass", "note": ""}
+{"id": "msse-math:pcis5o3tre", "verdict": "pass", "note": ""}
+{"id": "msse-math:bizq82jyel", "verdict": "pass", "note": "Stem 'वाढेत' is the booklet's own typo, confirmed on scan p.16. Booklet says धातूचा ठोकळा (metal block)."}
+{"id": "msse-math:fyzyu3tqup", "verdict": "pass", "note": ""}
+{"id": "msse-math:zez95kbl7b", "verdict": "pass", "note": ""}
+{"id": "msse-math:d7h8i7385n", "verdict": "pass", "note": ""}
+{"id": "msse-math:opx2dd3ebt", "verdict": "fix", "fix": {"explanation": "डझनामागे नफा 225 − 200 = 25 रु. (200 रु. वर), म्हणून 25 ÷ 200 × 100 = 12.5%. डझनांच्या संख्येमुळे टक्केवारी बदलत नाही."}, "note": "Explanation dropped the English point that the number of dozens does not change the percentage; added."}
+{"id": "msse-math:sbwbkrbejq", "verdict": "pass", "note": ""}
+{"id": "msse-math:xt08aknt7y", "verdict": "pass", "note": ""}
+{"id": "msse-math:ltdy1wv8qa", "verdict": "fix", "fix": {"hint": "प्रत्येक बाह्यकोनावरून त्याच्या लगतचा आंतरकोन काढा, मग त्रिकोणाच्या कोनांची बेरीज वापरा."}, "note": "Hint gave only a fact and dropped the second step (use the triangle's angle sum); now matches the English method."}
+{"id": "msse-math:9xmr1twg00", "verdict": "pass", "note": ""}
+{"id": "msse-math:5zoc4iy2vl", "verdict": "pass", "note": ""}
+{"id": "msse-math:xev3gjaiwk", "verdict": "pass", "note": ""}
+{"id": "msse-math:x04tiz6hgs", "verdict": "pass", "note": ""}
+{"id": "msse-math:ujmd9e1jy8", "verdict": "pass", "note": ""}
+{"id": "msse-math:ej6ednh3fe", "verdict": "pass", "note": ""}
+{"id": "msse-math:lt8n6h6uhg", "verdict": "pass", "note": ""}
+{"id": "msse-math:j9uuawyuxz", "verdict": "pass", "note": ""}
+{"id": "msse-math:5inpty4wt0", "verdict": "pass", "note": "Stem 'कोणते विधाने' is as printed, confirmed on scan p.22."}
+{"id": "msse-math:9do982bt44", "verdict": "pass", "note": ""}
+{"id": "msse-math:ik8expyl8q", "verdict": "pass", "note": ""}
+{"id": "msse-math:2129ubzvhu", "verdict": "pass", "note": ""}
+{"id": "msse-math:ivcnasrat2", "verdict": "pass", "note": ""}
+{"id": "msse-math:myllyy6m90", "verdict": "fix", "fix": {"explanation": "सभागृहाच्या जमिनीचे क्षेत्रफळ 20 × 17 = 340 चौमी. एक फरशी 0.5 × 0.5 = 0.25 चौमी. फरशा = 340 ÷ 0.25 = 1360."}, "note": "Explanation called the 20 × 17 floor area फरशीचे क्षेत्रफळ ('area of a tile'), which is wrong; now 'the hall floor's area'. Stem wording बसवायचा checked on scan p.24: printed so."}
+{"id": "msse-math:j1kgkqdelw", "verdict": "fix", "fix": {"hint": "दोरीचे चित्र काढा आणि कापांच्या जागी खुणा करा."}, "note": "Hint 'दोरी काढा' reads as 'take out the rope'; it should be 'draw a picture of the rope'. Also fixed the grammar of 'mark the cuts'."}
+{"id": "msse-math:gbzwqzmne1", "verdict": "pass", "note": ""}
+{"id": "msse-math:56yd1xxsfv", "verdict": "pass", "note": ""}
+{"id": "msse-math:hp4crxbn15", "verdict": "pass", "note": ""}
+{"id": "msse-math:w3xaooetsk", "verdict": "pass", "note": ""}
+{"id": "msse-math:4yw3nrqibx", "verdict": "pass", "note": ""}
+{"id": "msse-math:e05sjjw7rd", "verdict": "pass", "note": ""}
+{"id": "msse-math:4htygmybmx", "verdict": "pass", "note": ""}
+{"id": "msse-math:h2b9yjwgb6", "verdict": "pass", "note": ""}
+{"id": "msse-math:j0f20o18iz", "verdict": "pass", "note": ""}
+{"id": "msse-math:j5lt4yvvhq", "verdict": "pass", "note": ""}
+{"id": "msse-math:5ooljgu9j5", "verdict": "pass", "note": ""}
+{"id": "msse-math:6nid3i9a10", "verdict": "fix", "fix": {"explanation": "35° + 55° = 90°, म्हणून ते कोटिकोन. संलग्न कोनांसाठी सामाईक शिरोबिंदू आणि सामाईक भुजा दोन्ही हवेत; कोन असमान असल्याने ते विरुद्ध कोन नाहीत, आणि बेरीज 180° नसल्याने पूरक कोनही नाहीत."}, "note": "Explanation contained a leaked editorial bracket '[इंग्रजी प्रश्नात: ...]' and a note about the English stem in the middle of the text; cleaned up. Marathi stem 'एकच शिरोबिंदू नसलेल्या' (not having a common vertex, unlike the English) is as printed, confirmed on scan p.28; the key (complementary) holds either way."}
+{"id": "msse-math:5xaxxzy5yx", "verdict": "pass", "note": ""}
+{"id": "msse-math:oorrnrhlcy", "verdict": "pass", "note": ""}
+{"id": "msse-math:ktcu1r16px", "verdict": "pass", "note": ""}

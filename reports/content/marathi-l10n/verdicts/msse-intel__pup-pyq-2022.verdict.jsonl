@@ -1,0 +1,48 @@
+{"id": "msse-intel:7qclaajls7", "verdict": "pass", "note": ""}
+{"id": "msse-intel:h2si98c060", "verdict": "pass", "note": "Booklet uses its own Marathi sentence; letter counts and key verified (2 two-letter vs 3 four-letter words: less by 1)."}
+{"id": "msse-intel:z66z2v1b3i", "verdict": "pass", "note": ""}
+{"id":"msse-intel:w27jbvei3a","verdict":"fix","fix":{"explanation":"ज्या 5 च्या आधी 3 आहे असे 5 शोधा: 7 वेळा. त्यांपैकी एकदा 5 नंतर 4 आहे (3 5 4), ते वगळा. 7 − 1 = 6 वेळा."},"note":"CONTENT DEFECT in English explanation too: series has 7 fives preceded by 3 (not 8) and only one (positions 23-24) followed by 4 (not two); key 6 is right. English explanation needs the same correction. EARLIER FIGURE-CHECKED REVIEW (checkpoint, verdict flag): English explanation is wrong (Marathi mirrors it): the series (checked against booklet text layer) has 7 occurrences of '3 5', not 8, and only one is followed by 4 (positions 22-24), not two; the cited '13th-14th' place is '5 4' preceded by 6. Answer 6 (key) is still right: 7 − 1 = 6. Suggested Marathi once English is corrected: 'ज्या 5 च्या आधी 3 आहे असे 5 शोधा: 7 वेळा. त्यांपैकी फक्त एकदा 5 नंतर 4 आहे (3 5 4), ते वगळा. 7 − 1 = 6 वेळा.' Still open: the English explanation needs the content fix; the Marathi here follows the English."}
+{"id": "msse-intel:903xabc686", "verdict": "pass", "note": ""}
+{"id": "msse-intel:22bt3zy838", "verdict": "pass", "note": ""}
+{"id": "msse-intel:e3r7g1ef71", "verdict": "pass", "note": ""}
+{"id": "msse-intel:8xd7zb60md", "verdict": "pass", "note": ""}
+{"id": "msse-intel:z6kugd9ddi", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ch2zcfi08s", "verdict": "pass", "note": ""}
+{"id": "msse-intel:fpjtgj3mqz", "verdict": "pass", "note": ""}
+{"id": "msse-intel:q2g14on5jz", "verdict": "pass", "note": ""}
+{"id": "msse-intel:pnqxaj3z07", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zxqsdpqkr0", "verdict": "pass", "note": ""}
+{"id": "msse-intel:x4hbhbdl8q", "verdict": "pass", "note": ""}
+{"id": "msse-intel:h76siidlpt", "verdict": "pass", "note": ""}
+{"id": "msse-intel:0fe4mal733", "verdict": "pass", "note": ""}
+{"id": "msse-intel:dqzlmdo5i3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:slue6fyj9m", "verdict": "pass", "note": "Marathi explanation justifies the husband from the booklet's 'सौ.'; same count 9."}
+{"id": "msse-intel:gbxamkq816", "verdict": "pass", "note": "'येण्याऱ्या' is as printed in the booklet directions (text layer '¶oÊ¶mè¶m')."}
+{"id": "msse-intel:mliicpm697", "verdict": "pass", "note": ""}
+{"id": "msse-intel:0f9c5rey3f", "verdict": "pass", "note": ""}
+{"id": "msse-intel:azedly60be", "verdict": "pass", "note": ""}
+{"id": "msse-intel:2jg8fydvxy", "verdict": "pass", "note": ""}
+{"id": "msse-intel:smkicx5ek5", "verdict": "pass", "note": ""}
+{"id": "msse-intel:nj8qedh319", "verdict": "pass", "note": ""}
+{"id": "msse-intel:08oy3ozib2", "verdict": "pass", "note": ""}
+{"id": "msse-intel:b75xyi6saf", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zigi5o4lb1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:t3ch84850f", "verdict": "pass", "note": "Booklet has its own Marathi set (synonyms of शत्रु; options वपू, द्वेष, संगर, रिपू confirmed in text layer). Booklet prints 'हातो' in the Q56-60 directions (text layer p.21 reads 'V¶ma hmVmo'); the explanation's misprint note is correct."}
+{"id": "msse-intel:toh5wmlvx6", "verdict": "pass", "note": "Booklet prints 'हातो' in the Q56-60 directions (text layer p.21 reads 'V¶ma hmVmo'); the explanation's misprint note is correct."}
+{"id": "msse-intel:xft1bewk1z", "verdict": "pass", "note": "Booklet prints 'हातो' in the Q56-60 directions (text layer p.21 reads 'V¶ma hmVmo'); the explanation's misprint note is correct."}
+{"id": "msse-intel:ann2hodhb4", "verdict": "pass", "note": "Booklet prints 'हातो' in the Q56-60 directions (text layer p.21 reads 'V¶ma hmVmo'); the explanation's misprint note is correct."}
+{"id": "msse-intel:3vw1xjeimq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:qsxi3ivhwc", "verdict": "pass", "note": ""}
+{"id": "msse-intel:lm9wh4ujla", "verdict": "pass", "note": ""}
+{"id": "msse-intel:n0sknittag", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5iltxj0f9x", "verdict": "pass", "note": ""}
+{"id": "msse-intel:lfmaetibz2", "verdict": "pass", "note": ""}
+{"id": "msse-intel:xjdj6ic6k9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:xbobihew1w", "verdict": "pass", "note": ""}
+{"id": "msse-intel:pxr0fkr0xm", "verdict": "pass", "note": ""}
+{"id": "msse-intel:g0jjklhk9b", "verdict": "pass", "note": "'विरूद्धालिंगी' and the mid-sentence line break follow the booklet's printed line wrap (p.29); left as transcribed."}
+{"id": "msse-intel:7xuhmsrhgh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:s1h3wc4lkc", "verdict": "pass", "note": ""}
+{"id": "msse-intel:0vw3lifz1t", "verdict": "pass", "note": ""}
+{"id": "msse-intel:28q7ac1zf3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:cbg22dk61h", "verdict": "pass", "note": "Booklet option 3 says 'एकाच डब्यात' (one box) where English says 'bag'; explanation covers it."}

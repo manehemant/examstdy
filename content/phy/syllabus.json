@@ -1,0 +1,1610 @@
+{
+  "bank": "phy",
+  "schema": 1,
+  "name": {
+    "en": "Physics"
+  },
+  "updated": "2026-11-13",
+  "owner": "xp-exam-pattern-analyst",
+  "note": "Shared Physics syllabus for jee-main, neet and jee-adv. Chapters follow the NTA/NMC units (Unit 7 split into solids-fluids and thermal-properties, Unit 10 into oscillations and waves, Unit 16 into ray-optics and wave-optics); topics follow the official syllabus clauses. Each topic's \"in\" lists the packs whose official syllabus covers it. \"refs\" gives the official unit per pack; \"ncert\" the NCERT Physics book and chapter (keph1/keph2 = Class XI parts 1-2, leph1/leph2 = Class XII parts 1-2). Mapping of JEE Advanced clauses onto these topics is the analyst's reading of the brochure, see packs/jee-adv/facts.md. Extends the E2.1 placeholder: its chapter and topic ids are kept.",
+  "inCodes": {
+    "jee-main": "JEE Main 2027 syllabus (NTA)",
+    "neet": "NEET (UG) 2026 syllabus (NMC)",
+    "jee-adv": "JEE (Advanced) 2026 syllabus (IIT brochure; the 2027 brochure is not out yet)"
+  },
+  "sources": [
+    {
+      "id": "jm27-syl",
+      "title": "Syllabus for JEE (Main) 2027",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf"
+    },
+    {
+      "id": "neet26-syl",
+      "title": "Syllabus for NEET (UG) 2026 (NMC UGMEB public notice dated 22.12.2025)",
+      "body": "NMC, published by NTA",
+      "date": "2025-12-22",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/01/202601081066816297.pdf"
+    },
+    {
+      "id": "ja26-ib",
+      "title": "JEE (Advanced) 2026 Information Brochure",
+      "body": "IIT Roorkee (organising institute 2026) for the Joint Admission Board",
+      "date": "2026",
+      "url": "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"
+    }
+  ],
+  "groups": [
+    {
+      "id": "phy-mechanics",
+      "name": {
+        "en": "Mechanics"
+      }
+    },
+    {
+      "id": "phy-matter-thermal",
+      "name": {
+        "en": "Properties of Matter and Thermal Physics"
+      }
+    },
+    {
+      "id": "phy-oscillations-waves",
+      "name": {
+        "en": "Oscillations and Waves"
+      }
+    },
+    {
+      "id": "phy-electromagnetism",
+      "name": {
+        "en": "Electricity and Magnetism"
+      }
+    },
+    {
+      "id": "phy-optics",
+      "name": {
+        "en": "Optics"
+      }
+    },
+    {
+      "id": "phy-modern",
+      "name": {
+        "en": "Modern Physics and Electronics"
+      }
+    },
+    {
+      "id": "phy-experimental",
+      "name": {
+        "en": "Experimental Skills"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "phy.units-measurements",
+      "name": {
+        "en": "Units and Measurements"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch1",
+      "refs": {
+        "jee-main": "Unit 1",
+        "neet": "Unit 1",
+        "jee-adv": "General"
+      },
+      "topics": [
+        {
+          "id": "phy.units-measurements.si-units",
+          "name": {
+            "en": "SI units, fundamental and derived units"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.units-measurements.errors",
+          "name": {
+            "en": "Least count, significant figures and errors in measurement"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.units-measurements.dimensions",
+          "name": {
+            "en": "Dimensions and dimensional analysis"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.kinematics",
+      "name": {
+        "en": "Kinematics"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch2-3",
+      "refs": {
+        "jee-main": "Unit 2",
+        "neet": "Unit 2",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.kinematics.motion-1d",
+          "name": {
+            "en": "Motion in a straight line, graphs and uniformly accelerated motion"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.kinematics.vectors",
+          "name": {
+            "en": "Scalars and vectors: addition, resolution, scalar and vector products"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.kinematics.relative-velocity",
+          "name": {
+            "en": "Relative velocity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.kinematics.projectile",
+          "name": {
+            "en": "Projectile motion"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.kinematics.circular-motion",
+          "name": {
+            "en": "Uniform circular motion"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.laws-of-motion",
+      "name": {
+        "en": "Laws of Motion"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch4",
+      "refs": {
+        "jee-main": "Unit 3",
+        "neet": "Unit 3",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.laws-of-motion.newton-laws",
+          "name": {
+            "en": "Newton's laws, momentum and impulse"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.laws-of-motion.momentum-conservation",
+          "name": {
+            "en": "Conservation of linear momentum; equilibrium of concurrent forces"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.laws-of-motion.friction",
+          "name": {
+            "en": "Static, kinetic and rolling friction"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.laws-of-motion.circular-dynamics",
+          "name": {
+            "en": "Dynamics of circular motion: level and banked roads"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.laws-of-motion.non-inertial-frames",
+          "name": {
+            "en": "Inertial and uniformly accelerated frames of reference"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.work-energy-power",
+      "name": {
+        "en": "Work, Energy and Power"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch5",
+      "refs": {
+        "jee-main": "Unit 4",
+        "neet": "Unit 4",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.work-energy-power.work",
+          "name": {
+            "en": "Work by constant and variable forces; work-energy theorem"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.work-energy-power.power",
+          "name": {
+            "en": "Power"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.work-energy-power.potential-energy",
+          "name": {
+            "en": "Potential energy, spring energy, conservative forces, conservation of energy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.work-energy-power.vertical-circle",
+          "name": {
+            "en": "Motion in a vertical circle"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.work-energy-power.collisions",
+          "name": {
+            "en": "Elastic and inelastic collisions in one and two dimensions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.rotational-motion",
+      "name": {
+        "en": "System of Particles and Rotational Motion"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch6",
+      "refs": {
+        "jee-main": "Unit 5",
+        "neet": "Unit 5",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.rotational-motion.centre-of-mass",
+          "name": {
+            "en": "Centre of mass of particle systems and rigid bodies"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.rotational-motion.torque-angular-momentum",
+          "name": {
+            "en": "Torque, angular momentum and its conservation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.rotational-motion.moment-of-inertia",
+          "name": {
+            "en": "Moment of inertia, radius of gyration, parallel and perpendicular axes"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.rotational-motion.rigid-body-dynamics",
+          "name": {
+            "en": "Rigid body rotation about a fixed axis; equilibrium of rigid bodies"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.rotational-motion.rolling",
+          "name": {
+            "en": "Rolling without slipping of rings, cylinders and spheres"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.rotational-motion.rigid-body-collisions",
+          "name": {
+            "en": "Collision of point masses with rigid bodies"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.gravitation",
+      "name": {
+        "en": "Gravitation"
+      },
+      "group": "phy-mechanics",
+      "class": 11,
+      "ncert": "keph1 ch7",
+      "refs": {
+        "jee-main": "Unit 6",
+        "neet": "Unit 6",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.gravitation.law-of-gravitation",
+          "name": {
+            "en": "Universal law of gravitation; acceleration due to gravity and its variation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.gravitation.kepler-laws",
+          "name": {
+            "en": "Kepler's laws"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.gravitation.gravitational-potential",
+          "name": {
+            "en": "Gravitational field, potential and potential energy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.gravitation.satellites",
+          "name": {
+            "en": "Escape velocity, orbital velocity, satellites and geostationary orbits"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.solids-fluids",
+      "name": {
+        "en": "Properties of Solids and Liquids"
+      },
+      "group": "phy-matter-thermal",
+      "class": 11,
+      "ncert": "keph2 ch8-9",
+      "refs": {
+        "jee-main": "Unit 7",
+        "neet": "Unit 7",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.solids-fluids.elasticity",
+          "name": {
+            "en": "Stress, strain, Hooke's law, Young's, bulk and rigidity moduli"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.solids-fluids.fluid-pressure",
+          "name": {
+            "en": "Fluid pressure, Pascal's law, buoyancy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.solids-fluids.viscosity",
+          "name": {
+            "en": "Viscosity, Stokes' law, terminal velocity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.solids-fluids.bernoulli",
+          "name": {
+            "en": "Streamline flow, equation of continuity, Bernoulli's principle"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.solids-fluids.surface-tension",
+          "name": {
+            "en": "Surface energy and tension, angle of contact, drops, bubbles, capillary rise"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.thermal-properties",
+      "name": {
+        "en": "Thermal Properties of Matter"
+      },
+      "group": "phy-matter-thermal",
+      "class": 11,
+      "ncert": "keph2 ch10",
+      "refs": {
+        "jee-main": "Unit 7",
+        "neet": "Unit 7",
+        "jee-adv": "Thermal Physics"
+      },
+      "topics": [
+        {
+          "id": "phy.thermal-properties.thermal-expansion",
+          "name": {
+            "en": "Temperature and thermal expansion"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermal-properties.calorimetry",
+          "name": {
+            "en": "Specific heat, calorimetry, change of state, latent heat"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermal-properties.heat-transfer",
+          "name": {
+            "en": "Conduction, convection and radiation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermal-properties.newtons-cooling",
+          "name": {
+            "en": "Newton's law of cooling"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermal-properties.blackbody-radiation",
+          "name": {
+            "en": "Blackbody radiation: Kirchhoff's, Wien's and Stefan's laws"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.thermodynamics",
+      "name": {
+        "en": "Thermodynamics"
+      },
+      "group": "phy-matter-thermal",
+      "class": 11,
+      "ncert": "keph2 ch11",
+      "refs": {
+        "jee-main": "Unit 8",
+        "neet": "Unit 8",
+        "jee-adv": "Thermal Physics"
+      },
+      "topics": [
+        {
+          "id": "phy.thermodynamics.zeroth-first-law",
+          "name": {
+            "en": "Thermal equilibrium, zeroth law; heat, work, internal energy, first law"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermodynamics.processes",
+          "name": {
+            "en": "Isothermal and adiabatic processes"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermodynamics.second-law",
+          "name": {
+            "en": "Second law; reversible and irreversible processes"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.thermodynamics.carnot-engine",
+          "name": {
+            "en": "Carnot engine and its efficiency"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.kinetic-theory",
+      "name": {
+        "en": "Kinetic Theory of Gases"
+      },
+      "group": "phy-matter-thermal",
+      "class": 11,
+      "ncert": "keph2 ch12",
+      "refs": {
+        "jee-main": "Unit 9",
+        "neet": "Unit 9",
+        "jee-adv": "Thermal Physics"
+      },
+      "topics": [
+        {
+          "id": "phy.kinetic-theory.ideal-gas",
+          "name": {
+            "en": "Equation of state of an ideal gas; work on compressing a gas"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.kinetic-theory.kinetic-interpretation",
+          "name": {
+            "en": "Kinetic theory: pressure, kinetic interpretation of temperature, rms speed"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.kinetic-theory.specific-heats",
+          "name": {
+            "en": "Degrees of freedom, equipartition, specific heats Cv and Cp"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.kinetic-theory.mean-free-path",
+          "name": {
+            "en": "Mean free path, Avogadro's number"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.oscillations",
+      "name": {
+        "en": "Oscillations"
+      },
+      "group": "phy-oscillations-waves",
+      "class": 11,
+      "ncert": "keph2 ch13",
+      "refs": {
+        "jee-main": "Unit 10",
+        "neet": "Unit 10",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.oscillations.periodic-motion",
+          "name": {
+            "en": "Periodic motion: period, frequency, displacement as a function of time"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.oscillations.shm",
+          "name": {
+            "en": "Simple harmonic motion: equation, phase, energy (linear and angular)"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.oscillations.spring-pendulum",
+          "name": {
+            "en": "Spring oscillations and the simple pendulum"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.oscillations.damped-forced",
+          "name": {
+            "en": "Damped and forced oscillations, resonance"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.waves",
+      "name": {
+        "en": "Waves"
+      },
+      "group": "phy-oscillations-waves",
+      "class": 11,
+      "ncert": "keph2 ch14",
+      "refs": {
+        "jee-main": "Unit 10",
+        "neet": "Unit 10",
+        "jee-adv": "Mechanics"
+      },
+      "topics": [
+        {
+          "id": "phy.waves.wave-motion",
+          "name": {
+            "en": "Longitudinal and transverse waves; progressive wave equation and speed"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.waves.superposition",
+          "name": {
+            "en": "Superposition and reflection of waves"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.waves.standing-waves",
+          "name": {
+            "en": "Standing waves in strings and organ pipes; harmonics"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.waves.beats",
+          "name": {
+            "en": "Beats"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.waves.doppler",
+          "name": {
+            "en": "Doppler effect in sound"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.waves.speed-of-sound",
+          "name": {
+            "en": "Speed of sound in gases"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.electrostatics",
+      "name": {
+        "en": "Electrostatics"
+      },
+      "group": "phy-electromagnetism",
+      "class": 12,
+      "ncert": "leph1 ch1-2",
+      "refs": {
+        "jee-main": "Unit 11",
+        "neet": "Unit 11",
+        "jee-adv": "Electricity and Magnetism"
+      },
+      "topics": [
+        {
+          "id": "phy.electrostatics.coulomb",
+          "name": {
+            "en": "Electric charge, Coulomb's law, superposition, continuous distributions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.electrostatics.electric-field",
+          "name": {
+            "en": "Electric field and field lines; electric dipole and torque on a dipole"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.electrostatics.gauss-law",
+          "name": {
+            "en": "Electric flux and Gauss's law with applications"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.electrostatics.potential",
+          "name": {
+            "en": "Electric potential, equipotentials, potential energy of charges and dipoles"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.electrostatics.conductors-dielectrics",
+          "name": {
+            "en": "Conductors, insulators, dielectrics and polarisation"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.electrostatics.capacitors",
+          "name": {
+            "en": "Capacitance, combinations, parallel plate with dielectric, stored energy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.current-electricity",
+      "name": {
+        "en": "Current Electricity"
+      },
+      "group": "phy-electromagnetism",
+      "class": 12,
+      "ncert": "leph1 ch3",
+      "refs": {
+        "jee-main": "Unit 12",
+        "neet": "Unit 12",
+        "jee-adv": "Electricity and Magnetism"
+      },
+      "topics": [
+        {
+          "id": "phy.current-electricity.ohms-law",
+          "name": {
+            "en": "Drift velocity, mobility, Ohm's law, resistivity and its temperature dependence"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.current-electricity.resistor-networks",
+          "name": {
+            "en": "Series and parallel resistors"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.current-electricity.cells",
+          "name": {
+            "en": "EMF, internal resistance, combinations of cells"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.current-electricity.kirchhoff",
+          "name": {
+            "en": "Kirchhoff's laws and applications"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.current-electricity.bridges",
+          "name": {
+            "en": "Wheatstone bridge and metre bridge"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.current-electricity.power-heating",
+          "name": {
+            "en": "Electrical energy, power and heating effect of current"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.magnetic-effects",
+      "name": {
+        "en": "Magnetic Effects of Current and Magnetism"
+      },
+      "group": "phy-electromagnetism",
+      "class": 12,
+      "ncert": "leph1 ch4-5",
+      "refs": {
+        "jee-main": "Unit 13",
+        "neet": "Unit 13",
+        "jee-adv": "Electricity and Magnetism"
+      },
+      "topics": [
+        {
+          "id": "phy.magnetic-effects.biot-savart",
+          "name": {
+            "en": "Biot-Savart law: field of a circular loop"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.magnetic-effects.ampere-law",
+          "name": {
+            "en": "Ampere's law: long straight wire and solenoid"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.magnetic-effects.magnetic-force",
+          "name": {
+            "en": "Force on moving charges and currents; force between parallel currents"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.magnetic-effects.galvanometer",
+          "name": {
+            "en": "Torque on a current loop; moving coil galvanometer, ammeter and voltmeter"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.magnetic-effects.magnetic-dipole",
+          "name": {
+            "en": "Current loop and bar magnet as magnetic dipoles; field lines"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.magnetic-effects.magnetic-materials",
+          "name": {
+            "en": "Para-, dia- and ferromagnetism; effect of temperature"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.emi-ac",
+      "name": {
+        "en": "Electromagnetic Induction and Alternating Currents"
+      },
+      "group": "phy-electromagnetism",
+      "class": 12,
+      "ncert": "leph1 ch6-7",
+      "refs": {
+        "jee-main": "Unit 14",
+        "neet": "Unit 14",
+        "jee-adv": "Electricity and Magnetism"
+      },
+      "topics": [
+        {
+          "id": "phy.emi-ac.faraday-lenz",
+          "name": {
+            "en": "Faraday's law, induced emf, Lenz's law"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.eddy-currents",
+          "name": {
+            "en": "Eddy currents"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.inductance",
+          "name": {
+            "en": "Self and mutual inductance"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.ac-circuits",
+          "name": {
+            "en": "Peak and rms values, reactance, impedance, LCR series circuit, resonance"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.ac-power",
+          "name": {
+            "en": "Power in AC circuits, wattless current"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.generator-transformer",
+          "name": {
+            "en": "AC generator and transformer"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.emi-ac.transients",
+          "name": {
+            "en": "RC, LR and LC circuits with d.c. sources"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.em-waves",
+      "name": {
+        "en": "Electromagnetic Waves"
+      },
+      "group": "phy-electromagnetism",
+      "class": 12,
+      "ncert": "leph1 ch8",
+      "refs": {
+        "jee-main": "Unit 15",
+        "neet": "Unit 15",
+        "jee-adv": "Electromagnetic Waves"
+      },
+      "topics": [
+        {
+          "id": "phy.em-waves.displacement-current",
+          "name": {
+            "en": "Displacement current"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.em-waves.em-wave-properties",
+          "name": {
+            "en": "Electromagnetic waves and their characteristics"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.em-waves.em-spectrum",
+          "name": {
+            "en": "Electromagnetic spectrum and uses"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.ray-optics",
+      "name": {
+        "en": "Ray Optics"
+      },
+      "group": "phy-optics",
+      "class": 12,
+      "ncert": "leph2 ch9",
+      "refs": {
+        "jee-main": "Unit 16",
+        "neet": "Unit 16",
+        "jee-adv": "Optics"
+      },
+      "topics": [
+        {
+          "id": "phy.ray-optics.mirrors",
+          "name": {
+            "en": "Reflection; spherical mirrors and the mirror formula"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.ray-optics.refraction-tir",
+          "name": {
+            "en": "Refraction at plane and spherical surfaces; total internal reflection"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.ray-optics.lenses",
+          "name": {
+            "en": "Thin lens and lens maker's formulae, power, combinations, magnification"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.ray-optics.prism",
+          "name": {
+            "en": "Refraction, deviation and dispersion by a prism"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.ray-optics.optical-instruments",
+          "name": {
+            "en": "Microscope and astronomical telescope"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.wave-optics",
+      "name": {
+        "en": "Wave Optics"
+      },
+      "group": "phy-optics",
+      "class": 12,
+      "ncert": "leph2 ch10",
+      "refs": {
+        "jee-main": "Unit 16",
+        "neet": "Unit 16",
+        "jee-adv": "Optics"
+      },
+      "topics": [
+        {
+          "id": "phy.wave-optics.huygens",
+          "name": {
+            "en": "Wavefronts and Huygens' principle"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.wave-optics.interference",
+          "name": {
+            "en": "Interference and Young's double-slit experiment"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.wave-optics.diffraction",
+          "name": {
+            "en": "Single-slit diffraction"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.wave-optics.polarisation",
+          "name": {
+            "en": "Polarisation, Brewster's law, Polaroids"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.dual-nature",
+      "name": {
+        "en": "Dual Nature of Radiation and Matter"
+      },
+      "group": "phy-modern",
+      "class": 12,
+      "ncert": "leph2 ch11",
+      "refs": {
+        "jee-main": "Unit 17",
+        "neet": "Unit 17",
+        "jee-adv": "Modern Physics"
+      },
+      "topics": [
+        {
+          "id": "phy.dual-nature.photoelectric",
+          "name": {
+            "en": "Photoelectric effect and Einstein's equation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.dual-nature.de-broglie",
+          "name": {
+            "en": "Matter waves and the de Broglie relation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.atoms-nuclei",
+      "name": {
+        "en": "Atoms and Nuclei"
+      },
+      "group": "phy-modern",
+      "class": 12,
+      "ncert": "leph2 ch12-13",
+      "refs": {
+        "jee-main": "Unit 18",
+        "neet": "Unit 18",
+        "jee-adv": "Modern Physics"
+      },
+      "topics": [
+        {
+          "id": "phy.atoms-nuclei.bohr-model",
+          "name": {
+            "en": "Rutherford scattering, Bohr model, hydrogen spectrum"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.atoms-nuclei.nucleus",
+          "name": {
+            "en": "Nuclear composition and size, mass defect, binding energy per nucleon"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.atoms-nuclei.fission-fusion",
+          "name": {
+            "en": "Nuclear fission and fusion"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.atoms-nuclei.radioactivity",
+          "name": {
+            "en": "Radioactivity: alpha, beta, gamma; decay law, half-life and mean life"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.atoms-nuclei.x-rays",
+          "name": {
+            "en": "Characteristic and continuous X-rays, Moseley's law"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.semiconductors",
+      "name": {
+        "en": "Semiconductor Electronics"
+      },
+      "group": "phy-modern",
+      "class": 12,
+      "ncert": "leph2 ch14",
+      "refs": {
+        "jee-main": "Unit 19",
+        "neet": "Unit 19"
+      },
+      "topics": [
+        {
+          "id": "phy.semiconductors.diodes",
+          "name": {
+            "en": "Semiconductors; p-n junction diode characteristics; rectifier"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.semiconductors.special-diodes",
+          "name": {
+            "en": "LED, photodiode, solar cell, Zener diode as regulator"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "phy.semiconductors.logic-gates",
+          "name": {
+            "en": "Logic gates (OR, AND, NOT, NAND, NOR)"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phy.experimental-skills",
+      "name": {
+        "en": "Experimental Skills"
+      },
+      "group": "phy-experimental",
+      "class": null,
+      "ncert": null,
+      "refs": {
+        "jee-main": "Unit 20",
+        "neet": "Unit 20",
+        "jee-adv": "General"
+      },
+      "topics": [
+        {
+          "id": "phy.experimental-skills.measuring-instruments",
+          "name": {
+            "en": "Vernier callipers and screw gauge"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.experimental-skills.mechanics-experiments",
+          "name": {
+            "en": "Pendulum, metre scale moments, Young's modulus, surface tension, viscosity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.experimental-skills.thermal-sound-experiments",
+          "name": {
+            "en": "Resonance tube speed of sound; specific heat by mixtures"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.experimental-skills.electrical-experiments",
+          "name": {
+            "en": "Metre bridge, Ohm's law, galvanometer figure of merit"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.experimental-skills.optics-experiments",
+          "name": {
+            "en": "Focal lengths of mirrors and lenses; prism deviation; refractive index"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "phy.experimental-skills.device-experiments",
+          "name": {
+            "en": "Diode and Zener characteristics; identifying components"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Docker build context for the content agents' image (workers/Dockerfile,
+# built by Render from workers/render.yaml with the repository root as the
+# context). Only what the image needs is sent; the static site doesn't use
+# Docker and ignores this file.
+*
+!workers/
+!supabase/functions/_shared/brand.js
+workers/node_modules
+workers/dist
+workers/.work

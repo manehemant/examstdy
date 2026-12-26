@@ -1,0 +1,50 @@
+{"id": "msse-math:cwqyfkrkb4", "verdict": "pass", "note": "Booklet is a scan with no text layer; the doubled 'सूचना' could not be checked but is harmless."}
+{"id": "msse-math:nlr7az36dh", "verdict": "fix", "fix": {"explanation": "M = 1000, D = 500, L = 50. आधी भागाकार: 500 ÷ 50 = 10, मग 1000 − 10 = 990. आधी वजाबाकी केल्यास (1000 − 500) ÷ 50 = 10 येते; ‘10’ हा पर्याय याच चुकीमुळे येतो."}, "note": "Restored the note on the wrong option '10'."}
+{"id": "msse-math:qdm4egm8n0", "verdict": "pass", "note": ""}
+{"id": "msse-math:xbkpalfmel", "verdict": "pass", "note": "Booklet asks which figure is not a pentomino (English: not a net for pentomino); same answer."}
+{"id": "msse-math:wnbad61952", "verdict": "pass", "note": ""}
+{"id": "msse-math:0wp7zcgm7m", "verdict": "pass", "note": ""}
+{"id": "msse-math:of2wosffif", "verdict": "pass", "note": ""}
+{"id": "msse-math:hypyobpbh7", "verdict": "pass", "note": ""}
+{"id": "msse-math:t7202drvvz", "verdict": "pass", "note": ""}
+{"id": "msse-math:ddd21ttwec", "verdict": "fix", "fix": {"explanation": "6 ठिकाणी कापल्यास 7 तुकडे होतात. 42,000 मिमी = 42 मी, 42 ÷ 7 = 6 मीटर. 6 ने भागणे (7 मीटर) ही नेहमीची चूक आहे.", "hint": "तारेची आकृती काढा आणि कापण्याच्या जागांवर खुणा करा."}, "note": "Restored the wrong-option note (dividing by 6 gives 7 m); hint 'तार काढा' reads as 'pull out the wire', reworded to draw the wire."}
+{"id": "msse-math:h2jitcv48x", "verdict": "pass", "note": ""}
+{"id": "msse-math:zydw5953pq", "verdict": "pass", "note": ""}
+{"id": "msse-math:2hquvo5fa7", "verdict": "pass", "note": ""}
+{"id": "msse-math:xbsnqi7ymo", "verdict": "pass", "note": ""}
+{"id": "msse-math:93u8q1tuqa", "verdict": "pass", "note": ""}
+{"id": "msse-math:2jt6lrowmb", "verdict": "pass", "note": ""}
+{"id": "msse-math:1z5l8vrb3i", "verdict": "pass", "note": ""}
+{"id": "msse-math:4iannbdgjy", "verdict": "pass", "note": ""}
+{"id": "msse-math:10mbd9he6o", "verdict": "fix", "fix": {"explanation": "व्याज = 20,000 × 7 × 5 ÷ 100 = 7,000 ₹. एका वर्षाचे व्याज 1,400 ₹ आहे."}, "note": "Restored the one-year-interest note from the English."}
+{"id": "msse-math:xmjhkf1ulc", "verdict": "fix", "fix": {"explanation": "प्रत्येक फेरी म्हणजे नागपूर ते वर्धा आणि परत, दोन प्रवास. 4 फेऱ्या = 8 प्रवास, प्रत्येकी 42 प्रवासी, 85 ₹: 8 × 42 × 85 = 28,560 ₹. फक्त 4 प्रवास मोजल्यास 14,280 ₹ येतात, जे पर्यायांत नाही."}, "note": "Restored the note on counting only 4 trips."}
+{"id": "msse-math:rnx608o9q7", "verdict": "pass", "note": ""}
+{"id": "msse-math:a1vngny3va", "verdict": "fix", "fix": {"explanation": "42 दशक = 420; 420 − 10 = 410. 5 शतक = 500, म्हणून 500 − 410 = 90 मिळवावे, म्हणजे 9 दशक. 90 ही संख्या आहे, दशकांची संख्या नाही."}, "note": "Restored the wrong-option note (90 is the number, not the count of tens)."}
+{"id": "msse-math:8qf2bd67kr", "verdict": "pass", "note": ""}
+{"id": "msse-math:pvx1xmexlg", "verdict": "pass", "note": ""}
+{"id": "msse-math:rrh61r0vl2", "verdict": "pass", "note": ""}
+{"id": "msse-math:l3tdpidmj3", "verdict": "pass", "note": ""}
+{"id": "msse-math:3uatohp0lm", "verdict": "pass", "note": ""}
+{"id": "msse-math:cfjm2rf8nv", "verdict": "pass", "note": "Booklet writes the fractions in words (पावपट, निमपट); number flags are harmless."}
+{"id": "msse-math:pq0um5jmey", "verdict": "pass", "note": ""}
+{"id": "msse-math:sd4gkf15h7", "verdict": "pass", "note": ""}
+{"id": "msse-math:0plnhviats", "verdict": "pass", "note": ""}
+{"id": "msse-math:wbfd3g6ubx", "verdict": "fix", "fix": {"explanation": "एकूण खर्च = 14,500 + 350 = 14,850. विक्री 16,000: नफा = 16,000 − 14,850 = 1,150 रु. विक्री किंमत एकूण खर्चापेक्षा जास्त आहे, म्हणून हा नफा आहे, तोटा नाही."}, "note": "Restored the profit-not-loss note. Stem writes 14,500 in words as the booklet does."}
+{"id": "msse-math:j4zq6he7r8", "verdict": "pass", "note": ""}
+{"id": "msse-math:s81w31lnjh", "verdict": "pass", "note": ""}
+{"id": "msse-math:ig4zin45ho", "verdict": "fix", "fix": {"explanation": "4 किमी = 4000 मी. एका मिनिटात 4000 ÷ 10 = 400 मी. $\\frac{4}{10}$ हे उत्तर किलोमीटरमध्ये आहे, मीटरमध्ये नाही."}, "note": "Restored the note that 4/10 is in km, not m."}
+{"id": "msse-math:c7ljjwihp2", "verdict": "pass", "note": ""}
+{"id": "msse-math:4tplnff6gz", "verdict": "fix", "fix": {"explanation": "दोन्ही * च्या जागी एकच अंक d. अंकांची बेरीज 6 + d + 5 + 4 + d = 15 + 2d ला 9 ने भाग जावा: 15 + 2d = 27, म्हणून d = 6. (बेरीज 18 साठी d = 1.5 लागेल, तो अंक नाही.)"}, "note": "Restored the note on why digit sum 18 does not work."}
+{"id": "msse-math:i1hez8x2a3", "verdict": "pass", "note": ""}
+{"id": "msse-math:uxjxtpsb1c", "verdict": "pass", "note": ""}
+{"id": "msse-math:ktzwszkq00", "verdict": "fix", "fix": {"explanation": "24 चे विभाजक: 1, 2, 3, 4, 6, 8, 12, 24. बेरीज 60. 1 सोडल्यास 59 आणि 24 सोडल्यास 36 येतात."}, "note": "Restored the wrong-option note (59 and 36)."}
+{"id": "msse-math:1rcphzhqin", "verdict": "pass", "note": ""}
+{"id": "msse-math:7d18fmhnz8", "verdict": "pass", "note": ""}
+{"id": "msse-math:uude4popgq", "verdict": "fix", "fix": {"explanation": "3 = 30/10. 30/10 − 6/10 = 24/10, आणि 24/10 मध्ये 6/10 चार वेळा. म्हणून 4 वेळा मिळवावे लागतात (5 मध्ये पहिला 6/10 सुद्धा मोजला जातो)."}, "note": "Restored the note on the trap option 5."}
+{"id": "msse-math:c5efnv6p7z", "verdict": "pass", "note": ""}
+{"id": "msse-math:1ifdb49fun", "verdict": "pass", "note": ""}
+{"id": "msse-math:d7v6mk6g0d", "verdict": "pass", "note": "Booklet writes '5 अंकी'; flagged number is harmless. Explanation carries the out-of-practice note."}
+{"id": "msse-math:4cxpepfpjv", "verdict": "fix", "fix": {"explanation": "24 ताशी 16:45 म्हणजे 12 ताशी 16:45 − 12:00 = दुपारी 4:45. सामना सुरू झाल्याची वेळ उत्तरासाठी लागत नाही."}, "note": "Restored the note that the start time is not needed."}
+{"id": "msse-math:9zgaba2hiv", "verdict": "pass", "note": ""}
+{"id": "msse-math:z2y9jn524z", "verdict": "pass", "note": ""}
+{"id": "msse-math:g3x50jqxee", "verdict": "pass", "note": ""}

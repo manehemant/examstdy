@@ -1,0 +1,411 @@
+{"id": "msse-mr:gh8vv33ldj", "paper": "PSS Paper 1 Q1", "answer": "व्", "answerOption": 4, "verdict": "agree", "reason": "anusvara before स pronounced as nasal व"}
+{"id": "msse-mr:jmlk7fb5df", "paper": "PSS Paper 1 Q2", "answer": "मह + ऋषि = महर्षी", "answerOption": 2, "verdict": "agree", "reason": "should be महा + ऋषि"}
+{"id": "msse-mr:xb86j5lwqt", "paper": "PSS Paper 1 Q3", "answer": "स्थलवाचक", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:md3i0xvrho", "paper": "PSS Paper 1 Q4", "answer": "शक्तिमान - शक्तिमती||तनय - तनया", "answerOption": [3, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:gxx0js90co", "paper": "PSS Paper 1 Q5", "answer": "गाडगे||वांगे", "answerOption": [3, 2], "verdict": "agree", "reason": "खळगे, धागे are plurals"}
+{"id": "msse-mr:uuyt3vauvi", "paper": "PSS Paper 1 Q6", "answer": "कर्म", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:xrisr41gi6", "paper": "PSS Paper 1 Q7", "answer": "सात", "answerOption": 1, "verdict": "ambiguous", "reason": "MSCE accepts पाच or सहा (optionMarks). Counting each quotation mark separately gives सात (4 commas + full stop + 2 quote marks), which is also an option and gets no marks; the count depends on an unstated convention.", "severity": "major"}
+{"id": "msse-mr:v8rgtq8av7", "paper": "PSS Paper 1 Q8", "answer": "स्वार्थ", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:cnogbfj6gk", "paper": "PSS Paper 1 Q9", "answer": "यथाकाल", "answerOption": 1, "verdict": "style", "reason": "Hint 'कोणत्या शब्दाचे पहिले पद अव्यय आहे ते पाहा' names the deciding property; with the options only यथाकाल (यथा) qualifies.", "severity": "major"}
+{"id": "msse-mr:dkd01yar8t", "paper": "PSS Paper 1 Q10", "answer": "अकर्मक कर्तरी", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:204ij9dgq6", "paper": "PSS Paper 1 Q11", "answer": "उपमा", "answerOption": 3, "verdict": "style", "reason": "Agree (उपमा accepted via optionMarks). key.correct stores यमक while the explanation argues उपमा first; the stored primary key is the weaker answer.", "severity": "minor"}
+{"id": "msse-mr:3oyxygh4kg", "paper": "PSS Paper 1 Q12", "answer": "बाहुल्या", "answerOption": 4, "verdict": "agree", "reason": "Indira Sant"}
+{"id": "msse-mr:ako7s6bd7z", "paper": "PSS Paper 1 Q13", "answer": "दिवाकर - धोंडो वासुदेव गद्रे", "answerOption": 3, "verdict": "agree", "reason": "दिवाकर = शंकर काशिनाथ गर्गे"}
+{"id": "msse-mr:1r9dx5qdz1", "paper": "PSS Paper 1 Q14", "answer": "बालपण संपल्यामुळे", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (बाल्य संपता is in the last stanza) but medium/2.", "severity": "minor"}
+{"id": "msse-mr:s0fo8cdnx6", "paper": "PSS Paper 1 Q15", "answer": "जलधी", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:4kabnabzll", "paper": "PSS Paper 1 Q16", "answer": "मुग्ध-निरागस", "answerOption": 2, "verdict": "agree", "reason": "both adjectives"}
+{"id": "msse-mr:ewi5c0p7ub", "paper": "PSS Paper 1 Q17", "answer": "निशिगंध", "answerOption": 4, "verdict": "style", "reason": "Q17 explanation states गुलछडी, the answer to Q19 of the same set.", "severity": "minor"}
+{"id": "msse-mr:z78xhw3g05", "paper": "PSS Paper 1 Q18", "answer": "छडीवर", "answerOption": 1, "verdict": "style", "reason": "Set leak: Q18's hint names निशिगंध, the answer to Q17 in the same set.", "severity": "major"}
+{"id": "msse-mr:bqhpti4xgx", "paper": "PSS Paper 1 Q19", "answer": "गुलछडी", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:6kn936a6wj", "paper": "PSS Paper 1 Q20", "answer": "संकल्प", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:h6bw501fyg", "paper": "PSS Paper 1 Q21", "answer": "प्रदिप्त", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:yug8xyblaq", "paper": "PSS Paper 1 Q22", "answer": "घाशीराम कोतवाल", "answerOption": 3, "verdict": "style", "reason": "Hint 'पेशवेकालीन पुण्यातील एका जुलमी अधिकाऱ्याची गोष्ट' names the key (घाशीराम कोतवाल).", "severity": "major"}
+{"id": "msse-mr:heaj12zua9", "paper": "PSS Paper 1 Q23", "answer": "शिष्टाई", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:6hxcoj46jd", "paper": "PSS Paper 1 Q24", "answer": "नालासाठी घोडा मेला - तेच तेच घडत असल्यास काहीच दुःख होत नाही.", "answerOption": 1, "verdict": "style", "reason": "Hint about a horseshoe (नाल) points straight at the key option नालासाठी घोडा मेला.", "severity": "major"}
+{"id": "msse-mr:tuammlakzh", "paper": "PSS Paper 1 Q25", "answer": "गुढी||मेहनत", "answerOption": [1, 4], "verdict": "agree", "reason": "देशी, परभाषी"}
+{"id": "msse-en:s53cb7knjd", "paper": "PSS Paper 1 Q1", "answer": "brunch", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (brunch) and the hint 'joining parts of two meal names' gives it away; medium/2.", "severity": "minor"}
+{"id": "msse-en:0l76zi9ze3", "paper": "PSS Paper 1 Q2", "answer": "buffalo", "answerOption": 2, "verdict": "style", "reason": "Hint 'the demon in the Durga story and the animal he became' gives buffalo directly.", "severity": "major"}
+{"id": "msse-en:6y7e8nlel7", "paper": "PSS Paper 1 Q3", "answer": "an award, title and honour given by the royal society.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:cyby917gqp", "paper": "PSS Paper 1 Q4", "answer": "heavy||dark", "answerOption": [3, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:b00b29b39m", "paper": "PSS Paper 1 Q5", "answer": "can||may", "answerOption": [2, 3], "verdict": "level-mismatch", "reason": "Plays easy (can/may for permission) but medium/2.", "severity": "minor"}
+{"id": "msse-en:05rvdqsuv1", "paper": "PSS Paper 1 Q6", "answer": "I was not sure that it was you.", "answerOption": 1, "verdict": "style", "reason": "Hint 'Replace doubtful with not + its opposite and keep the subject' performs the transformation; with options only A remains.", "severity": "minor"}
+{"id": "msse-en:2wq0slz3eq", "paper": "PSS Paper 1 Q7", "answer": "complex", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:6xu5xpfdek", "paper": "PSS Paper 1 Q8", "answer": "on condition that", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (on condition that) but medium/2.", "severity": "minor"}
+{"id": "msse-en:sq33zzp0nk", "paper": "PSS Paper 1 Q9", "answer": "wants", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:lezbvm4fn3", "paper": "PSS Paper 1 Q10", "answer": "UNESCO", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:r505ncpm4i", "paper": "PSS Paper 1 Q11", "answer": "1 – b; 2 – c; 3 – b", "answerOption": 3, "verdict": "agree", "reason": "retired; no correct option (should be 1-b 2-c 3-a); retired (MSCE cancelled); not scored"}
+{"id": "msse-en:bjeog5qxlq", "paper": "PSS Paper 1 Q12", "answer": "What", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (What) but medium/2.", "severity": "minor"}
+{"id": "msse-en:vtyv096tqu", "paper": "PSS Paper 1 Q13", "answer": "verb", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:doe6bns39j", "paper": "PSS Paper 1 Q14", "answer": "that he would Fall.", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:5c7twse9nb", "paper": "PSS Paper 1 Q15", "answer": "try, only try", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:hxcr4y7a94", "paper": "PSS Paper 1 Q16", "answer": "big kite", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:zw40koudbo", "paper": "PSS Paper 1 Q17", "answer": "d, c, o, l", "answerOption": 4, "verdict": "style", "reason": "Agree (d, c, o, l accepted via optionMarks). key.correct stores 'c, o, l, d' while the explanation derives d, c, o, l and calls c, o, l, d the extra accepted answer.", "severity": "minor"}
+{"id": "msse-en:rvtrfq9a93", "paper": "PSS Paper 1 Q18", "answer": "Life is not a bed of red roses.", "answerOption": 1, "verdict": "agree", "reason": "retired; retired (MSCE cancelled); not scored"}
+{"id": "msse-en:y2mb1jzao1", "paper": "PSS Paper 1 Q19", "answer": "TC", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (TC) but medium/2.", "severity": "minor"}
+{"id": "msse-en:sf2escgaqp", "paper": "PSS Paper 1 Q20", "answer": "learners, leaders", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (learners, leaders) and hint gives the order; medium/2.", "severity": "minor"}
+{"id": "msse-en:wzs38lru5l", "paper": "PSS Paper 1 Q21", "answer": "It can be irritating.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:5boxb8sa9s", "paper": "PSS Paper 1 Q22", "answer": "use of loud speakers", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (lifted from passage) but medium/2.", "severity": "minor"}
+{"id": "msse-en:87nhib6bfx", "paper": "PSS Paper 1 Q23", "answer": "over 100", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (over 100 stated) but medium/2.", "severity": "minor"}
+{"id": "msse-en:sd4x6cf78l", "paper": "PSS Paper 1 Q24", "answer": "leaders", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:zue7g63n5g", "paper": "PSS Paper 1 Q25", "answer": "For the geopolitical stability.||For the global economic co-operation.", "answerOption": [4, 1], "verdict": "level-mismatch", "reason": "Plays easy (both reasons in one sentence) but medium/2.", "severity": "minor"}
+{"id": "msse-math:x5mcwjz8d1", "paper": "PSS Paper 1 Q26", "answer": "144", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:4czobsdy4v", "paper": "PSS Paper 1 Q27", "answer": "Rs. 3975.50", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:xr0rwszojo", "paper": "PSS Paper 1 Q28", "answer": "9.2||$\\frac{46}{5}$", "answerOption": [2, 3], "verdict": "notation-error", "reason": "Agree (9.2 and 46/5). English stem ends with stray '46 42' (fraction residue).", "severity": "minor"}
+{"id": "msse-math:9jrkg9pdgb", "paper": "PSS Paper 1 Q29", "answer": "11", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:g8bd9t9zj1", "paper": "PSS Paper 1 Q30", "answer": "17.6% profit", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:t3uwrla1ni", "paper": "PSS Paper 1 Q31", "answer": "Rs. 240", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:6t6n2kl4fv", "paper": "PSS Paper 1 Q32", "answer": "Rs. 5,00,000", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:an4gxoojq1", "paper": "PSS Paper 1 Q33", "answer": "10.5 sq.cm.", "answerOption": 2, "verdict": "agree", "reason": "49-38.5"}
+{"id": "msse-math:ekndn69m0t", "paper": "PSS Paper 1 Q34", "answer": "22", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:b0obrtpogm", "paper": "PSS Paper 1 Q35", "answer": "$2$||$-2$", "answerOption": [3, 1], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:0wpd7r3vhj", "paper": "PSS Paper 1 Q36", "answer": "1120", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:s1w6mc3vtk", "paper": "PSS Paper 1 Q37", "answer": "504", "answerOption": 2, "verdict": "agree", "reason": "chickoo+orange+lemon 45%"}
+{"id": "msse-math:x68g8zi5zc", "paper": "PSS Paper 1 Q38", "answer": "1", "answerOption": 4, "verdict": "level-mismatch", "reason": "Collecting like terms to 1 plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:yurg0y3d5h", "paper": "PSS Paper 1 Q39", "answer": "1", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:acc5ubvqjj", "paper": "PSS Paper 1 Q40", "answer": "8", "answerOption": 4, "verdict": "level-mismatch", "reason": "Degree 4+4 plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:s8i5u7ay1n", "paper": "PSS Paper 1 Q41", "answer": "1080", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:zdy5kcuqbi", "paper": "PSS Paper 1 Q42", "answer": "60 cm", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:akwmo7e6tt", "paper": "PSS Paper 1 Q43", "answer": "Quotient = $(x^2 - 1)$, R = 0", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:ub4j2p9qeu", "paper": "PSS Paper 1 Q44", "answer": "20 years", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:y7zawxa8tq", "paper": "PSS Paper 1 Q45", "answer": "21 hours 30 minutes", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:9pnzcxk6nl", "paper": "PSS Paper 1 Q46", "answer": "1440 sq.m.", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:wvtbvrfjuz", "paper": "PSS Paper 1 Q47", "answer": "3.375 cubic m||3375 lit", "answerOption": [3, 1], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:evuag58qy7", "paper": "PSS Paper 1 Q48", "answer": "4% loss", "answerOption": 3, "verdict": "notation-error", "reason": "Agree (4% loss). Option B carries residue '(225) 1–2' in both languages.", "severity": "minor"}
+{"id": "msse-math:yme2e283ej", "paper": "PSS Paper 1 Q49", "answer": "224", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:8e6znnc8g8", "paper": "PSS Paper 1 Q50", "answer": "133 meter", "answerOption": 3, "verdict": "level-mismatch", "reason": "Unit addition plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:qygsntewoq", "paper": "PSS Paper 1 Q51", "answer": "38.50 sq.cm.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:ny9devza5x", "paper": "PSS Paper 1 Q52", "answer": "4", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:ox1sw0ofab", "paper": "PSS Paper 1 Q53", "answer": "77000 litres 65||77 cubic m", "answerOption": [4, 2], "verdict": "notation-error", "reason": "Agree (77000 litres and 77 cubic m). The KEY option B reads '77000 litres 65' (en) and '77000 ली. 65 76' (mr): residue from the next question.", "severity": "major"}
+{"id": "msse-math:v50rbznleu", "paper": "PSS Paper 1 Q54", "answer": "$-\\frac{21}{20}$", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:z2ckvovb65", "paper": "PSS Paper 1 Q55", "answer": "1.630854", "answerOption": 1, "verdict": "level-mismatch", "reason": "Decimal addition plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:fjpmvorntd", "paper": "PSS Paper 1 Q56", "answer": "7", "answerOption": 3, "verdict": "notation-error", "reason": "Agree (7). English stem ends '553, ?' (stray question mark as if a series).", "severity": "minor"}
+{"id": "msse-math:sxehrn4z9m", "paper": "PSS Paper 1 Q57", "answer": "600 sq.m.||6 Are", "answerOption": [2, 3], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:quul6gnoxu", "paper": "PSS Paper 1 Q58", "answer": "3", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:gxrhc76yjm", "paper": "PSS Paper 1 Q59", "answer": "93", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:fybmympt0x", "paper": "PSS Paper 1 Q60", "answer": "991", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:p38y9dsjkk", "paper": "PSS Paper 1 Q61", "answer": "245", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:6w6dipwdq7", "paper": "PSS Paper 1 Q62", "answer": "135°", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:yng4ovyj43", "paper": "PSS Paper 1 Q63", "answer": "5544 sq.cm.", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:b0waqkxwq6", "paper": "PSS Paper 1 Q64", "answer": "5", "answerOption": 4, "verdict": "agree", "reason": "15-10"}
+{"id": "msse-math:00tesvwsb1", "paper": "PSS Paper 1 Q65", "answer": "₹ 6,48,000", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:hhp0cvfyxa", "paper": "PSS Paper 1 Q66", "answer": "125°", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:4n7j87n1st", "paper": "PSS Paper 1 Q67", "answer": "20 cm", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:6rtm3xfb3x", "paper": "PSS Paper 1 Q68", "answer": "13%", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:4fr4th8bn4", "paper": "PSS Paper 1 Q69", "answer": "70°, 110°", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:9qpq00q2ni", "paper": "PSS Paper 1 Q70", "answer": "9.6 cm", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:o3lla7bvej", "paper": "PSS Paper 1 Q71", "answer": "392 sq.cm.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:soefwwcomt", "paper": "PSS Paper 1 Q72", "answer": "90 seconds||$1\\frac{1}{2}$ minutes", "answerOption": [1, 2], "verdict": "notation-error", "reason": "Agree (90 s, 1 1/2 min). English stem ends with a stray '1'.", "severity": "minor"}
+{"id": "msse-math:d41fg8tdbk", "paper": "PSS Paper 1 Q73", "answer": "P = ₹8000, R = 7%", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:bvnadc1f2n", "paper": "PSS Paper 1 Q74", "answer": "8% increase", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:fdbfpzivd4", "paper": "PSS Paper 1 Q75", "answer": "9240 cubic cm", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:lobiv46lpi", "paper": "PSS Paper 2 Q1", "answer": "जावे त्याच्या वंशा तेव्हा कळे", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:un4fxdrmi3", "paper": "PSS Paper 2 Q2", "answer": "आईने बाळाचे खूप कोडकौतुक केले.||पावसाळा आल्यावर कोकणातल्या घरांची डागडुजी केली जाते.", "answerOption": [2, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:bbl4qn0330", "paper": "PSS Paper 2 Q3", "answer": "मी पसायदान पाठ केले.", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:yhy4iot3y5", "paper": "PSS Paper 2 Q4", "answer": "सात", "answerOption": 4, "verdict": "agree", "reason": "8 if र्व्य counted as two"}
+{"id": "msse-mr:cn2w1aexy1", "paper": "PSS Paper 2 Q5", "answer": "धातुसाधित विशेषण", "answerOption": 2, "verdict": "notation-error", "reason": "Stem says 'अधोरेखित विशेषण' but nothing is underlined in the stored stem (पडक्या). Key agrees.", "severity": "minor"}
+{"id": "msse-mr:o5oxzvefne", "paper": "PSS Paper 2 Q6", "answer": "शब्दयोगी", "answerOption": 1, "verdict": "notation-error", "reason": "Option D ends with page text 'SPACE FOR ROUGH WORKकच्च्या कामासाठी फक्त'. Key agrees.", "severity": "minor"}
+{"id": "msse-mr:k69fw3awoi", "paper": "PSS Paper 2 Q7", "answer": "सौंदर्य", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:f19kylu4zu", "paper": "PSS Paper 2 Q8", "answer": "पागोटे", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:stk0190f10", "paper": "PSS Paper 2 Q9", "answer": "खोडे - खोडी", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:ixme38ndqs", "paper": "PSS Paper 2 Q10", "answer": "किती सुंदर हे रंगभरण", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:gy10s81y9s", "paper": "PSS Paper 2 Q11", "answer": "वर्षा परीक्षेला जात असेल.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:bev3ll2ll5", "paper": "PSS Paper 2 Q12", "answer": "राजसी||मेघहृदय", "answerOption": [2, 3], "verdict": "agree", "reason": "uncertain"}
+{"id": "msse-mr:6iz1kygvbd", "paper": "PSS Paper 2 Q13", "answer": "हॉकी - महेश भूपती", "answerOption": 1, "verdict": "notation-error", "reason": "Option C carries the Q14-16 direction and the whole poem after 'क्रिकेट - रोहित शर्मा'. Key agrees. Also plays easy (medium/2).", "severity": "minor"}
+{"id": "msse-mr:86okck080k", "paper": "PSS Paper 2 Q14", "answer": "आठवणी", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:18xoqh4tcu", "paper": "PSS Paper 2 Q15", "answer": "बालपणीच्या मैत्रिणींच्या आठवणी आल्यामुळे", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:0tk0q1dpl6", "paper": "PSS Paper 2 Q16", "answer": "मोठेपणी काही कटू आठवणी एकवटल्या जातात. प्रश्न 17 ते 19 साठी सूचना - पुढील उतारा काळजीपूर्वक वाचा व त्याखाली विचारलेल्या प्रश्नांची योग्य उत्तरे पर्यायांतून निवडा. वाट पाहणं ही गोष्ट एरवी सुखांची थोडीच असते? दु:ख, काळजी, भीती, अस्वस्थता, तडफड कितीतरी गोष्टी असतात त्यात भरलेल्या. पावसाची वाट पाहणाऱ्या शेतकऱ्यांचे डोळे आठवा जरा किंवा विठूच्या दर्शनाची वाट पाहणाऱ्या संतांचे अभंग आठवा. त्या करुणेचा स्पर्श झाला, की लक्षात येतं. एखाद्या गोष्टीची वाट पाहायला लागते, तेव्हाच तिची किंमत कळत जाते. कित्येक मोलाच्या गोष्टी सहज मिळाल्या, तर त्यांचं मोलच आपल्या लक्षात येत नाही. वाट पाहताना आपण संयम शिकतो, धीर धरायला शिकतो. एखाद्या गोष्टीवर विश्वास घट्ट करायला शिकतो. ध्यास वाढत जातो. हे सगळं एका वाट पाहण्याची गोष्ट करताना सहज मनात येतं आणि वाटतं, की जे हवं ते सहज हाती येऊच नये. थोडी वाट पाहायला लागावी. थोडी तडफड भोगायला लागावी; तरच सुखाची चव वाढेल. यशाची गोडी वाढेल. प्रेमातली, मायेतली तृप्ती वाढेल आणि आयुष्याबद्दलची ओढही वाढेल.||मखमली गवतावर मन निवांत निद्रा घेते.", "answerOption": [4, 1], "verdict": "notation-error", "reason": "Option C (a keyed answer) carries the Q17-19 passage direction and passage text after 'मोठेपणी काही कटू आठवणी एकवटल्या जातात.' Key set (1 & 4 per MSCE) agrees.", "severity": "major"}
+{"id": "msse-mr:w7kq2dlwqg", "paper": "PSS Paper 2 Q17", "answer": "तृप्ती होणे", "answerOption": 3, "verdict": "notation-error", "reason": "Option B ends with 'SPACE FOR ROUGH WORKकच्च्या कामासाठी फक्त'. Key तृप्ती होणे agrees on review; note 'विश्वास संपादन करणे' (earn trust) is looser than the passage's 'विश्वास घट्ट करायला शिकतो', which made the blind solver pick it.", "severity": "minor"}
+{"id": "msse-mr:t7k15t7umt", "paper": "PSS Paper 2 Q18", "answer": "सुखासाठी वाट पहावी लागल्यावर", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:btvgjuok6b", "paper": "PSS Paper 2 Q19", "answer": "वाट पाहण्यात भीती, दु:ख व काळजी वाटते.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:bzo8f7j4id", "paper": "PSS Paper 2 Q20", "answer": "गाढव", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:k2d81ei9k6", "paper": "PSS Paper 2 Q21", "answer": "कळस", "answerOption": 2, "verdict": "style", "reason": "Hint 'देवळाचा सर्वात वरचा भाग कोणता?' names कळस directly; with the options only कळस fits. Item also plays easy at medium/2.", "severity": "major"}
+{"id": "msse-mr:ke6je87wjq", "paper": "PSS Paper 2 Q22", "answer": "गिर्यारोहण", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:rg7ulfu5wk", "paper": "PSS Paper 2 Q23", "answer": "ठेऊन", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:fs9ir88ig5", "paper": "PSS Paper 2 Q24", "answer": "सैन्याच्या मुक्कामाची तात्पुरती जागा.", "answerOption": 4, "verdict": "style", "reason": "Hint 'सैन्य प्रवासात थांबते ती जागा' paraphrases option C; hint plus options leaves only the key. Plays easy at medium/2.", "severity": "major"}
+{"id": "msse-mr:ywvi3j34zv", "paper": "PSS Paper 2 Q25", "answer": "हवालदिल होणे", "answerOption": 3, "verdict": "notation-error", "reason": "Option D ends with 'SPACE FOR ROUGH WORKकच्च्या कामासाठी फक्त'. Key agrees.", "severity": "minor"}
+{"id": "msse-en:eqwjc1f226", "paper": "PSS Paper 2 Q1", "answer": "fast", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:f92qea9gnm", "paper": "PSS Paper 2 Q2", "answer": "WHITE||INDIGO", "answerOption": [4, 2], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:jozcvq7ga6", "paper": "PSS Paper 2 Q3", "answer": "express way", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:fyuuz7wxk7", "paper": "PSS Paper 2 Q4", "answer": "medicines", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:p8z9mlfidr", "paper": "PSS Paper 2 Q5", "answer": "2 moro", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:7qdeps2ql8", "paper": "PSS Paper 2 Q6", "answer": "strengthens", "answerOption": 1, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:4qejgxj7rq", "paper": "PSS Paper 2 Q7", "answer": "Assam tea", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:14t1blzuhn", "paper": "PSS Paper 2 Q8", "answer": "Brahmaputra and Barak", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:v3dc751k4t", "paper": "PSS Paper 2 Q9", "answer": "dry lands", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:n30g80o8vt", "paper": "PSS Paper 2 Q10", "answer": "guest", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:l39wfrfj5i", "paper": "PSS Paper 2 Q11", "answer": "can not mark it.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:y2qtj4z1qf", "paper": "PSS Paper 2 Q12", "answer": "A nice gift was given his brother by Hrishikesh.||His brother was given a nice gift by Hrishikesh.", "answerOption": [3, 2], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:9bm2idp44f", "paper": "PSS Paper 2 Q13", "answer": "12.40 p.m.", "answerOption": 1, "verdict": "style", "reason": "Hint 'Is 40 minutes after noon a.m. or p.m.?' states the end time is 40 minutes after noon, i.e. 12.40 p.m.; no computation left.", "severity": "major"}
+{"id": "msse-en:8h0e3hqfob", "paper": "PSS Paper 2 Q14", "answer": "celebrate", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:8k57u6bx6o", "paper": "PSS Paper 2 Q15", "answer": "eat - eight", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:v0kmde4y2x", "paper": "PSS Paper 2 Q16", "answer": "handling with||working with", "answerOption": [1, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:i1asoakcsb", "paper": "PSS Paper 2 Q17", "answer": "magical", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:6t6465ugff", "paper": "PSS Paper 2 Q18", "answer": "h, l", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:3pvfnz69ur", "paper": "PSS Paper 2 Q19", "answer": "does", "answerOption": 4, "verdict": "ambiguous", "reason": "'Does they go to college everyday?' has two wrongly used words: 'Does' (should be Do) and 'everyday' (adjective; adverbial phrase is 'every day'). Option B 'everyday' is also defensible. Key 'does' is MSCE's. Also plays easy at medium/2.", "severity": "major"}
+{"id": "msse-en:m1akpd5xv1", "paper": "PSS Paper 2 Q20", "answer": "What a wonderful victory it is!", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:cig931tvon", "paper": "PSS Paper 2 Q21", "answer": "Three", "answerOption": 2, "verdict": "ambiguous", "reason": "Key Three follows the Indian school five-kind noun scheme (abstract separate). In grammars where abstract nouns are a kind of common noun, 'behaviour' makes Four. Hard/4 plays medium.", "severity": "minor"}
+{"id": "msse-en:yi5asj6zc8", "paper": "PSS Paper 2 Q22", "answer": "may", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:1kuq2ekm6m", "paper": "PSS Paper 2 Q23", "answer": "The Earth revolves around the Sun.", "answerOption": 1, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:7am209nymq", "paper": "PSS Paper 2 Q24", "answer": "The headmaster had spoken to students.", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-en:3rui49ofzb", "paper": "PSS Paper 2 Q25", "answer": "He requested him to wait there till he returned.", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:aey57s60ga", "paper": "PSS Paper 2 Q26", "answer": "Conclusion A is correct", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:3ouzhm2n0g", "paper": "PSS Paper 2 Q27", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind undecided 2 vs 4; arc radii of (4) match the ring in the hexagon, (2) outer arc too large"}
+{"id": "msse-intel:eyylh0x5y4", "paper": "PSS Paper 2 Q28", "answer": "554", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:u8b60cirio", "paper": "PSS Paper 2 Q29", "answer": "Iodine", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:lrrocognrn", "paper": "PSS Paper 2 Q30", "answer": "Guy Boas", "answerOption": 1, "verdict": "agree", "reason": "recall, unverified"}
+{"id": "msse-intel:w656hvjzj0", "paper": "PSS Paper 2 Q30", "answer": "डॉ. कैलास दौंड", "answerOption": 1, "verdict": "ambiguous", "reason": "Author of 'उसाच्या कविता' (keyed डॉ. कैलास दौंड) could not be confirmed from any source beyond MSCE's key; blind solver could not answer.", "severity": "major"}
+{"id": "msse-intel:pbqxnbp7iq", "paper": "PSS Paper 2 Q31", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:flz8gvurbe", "paper": "PSS Paper 2 Q32", "answer": "72", "answerOption": 1, "verdict": "agree", "reason": "2(rev A + rev E) - 4 = 92; FJ 2(21+17)-4=72; weak rule"}
+{"id": "msse-intel:8p9cqd99yj", "paper": "PSS Paper 2 Q33", "answer": "90||120", "answerOption": [4, 3], "verdict": "agree", "reason": "product of digits / 3: 120/3=40, 360/3=120; also first-three product 90"}
+{"id": "msse-intel:e0nm5rr3lx", "paper": "PSS Paper 2 Q34", "answer": "F", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:2hpwsu8z11", "paper": "PSS Paper 2 Q35", "answer": "97", "answerOption": 1, "verdict": "style", "reason": "MSCE accepts 97 or 21 (optionMarks). Explanation says 21 is accepted but gives no reading that yields 21, so students see no reason for it.", "severity": "minor"}
+{"id": "msse-intel:6zlst9d1dd", "paper": "PSS Paper 2 Q36", "answer": "y a b", "answerOption": 2, "verdict": "ambiguous", "reason": "No rhythm rule found that makes 'y a b' the only ending of x a y b z c b y a x z a y b x ? ? ?; the explanation itself says no rule was found. Blind solver also found none. MSCE key stands but the item cannot be solved by reasoning.", "severity": "major"}
+{"id": "msse-intel:so8vvijj8x", "paper": "PSS Paper 2 Q37", "answer": "Figure (1)", "answerOption": 1, "verdict": "style", "reason": "Key □ ∆ □ agrees with the blind solve: the series splits into blocks of six signs, each block the previous one rotated two places right. The explanation says no rule was found and the log asks for a check.", "severity": "minor"}
+{"id": "msse-intel:wj81wklo0d", "paper": "PSS Paper 2 Q38", "answer": "3, 8, 6", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:fjl9d09ghv", "paper": "PSS Paper 2 Q39", "answer": "64879", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:z55htd4unk", "paper": "PSS Paper 2 Q40", "answer": "498||7648", "answerOption": [2, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:edsqsznpiv", "paper": "PSS Paper 2 Q39", "answer": "84584", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ju2n7v3amy", "paper": "PSS Paper 2 Q40", "answer": "842||648745", "answerOption": [2, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:rhsgpaf0ow", "paper": "PSS Paper 2 Q41", "answer": "55", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:0307653ig7", "paper": "PSS Paper 2 Q42", "answer": "56", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:60edpo1hd6", "paper": "PSS Paper 2 Q43", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "tentative"}
+{"id": "msse-intel:ekpkka9apt", "paper": "PSS Paper 2 Q44", "answer": "GAD", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:etjbkpyt6o", "paper": "PSS Paper 2 Q45", "answer": "U", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:fm4eskjq4j", "paper": "PSS Paper 2 Q46", "answer": "24", "answerOption": 2, "verdict": "ambiguous", "reason": "Face count of the block solid depends on hidden faces (back, underside, the slot between the slabs) that the drawing does not settle; the explanation gives no breakdown, only 'MSCE's key gives 24'. Blind count not settled.", "severity": "major"}
+{"id": "msse-intel:3gzdxtm84f", "paper": "PSS Paper 2 Q47", "answer": "7:10||4:50", "answerOption": [2, 1], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ei8333fmpu", "paper": "PSS Paper 2 Q48", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "tentative"}
+{"id": "msse-intel:4g7mj8onz8", "paper": "PSS Paper 2 Q49", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ym70eb6qup", "paper": "PSS Paper 2 Q50", "answer": "Figure (2)", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:8tantsbjyq", "paper": "PSS Paper 2 Q51", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:9d8sl5zpn6", "paper": "PSS Paper 2 Q52", "answer": "12||18", "answerOption": [3, 1], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:smbxvqcrj6", "paper": "PSS Paper 2 Q53", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "tail black lobe and vertical-stripe fin flip to bottom; (2) close"}
+{"id": "msse-intel:fa0k3c5ivo", "paper": "PSS Paper 2 Q54", "answer": "Renewable Energy Day : 20th Sept.", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:13u450pt5n", "paper": "PSS Paper 2 Q54", "answer": "सणंग - फाटके वस्त्र", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:5kw7krrbge", "paper": "PSS Paper 2 Q55", "answer": "Silver", "answerOption": 2, "verdict": "level-mismatch", "reason": "Silver as the non-alloy plays easy at medium/2.", "severity": "minor"}
+{"id": "msse-intel:5o0e1x8tiu", "paper": "PSS Paper 2 Q56", "answer": "4", "answerOption": 4, "verdict": "style", "reason": "MSCE accepts 4 or 340 (optionMarks). key.correct stores 340, while the explanation's main rule (n³ − 3) makes 4 the odd one; stored primary key is the weaker answer.", "severity": "minor"}
+{"id": "msse-intel:pjsjmri33t", "paper": "PSS Paper 2 Q57", "answer": "NM", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:nk7yu0zyvf", "paper": "PSS Paper 2 Q58", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "only anticlockwise order"}
+{"id": "msse-intel:ripwlalv2b", "paper": "PSS Paper 2 Q59", "answer": "61 – 59 – 41 – K – L", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:yplkkh3mdg", "paper": "PSS Paper 2 Q60", "answer": "19 – 41 – L – J", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:sn3cdk97ry", "paper": "PSS Paper 2 Q61", "answer": "43 – C – 59||J – 37 – G", "answerOption": [1, 4], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ehms5lunh1", "paper": "PSS Paper 2 Q62", "answer": "Figure (1)", "answerOption": 1, "verdict": "agree", "reason": "IoU 0.72"}
+{"id": "msse-intel:w3dxczrvl4", "paper": "PSS Paper 2 Q63", "answer": "Figure (4)", "answerOption": 4, "verdict": "level-mismatch", "reason": "Hard/4 mirror image with one clearly distinct option plays medium.", "severity": "minor"}
+{"id": "msse-intel:9cvcbt6r6g", "paper": "PSS Paper 2 Q64", "answer": "B", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:o131chqbfl", "paper": "PSS Paper 2 Q65", "answer": "C", "answerOption": 4, "verdict": "ambiguous", "reason": "English stem uses 'Parasites' for परपोषी (heterotrophs). Mushrooms are saprophytes, not parasites, so with the English wording key C is doubtful; with the Marathi wording C is right. Explanation covers only the Marathi sense.", "severity": "major"}
+{"id": "msse-intel:0s398ie2y8", "paper": "PSS Paper 2 Q66", "answer": "44 meter", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ye356o0upf", "paper": "PSS Paper 2 Q67", "answer": "more by 4", "answerOption": 2, "verdict": "agree", "reason": "9 four-letter vs 5 three-letter"}
+{"id": "msse-intel:t5823jevs9", "paper": "PSS Paper 2 Q67", "answer": "8 ने जास्त", "answerOption": 2, "verdict": "agree", "reason": "14 three-akshar vs 6 two-akshar"}
+{"id": "msse-intel:0ldxd3n6fw", "paper": "PSS Paper 2 Q68", "answer": "4", "answerOption": 4, "verdict": "agree", "reason": "passport, future, tomorrow, prepare"}
+{"id": "msse-intel:pe00t7qm8v", "paper": "PSS Paper 2 Q68", "answer": "16", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:o3eanky0ev", "paper": "PSS Paper 2 Q69", "answer": "Figure (2)", "answerOption": 2, "verdict": "agree", "reason": "IoU 0.73"}
+{"id": "msse-intel:dtmo6six74", "paper": "PSS Paper 2 Q70", "answer": "Thursday||Friday", "answerOption": [3, 2], "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:t9kktosofh", "paper": "PSS Paper 2 Q71", "answer": "R", "answerOption": 1, "verdict": "notation-error", "reason": "Option B 'I' carries the Q72-73 direction text. Key R agrees.", "severity": "minor"}
+{"id": "msse-intel:s86b6mtqct", "paper": "PSS Paper 2 Q71", "answer": "ल", "answerOption": 1, "verdict": "notation-error", "reason": "An option carries leftover page/direction text. Key ल agrees.", "severity": "minor"}
+{"id": "msse-intel:v9m0edsxvo", "paper": "PSS Paper 2 Q72", "answer": "152", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:ymed6pa07b", "paper": "PSS Paper 2 Q73", "answer": "50", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:unlkijm9va", "paper": "PSS Paper 2 Q74", "answer": "P", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:7fs2ncducn", "paper": "PSS Paper 2 Q75", "answer": "5, 9, 5, 8, 15", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:vth7iwa7m1", "paper": "PUP Paper 1 Q1", "answer": "नाक घासणे", "answerOption": 4, "verdict": "agree", "reason": "शरण जाणे = नाक घासणे"}
+{"id": "msse-mr:smravbdjhv", "paper": "PUP Paper 1 Q2", "answer": "त", "answerOption": 2, "verdict": "style", "reason": "Hint 'गरज हा शब्द आधी शोधा' hands over four of five letters; with the options it leaves only त.", "severity": "major"}
+{"id": "msse-mr:fdrilaxuxn", "paper": "PUP Paper 1 Q3", "answer": "अनुभव", "answerOption": 1, "verdict": "agree", "reason": "प्रचिती = अनुभव"}
+{"id": "msse-mr:auxbw3hhdq", "paper": "PUP Paper 1 Q4", "answer": "रा, र, स, रं", "answerOption": 3, "verdict": "agree", "reason": "आरास, आरती, आसन, आरंभ"}
+{"id": "msse-mr:l2a2ghdlh6", "paper": "PUP Paper 1 Q5", "answer": "संत शेख महमंद", "answerOption": 2, "verdict": "agree", "reason": "Blind: attribution not known to me and not found online; official key (शेख महंमद, author of योगसंग्राम) accepted"}
+{"id": "msse-mr:2a8tqvtbgc", "paper": "PUP Paper 1 Q6", "answer": "उत्कृष्ट", "answerOption": 3, "verdict": "agree", "reason": "order उतरण, उतार, उत्कृष्ट, उत्तम, उत्तेजन"}
+{"id": "msse-mr:k61wm0pofe", "paper": "PUP Paper 1 Q7", "answer": "बहिणाबाई", "answerOption": 1, "verdict": "ambiguous", "reason": "Key बहिणाबाई (official) but अहिल्याबाई is equally non-figurative; no standard figurative sense of अहिल्याबाई; explanation's support (\"MSCE उत्तरसूचीनुसार अहिल्याबाईही या गटात आहे\") is circular. Also labelled hard but is one-step recall.", "severity": "major"}
+{"id": "msse-mr:6nq4zag4lg", "paper": "PUP Paper 1 Q8", "answer": "दंतकथा", "answerOption": 4, "verdict": "style", "reason": "Hint about 'दंत' names the key word (दंतकथा); also plays easy for medium/2.", "severity": "major"}
+{"id": "msse-mr:vmq81eyjlv", "paper": "PUP Paper 1 Q9", "answer": "सिंहाची - जाळी", "answerOption": 3, "verdict": "style", "reason": "Hint 'जंगलाचा राजा कोठे राहतो' points straight at the सिंह option; hint plus options leaves only the key.", "severity": "major"}
+{"id": "msse-mr:92lzpnfrwt", "paper": "PUP Paper 1 Q10", "answer": "वेब - आंतरजाल", "answerOption": 1, "verdict": "style", "reason": "Hint 'इंटरनेट आणि वेब हे एकच नाहीत' names the key option.", "severity": "major"}
+{"id": "msse-mr:7yschvm5xv", "paper": "PUP Paper 1 Q11", "answer": "विचाराने", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (passage lists clothes and ornaments; विचार is plainly out) but labelled medium/2.", "severity": "minor"}
+{"id": "msse-mr:eg8o8ndtn9", "paper": "PUP Paper 1 Q12", "answer": "शरीर शृंगारण्यासाठी फार परिश्रम करावे लागतात.", "answerOption": 1, "verdict": "style", "reason": "Hint 'परिश्रमाबद्दलचे वाक्य पुन्हा वाचा' points at the only option about परिश्रम.", "severity": "major"}
+{"id": "msse-mr:wzw5kb2h9g", "paper": "PUP Paper 1 Q13", "answer": "परिश्रम करणे", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:qwc4dnsjwx", "paper": "PUP Paper 1 Q14", "answer": "वसंतातल्या मोहरात", "answerOption": 4, "verdict": "agree", "reason": "poem says गुलमोहरात; others present"}
+{"id": "msse-mr:c27dgl4bzh", "paper": "PUP Paper 1 Q15", "answer": "तन्मय", "answerOption": 1, "verdict": "agree", "reason": "तन्मय ~ धुंद"}
+{"id": "msse-mr:i5z311bhd8", "paper": "PUP Paper 1 Q16", "answer": "त्या दीर्घकाळ स्मरणात राहतात.", "answerOption": 2, "verdict": "agree", "reason": "bakul keeps scent when dry"}
+{"id": "msse-mr:n9kebtm5yu", "paper": "PUP Paper 1 Q17", "answer": "उठविसी", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:6t36zohr80", "paper": "PUP Paper 1 Q18", "answer": "माळी", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:nfedj08rmj", "paper": "PUP Paper 1 Q19", "answer": "देव", "answerOption": 4, "verdict": "agree", "reason": "देव same in both numbers; संत्री, लिंबे, मुले change"}
+{"id": "msse-mr:bn5d4gi6b1", "paper": "PUP Paper 1 Q20", "answer": "मानसीचा धाकटा मुलगा", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:mrd1384zsc", "paper": "PUP Paper 1 Q21", "answer": "पाच", "answerOption": 1, "verdict": "agree", "reason": "क्रिडा, निरिक्षण, दुरचित्रवाणी, मानवनिर्मीत, ग्रामगिता wrong"}
+{"id": "msse-mr:23chpitep2", "paper": "PUP Paper 1 Q22", "answer": "मल्ल", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:520ix08723", "paper": "PUP Paper 1 Q23", "answer": "द्वंद्व", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:bl6sx3i78l", "paper": "PUP Paper 1 Q24", "answer": "शरीरयष्टी", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (पिळदार collocates only with शरीरयष्टी) but labelled medium/2.", "severity": "minor"}
+{"id": "msse-mr:hm7zpiwd1o", "paper": "PUP Paper 1 Q25", "answer": "मोठ्या माणसात देखील दोष आढळतात.", "answerOption": 3, "verdict": "style", "reason": "Hint names दिवा and अंधार, so the unscrambling step is done for the student; meaning still needed.", "severity": "minor"}
+{"id": "msse-math:znyh4s4x22", "paper": "PUP Paper 1 Q26", "answer": "45 kg 250 gm", "answerOption": 1, "verdict": "level-mismatch", "reason": "One-step compound-unit addition; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:exx61cpd05", "paper": "PUP Paper 1 Q27", "answer": "901000", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:uebsh7elif", "paper": "PUP Paper 1 Q28", "answer": "$\\frac{7}{2}$", "answerOption": 2, "verdict": "agree", "reason": "9/4+5/4"}
+{"id": "msse-math:0qd66fxbee", "paper": "PUP Paper 1 Q29", "answer": "₹ 137.50", "answerOption": 4, "verdict": "agree", "reason": "22.5+45+70"}
+{"id": "msse-math:t1e56z38c6", "paper": "PUP Paper 1 Q30", "answer": "Friday", "answerOption": 3, "verdict": "agree", "reason": "reopens 3 Jun 2022 Fri"}
+{"id": "msse-math:ptiygv4tmp", "paper": "PUP Paper 1 Q31", "answer": "Profit of ₹ 5750", "answerOption": 2, "verdict": "level-mismatch", "reason": "One subtraction; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:w4tjpcs2dp", "paper": "PUP Paper 1 Q32", "answer": "6, 12", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:o1faq1kizp", "paper": "PUP Paper 1 Q33", "answer": "13", "answerOption": 4, "verdict": "agree", "reason": "enumerated line triples"}
+{"id": "msse-math:9hym72oltb", "paper": "PUP Paper 1 Q34", "answer": "₹ 560", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:40qldv2dwc", "paper": "PUP Paper 1 Q35", "answer": "16", "answerOption": 3, "verdict": "level-mismatch", "reason": "Read pictograph and multiply; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:iaq1ui1ejq", "paper": "PUP Paper 1 Q36", "answer": "20%", "answerOption": 2, "verdict": "agree", "reason": "16/80"}
+{"id": "msse-math:p08kynwtjc", "paper": "PUP Paper 1 Q37", "answer": "84 sq. cm.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:s1co752mys", "paper": "PUP Paper 1 Q38", "answer": "10", "answerOption": 2, "verdict": "level-mismatch", "reason": "Substitution 8+2; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:4mzvzib9fe", "paper": "PUP Paper 1 Q39", "answer": "3 gross", "answerOption": 4, "verdict": "agree", "reason": "ream 480; 960-480-48=432"}
+{"id": "msse-math:7jial3q1ed", "paper": "PUP Paper 1 Q40", "answer": "4000 tens", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:mkdj74ldvv", "paper": "PUP Paper 1 Q41", "answer": "$\\frac{1}{3}$", "answerOption": 3, "verdict": "level-mismatch", "reason": "3 of 9 squares; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:oo367b7evb", "paper": "PUP Paper 1 Q42", "answer": "+, ×, –, ÷", "answerOption": 4, "verdict": "agree", "reason": "15+48-13"}
+{"id": "msse-math:31647z8o56", "paper": "PUP Paper 1 Q43", "answer": "15238", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:2olw7hjur7", "paper": "PUP Paper 1 Q44", "answer": "Rs. 440250", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:g5wxmwfzrf", "paper": "PUP Paper 1 Q45", "answer": "$\\frac{19}{51}$", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:id5vpilr4c", "paper": "PUP Paper 1 Q46", "answer": "2 km 240 m", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:o3rucynkku", "paper": "PUP Paper 1 Q47", "answer": "27 hrs. 55 min.", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:16rspwnnde", "paper": "PUP Paper 1 Q48", "answer": "P + 17", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:fckr89mfmh", "paper": "PUP Paper 1 Q49", "answer": "₹ 7000", "answerOption": 4, "verdict": "level-mismatch", "reason": "Labelled hard; midpoint of two prices is one step, plays medium.", "severity": "minor"}
+{"id": "msse-math:zh5l4l7084", "paper": "PUP Paper 1 Q50", "answer": "16", "answerOption": 1, "verdict": "level-mismatch", "reason": "8000/500; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:caw4vczmgx", "paper": "PUP Paper 1 Q51", "answer": "217", "answerOption": 1, "verdict": "agree", "reason": "7x31"}
+{"id": "msse-math:lbwfsznnle", "paper": "PUP Paper 1 Q52", "answer": "36", "answerOption": 3, "verdict": "agree", "reason": "165x9"}
+{"id": "msse-math:fdqrsn19lo", "paper": "PUP Paper 1 Q53", "answer": "21, 22", "answerOption": 3, "verdict": "agree", "reason": "652"}
+{"id": "msse-math:oaoiyif448", "paper": "PUP Paper 1 Q54", "answer": "$\\frac{26}{7}$", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:yilox22vam", "paper": "PUP Paper 1 Q55", "answer": "162", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:4ltm0c0li5", "paper": "PUP Paper 1 Q56", "answer": "7.5 cm", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:cbyuu9yt2x", "paper": "PUP Paper 1 Q57", "answer": "more by 6", "answerOption": 2, "verdict": "agree", "reason": "12 vs 6"}
+{"id": "msse-math:9fmzry9v29", "paper": "PUP Paper 1 Q58", "answer": "3", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:ptny2hmb0b", "paper": "PUP Paper 1 Q59", "answer": "0.0028", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:vbupl5c4h9", "paper": "PUP Paper 1 Q60", "answer": "6", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:8q3b5bbher", "paper": "PUP Paper 1 Q61", "answer": "150", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:hjauu5i9ja", "paper": "PUP Paper 1 Q62", "answer": "8", "answerOption": 2, "verdict": "agree", "reason": "9 acute,1 obtuse"}
+{"id": "msse-math:huuazxzbr7", "paper": "PUP Paper 1 Q64", "answer": "7.06", "answerOption": 1, "verdict": "level-mismatch", "reason": "7 6/100 = 7.06; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:a6ocvy8baf", "paper": "PUP Paper 1 Q65", "answer": "All three dimensional objects appear same from all the sides.", "answerOption": 3, "verdict": "style", "reason": "Agree (B). English option C ('Two dimensional figure is unfolded presentation of three dimensional object') is loose as a general claim; the Marathi (घडण) is precise. Official wording.", "severity": "minor"}
+{"id": "msse-math:9w6egcbnln", "paper": "PUP Paper 1 Q66", "answer": "98998", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:7szc27uri4", "paper": "PUP Paper 1 Q67", "answer": "₹ 4090", "answerOption": 3, "verdict": "level-mismatch", "reason": "SP minus profit; plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-math:gp83v3r7ca", "paper": "PUP Paper 1 Q68", "answer": "4935 sec.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:moiddtfp3w", "paper": "PUP Paper 1 Q69", "answer": "$\\frac{1}{400}$", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:k537eisf4b", "paper": "PUP Paper 1 Q70", "answer": "5", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:7idknspzih", "paper": "PUP Paper 1 Q71", "answer": "5725 Centimeter = 57.25 Decameter", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:k416yjyrz1", "paper": "PUP Paper 1 Q72", "answer": "86504", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:bmyg0de3dz", "paper": "PUP Paper 1 Q73", "answer": "Loss of ₹ 59", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:wlh1nhqgc4", "paper": "PUP Paper 1 Q74", "answer": "5 yrs.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:lvu2ktjno1", "paper": "PUP Paper 1 Q75", "answer": "₹ 55.25", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-math:j1b0cxhyk6", "paper": "PUP Paper 1 Q63", "answer": "12750", "answerOption": 3, "verdict": "agree", "reason": "retired; retired (MSCE cancelled); not scored"}
+{"id": "msse-math:a1848p9m19", "paper": "PUP Paper 1 Q63", "answer": "12750", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:i0506rvx3u", "paper": "PUP Paper 1 Q1", "answer": "Stage name", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:7e06cnc7z1", "paper": "PUP Paper 1 Q2", "answer": "all the same", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:rmcr1oby1i", "paper": "PUP Paper 1 Q3", "answer": "But now I’m sad and lonely", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (only line naming a feeling) but labelled medium/2.", "severity": "minor"}
+{"id": "msse-en:izvailkknw", "paper": "PUP Paper 1 Q4", "answer": "He misses his friend", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:mqadufvpom", "paper": "PUP Paper 1 Q5", "answer": "bare", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (rhyme bare/there) but labelled medium/2.", "severity": "minor"}
+{"id": "msse-en:l2nvekw353", "paper": "PUP Paper 1 Q6", "answer": "eighth", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:kssfxohqlb", "paper": "PUP Paper 1 Q7", "answer": "Get well soon", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:19rev8b7yh", "paper": "PUP Paper 1 Q8", "answer": "runs across the country", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:yyadoe17hc", "paper": "PUP Paper 1 Q9", "answer": "Three", "answerOption": 1, "verdict": "level-mismatch", "reason": "Plays easy (buy two get one free = three) but medium/2.", "severity": "minor"}
+{"id": "msse-en:kwv0kvmqkj", "paper": "PUP Paper 1 Q10", "answer": "gain or win", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:u9r29jyvz2", "paper": "PUP Paper 1 Q11", "answer": "because the free offer ends if stock gets over.", "answerOption": 1, "verdict": "level-mismatch", "reason": "Plays easy (ad says offer till stock lasts) but medium/2.", "severity": "minor"}
+{"id": "msse-en:6h7oawz3tu", "paper": "PUP Paper 1 Q12", "answer": "piglet", "answerOption": 4, "verdict": "style", "reason": "Hint 'small word added to pig' plus options leaves only piglet.", "severity": "minor"}
+{"id": "msse-en:uvzjgzpzut", "paper": "PUP Paper 1 Q13", "answer": "Plumber", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:ihsplctcr8", "paper": "PUP Paper 1 Q14", "answer": "b, c", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:tjwslrvozs", "paper": "PUP Paper 1 Q15", "answer": "delicious", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (only describing word) but medium/2.", "severity": "minor"}
+{"id": "msse-en:d1owdavgmn", "paper": "PUP Paper 1 Q16", "answer": "swarm", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:rvc4npze0y", "paper": "PUP Paper 1 Q17", "answer": "early", "answerOption": 3, "verdict": "ambiguous", "reason": "'home' in 'comes home' is also an adverb (of place), and it is an option; two defensible answers. Official key 'early' stands.", "severity": "major"}
+{"id": "msse-en:dx6nlznhk7", "paper": "PUP Paper 1 Q18", "answer": "Throwing", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy but medium/2.", "severity": "minor"}
+{"id": "msse-en:pinn3aricu", "paper": "PUP Paper 1 Q19", "answer": "disinfect", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:6lakep9e2w", "paper": "PUP Paper 1 Q20", "answer": "ding, dong", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:fsx2n5lv7m", "paper": "PUP Paper 1 Q21", "answer": "studio", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (a studio) but medium/2.", "severity": "minor"}
+{"id": "msse-en:rpwj9po5n4", "paper": "PUP Paper 1 Q22", "answer": "Australia", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:8ercgeszik", "paper": "PUP Paper 1 Q23", "answer": "footpath", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:t6epcz923i", "paper": "PUP Paper 1 Q24", "answer": "Independence Day", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (flag hoisting in school) but medium/2.", "severity": "minor"}
+{"id": "msse-en:590q7f711h", "paper": "PUP Paper 1 Q25", "answer": "Republic Day", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (Republic Day) but medium/2.", "severity": "minor"}
+{"id": "msse-mr:6vxjljfk3d", "paper": "PUP Paper 2 Q1", "answer": "धबधबा", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:w4c5te2yhl", "paper": "PUP Paper 2 Q2", "answer": "प्रखर × सौम्य", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:8p71f0axlb", "paper": "PUP Paper 2 Q3", "answer": "अमृत", "answerOption": 3, "verdict": "style", "reason": "Hint 'स्वातंत्र्याला 75 वर्षे झाली तेव्हा देशाने कोणता महोत्सव साजरा केला?' names the event (Azadi ka Amrit Mahotsav); with the options it leaves only अमृत.", "severity": "major"}
+{"id": "msse-mr:q63g659lol", "paper": "PUP Paper 2 Q4", "answer": "धड", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:no5u1if3qi", "paper": "PUP Paper 2 Q5", "answer": "भाबडा", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:3bfzx22o8y", "paper": "PUP Paper 2 Q6", "answer": "ट", "answerOption": 4, "verdict": "style", "reason": "Hint gives the meaning of the target word (धडधाकट), so the unscramble is mostly done.", "severity": "minor"}
+{"id": "msse-mr:8vm0v75yb5", "paper": "PUP Paper 2 Q7", "answer": "तू लवकर पोहोच.", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:chmresohod", "paper": "PUP Paper 2 Q8", "answer": "पुल्लिंग", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:k8xddbvl3j", "paper": "PUP Paper 2 Q9", "answer": "गातील", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:wacv11dhe9", "paper": "PUP Paper 2 Q10", "answer": "जाळी", "answerOption": 3, "verdict": "ambiguous", "reason": "Key जाळी (official). But जाळी is also the plural of जाळे (net), and तळी (plural of तळे) is in the same position, while कोळी/माळी are same in both numbers; no option is 'निश्चितपणे एकवचनी'. Explanation ignores जाळे→जाळी. Also hard label.", "severity": "major"}
+{"id": "msse-mr:wolgl1oqd7", "paper": "PUP Paper 2 Q11", "answer": "तुझा प्रामाणिकपणा मला आवडला", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (only statement without question form) but medium/2.", "severity": "minor"}
+{"id": "msse-mr:432vh8st9b", "paper": "PUP Paper 2 Q12", "answer": "बक्षिस", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:u1g2796mtk", "paper": "PUP Paper 2 Q13", "answer": "किशोर पाठक", "answerOption": 2, "verdict": "agree", "reason": "Blind: poet not known to me and not found online; official key accepted"}
+{"id": "msse-mr:ncs026u4r9", "paper": "PUP Paper 2 Q14", "answer": "झाडे", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:ckquzljy8c", "paper": "PUP Paper 2 Q15", "answer": "कापूस", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:wjil72z7dm", "paper": "PUP Paper 2 Q16", "answer": "पाऊस", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (passage says पाऊस सर्वच सजीवांचे जीवन फुलवतो) but medium/2.", "severity": "minor"}
+{"id": "msse-mr:hqknyjin46", "paper": "PUP Paper 2 Q17", "answer": "फांदीच्या टोकावर", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:7xr2yw5f4l", "paper": "PUP Paper 2 Q18", "answer": "केळीच्या", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (केळीच्या पानांतून ... पक्वांनांचा थाट) but medium/2.", "severity": "minor"}
+{"id": "msse-mr:uymb67jv1x", "paper": "PUP Paper 2 Q19", "answer": "थंडगार पाय भाजून निघतात.", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:yv0r9nbqx3", "paper": "PUP Paper 2 Q20", "answer": "क्षुल्लक वस्तूच्या प्राप्तीने सामान्य लोक संतुष्ट होतात.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:ye9zjyxtwy", "paper": "PUP Paper 2 Q21", "answer": "पाणी पडणे", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:49dfodxiie", "paper": "PUP Paper 2 Q22", "answer": "घुबड - जाळी", "answerOption": 2, "verdict": "style", "reason": "Hint 'घुबड दिवसा कोठे लपून बसते?' points straight at the owl option, the key.", "severity": "major"}
+{"id": "msse-mr:lt139qnjhy", "paper": "PUP Paper 2 Q23", "answer": "गंजी", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-mr:bpd6u8ybh6", "paper": "PUP Paper 2 Q24", "answer": "बांगड्यांची - छुमछुम", "answerOption": 4, "verdict": "style", "reason": "Hint 'पैंजणांचा आवाज कोणता असतो?' names the sound that is misplaced (छुमछुम), so hint plus options leaves the key.", "severity": "major"}
+{"id": "msse-mr:ex2rvzhf99", "paper": "PUP Paper 2 Q25", "answer": "गुपित", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:d1wov5kx08", "paper": "PUP Paper 2 Q1", "answer": "Don't", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:ly3x4l2m0u", "paper": "PUP Paper 2 Q2", "answer": "Figure (2)", "answerOption": 2, "verdict": "style", "reason": "Agree (Figure 2). The figure image carries the printed question line ('02. Choose the correct alternative ... quarter to nine'), leftover page text duplicated in the stem.", "severity": "minor"}
+{"id": "msse-en:3agegcysea", "paper": "PUP Paper 2 Q3", "answer": "tall - tell", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:1ju6o0l2sy", "paper": "PUP Paper 2 Q4", "answer": "My brother lives in Mumbai", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:itwkvloctz", "paper": "PUP Paper 2 Q5", "answer": "wait", "answerOption": 1, "verdict": "level-mismatch", "reason": "Plays easy (wait/weight) but medium/2.", "severity": "minor"}
+{"id": "msse-en:hu1nolbc36", "paper": "PUP Paper 2 Q6", "answer": "My father is a teacher.", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (a teacher) but medium/2.", "severity": "minor"}
+{"id": "msse-en:2cri8q5uhg", "paper": "PUP Paper 2 Q7", "answer": "in front of", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:fua6n5j7ac", "paper": "PUP Paper 2 Q8", "answer": "flower", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (flower) but medium/2.", "severity": "minor"}
+{"id": "msse-en:51dj54uk15", "paper": "PUP Paper 2 Q9", "answer": "mixer", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:7g2sxr1n8s", "paper": "PUP Paper 2 Q10", "answer": "helping", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (is helping) but medium/2.", "severity": "minor"}
+{"id": "msse-en:eegxnj2ad9", "paper": "PUP Paper 2 Q11", "answer": "Rajesh sings nearly", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:7xweo5mjc2", "paper": "PUP Paper 2 Q12", "answer": "upward", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:ag4ns3sw5x", "paper": "PUP Paper 2 Q13", "answer": "Raju's", "answerOption": 2, "verdict": "level-mismatch", "reason": "Plays easy (Raju's) but medium/2. Author-flagged Q13: no key issue.", "severity": "minor"}
+{"id": "msse-en:020mrajfee", "paper": "PUP Paper 2 Q14", "answer": "Knee", "answerOption": 1, "verdict": "agree", "reason": "silent k"}
+{"id": "msse-en:4jyjcx8mw9", "paper": "PUP Paper 2 Q15", "answer": "Exclamation mark", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:jxtinjmldh", "paper": "PUP Paper 2 Q16", "answer": "Thank you so much", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:d20gnvh966", "paper": "PUP Paper 2 Q17", "answer": "bkrc", "answerOption": 2, "verdict": "level-mismatch", "reason": "Labelled hard; four well-known animal names with one blank each plays medium.", "severity": "minor"}
+{"id": "msse-en:7g4v0ynryu", "paper": "PUP Paper 2 Q18", "answer": "third", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:b33ltvbqa8", "paper": "PUP Paper 2 Q19", "answer": "rectangle", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:369s0qm9nl", "paper": "PUP Paper 2 Q20", "answer": "yawn", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (yawn) but medium/2.", "severity": "minor"}
+{"id": "msse-en:nww6cm9oer", "paper": "PUP Paper 2 Q21", "answer": "cough and cold", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:rjqxlozmz7", "paper": "PUP Paper 2 Q22", "answer": "an emperor", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-en:s1n9v2mymk", "paper": "PUP Paper 2 Q23", "answer": "beautiful garden", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (beautiful gardens in passage) but medium/2.", "severity": "minor"}
+{"id": "msse-en:6ysfps07cx", "paper": "PUP Paper 2 Q24", "answer": "working in the gardens", "answerOption": 4, "verdict": "level-mismatch", "reason": "Plays easy (sentence lifted from passage) but medium/2.", "severity": "minor"}
+{"id": "msse-en:ur6cormnr1", "paper": "PUP Paper 2 Q25", "answer": "I can't hear you", "answerOption": 3, "verdict": "level-mismatch", "reason": "Plays easy (hand behind ear) but medium/2.", "severity": "minor"}
+{"id": "msse-intel:kzrg6vn0dq", "paper": "PUP Paper 2 Q26", "answer": "Figure (3)", "answerOption": 3, "verdict": "style", "reason": "Agree (Figure 3). Figure image carries the printed English question text beside the net, also shown to Marathi users.", "severity": "minor"}
+{"id": "msse-intel:g0o6q57gk5", "paper": "PUP Paper 2 Q27", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:s7ar926nq0", "paper": "PUP Paper 2 Q28", "answer": "Figure (1)", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:strub25ozv", "paper": "PUP Paper 2 Q29", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:mm8wysqs29", "paper": "PUP Paper 2 Q30", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:tjzgzj5wc2", "paper": "PUP Paper 2 Q31", "answer": "Madhy Pradesh", "answerOption": 2, "verdict": "ambiguous", "reason": "Key Madhya Pradesh (official) but 'Sharanvan/शरणवन' is not an attested sacred-grove name in standard lists (MP/Chhattisgarh use Sarna, Devkot etc.; Rajasthan Oran, Vani). The item cannot be solved from a source; explanation only cites MSCE. Also outside the Class 4 syllabus.", "severity": "major"}
+{"id": "msse-intel:nekzisjf58", "paper": "PUP Paper 2 Q32", "answer": "Figure (1)", "answerOption": 1, "verdict": "agree", "reason": "180 deg turn"}
+{"id": "msse-intel:p4i81z69f4", "paper": "PUP Paper 2 Q33", "answer": "Figure (3)", "answerOption": 3, "verdict": "agree", "reason": "groups to opposite region, each count minus 1"}
+{"id": "msse-intel:kmwjw674yf", "paper": "PUP Paper 2 Q34", "answer": "156", "answerOption": 4, "verdict": "agree", "reason": "n(n-1)"}
+{"id": "msse-intel:aniorm5qcm", "paper": "PUP Paper 2 Q35", "answer": "$\\frac{12}{11}$", "answerOption": 2, "verdict": "ambiguous", "reason": "MSCE accepted 3 of 4 options (12/11, 11/12, 18/11); no rule gives any option (natural rule gives 15/11). Author-flagged Q35. Very low practice value.", "severity": "major"}
+{"id": "msse-intel:6s110wvu2e", "paper": "PUP Paper 2 Q36", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:a3t77nuij7", "paper": "PUP Paper 2 Q37", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:wfi4bgxe3r", "paper": "PUP Paper 2 Q38", "answer": "16th", "answerOption": 2, "verdict": "agree", "reason": "row of 23"}
+{"id": "msse-intel:876jzs16du", "paper": "PUP Paper 2 Q39", "answer": "68", "answerOption": 1, "verdict": "agree", "reason": "3 mod 5"}
+{"id": "msse-intel:9tztk5j3z2", "paper": "PUP Paper 2 Q40", "answer": "West", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:pjrmb8at4c", "paper": "PUP Paper 2 Q41", "answer": "4", "answerOption": 4, "verdict": "style", "reason": "Agree (4). Figure image includes the printed English question and the option list (1) 8 (2) 3 (3) 6 (4) 4, duplicating stem and options and showing English to Marathi users.", "severity": "minor"}
+{"id": "msse-intel:s7dygdbzoo", "paper": "PUP Paper 2 Q42", "answer": "Friday", "answerOption": 2, "verdict": "agree", "reason": "3 Jan 2022 Mon; 11 Nov 2022 Fri"}
+{"id": "msse-intel:rgv6g8hk4y", "paper": "PUP Paper 2 Q43", "answer": "more by 8", "answerOption": 1, "verdict": "level-mismatch", "reason": "Labelled hard; adding four Venn regions per set plays medium. Figure image also carries the printed English stem and options.", "severity": "minor"}
+{"id": "msse-intel:rpehi8kgcx", "paper": "PUP Paper 2 Q44", "answer": "120", "answerOption": 3, "verdict": "style", "reason": "Agree (120). Figure image includes the printed question text and options.", "severity": "minor"}
+{"id": "msse-intel:ejbn17fmzd", "paper": "PUP Paper 2 Q45", "answer": "29 27 39 Q. 46 to Q. 50 Direction : A set of terms is given at the beginning of the question. These terms have some common characteristic. Find out the term from the alternatives that matches the given set of terms.", "answerOption": 4, "verdict": "notation-error", "reason": "Agree (29). English options are garbled with page text: option B '30 2542' and the KEY option D '29 27 39 Q. 46 to Q. 50 Direction : ...'. Figure image also prints the stem and options.", "severity": "major"}
+{"id": "msse-intel:c0jq1m9efs", "paper": "PUP Paper 2 Q47", "answer": "Snail", "answerOption": 4, "verdict": "agree", "reason": "invertebrates"}
+{"id": "msse-intel:rtb5620njz", "paper": "PUP Paper 2 Q48", "answer": "Figure (2)", "answerOption": 2, "verdict": "ambiguous", "reason": "Key Figure (2) (official), but (2), (3) and (4) are all straight-sided shapes hatched with slanting parallel lines; the explanation's 'flat base' rule fails for the given hexagon (pointed top and bottom) and does not exclude (4). No rule isolates (2). Author-flagged Q48.", "severity": "major"}
+{"id": "msse-intel:vkj0brc4iz", "paper": "PUP Paper 2 Q49", "answer": "(19, 17)", "answerOption": 1, "verdict": "agree", "reason": "twin primes"}
+{"id": "msse-intel:wlsbsnp5q0", "paper": "PUP Paper 2 Q50", "answer": "78", "answerOption": 2, "verdict": "agree", "reason": "triangular numbers"}
+{"id": "msse-intel:5167fpcskh", "paper": "PUP Paper 2 Q51", "answer": "3", "answerOption": 1, "verdict": "agree", "reason": "digit product's digit sum"}
+{"id": "msse-intel:j3v1zi0k3n", "paper": "PUP Paper 2 Q52", "answer": "64275", "answerOption": 3, "verdict": "notation-error", "reason": "Agree (64275). English option C carries leftover page text ('40635 Q. 53 and Q. 54 Direction : ...').", "severity": "minor"}
+{"id": "msse-intel:ne37y3ebiu", "paper": "PUP Paper 2 Q53", "answer": "#", "answerOption": 2, "verdict": "agree", "reason": "8+6/2-5=6"}
+{"id": "msse-intel:ahpzixh0iw", "paper": "PUP Paper 2 Q54", "answer": "□ @ △ ⊗ # ●", "answerOption": 3, "verdict": "agree", "reason": "203568"}
+{"id": "msse-intel:fy2ikwod05", "paper": "PUP Paper 2 Q55", "answer": "I will start new drawing again.", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:exdf7iozas", "paper": "PUP Paper 2 Q56", "answer": "Vidya uses her mask while going outside. But after returning home she moves around in the house without washing her hands and legs.", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:mox9pwpmt9", "paper": "PUP Paper 2 Q57", "answer": "V", "answerOption": 3, "verdict": "level-mismatch", "reason": "Counting letters plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-intel:3varaaxboz", "paper": "PUP Paper 2 Q59", "answer": "3", "answerOption": 1, "verdict": "agree", "reason": "25,81,49"}
+{"id": "msse-intel:ojfry3jwh8", "paper": "PUP Paper 2 Q60", "answer": "E", "answerOption": 1, "verdict": "notation-error", "reason": "Agree (E). English option D carries leftover page text ('N Q. 61 to Q. 65 Direction : Select the odd term.').", "severity": "minor"}
+{"id": "msse-intel:fqymux0gk0", "paper": "PUP Paper 2 Q62", "answer": "Nagpur", "answerOption": 4, "verdict": "agree", "reason": "not a state capital"}
+{"id": "msse-intel:e60md0yaqq", "paper": "PUP Paper 2 Q63", "answer": "Figure (3)", "answerOption": 3, "verdict": "style", "reason": "Agree with key (3): it is the only figure whose three parts are not all the same shape (rectangles, sectors, triangles vs two curved tips and a middle piece). Explanation gives no rule ('MSCE's final key gives figure (3)'). Author-flagged Q63.", "severity": "major"}
+{"id": "msse-intel:x8lgc40upv", "paper": "PUP Paper 2 Q64", "answer": "Figure (3)", "answerOption": 3, "verdict": "ambiguous", "reason": "Key Figure (1) (official). In the scan, (1) and (3) both differ from (2)/(4) (bar touching the lower arc in (1), touching the upper arc in (3)); no single difference is clear. Explanation gives no difference. Author-flagged Q64.", "severity": "major"}
+{"id": "msse-intel:5nlbiera9o", "paper": "PUP Paper 2 Q65", "answer": "2313", "answerOption": 4, "verdict": "agree", "reason": "low confidence: only one divisible by 3"}
+{"id": "msse-intel:omh12vskhg", "paper": "PUP Paper 2 Q66", "answer": "221", "answerOption": 3, "verdict": "agree", "reason": "n^3+5"}
+{"id": "msse-intel:w7fqu052a3", "paper": "PUP Paper 2 Q67", "answer": "Figure (4)", "answerOption": 4, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:6ch9lfli9t", "paper": "PUP Paper 2 Q68", "answer": "△ ○ + + ○", "answerOption": 2, "verdict": "agree", "reason": "blocks of five are permutations"}
+{"id": "msse-intel:e4w6vpm4p5", "paper": "PUP Paper 2 Q69", "answer": "117", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:xexupk0sg8", "paper": "PUP Paper 2 Q70", "answer": "178", "answerOption": 2, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:knkeitjhoz", "paper": "PUP Paper 2 Q71", "answer": "36 years", "answerOption": 1, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:7qhz04lq9t", "paper": "PUP Paper 2 Q72", "answer": "Arya", "answerOption": 2, "verdict": "level-mismatch", "reason": "Two-clue height order plays easy for medium/2.", "severity": "minor"}
+{"id": "msse-intel:wl6c50acin", "paper": "PUP Paper 2 Q73", "answer": "5 and 4", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:7761nijbt9", "paper": "PUP Paper 2 Q74", "answer": "13", "answerOption": 4, "verdict": "style", "reason": "Agree (13). Figure image includes the printed English question and options.", "severity": "minor"}
+{"id": "msse-intel:n08vbk2y99", "paper": "PUP Paper 2 Q75", "answer": "13", "answerOption": 2, "verdict": "factual-error", "reason": "Agree with stored key 13 (MSCE key '2' = 13 in printed order): 10 unit squares + two 2x2 + one 4x4 (rows 1-4). But the explanation (en and mr) counts only 12 and says 'MSCE's final key gives 12', contradicting the stored key. Author-flagged Q75. Figure also prints the English stem and options.", "severity": "major"}
+{"id": "msse-intel:qekrenfv0a", "paper": "PUP Paper 2 Q46", "answer": "Saturn", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:u74m9txncv", "paper": "PUP Paper 2 Q46", "answer": "अवनी", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:7zdnjuzs1z", "paper": "PUP Paper 2 Q58", "answer": "N", "answerOption": 2, "verdict": "agree", "reason": "TONGUE"}
+{"id": "msse-intel:5tjzt6glsh", "paper": "PUP Paper 2 Q58", "answer": "8", "answerOption": 2, "verdict": "agree", "reason": "क्ष,र्ध,क्र,र्म,श्य,ज्ञ,र्व,र्ष"}
+{"id": "msse-intel:2whfo98l4g", "paper": "PUP Paper 2 Q61", "answer": "Dozen", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}
+{"id": "msse-intel:u6nidhf33z", "paper": "PUP Paper 2 Q61", "answer": "डझन", "answerOption": 3, "verdict": "agree", "reason": "blind answer matches key"}

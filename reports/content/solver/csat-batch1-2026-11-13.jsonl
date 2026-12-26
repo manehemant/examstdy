@@ -1,0 +1,65 @@
+{"id": "csat:u0f3v21y9c", "answer": 1, "answerText": "Shared, visible data and rules made by the users themselves can manage groundwater better than orders from distant offices.", "key": [1], "verdict": "agree", "reason": "Central idea is local, visible data + user-made rules beat distant orders; 'fully solved' is contradicted by para 3."}
+{"id": "csat:smel8ctfkd", "answer": 0, "answerText": "It led farmers to draw more groundwater than they otherwise would have.", "key": [0], "verdict": "agree", "reason": "'lowers the cost of drawing water and so speeds up the very decline' implies more pumping."}
+{"id": "csat:pzhmak7l75", "answer": 2, "answerText": "Farmers respond to a shared loss once they can see it, even when nothing forces them to.", "key": [2], "verdict": "agree", "reason": "'The figures compel no one' yet behaviour changes: assumes people act on a visible shared loss."}
+{"id": "csat:24o6oc6utl", "answer": 1, "answerText": "Part of his gain is water that nearby users could otherwise have drawn.", "key": [1], "verdict": "agree", "reason": "Shared aquifer: his gain is water neighbours could have drawn."}
+{"id": "csat:tla8h4h3n4", "answer": 1, "answerText": "Measurement is valuable, but it misleads when a single figure is made the goal.", "key": [1], "verdict": "agree", "reason": "Para 2: measurement needed; trouble when a single number becomes the goal."}
+{"id": "csat:hpafh4syuh", "answer": 1, "answerText": "Combining several indicators with visits to the centres and the views of the staff.", "key": [1], "verdict": "agree", "reason": "Para 3: several indicators + direct observation + asking those measured; option keeping one indicator for years contradicts 'change them'."}
+{"id": "csat:be877fmtws", "answer": 0, "answerText": "Schools may act to raise the figure without improving how much pupils learn.", "key": [0], "verdict": "agree", "reason": "Para 1: schools teach to the test / discourage weak pupils; figure rises, learning does not."}
+{"id": "csat:slzs37r1xn", "answer": 3, "answerText": "32%", "key": [3], "verdict": "agree", "reason": "288/900 = 32%. Rounded distractors check out: 1188/1008-1 = 17.86% -> 17.9%; 288/1188 = 24.24% -> 24.2%."}
+{"id": "csat:ck2ktuzvvj", "answer": 1, "answerText": "Bhimnagar", "key": [1], "verdict": "agree", "reason": "Growth factors A 1.40, B 1.50, C 1.097, D 1.467 -> Bhimnagar.", "flags": ["answer-position: key is option B in 4 of the 5 bicycle-set items"]}
+{"id": "csat:6emve89zng", "answer": 1, "answerText": "292", "key": [1], "verdict": "agree", "reason": "876/3 = 292.", "flags": ["answer-position: key is option B in 4 of the 5 bicycle-set items"]}
+{"id": "csat:2jt0tnmwob", "answer": 1, "answerText": "10%", "key": [1], "verdict": "agree", "reason": "33/330 = 10%.", "flags": ["answer-position: key is option B in 4 of the 5 bicycle-set items"]}
+{"id": "csat:m7ogn81bs1", "answer": 1, "answerText": "248", "key": [1], "verdict": "agree", "reason": "220*220/195 = 248.2 -> about 248. Note: distractor 245 is only 3 away under 'About'; exact work separates them clearly, so agree.", "flags": ["answer-position: key is option B in 4 of the 5 bicycle-set items", "close distractor: 245 is 3 from the key under 'About'"]}
+{"id": "csat:2btxplmev8", "answer": 2, "answerText": "92", "key": [2], "verdict": "agree", "reason": "23% of 400 = 92.", "flags": ["answer-position: key is option C in all 4 items of the cooking-fuel set"]}
+{"id": "csat:gfe8ib6j5k", "answer": 2, "answerText": "$72^\\circ$", "key": [2], "verdict": "agree", "reason": "0.20*360 = 72 deg.", "flags": ["answer-position: key is option C in all 4 items of the cooking-fuel set"]}
+{"id": "csat:mbb1a2hk3p", "answer": 2, "answerText": "275%", "key": [2], "verdict": "agree", "reason": "LPG 180, electric 48: 132/48 = 275%.", "flags": ["answer-position: key is option C in all 4 items of the cooking-fuel set"]}
+{"id": "csat:y6ow1a15jd", "answer": 2, "answerText": "57.5%", "key": [2], "verdict": "agree", "reason": "(180+50)/400 = 57.5%.", "flags": ["answer-position: key is option C in all 4 items of the cooking-fuel set"]}
+{"id": "csat:y2ah72qzms", "answer": 2, "answerText": "The question can be answered by using both statements together, but not by using either statement alone.", "key": [2], "verdict": "agree", "reason": "S1: x=+-6; S2: x>=-4; together x=6 -> both together needed. DS wording matches UPSC CSAT 2024 four-option scheme."}
+{"id": "csat:1rjoh45e8p", "answer": 0, "answerText": "The question can be answered by using one of the statements alone, but not by using the other statement alone.", "key": [0], "verdict": "agree", "reason": "S1 alone: 10+1+19 = 30; S2 gives a difference only -> one alone."}
+{"id": "csat:imb5rinef6", "answer": 1, "answerText": "The question can be answered by using either statement alone.", "key": [1], "verdict": "agree", "reason": "3n even <=> n even; n+5 odd <=> n even -> either alone."}
+{"id": "csat:2nfdyt523x", "answer": 3, "answerText": "The question cannot be answered even by using both statements together.", "key": [3], "verdict": "agree", "reason": "Both statements give the same age gap; age undetermined -> cannot even together."}
+{"id": "csat:szd2fq67i3", "answer": 2, "answerText": "92", "key": [2], "verdict": "agree", "reason": "Differences 1,4,9,16,25 -> +36 -> 92. No rival pattern hits another option."}
+{"id": "csat:kd7xot35lm", "answer": 2, "answerText": "Y", "key": [2], "verdict": "agree", "reason": "Positions 1,4,9,16 -> 25 = Y (gaps 3,5,7,9 agree). Distractor Z ('gap of 10') is a weak, unmotivated lure, but item is sound.", "flags": ["weak distractor: Z ('gap of 10') has no natural error path"]}
+{"id": "csat:tihfp6yx26", "answer": 2, "answerText": "QDOS", "key": [2], "verdict": "agree", "reason": "PLAN +3 -> SODQ, reversed -> QDOS."}
+{"id": "csat:knv9aokktj", "answer": 1, "answerText": "$78^\\circ$", "key": [1], "verdict": "agree", "reason": "|30*4 - 5.5*36| = 78 deg."}
+{"id": "csat:j0a474pvi4", "answer": 2, "answerText": "Saturday", "key": [2], "verdict": "agree", "reason": "31+30+31 = 92 days = 13w+1 -> Saturday."}
+{"id": "csat:psg542zq2q", "answer": 0, "answerText": "P", "key": [0], "verdict": "agree", "reason": "T lightest, Q second; P>R>S above Q -> P heaviest."}
+{"id": "csat:jfdwotj9f8", "answer": 1, "answerText": "An increase of 12%", "key": [1], "verdict": "agree", "reason": "1.4*0.8 = 1.12 -> +12%."}
+{"id": "csat:5ibd3rjyox", "answer": 0, "answerText": "A decrease of 10%", "key": [0], "verdict": "agree", "reason": "1.2*0.75 = 0.90 -> -10%."}
+{"id": "csat:sq7hofm2rl", "answer": 1, "answerText": "₹1,600", "key": [1], "verdict": "agree", "reason": "8400*(9-5)/21 = 1600."}
+{"id": "csat:gjd2jk2ej5", "answer": 0, "answerText": "₹400", "key": [0], "verdict": "agree", "reason": "7200*(8-7)/18 = 400."}
+{"id": "csat:ud929swbht", "answer": 3, "answerText": "50 years", "key": [3], "verdict": "agree", "reason": "39*12 - 38*11 = 50."}
+{"id": "csat:kp9tmaq0gl", "answer": 3, "answerText": "39 years", "key": [3], "verdict": "agree", "reason": "25*15 - 24*14 = 39."}
+{"id": "csat:9cznfzutds", "answer": 2, "answerText": "64 litres", "key": [2], "verdict": "agree", "reason": "100*0.8^2 = 64."}
+{"id": "csat:rk2xd8pdz5", "answer": 2, "answerText": "58.32 litres", "key": [2], "verdict": "agree", "reason": "80*0.9^3 = 58.32."}
+{"id": "csat:sil0psj7lc", "answer": 2, "answerText": "8 seconds", "key": [2], "verdict": "agree", "reason": "320 m / (144 km/h = 40 m/s) = 8 s."}
+{"id": "csat:s2kekl5fh7", "answer": 2, "answerText": "14 seconds", "key": [2], "verdict": "agree", "reason": "350 m / (90 km/h = 25 m/s) = 14 s."}
+{"id": "csat:7j9g4f30ft", "answer": 1, "answerText": "9 days", "key": [1], "verdict": "agree", "reason": "Remaining 1-6*(4/33) = 9/33 -> 9 days for Sunita."}
+{"id": "csat:pfb6lv59yz", "answer": 0, "answerText": "10 days", "key": [0], "verdict": "agree", "reason": "Remaining 1-2*(3/26) = 10/13 -> 10 days for Deepak."}
+{"id": "csat:ntvopvzryn", "answer": 0, "answerText": "₹540", "key": [0], "verdict": "agree", "reason": "P r^2 = 54000*0.01 = 540."}
+{"id": "csat:yex0pbe253", "answer": 0, "answerText": "₹480", "key": [0], "verdict": "agree", "reason": "12000*0.04 = 480."}
+{"id": "csat:o7zq8of35x", "answer": 0, "answerText": "5%", "key": [0], "verdict": "agree", "reason": "1.4*0.75 = 1.05 -> 5%."}
+{"id": "csat:jfzsb5glgx", "answer": 0, "answerText": "6.25%", "key": [0], "verdict": "agree", "reason": "1.25*0.85 = 1.0625 -> 6.25%."}
+{"id": "csat:3qfws9zrab", "answer": 2, "answerText": "12 minutes", "key": [2], "verdict": "agree", "reason": "LCM(16,30,36) = 720 s = 12 min."}
+{"id": "csat:8wu3gmwqa2", "answer": 1, "answerText": "30 minutes", "key": [1], "verdict": "agree", "reason": "LCM(8,25,36) = 1800 s = 30 min."}
+{"id": "csat:xeq54og3rt", "answer": 1, "answerText": "$\\dfrac{5}{12}$", "key": [1], "verdict": "agree", "reason": "(6/9)(5/8) = 5/12."}
+{"id": "csat:zds29oej0i", "answer": 1, "answerText": "$\\dfrac{1}{6}$", "key": [1], "verdict": "agree", "reason": "(4/9)(3/8) = 1/6."}
+{"id": "csat:t1jxr6wrgi", "answer": 2, "answerText": "29", "key": [2], "verdict": "agree", "reason": "a-b = 400/50 = 8; a = 29."}
+{"id": "csat:922r56080z", "answer": 0, "answerText": "$900\\ \\text{m}^2$", "key": [0], "verdict": "agree", "reason": "2400 - 50*30 = 900 m^2 (path inside)."}
+{"id": "csat:uwz23z734l", "answer": 2, "answerText": "7", "key": [2], "verdict": "agree", "reason": "7^95 -> 3, 3^58 -> 9, 27 -> 7."}
+{"id": "csat:hf3xbk8dcb", "answer": 1, "answerText": "12", "key": [1], "verdict": "agree", "reason": "C(12,2) = 66."}
+{"id": "csat:08wtog6jhs", "answer": 1, "answerText": "10 years", "key": [1], "verdict": "agree", "reason": "m-5 = 7(s-5), m+5 = 3(s+5) -> s=10, m=40."}
+{"id": "csat:dx094t2t10", "answer": 2, "answerText": "9 km/h", "key": [2], "verdict": "agree", "reason": "Solved 24/u+36/d=7, 30/u+60/d=10 -> u=6, d=12 (unique by search); still water 9, stream 3. Hard level fits."}
+{"id": "csat:6wdlu7tty0", "answer": 1, "answerText": "Only conclusion II follows.", "key": [1], "verdict": "agree", "reason": "II is conversion of 'some readers are cyclists'; I is possible only."}
+{"id": "csat:qjisehbpfl", "answer": 0, "answerText": "Only conclusion I follows.", "key": [0], "verdict": "ambiguous", "reason": "Only I under the CSAT convention that named classes are non-empty (circles exist); without it, I fails (if no circles exist, no shape need be a non-square) and the answer would be 'Neither'. The convention is in item notes but not in the stem; add '(Assume every class named has at least one member.)' or a batch-level instruction."}
+{"id": "csat:003w21njnj", "answer": 2, "answerText": "Both conclusions I and II follow.", "key": [2], "verdict": "agree", "reason": "Both follow, and robustly: I (All P are Q, No Q is R => No P is R) is valid without existential import; II rests on 'Some R are S', which itself asserts existence, so no convention is needed."}
+{"id": "csat:euzzlok0eq", "answer": 0, "answerText": "Only assumption I is implicit.", "key": [0], "verdict": "agree", "reason": "Dual publication implies website alone may miss some (I); 'only if' in II is too strong."}
+{"id": "csat:1w4ezptqza", "answer": 1, "answerText": "Only conclusion II follows.", "key": [1], "verdict": "agree", "reason": "II follows directly (12 schools exist and improved); causation in I does not follow."}
+{"id": "csat:qp9xdgl20n", "answer": 3, "answerText": "O", "key": [3], "verdict": "agree", "reason": "Brute force over 720 permutations: unique arrangement O M J N K L -> O at left end."}
+{"id": "csat:r1al7twph0", "answer": 0, "answerText": "C", "key": [0], "verdict": "agree", "reason": "Brute force: unique answer C opposite A, under both right=anticlockwise (correct for facing centre) and the mirrored convention, so robust."}
+{"id": "csat:7ds531tuu0", "answer": 1, "answerText": "Grandmother", "key": [1], "verdict": "agree", "reason": "S is U's son and T's father -> grandmother. Unambiguous."}
+{"id": "csat:wov07ebmvl", "answer": 0, "answerText": "Daughter", "key": [0], "verdict": "agree", "reason": "A mother of B; B,C full siblings -> A mother of C; C is a daughter (female) -> daughter. Sibling clause closes half-sibling loophole."}
+{"id": "csat:m3uepl3dl4", "answer": 1, "answerText": "10 km, south-east", "key": [1], "verdict": "agree", "reason": "Net (8 E, 6 S) -> 10 km south-east."}
+{"id": "csat:8wrzg53lh6", "answer": 1, "answerText": "South", "key": [1], "verdict": "agree", "reason": "Morning shadow falls west; west on his right -> facing south."}
+{"id": "csat:l8oeompv2x", "answer": 2, "answerText": "C", "key": [2], "verdict": "agree", "reason": "Brute force: only C gives exactly one true statement."}
+{"id": "csat:4ybhu0i3xe", "answer": 0, "answerText": "P", "key": [0], "verdict": "agree", "reason": "Brute force: orders P>Q>R and P>R>Q both give exactly two true statements; P oldest in both, so answer determined."}

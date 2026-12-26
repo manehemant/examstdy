@@ -1,0 +1,51 @@
+{"id": "msse-math:gz2vzzkhzj", "verdict": "pass", "note": "'बचतीचे प्रमाणे' is as printed: text layer p.15 reads ~MVrMo à‘mUo (बचतीचे प्रमाणे); kept"}
+{"id": "msse-math:43uxv420q8", "verdict": "pass", "note": ""}
+{"id": "msse-math:qn4w5a5ff6", "verdict": "pass", "note": ""}
+{"id": "msse-math:as92lq9chw", "verdict": "pass", "note": ""}
+{"id": "msse-math:7vhd35tnw8", "verdict": "pass", "note": ""}
+{"id": "msse-math:2j8aj7xmhd", "verdict": "pass", "note": ""}
+{"id": "msse-math:26j22jtxsw", "verdict": "pass", "note": ""}
+{"id": "msse-math:1xd23dksz2", "verdict": "pass", "note": ""}
+{"id": "msse-math:a2a3m9bzzs", "verdict": "pass", "note": ""}
+{"id": "msse-math:7cf9x9uzim", "verdict": "pass", "note": ""}
+{"id": "msse-math:bd706dgg2g", "verdict": "fix", "fix": {"hint": "मिळालेल्या नफ्याची तुलना प्रत्यक्ष विकलेल्या टेबलांच्या खरेदी किमतीशी करा."}, "note": "Hint ungrammatical: the object of तुलना needs the genitive ('फायदा ... तुलना करा' -> 'नफ्याची तुलना ... करा'); also uses नफा as in the stem."}
+{"id": "msse-math:xe5k4zx8x0", "verdict": "pass", "note": ""}
+{"id": "msse-math:b4yaheo2dy", "verdict": "pass", "note": ""}
+{"id": "msse-math:jqo1xulh76", "verdict": "pass", "note": ""}
+{"id": "msse-math:esf65nriww", "verdict": "fix", "fix": {"explanation": "त्रिज्या 10 सेमी. $V = \\frac{4}{3}\\pi r^3 = \\frac{4}{3} \\times 3.14 \\times 1000 = 4186.67$ घसेमी. घनफळाचे एकक घसेमी असते, चौसेमी नाही."}, "note": "Explanation dropped the English trap note (volume is in cubic cm, not sq. cm) and the formula; restored."}
+{"id": "msse-math:utfgwq9dsq", "verdict": "pass", "note": ""}
+{"id": "msse-math:3pz8dk8wsm", "verdict": "pass", "note": ""}
+{"id": "msse-math:rf5wnzhqct", "verdict": "pass", "note": ""}
+{"id": "msse-math:ype8x4bn3u", "verdict": "pass", "note": ""}
+{"id": "msse-math:pl213a1nn0", "verdict": "pass", "note": ""}
+{"id": "msse-math:sisqydtbwb", "verdict": "pass", "note": ""}
+{"id": "msse-math:izlay5nogb", "verdict": "pass", "note": ""}
+{"id": "msse-math:2d1oudifqz", "verdict": "pass", "note": ""}
+{"id": "msse-math:n6vx9fmfup", "verdict": "pass", "note": ""}
+{"id": "msse-math:p23k9pgdtp", "verdict": "pass", "note": ""}
+{"id": "msse-math:zowc11qscs", "verdict": "fix", "fix": {"explanation": "अर्धवर्तुळातील कोन काटकोन असतो, म्हणून $\\angle ABC = 90^\\circ$ आणि △BCA काटकोन त्रिकोण आहे, लघुकोन नाही (विधान चूक). त्यामुळे $\\angle CAB < 90^\\circ$, म्हणून ‘$\\angle CAB > 90^\\circ$’ हे विधान चूक. $\\angle BCA < 90^\\circ$ आणि कंस ABC $= 180^\\circ$ ही विधाने बरोबर."}, "note": "Explanation compressed away the reasoning (angle ABC = 90 deg, hence angle CAB < 90 deg) and did not name the two true statements; restored per the English."}
+{"id": "msse-math:a8huajm3w1", "verdict": "fix", "fix": {"explanation": "रुंदी हा दोन्ही क्षेत्रफळांचा सामाईक विभाजक आहे: $1541 = 23 \\times 67$, $759 = 3 \\times 11 \\times 23$. पर्यायांपैकी फक्त 23 ने दोन्ही संख्यांना नि:शेष भाग जातो."}, "note": "Explanation's last sentence was ungrammatical ('फक्त 23 दोघांना भाग जातो': missing ने, and दोघांना is for people) and dropped 'of the options'; fixed."}
+{"id": "msse-math:88kcspfot3", "verdict": "pass", "note": ""}
+{"id": "msse-math:52oz3q8lu1", "verdict": "pass", "note": ""}
+{"id": "msse-math:hxp0ndxo85", "verdict": "pass", "note": ""}
+{"id": "msse-math:m1vmigdszo", "verdict": "fix", "fix": {"explanation": "काटकोन त्रिकोणात काटकोन करणाऱ्या बाजूच शिरोलंब असतात आणि त्या काटकोनाच्या शिरोबिंदूत मिळतात, म्हणून शिरोलंबसंपात बिंदू हा काटकोन करणारा शिरोबिंदूच असतो.", "hint": "शिरोलंबसंपात बिंदूची व्याख्या आठवा आणि प्रश्नातील त्रिकोण काढून प्रत्येक पर्याय तपासा."}, "note": "Explanation stopped before the conclusion (so the orthocentre is that vertex); added. Hint said लंबसंपात while the stem says शिरोलंबसंपात (booklet text layer p.20 confirms the stem); made the hint consistent."}
+{"id": "msse-math:wjc31ypjdh", "verdict": "fix", "fix": {"explanation": "प्रमाण म्हणजे $\\frac{p}{q} = \\frac{r}{s}$. तिरकस गुणाकार केल्यास $ps = qr$ (पर्याय 4), आणि वेगळ्या प्रकारे मांडल्यास $\\frac{p}{r} = \\frac{q}{s}$ (पर्याय 1). $\\frac{p}{s} = \\frac{q}{r}$ आणि $pq = rs$ ही विधाने यावरून मिळत नाहीत."}, "note": "Explanation dropped the English note that p/s = q/r and pq = rs do not follow, and the option pointers; restored."}
+{"id": "msse-math:0tnz7f1ysl", "verdict": "pass", "note": ""}
+{"id": "msse-math:hrtjppwz5b", "verdict": "fix", "fix": {"explanation": "$31.25\\% = \\frac{31.25}{100} = \\frac{3125}{10000} = \\frac{5}{16}$. ‘$\\frac{5}{16}\\%$’ ही किंमत याहून खूपच लहान आहे."}, "note": "Explanation dropped the English trap note ('5/16 %' would be far smaller); restored."}
+{"id": "msse-math:gztkalgq9g", "verdict": "pass", "note": ""}
+{"id": "msse-math:sovtn9kdau", "verdict": "pass", "note": ""}
+{"id": "msse-math:j7yb5f0wml", "verdict": "pass", "note": "booklet writes the times as मध्यान्हपूर्व 6 : 30 / मध्यान्होत्तर 8 : 15"}
+{"id": "msse-math:w5g62z7hrg", "verdict": "pass", "note": ""}
+{"id": "msse-math:4kvy4zj7ux", "verdict": "pass", "note": ""}
+{"id": "msse-math:7th010bzoy", "verdict": "pass", "note": ""}
+{"id": "msse-math:nqvlf0m0bq", "verdict": "pass", "note": "booklet stem says 'write the relation using the variation sign' rather than 'choose the correct statement'; same question as an MCQ"}
+{"id": "msse-math:isnyooknxw", "verdict": "fix", "fix": {"explanation": "1 ते 25 मधील मूळसंख्या: 2 + 3 + 5 + 7 + 11 + 13 + 17 + 19 + 23 = 100. जोडीची बेरीज 144 हवी: 71 + 73 = 144, आणि त्या जोडमूळ संख्या आहेत. (41 + 83 = 124, 144 नाही, आणि त्या जोडमूळ संख्याही नाहीत.)"}, "note": "Explanation dropped the English trap note on 41, 83 and the list of primes; restored."}
+{"id": "msse-math:6t868l56r4", "verdict": "fix", "fix": {"explanation": "कोन 360° चे $\\frac{7}{24}, \\frac{8}{24}, \\frac{4}{24}, \\frac{5}{24}$ भाग: 105°, 120°, 60°, 75°. ∠A + ∠D = 180° आणि ∠B + ∠C = 180°, म्हणून AB ∥ DC; पण ∠A + ∠B ≠ 180°, म्हणून AD आणि BC समांतर नाहीत. समांतर बाजूंची एकच जोडी: समलंब चौकोन."}, "note": "Explanation skipped how the angles come from the ratio and the step that AD is not parallel to BC (which rules out parallelogram and rhombus); restored per the English."}
+{"id": "msse-math:2hyc0u6vhe", "verdict": "pass", "note": ""}
+{"id": "msse-math:4elojvoyw2", "verdict": "fix", "fix": {"hint": "प्रत्येकाला त्याच्या पद्धतीने किती व्याज मिळते ते काढा आणि दोन्ही बाजूंनी तुलना करा."}, "note": "Hint used उत्पन्न ('income') and the awkward 'त्या त्या पद्धतीचे'; now 'find how much interest each gets under their method'."}
+{"id": "msse-math:5gr27hro1x", "verdict": "fix", "fix": {"hint": "लहान वर्तुळखंडातील कोन लघुकोन, काटकोन की विशालकोन असतो?"}, "note": "Hint clipped the terms to 'लघु, काट की विशाल' (काट alone is not a word); now the full terms लघुकोन, काटकोन, विशालकोन."}
+{"id": "msse-math:pgzvyew46k", "verdict": "pass", "note": ""}
+{"id": "msse-math:b44ee5roez", "verdict": "fix", "fix": {"explanation": "बाहेरची सीमा सहा अर्धवर्तुळांची बनते; प्रत्येक अर्धवर्तुळ $\\frac{1}{2} \\times \\frac{22}{7} \\times 14 = 22$ सेमी. परिमिती $6 \\times 22 = 132$ सेमी. षट्कोनाच्या बाजू आकृतीच्या आत राहतात, म्हणून त्या परिमितीत मोजत नाहीत."}, "note": "Explanation dropped the English trap note (the hexagon's sides are inside and do not count); restored, with 6 x 22 shown."}
+{"id": "msse-math:jxsebagg8n", "verdict": "fix", "fix": {"explanation": "काटकोन △PTS मध्ये $ST = \\sqrt{5^2 - 4^2} = 3$, तसेच $MR = 3$. म्हणून $SR = 3 + 5 + 3 = 11$. क्षेत्रफळ $= \\frac{1}{2}(5 + 11) \\times 4 = 32$ चौ. एकक. ‘32 एकक’ मध्ये संख्या बरोबर आहे पण ते लांबीचे एकक आहे, क्षेत्रफळाचे नाही."}, "note": "Explanation dropped the English trap note ('32 units' is a length unit, not an area unit); restored."}
+{"id": "msse-math:dpazspdfjw", "verdict": "fix", "fix": {"explanation": "$\\frac{4000 \\times R \\times 2}{100} - \\frac{3000 \\times R \\times 2.5}{100} = 25$, म्हणून $80R - 75R = 25$ आणि $R = 5\\%$."}, "note": "Explanation began at '80R - 75R = 25' with no setup; restored the two interest expressions from the English."}
+{"id": "msse-math:ix2ebeph3j", "verdict": "pass", "note": ""}

@@ -1,0 +1,2 @@
+{"id":"msse-intel:sgt2yjdm38","answer":"J and R (options 4 and 2); I has no clean rule","verdict":"factual-error","reason":"Scoring agrees with MSCE 1&2|1&4|2&4 via correct [0,1] + acceptSets [[0,3],[1,3]]; text claims no rule gives I and R, but R = positions sum to 26 (or D+H counted from the end)."}
+{"id":"msse-en:k7wqddgubq","answer":"ambiguous: 1&3 (present) or 2&4 (missing) or any pair","verdict":"ambiguous","reason":"Printed stem asks no question; all six pairs defensible, matching MSCE key and the six-pair acceptSets; key_dispute misstates the defect."}

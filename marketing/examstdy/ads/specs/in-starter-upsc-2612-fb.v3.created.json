@@ -1,0 +1,16 @@
+{
+ "campaign_id": "120251134745590061",
+ "adset_id": "120251134745660061",
+ "ad_id": "120251134746030061",
+ "creative_id": "1185553767369733",
+ "status": "PAUSED",
+ "daily_budget_inr": 100,
+ "created": "2026-11-22T11:06:54",
+ "superseded_by": {
+  "ad_id": "120251221230940061",
+  "spec": "in-starter-upsc-2612-fb.v3q.json",
+  "on": "2026-11-28",
+  "reason": "owner-approved 2026-11-27: link now opens the ad's own question (?q=); same copy, image, ad set and budget"
+ },
+ "paused_at": "2026-11-28"
+}

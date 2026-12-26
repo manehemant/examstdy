@@ -1,0 +1,49 @@
+{
+ "pass1": {
+  "graded": 2756,
+  "agree": 2756
+ },
+ "pass2": {
+  "graded": 2756,
+  "agree": 2750
+ },
+ "slips": [
+  {
+   "id": "m155ca7433f",
+   "pass": 2,
+   "answered": "D",
+   "note": "27 + 42 = 69 (keyed); I picked the wrong letter."
+  },
+  {
+   "id": "m4bc801d082",
+   "pass": 2,
+   "answered": "B",
+   "note": "Sum 8, difference 2: larger is 5 (keyed); arithmetic slip."
+  },
+  {
+   "id": "w5fdcbb9cfc",
+   "pass": 2,
+   "answered": "A",
+   "note": "A list whose items contain commas needs semicolons: 'Denver, Colorado; Tampa, Florida; ...' (keyed); I picked the comma."
+  },
+  {
+   "id": "w1348871d81",
+   "pass": 2,
+   "answered": "C",
+   "note": "'longer than that of any other bridge' compares span with span (keyed); I picked the faulty comparison."
+  },
+  {
+   "id": "wd40b97bfa2",
+   "pass": 2,
+   "answered": "D",
+   "note": "Goal is methods plus where each study was done; only the keyed choice has both. I picked the methods-only choice."
+  },
+  {
+   "id": "r46ce65c6b1",
+   "pass": 2,
+   "answered": "C",
+   "note": "Van Aalst = snails, Adeyemi = warmer water (keyed); letter slip."
+  }
+ ],
+ "unresolved": []
+}

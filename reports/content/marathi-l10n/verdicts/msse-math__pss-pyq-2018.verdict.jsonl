@@ -1,0 +1,49 @@
+{"id": "msse-math:zo7zniwnmp", "verdict": "pass", "note": ""}
+{"id": "msse-math:l4xkxh5s7h", "verdict": "pass", "note": "The Marathi asks 'the square of which number', which matches the options; the English wording is looser (its explanation says so)."}
+{"id": "msse-math:e1y81suw0r", "verdict": "pass", "note": ""}
+{"id": "msse-math:q7b5ldkwou", "verdict": "pass", "note": ""}
+{"id": "msse-math:0iee8mftum", "verdict": "pass", "note": ""}
+{"id": "msse-math:e5qls4hwyi", "verdict": "pass", "note": ""}
+{"id": "msse-math:cu5rfqlc2l", "verdict": "pass", "note": ""}
+{"id": "msse-math:sihaafx61h", "verdict": "fix", "fix": {"hint": "दोन अंकी मूळसंख्यांची यादी करा, प्रत्येकीचे अंक उलटा आणि ज्यांपासून पुन्हा मूळसंख्याच मिळते त्या संख्या ठेवा."}, "note": "Hint's last clause had no relative pronoun ('मूळसंख्याच राहतात त्या ठेवा'); rewritten as a full sentence."}
+{"id": "msse-math:p8kijyu8ah", "verdict": "pass", "note": ""}
+{"id": "msse-math:esbkvwrki3", "verdict": "pass", "note": ""}
+{"id": "msse-math:iyhl29tji3", "verdict": "pass", "note": ""}
+{"id": "msse-math:lyvsyq6f1f", "verdict": "pass", "note": ""}
+{"id": "msse-math:ilx14674xp", "verdict": "pass", "note": ""}
+{"id": "msse-math:c62dqhywfk", "verdict": "pass", "note": "'थोडया' and 'पश्चिमे कडे' are the booklet's own spellings."}
+{"id": "msse-math:4ztxkqeozk", "verdict": "pass", "note": "The English stem has the typo 'presentage' (present age); the Marathi is fine."}
+{"id": "msse-math:rallv78k9n", "verdict": "pass", "note": ""}
+{"id": "msse-math:y1o8nwdjcd", "verdict": "pass", "note": ""}
+{"id": "msse-math:bjkk41d0mv", "verdict": "pass", "note": ""}
+{"id": "msse-math:nxbgkhya89", "verdict": "pass", "note": ""}
+{"id": "msse-math:1yeiyrgmes", "verdict": "pass", "note": "Booklet writes रेखा for the English 'seg' and has the stray '∠MNH. चे'; as printed."}
+{"id": "msse-math:90ejc21oya", "verdict": "pass", "note": ""}
+{"id": "msse-math:olrzjxysb6", "verdict": "pass", "note": ""}
+{"id": "msse-math:6xvg29m2ow", "verdict": "pass", "note": ""}
+{"id": "msse-math:piyw1t6nw0", "verdict": "pass", "note": ""}
+{"id": "msse-math:fp2l3ttn6l", "verdict": "pass", "note": "Stem 'आकृतील' (for आकृतीतील) is the booklet's own typo: in the PDF text layer it reads 'vko`Qrhy'."}
+{"id": "msse-math:p3yzce4x4i", "verdict": "pass", "note": "Marathi stem says '12 more ₹5 notes' without 'than the ₹50 notes'; this is the booklet's wording, and the meaning is clear."}
+{"id": "msse-math:7jboonxwpc", "verdict": "pass", "note": ""}
+{"id": "msse-math:o7zwz13v6r", "verdict": "pass", "note": ""}
+{"id": "msse-math:9vlxnao6tj", "verdict": "pass", "note": ""}
+{"id": "msse-math:0oky8z21a9", "verdict": "pass", "note": ""}
+{"id": "msse-math:6omi20xpoc", "verdict": "pass", "note": ""}
+{"id": "msse-math:vwsvs91yjq", "verdict": "pass", "note": ""}
+{"id": "msse-math:ut9ogah7v1", "verdict": "pass", "note": ""}
+{"id": "msse-math:d1ylk2al0o", "verdict": "pass", "note": ""}
+{"id": "msse-math:9w8m40iuwb", "verdict": "pass", "note": ""}
+{"id": "msse-math:ra6icxzpcq", "verdict": "pass", "note": "Option 1 'विषमसंख्यांच येते' and singular 'कोणते विधान' are as printed: in the PDF text layer they read 'fo\"kela[;kap ;srs'."}
+{"id": "msse-math:y9qkbefs4p", "verdict": "pass", "note": ""}
+{"id": "msse-math:h7u4s9dpuq", "verdict": "pass", "note": ""}
+{"id": "msse-math:2sjj7qewuw", "verdict": "pass", "note": "Stem 'ON = 6 cm' (Latin cm) is as printed in the PDF text layer."}
+{"id": "msse-math:jxvuhd8br2", "verdict": "pass", "note": ""}
+{"id": "msse-math:zhle0d21oy", "verdict": "pass", "note": ""}
+{"id": "msse-math:0pgo0uixsn", "verdict": "pass", "note": ""}
+{"id": "msse-math:glj1h3n7p2", "verdict": "pass", "note": ""}
+{"id": "msse-math:xwcxugi1jy", "verdict": "pass", "note": ""}
+{"id": "msse-math:k6ka91rk0g", "verdict": "pass", "note": ""}
+{"id": "msse-math:9e5zrqwdee", "verdict": "pass", "note": ""}
+{"id": "msse-math:dm481uz4tp", "verdict": "pass", "note": ""}
+{"id": "msse-math:mxg8s40awj", "verdict": "fix", "fix": {"hint": "त्या भागाचा कोन 360° चा कितवा भाग आहे ते काढा आणि उत्पन्नाचा तितका भाग घ्या."}, "note": "Hint was a word-for-word calque ('take the fraction... and apply it to the income') that is unclear in Marathi; rewritten naturally, still method only."}
+{"id": "msse-math:6igjwygay4", "verdict": "pass", "note": "The Marathi asks correctly how much more is spent on food grains than on clothing; the English wording is reversed."}

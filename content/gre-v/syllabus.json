@@ -1,0 +1,167 @@
+{
+  "bank": "gre-v",
+  "version": "2026.11",
+  "status": "draft",
+  "name": {
+    "en": "GRE Verbal Reasoning"
+  },
+  "usedBy": [
+    "gre"
+  ],
+  "note": "Written by the exam-pattern analyst. Chapter weights are each pack's expected share of the named paper (weights for one paper sum to 1 across all banks that feed it). 'estimated': true means the conducting body publishes no weights; see weightMethods and packs/<id>/facts.md. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-11-13",
+  "sources": {
+    "ets-verbal": {
+      "url": "https://www.ets.org/gre/test-takers/general-test/prepare/content/verbal-reasoning.html",
+      "title": "GRE General Test Verbal Reasoning Overview (ETS)",
+      "date": "page current on 2026-11-13"
+    }
+  },
+  "weightMethods": {
+    "gre-v-ets-half": "ETS: 'Typically, about half of the questions on the test are based on passages' and 'The other half requires you to read, interpret and complete existing sentences' (ets-verbal). Reading Comprehension = 0.5 is ETS's own approximate figure; the split of the other half between Text Completion and Sentence Equivalence is not published and is set evenly (estimated)."
+  },
+  "chapters": [
+    {
+      "id": "gre-v.rc",
+      "name": {
+        "en": "Reading Comprehension"
+      },
+      "officialText": "Reading Comprehension: select one answer (5 choices), select one or more (3 choices, 1-3 correct, no partial credit), select-in-passage (ets-verbal)",
+      "weights": {
+        "gre": {
+          "paper": "verbal",
+          "value": 0.5,
+          "estimated": false,
+          "method": "gre-v-ets-half",
+          "source": "ets-verbal"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-v.rc.main-idea",
+          "name": {
+            "en": "Main idea and summary"
+          }
+        },
+        {
+          "id": "gre-v.rc.detail",
+          "name": {
+            "en": "Explicit detail; major vs minor points"
+          }
+        },
+        {
+          "id": "gre-v.rc.inference",
+          "name": {
+            "en": "Inference and conclusions from the text"
+          }
+        },
+        {
+          "id": "gre-v.rc.word-meaning",
+          "name": {
+            "en": "Meaning of words and sentences in context"
+          }
+        },
+        {
+          "id": "gre-v.rc.structure",
+          "name": {
+            "en": "Structure: how the parts of a text relate"
+          }
+        },
+        {
+          "id": "gre-v.rc.author-perspective",
+          "name": {
+            "en": "Author's assumptions, perspective and tone"
+          }
+        },
+        {
+          "id": "gre-v.rc.argument-evaluation",
+          "name": {
+            "en": "Strengths and weaknesses of a position; evidence that supports or weakens"
+          }
+        },
+        {
+          "id": "gre-v.rc.alternative-explanations",
+          "name": {
+            "en": "Developing and considering alternative explanations"
+          }
+        },
+        {
+          "id": "gre-v.rc.application",
+          "name": {
+            "en": "Reasoning from incomplete data; applying the passage"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gre-v.tc",
+      "name": {
+        "en": "Text Completion"
+      },
+      "officialText": "Passage of 1-5 sentences with 1-3 blanks; 1 blank: 5 choices; 2-3 blanks: 3 choices each; no partial credit (ets-verbal)",
+      "weights": {
+        "gre": {
+          "paper": "verbal",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-v-ets-half"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-v.tc.one-blank",
+          "name": {
+            "en": "One blank (five choices)"
+          }
+        },
+        {
+          "id": "gre-v.tc.two-blank",
+          "name": {
+            "en": "Two blanks (three choices each)"
+          }
+        },
+        {
+          "id": "gre-v.tc.three-blank",
+          "name": {
+            "en": "Three blanks (three choices each)"
+          }
+        },
+        {
+          "id": "gre-v.tc.multi-sentence",
+          "name": {
+            "en": "Passages of two to five sentences"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gre-v.se",
+      "name": {
+        "en": "Sentence Equivalence"
+      },
+      "officialText": "Single sentence, one blank, six choices, select two; no partial credit (ets-verbal)",
+      "weights": {
+        "gre": {
+          "paper": "verbal",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-v-ets-half"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-v.se.sentence-logic",
+          "name": {
+            "en": "Completing the sentence's logic"
+          }
+        },
+        {
+          "id": "gre-v.se.equivalent-meaning",
+          "name": {
+            "en": "Two choices giving sentences alike in meaning"
+          }
+        }
+      ]
+    }
+  ]
+}

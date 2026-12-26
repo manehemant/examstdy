@@ -1,0 +1,42 @@
+{
+ "_draft_notes": [
+  "DRAFT v2 for owner review (social marketer, 2026-11-21). Not on Meta. Do not run draft/add-ad until: (1) satprep-compliance-reviewer passes this copy and the v2 artwork; (2) signup-first is in production; (3) meta_ads.py is changed (drop the AGE_LINE check, add image_vertical via placement asset customisation, validate start/end times); (4) the owner sets the restart dates.",
+  "Changes from v1: no 18+ line anywhere (owner 2026-11-21); no 'With an account you also get...' (sign up first); no question count; no 'a day' (bank ~75 after no-easy, under a 14-day flight); medium-to-hard stated; whole pitch (exam, what you get, free account) in the first 125 characters, before the See more cut (owner 2026-11-21); cta set explicitly (v1 had none, so the tool default LEARN_MORE applied).",
+  "Audience still uses Meta's adult age settings; Advantage+ audience off (the tool sets it).",
+  "Artwork item: csat:uwz23z734l rev 2, medium, approved. 'image' serves Feed; 'image_vertical' serves ['story', 'facebook_reels'] (needs the tool change)."
+ ],
+ "name": "in-starter-mpsc-2612-fb",
+ "ad_name": "b-v2",
+ "daily_budget_inr": 150,
+ "headline": "MPSC Prelims practice, explained",
+ "primary_text": "MPSC Prelims practice, medium to hard, with a hint and an explanation for every question. Create a free account to start. No card needed, and your progress is saved from the first question. Early practice so far covers modern Indian history, polity and CSAT, with questions shared with our UPSC Prelims practice. Maharashtra topics, current affairs and Marathi and English comprehension aren't covered yet. Independent practice, not affiliated with or endorsed by MPSC.",
+ "description": "Practice starts at medium and moves to hard",
+ "cta": "SIGN_UP",
+ "image": "marketing/examstdy/ads/artwork/mpsc-v2-feed-1080x1350.png",
+ "image_vertical": "marketing/examstdy/ads/artwork/mpsc-v2-story-1080x1920.png",
+ "vertical_positions": [
+  "story",
+  "facebook_reels"
+ ],
+ "link": "https://examstdy.com/mpsc-pre/?utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=in-starter-mpsc-2612&utm_content=b-v2",
+ "age_min": 19,
+ "age_max": 38,
+ "geo": {
+  "countries": [
+   "IN"
+  ],
+  "_regions_todo": "Launch plan ad set B is Maharashtra only. Replace with regions:[{key:<Maharashtra key>}] after a read-only targetingsearch (type=adgeolocation, q=Maharashtra); not looked up (draft only, no Meta calls). Remove this key before draft."
+ },
+ "start_time": "TBD-owner",
+ "end_time": "TBD-owner",
+ "placements": {
+  "publisher_platforms": [
+   "facebook"
+  ],
+  "facebook_positions": [
+   "feed",
+   "story",
+   "facebook_reels"
+  ]
+ }
+}

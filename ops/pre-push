@@ -1,0 +1,11 @@
+#!/bin/sh
+# Installed as .git/hooks/pre-push in the PC clone by satprep-ops-deployer.
+# master auto-deploys to production, so nothing on this machine may push it.
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/master|refs/heads/main)
+      echo "pre-push: pushing $remote_ref is blocked on this machine (production branch)." >&2
+      exit 1 ;;
+  esac
+done
+exit 0

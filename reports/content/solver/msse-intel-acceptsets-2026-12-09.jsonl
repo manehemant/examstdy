@@ -1,0 +1,1 @@
+{"id":"msse-intel:72pcyavnwk","answer":"1&3|1&4|3&4 (351&347, 351&117, 347&117)","verdict":"factual-error","reason":"Scoring agrees with MSCE final key (correct [0,2] + acceptSets [[0,3],[2,3]], en=mr). Text claims no rule gives 347; a^a + b^3 does (2^2+7^3=347). Hint method-only; hard fits."}

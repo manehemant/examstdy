@@ -1,0 +1,1438 @@
+{
+  "bank": "bio",
+  "schema": 1,
+  "name": {
+    "en": "Biology"
+  },
+  "updated": "2026-11-13",
+  "owner": "xp-exam-pattern-analyst",
+  "note": "Biology for neet. Chapters are the 32 chapters of the NCERT Class XI and XII Biology textbooks (2026-27 reprint), grouped by the 10 units of the NMC NEET (UG) 2026 syllabus; topics follow the NMC syllabus clauses. Botany and Zoology are not separate subjects: NTA treats Biology (Botany & Zoology) as one subject of 90 questions and one tie-break step, and NCERT and NMC organise Biology as one book and one unit list. Each chapter carries \"strand\" (botany, zoology or general) so the app can show a Botany/Zoology split; that split is a common convention, not an official classification (see packs/neet/facts.md).",
+  "inCodes": {
+    "jee-main": "JEE Main 2027 syllabus (NTA)",
+    "neet": "NEET (UG) 2026 syllabus (NMC)",
+    "jee-adv": "JEE (Advanced) 2026 syllabus (IIT brochure; the 2027 brochure is not out yet)"
+  },
+  "sources": [
+    {
+      "id": "neet26-syl",
+      "title": "Syllabus for NEET (UG) 2026 (NMC UGMEB public notice dated 22.12.2025)",
+      "body": "NMC, published by NTA",
+      "date": "2025-12-22",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/01/202601081066816297.pdf"
+    },
+    {
+      "id": "ncert-bio11",
+      "title": "NCERT Biology Textbook for Class XI, contents (Reprint 2026-27)",
+      "body": "NCERT",
+      "date": "2026",
+      "url": "https://ncert.nic.in/textbook/pdf/kebo1ps.pdf"
+    },
+    {
+      "id": "ncert-bio12",
+      "title": "NCERT Biology Textbook for Class XII, contents (Reprint 2026-27)",
+      "body": "NCERT",
+      "date": "2026",
+      "url": "https://ncert.nic.in/textbook/pdf/lebo1ps.pdf"
+    }
+  ],
+  "groups": [
+    {
+      "id": "bio-diversity",
+      "name": {
+        "en": "Diversity in Living World"
+      }
+    },
+    {
+      "id": "bio-structural",
+      "name": {
+        "en": "Structural Organisation in Animals and Plants"
+      }
+    },
+    {
+      "id": "bio-cell",
+      "name": {
+        "en": "Cell Structure and Function"
+      }
+    },
+    {
+      "id": "bio-plant-physiology",
+      "name": {
+        "en": "Plant Physiology"
+      }
+    },
+    {
+      "id": "bio-human-physiology",
+      "name": {
+        "en": "Human Physiology"
+      }
+    },
+    {
+      "id": "bio-reproduction",
+      "name": {
+        "en": "Reproduction"
+      }
+    },
+    {
+      "id": "bio-genetics-evolution",
+      "name": {
+        "en": "Genetics and Evolution"
+      }
+    },
+    {
+      "id": "bio-human-welfare",
+      "name": {
+        "en": "Biology and Human Welfare"
+      }
+    },
+    {
+      "id": "bio-biotechnology",
+      "name": {
+        "en": "Biotechnology and Its Applications"
+      }
+    },
+    {
+      "id": "bio-ecology",
+      "name": {
+        "en": "Ecology and Environment"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "bio.living-world",
+      "name": {
+        "en": "The Living World"
+      },
+      "group": "bio-diversity",
+      "class": 11,
+      "ncert": "kebo1 ch1",
+      "refs": {
+        "neet": "Unit 1"
+      },
+      "strand": "general",
+      "topics": [
+        {
+          "id": "bio.living-world.what-is-living",
+          "name": {
+            "en": "What is living; biodiversity; need for classification"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.living-world.taxonomy",
+          "name": {
+            "en": "Taxonomy and systematics; species, taxonomic hierarchy, binomial nomenclature"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.biological-classification",
+      "name": {
+        "en": "Biological Classification"
+      },
+      "group": "bio-diversity",
+      "class": 11,
+      "ncert": "kebo1 ch2",
+      "refs": {
+        "neet": "Unit 1"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.biological-classification.five-kingdoms",
+          "name": {
+            "en": "Five kingdom classification"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biological-classification.monera-protista-fungi",
+          "name": {
+            "en": "Monera, Protista and Fungi"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biological-classification.lichens-viruses",
+          "name": {
+            "en": "Lichens, viruses and viroids"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.plant-kingdom",
+      "name": {
+        "en": "Plant Kingdom"
+      },
+      "group": "bio-diversity",
+      "class": 11,
+      "ncert": "kebo1 ch3",
+      "refs": {
+        "neet": "Unit 1"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.plant-kingdom.algae",
+          "name": {
+            "en": "Algae"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-kingdom.bryophytes",
+          "name": {
+            "en": "Bryophytes"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-kingdom.pteridophytes",
+          "name": {
+            "en": "Pteridophytes"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-kingdom.gymnosperms",
+          "name": {
+            "en": "Gymnosperms"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.animal-kingdom",
+      "name": {
+        "en": "Animal Kingdom"
+      },
+      "group": "bio-diversity",
+      "class": 11,
+      "ncert": "kebo1 ch4",
+      "refs": {
+        "neet": "Unit 1"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.animal-kingdom.non-chordates",
+          "name": {
+            "en": "Non-chordates up to phyla"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.animal-kingdom.chordates",
+          "name": {
+            "en": "Chordates up to classes"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.morphology-plants",
+      "name": {
+        "en": "Morphology of Flowering Plants"
+      },
+      "group": "bio-structural",
+      "class": 11,
+      "ncert": "kebo1 ch5",
+      "refs": {
+        "neet": "Unit 2"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.morphology-plants.root-stem-leaf",
+          "name": {
+            "en": "Root, stem and leaf: morphology and modifications"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.morphology-plants.inflorescence-flower",
+          "name": {
+            "en": "Inflorescence and flower"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.morphology-plants.fruit-seed",
+          "name": {
+            "en": "Fruit and seed"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.morphology-plants.families",
+          "name": {
+            "en": "Plant families"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.anatomy-plants",
+      "name": {
+        "en": "Anatomy of Flowering Plants"
+      },
+      "group": "bio-structural",
+      "class": 11,
+      "ncert": "kebo1 ch6",
+      "refs": {
+        "neet": "Unit 2"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.anatomy-plants.tissues",
+          "name": {
+            "en": "Plant tissues"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.anatomy-plants.anatomy",
+          "name": {
+            "en": "Anatomy of root, stem and leaf"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.animal-organisation",
+      "name": {
+        "en": "Structural Organisation in Animals"
+      },
+      "group": "bio-structural",
+      "class": 11,
+      "ncert": "kebo1 ch7",
+      "refs": {
+        "neet": "Unit 2"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.animal-organisation.animal-tissues",
+          "name": {
+            "en": "Animal tissues"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.animal-organisation.frog",
+          "name": {
+            "en": "Frog: morphology, anatomy and organ systems (brief)"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.cell",
+      "name": {
+        "en": "Cell: The Unit of Life"
+      },
+      "group": "bio-cell",
+      "class": 11,
+      "ncert": "kebo1 ch8",
+      "refs": {
+        "neet": "Unit 3"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.cell.cell-theory",
+          "name": {
+            "en": "Cell theory; prokaryotic and eukaryotic cells"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.cell.membrane-wall",
+          "name": {
+            "en": "Cell envelope, membrane and wall"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.cell.organelles",
+          "name": {
+            "en": "Cell organelles and the endomembrane system"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.cell.cytoskeleton-nucleus",
+          "name": {
+            "en": "Cytoskeleton, cilia, flagella, centrioles; nucleus"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.biomolecules",
+      "name": {
+        "en": "Biomolecules"
+      },
+      "group": "bio-cell",
+      "class": 11,
+      "ncert": "kebo1 ch9",
+      "refs": {
+        "neet": "Unit 3"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.biomolecules.biomolecules",
+          "name": {
+            "en": "Proteins, carbohydrates, lipids, nucleic acids"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biomolecules.enzymes",
+          "name": {
+            "en": "Enzymes: types, properties, action, classification"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.cell-cycle",
+      "name": {
+        "en": "Cell Cycle and Cell Division"
+      },
+      "group": "bio-cell",
+      "class": 11,
+      "ncert": "kebo1 ch10",
+      "refs": {
+        "neet": "Unit 3"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.cell-cycle.cell-cycle",
+          "name": {
+            "en": "Cell cycle"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.cell-cycle.mitosis",
+          "name": {
+            "en": "Mitosis"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.cell-cycle.meiosis",
+          "name": {
+            "en": "Meiosis"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.photosynthesis",
+      "name": {
+        "en": "Photosynthesis in Higher Plants"
+      },
+      "group": "bio-plant-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch11",
+      "refs": {
+        "neet": "Unit 4"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.photosynthesis.pigments-site",
+          "name": {
+            "en": "Site and pigments of photosynthesis"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.photosynthesis.light-reactions",
+          "name": {
+            "en": "Photochemical phase; cyclic and non-cyclic photophosphorylation; chemiosmosis"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.photosynthesis.c3-c4",
+          "name": {
+            "en": "Biosynthetic phase; C3 and C4 pathways; photorespiration"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.photosynthesis.factors",
+          "name": {
+            "en": "Factors affecting photosynthesis"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.respiration-plants",
+      "name": {
+        "en": "Respiration in Plants"
+      },
+      "group": "bio-plant-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch12",
+      "refs": {
+        "neet": "Unit 4"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.respiration-plants.glycolysis-fermentation",
+          "name": {
+            "en": "Glycolysis and fermentation"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.respiration-plants.tca-ets",
+          "name": {
+            "en": "TCA cycle and electron transport"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.respiration-plants.energy-rq",
+          "name": {
+            "en": "ATP yield, amphibolic pathway, respiratory quotient"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.plant-growth",
+      "name": {
+        "en": "Plant Growth and Development"
+      },
+      "group": "bio-plant-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch13",
+      "refs": {
+        "neet": "Unit 4"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.plant-growth.growth",
+          "name": {
+            "en": "Seed germination; phases, rate and conditions of growth"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-growth.differentiation",
+          "name": {
+            "en": "Differentiation, dedifferentiation, redifferentiation"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-growth.regulators",
+          "name": {
+            "en": "Plant growth regulators"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.breathing",
+      "name": {
+        "en": "Breathing and Exchange of Gases"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch14",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.breathing.respiratory-system",
+          "name": {
+            "en": "Human respiratory system; mechanism of breathing"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.breathing.gas-exchange-transport",
+          "name": {
+            "en": "Exchange and transport of gases; regulation; volumes"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.breathing.disorders",
+          "name": {
+            "en": "Respiratory disorders"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.circulation",
+      "name": {
+        "en": "Body Fluids and Circulation"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch15",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.circulation.blood-lymph",
+          "name": {
+            "en": "Blood, blood groups, coagulation; lymph"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.circulation.heart",
+          "name": {
+            "en": "Heart, cardiac cycle, cardiac output, ECG, double circulation, regulation"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.circulation.disorders",
+          "name": {
+            "en": "Circulatory disorders"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.excretion",
+      "name": {
+        "en": "Excretory Products and their Elimination"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch16",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.excretion.modes",
+          "name": {
+            "en": "Ammonotelism, ureotelism, uricotelism"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.excretion.urine-formation",
+          "name": {
+            "en": "Human excretory system; urine formation; osmoregulation"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.excretion.regulation-disorders",
+          "name": {
+            "en": "Regulation of kidney function; other organs; disorders and dialysis"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.locomotion",
+      "name": {
+        "en": "Locomotion and Movement"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch17",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.locomotion.muscle",
+          "name": {
+            "en": "Types of movement; skeletal muscle and contraction"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.locomotion.skeleton-joints",
+          "name": {
+            "en": "Skeletal system and joints"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.locomotion.disorders",
+          "name": {
+            "en": "Muscular and skeletal disorders"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.neural-control",
+      "name": {
+        "en": "Neural Control and Coordination"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch18",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.neural-control.neuron-impulse",
+          "name": {
+            "en": "Neurons; generation and conduction of the nerve impulse"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.neural-control.nervous-system",
+          "name": {
+            "en": "Central, peripheral and visceral nervous systems"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.chemical-coordination",
+      "name": {
+        "en": "Chemical Coordination and Integration"
+      },
+      "group": "bio-human-physiology",
+      "class": 11,
+      "ncert": "kebo1 ch19",
+      "refs": {
+        "neet": "Unit 5"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.chemical-coordination.endocrine-glands",
+          "name": {
+            "en": "Endocrine glands and hormones"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.chemical-coordination.hormone-action",
+          "name": {
+            "en": "Mechanism of hormone action"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.chemical-coordination.disorders",
+          "name": {
+            "en": "Hypo- and hyperactivity disorders"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.plant-reproduction",
+      "name": {
+        "en": "Sexual Reproduction in Flowering Plants"
+      },
+      "group": "bio-reproduction",
+      "class": 12,
+      "ncert": "lebo1 ch1",
+      "refs": {
+        "neet": "Unit 6"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.plant-reproduction.gametophytes",
+          "name": {
+            "en": "Flower structure; male and female gametophytes"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-reproduction.pollination",
+          "name": {
+            "en": "Pollination; outbreeding devices; pollen-pistil interaction"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-reproduction.fertilisation",
+          "name": {
+            "en": "Double fertilisation; endosperm, embryo, seed and fruit"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.plant-reproduction.special-modes",
+          "name": {
+            "en": "Apomixis, parthenocarpy, polyembryony"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.human-reproduction",
+      "name": {
+        "en": "Human Reproduction"
+      },
+      "group": "bio-reproduction",
+      "class": 12,
+      "ncert": "lebo1 ch2",
+      "refs": {
+        "neet": "Unit 6"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.human-reproduction.systems",
+          "name": {
+            "en": "Male and female reproductive systems; testis and ovary"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.human-reproduction.gametogenesis",
+          "name": {
+            "en": "Spermatogenesis and oogenesis"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.human-reproduction.menstrual-cycle",
+          "name": {
+            "en": "Menstrual cycle"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.human-reproduction.fertilisation-pregnancy",
+          "name": {
+            "en": "Fertilisation, implantation, pregnancy, parturition, lactation"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.reproductive-health",
+      "name": {
+        "en": "Reproductive Health"
+      },
+      "group": "bio-reproduction",
+      "class": 12,
+      "ncert": "lebo1 ch3",
+      "refs": {
+        "neet": "Unit 6"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.reproductive-health.std",
+          "name": {
+            "en": "Reproductive health and prevention of STDs"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.reproductive-health.contraception",
+          "name": {
+            "en": "Birth control, contraception, MTP, amniocentesis"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.reproductive-health.infertility",
+          "name": {
+            "en": "Infertility and assisted reproductive technologies"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.inheritance",
+      "name": {
+        "en": "Principles of Inheritance and Variation"
+      },
+      "group": "bio-genetics-evolution",
+      "class": 12,
+      "ncert": "lebo1 ch4",
+      "refs": {
+        "neet": "Unit 7"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.inheritance.mendel",
+          "name": {
+            "en": "Mendelian inheritance"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.inheritance.deviations",
+          "name": {
+            "en": "Incomplete dominance, co-dominance, multiple alleles, pleiotropy, polygenic inheritance"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.inheritance.chromosome-theory",
+          "name": {
+            "en": "Chromosome theory, linkage and crossing over"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.inheritance.sex-determination",
+          "name": {
+            "en": "Sex determination and sex-linked inheritance"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.inheritance.disorders",
+          "name": {
+            "en": "Mendelian and chromosomal disorders"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.molecular-inheritance",
+      "name": {
+        "en": "Molecular Basis of Inheritance"
+      },
+      "group": "bio-genetics-evolution",
+      "class": 12,
+      "ncert": "lebo1 ch5",
+      "refs": {
+        "neet": "Unit 7"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.molecular-inheritance.dna",
+          "name": {
+            "en": "Genetic material; structure of DNA and RNA; packaging"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.molecular-inheritance.replication",
+          "name": {
+            "en": "DNA replication"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.molecular-inheritance.expression",
+          "name": {
+            "en": "Central dogma: transcription, genetic code, translation"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.molecular-inheritance.regulation",
+          "name": {
+            "en": "Gene regulation: lac operon"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.molecular-inheritance.genomics",
+          "name": {
+            "en": "Human genome project; DNA fingerprinting"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.evolution",
+      "name": {
+        "en": "Evolution"
+      },
+      "group": "bio-genetics-evolution",
+      "class": 12,
+      "ncert": "lebo1 ch6",
+      "refs": {
+        "neet": "Unit 7"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.evolution.origin-evidence",
+          "name": {
+            "en": "Origin of life; evidences for evolution"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.evolution.mechanisms",
+          "name": {
+            "en": "Darwin, modern synthetic theory, natural selection, gene flow, drift, Hardy-Weinberg"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.evolution.human-evolution",
+          "name": {
+            "en": "Adaptive radiation; human evolution"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.health-disease",
+      "name": {
+        "en": "Human Health and Disease"
+      },
+      "group": "bio-human-welfare",
+      "class": 12,
+      "ncert": "lebo1 ch7",
+      "refs": {
+        "neet": "Unit 8"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.health-disease.pathogens",
+          "name": {
+            "en": "Pathogens and parasites causing human diseases"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.health-disease.immunity",
+          "name": {
+            "en": "Basic immunology; vaccines"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.health-disease.cancer-aids",
+          "name": {
+            "en": "Cancer, HIV and AIDS"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.health-disease.drug-abuse",
+          "name": {
+            "en": "Adolescence; drug, alcohol and tobacco abuse"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.microbes-welfare",
+      "name": {
+        "en": "Microbes in Human Welfare"
+      },
+      "group": "bio-human-welfare",
+      "class": 12,
+      "ncert": "lebo1 ch8",
+      "refs": {
+        "neet": "Unit 8"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.microbes-welfare.food-industry",
+          "name": {
+            "en": "Microbes in household food processing and industry"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.microbes-welfare.sewage-energy-biocontrol",
+          "name": {
+            "en": "Sewage treatment, energy, biocontrol agents, biofertilisers"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.biotech-principles",
+      "name": {
+        "en": "Biotechnology: Principles and Processes"
+      },
+      "group": "bio-biotechnology",
+      "class": 12,
+      "ncert": "lebo1 ch9",
+      "refs": {
+        "neet": "Unit 9"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.biotech-principles.rdna",
+          "name": {
+            "en": "Genetic engineering: recombinant DNA technology"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.biotech-applications",
+      "name": {
+        "en": "Biotechnology and its Applications"
+      },
+      "group": "bio-biotechnology",
+      "class": 12,
+      "ncert": "lebo1 ch10",
+      "refs": {
+        "neet": "Unit 9"
+      },
+      "strand": "zoology",
+      "topics": [
+        {
+          "id": "bio.biotech-applications.health",
+          "name": {
+            "en": "Human insulin, vaccines, gene therapy"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biotech-applications.agriculture",
+          "name": {
+            "en": "GM organisms and Bt crops; transgenic animals"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biotech-applications.biosafety",
+          "name": {
+            "en": "Biosafety, biopiracy and patents"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.organisms-populations",
+      "name": {
+        "en": "Organisms and Populations"
+      },
+      "group": "bio-ecology",
+      "class": 12,
+      "ncert": "lebo1 ch11",
+      "refs": {
+        "neet": "Unit 10"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.organisms-populations.interactions",
+          "name": {
+            "en": "Population interactions"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.organisms-populations.attributes",
+          "name": {
+            "en": "Population attributes: growth, birth and death rates, age distribution"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.ecosystem",
+      "name": {
+        "en": "Ecosystem"
+      },
+      "group": "bio-ecology",
+      "class": 12,
+      "ncert": "lebo1 ch12",
+      "refs": {
+        "neet": "Unit 10"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.ecosystem.structure-productivity",
+          "name": {
+            "en": "Ecosystem patterns and components; productivity and decomposition"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.ecosystem.energy-pyramids",
+          "name": {
+            "en": "Energy flow; pyramids of number, biomass and energy"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.biodiversity",
+      "name": {
+        "en": "Biodiversity and Conservation"
+      },
+      "group": "bio-ecology",
+      "class": 12,
+      "ncert": "lebo1 ch13",
+      "refs": {
+        "neet": "Unit 10"
+      },
+      "strand": "botany",
+      "topics": [
+        {
+          "id": "bio.biodiversity.patterns-importance",
+          "name": {
+            "en": "Concept, patterns and importance of biodiversity"
+          },
+          "in": [
+            "neet"
+          ]
+        },
+        {
+          "id": "bio.biodiversity.loss-conservation",
+          "name": {
+            "en": "Loss and conservation: hotspots, Red Data Book, reserves, sacred groves"
+          },
+          "in": [
+            "neet"
+          ]
+        }
+      ]
+    }
+  ],
+  "strandBasis": "convention (not official)"
+}

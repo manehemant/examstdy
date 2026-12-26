@@ -1,0 +1,21 @@
+{
+  "name": "examstdy-content-workers",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ExamStdy content agents on Render: prioritise, build, digest, publish (Claude Agent SDK)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/cli.js",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "e2e": "npm run build && node dist/test/e2e.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.327"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

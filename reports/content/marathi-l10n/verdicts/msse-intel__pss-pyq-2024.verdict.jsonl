@@ -1,0 +1,47 @@
+{"id":"msse-intel:y8ujyv1g97","verdict":"pass","note":""}
+{"id":"msse-intel:wrertmg608","verdict":"pass","note":""}
+{"id":"msse-intel:h0qcq7ev6x","verdict":"pass","note":""}
+{"id":"msse-intel:9y9vgaggyd","verdict":"pass","note":""}
+{"id":"msse-intel:omv0a8b8z5","verdict":"fix","fix":{"stem":"धावण्याच्या शर्यतीत सचिन आणि राहुल यांनी भाग घेतला. सचिन म्हणाला, “माझा रांगेतील क्रमांक 19 असून, माझ्यापुढे राहुल हा चौथा आहे.” राहुल म्हणतो, “मी शेवटून नववा आहे.” तर खालील अचूक विधान कोणते? (दोन अचूक पर्याय निवडा.)"},"note":"missing full stop"}
+{"id":"msse-intel:he9zist5d9","verdict":"pass","note":""}
+{"id":"msse-intel:d96pfejp2z","verdict":"fix","fix":{"stem":"विमानाने प्रवास करणारे किती प्रवासी बसनेही प्रवास करतात?"},"note":"spelling: बसनेही"}
+{"id":"msse-intel:guorqpc8i2","verdict":"pass","note":""}
+{"id":"msse-intel:k3ja5s9gwx","verdict":"fix","fix":{"explanation":"MSCE च्या अंतिम उत्तरसूचीनुसार उत्तर 100. तिन्ही उदाहरणांना (9 × 17 = 49, 13 × 31 = 100, 12 × 18 = 81) लागू पडणारा आणि 14 × 4 साठी दिलेल्या पर्यायांपैकी एखादे उत्तर देणारा नियम आम्हाला सापडला नाही: बेरीज, वजाबाकी, गुणाकार, अंकांची बेरीज, वर्गमूळ हे सर्व किमान एका उदाहरणात चुकतात. म्हणून प्रश्नावरून उत्तर काढता येत नाही; 100 हे फक्त अधिकृत उत्तर आहे."},"note":"'एकच पर्याय' changed the English meaning ('one of the options'). Content defect: question is unsolvable, documented in the explanation."}
+{"id":"msse-intel:7z7pedkz4t","verdict":"pass","note":""}
+{"id":"msse-intel:gqedg8itwv","verdict":"pass","note":""}
+{"id":"msse-intel:6pdp6sp9kf","verdict":"flag","note":"Marathi is faithful. CONTENT: key is 64, but the explanation shows only 112 and 50 are derivable by a rule and 64 has none; a student who finds the rule picks 112 or 50 and is marked wrong. The stem also keeps '(Select 2 ...)' with an editorial note saying choose one."}
+{"id":"msse-intel:i7q2bvekek","verdict":"pass","note":""}
+{"id":"msse-intel:7qi9lzaurs","verdict":"pass","note":""}
+{"id":"msse-intel:vdn8w7dh0p","verdict":"pass","note":""}
+{"id":"msse-intel:q5pr77v1k0","verdict":"pass","note":""}
+{"id":"msse-intel:sh0o21gra6","verdict":"pass","note":""}
+{"id":"msse-intel:i2zpkrppdq","verdict":"pass","note":"Marathi faithful. Content note: key [0,1] includes 36563530 for which no rule is known (documented)."}
+{"id":"msse-intel:8o5w4eyy3f","verdict":"pass","note":""}
+{"id":"msse-intel:ppeg5b33lq","verdict":"pass","note":""}
+{"id":"msse-intel:xe5mjor8r7","verdict":"fix","fix":{"stem":"खालील चारही घन एकाच घनाची विविध पृष्ठे आहेत. त्यावर 1 ते 6 अंक लिहिले आहेत, तर संमुख पृष्ठांवरील अंकांची चुकीची जोडी कोणती?"},"note":"punctuation. Marathi asks for OPPOSITE faces (original wording) while English says adjacent; key 2 and 5 fits the Marathi; English wording defect is documented by the editorial note."}
+{"id":"msse-intel:0sujskosll","verdict":"flag","note":"Marathi faithful. CONTENT: key [1,2] = B correct, A correct, but the explanation itself shows logically A is correct and B is incorrect (indices 2,3). Official-key mismatch is documented in the explanation."}
+{"id":"msse-intel:lxvyg60te9","verdict":"fix","fix":{"stem":"प्र. क्र. 49 व 50 साठी सूचना - खालील आकृतीतील संख्यांच्या मांडणीचे सूत्र ओळखून प्रश्नचिन्हाच्या जागी येणारा योग्य पर्याय निवडा.\n\n(आकृती: चार त्रिकोण; कोपऱ्यांत व आत संख्या)"},"note":"spelling consistency: प्रश्नचिन्हाच्या (one word)"}
+{"id":"msse-intel:fw6f2gd59w","verdict":"fix","fix":{"stem":"प्र. क्र. 49 व 50 साठी सूचना - खालील आकृतीतील संख्यांच्या मांडणीचे सूत्र ओळखून प्रश्नचिन्हाच्या जागी येणारा योग्य पर्याय निवडा.\n\n(दोन अचूक पर्याय निवडा.)\n$\\sqrt[3]{27}$ | $\\sqrt[3]{8}$ | 5\n$\\sqrt[3]{125}$ | $\\sqrt[3]{64}$ | 9\n$\\sqrt[3]{1331}$ | $\\sqrt[3]{512}$ | ?"},"note":"spelling consistency: प्रश्नचिन्हाच्या"}
+{"id":"msse-intel:j6d3lj3uzh","verdict":"pass","note":""}
+{"id":"msse-intel:nub5aspazd","verdict":"pass","note":""}
+{"id":"msse-intel:ieok4igi50","verdict":"pass","note":""}
+{"id":"msse-intel:m27i2yo2vd","verdict":"pass","note":""}
+{"id":"msse-intel:96g7hipirw","verdict":"pass","note":""}
+{"id":"msse-intel:7k90yr4h93","verdict":"pass","note":""}
+{"id":"msse-intel:t5lzofacy7","verdict":"fix","fix":{"stem":"मालिकेतील चुकीचे पद पर्यायातून निवडा.\n125, 115, 103, 89, 74, 59, 40"},"note":"spelling: चुकीचे"}
+{"id":"msse-intel:vw4m64rj1x","verdict":"pass","note":""}
+{"id":"msse-intel:3o8ug4a23j","verdict":"pass","note":""}
+{"id":"msse-intel:chwrvg5gm3","verdict":"pass","note":""}
+{"id":"msse-intel:4woswtfeq2","verdict":"fix","fix":{"options":["क क क्ष त क","क क त क्ष क","क क्ष क त क","क क्ष त क क"]},"note":"options 1 and 3 did not match the English (L L Z Y L / L Z L Y L); mapped L=क, Y=त, Z=क्ष. Key 4 unchanged."}
+{"id":"msse-intel:oczzur58x4","verdict":"pass","note":""}
+{"id":"msse-intel:d93t69f03e","verdict":"pass","note":""}
+{"id":"msse-intel:3u1s8wq5h0","verdict":"pass","note":""}
+{"id":"msse-intel:trcx11cfzr","verdict":"pass","note":"Marathi faithful. Content note: by whole-figure check figure 4 also fails; documented in explanation."}
+{"id":"msse-intel:r4i2d64jje","verdict":"pass","note":""}
+{"id":"msse-intel:ac7vskilgs","verdict":"flag","note":"Marathi faithful. CONTENT: key is index 2 (7/28) but the explanation's rule (triangular numbers) makes 8/30 (index 3) the odd one; key and explanation disagree (documented as MSCE accepting both, but only one index is keyed)."}
+{"id":"msse-intel:m65ramyx1t","verdict":"fix","fix":{"explanation":"पहिले व दुसरे अक्षर मिळून 26; तिसरे अक्षर पहिल्याच्या दुप्पट: C → F, F → L, G → N, पण D → I (H हवे). म्हणून DVI वेगळे."},"note":"CONTENT DEFECT in English too: C(3)+W(23)=26, not 27 (D4+V22, F6+T20, G7+S19 all 26). English explanation must say 26. Key DVI is right."}
+{"id":"msse-intel:3s9zdip0u2","verdict":"pass","note":""}
+{"id":"msse-intel:zf1vrmav00","verdict":"pass","note":""}
+{"id":"msse-intel:5feedtvq63","verdict":"pass","note":""}
+{"id":"msse-intel:kfi0hutb5k","verdict":"pass","note":""}
+{"id":"msse-intel:qj4g8fb3ld","verdict":"pass","note":""}

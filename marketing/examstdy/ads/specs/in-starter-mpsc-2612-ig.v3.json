@@ -1,0 +1,40 @@
+{
+ "_draft_notes": [
+  "LAUNCHED 2026-11-22 (social marketer, coordinator instruction; past papers live in production c020d16; compliance PASS reports/compliance/2026-11-21-ads-v3.md, G1 met). Budget ₹100/day, not the planned ₹150: ADS_MAX_DAILY_INR is ₹300 and Meta's minimum daily budget is ₹94.67, so at most three ad sets can run at ₹100. Maharashtra = region key 1735 (targetingsearch adgeolocation). The earlier 'Do not run draft' conditions below are met.",
+  "DRAFT v3 for owner review (social marketer, 2026-11-21). Not on Meta, nothing published. Do not run draft/add-ad until: (1) satprep-compliance-reviewer passes this copy and the v3 artwork (new copy + new creative); (2) the past papers are live on examstdy.com (restart condition: the 'years of past papers as timed tests' claim only becomes true then); (3) sign-up first is in production; (4) the owner sets the restart dates.",
+  "Changes from v2 (owner, 2026-11-21): no disclaimers at all (no non-affiliation line, no age line, no coverage caveats); the easy CSAT item is replaced by one of the toughest past-paper questions, answer not shown on the image; message: 'We prepare you for the toughest questions like this. Sign up free'. Feed placements only (no Stories or Reels), so no image_vertical.",
+  "'Most aspirants got it wrong' is NOT used: there is no published per-question accuracy data from the exam body to support it, so the copy says 'One of the trickiest questions' instead.",
+  "'Daily practice' is the owner's wording; reviewer may want to check it against the medium/hard bank size at restart (v2 dropped 'a day' for that reason).",
+  "Audience still uses Meta's adult age settings; Advantage+ audience off (the tool sets it). Never 'official', no rank/selection/score promises.",
+  "Artwork item: mh-gs:fnetfx8kfr, MPSC State Services Prelims 2022 GS Paper I Q86 (Kolhapur, Maharashtra-specific), key from the MPSC final answer key, Paper 1, published 02-11-2022; not cancelled; validUntil null; level hard. Bank review status on origin/mpsc-pyq is 'draft': needs the satprep-content-reviewer pass before this runs (rule 5).",
+  "Image: mpsc-v3-square-1080x1080.png (Instagram Feed, 1:1; the 4:5 mpsc-v3-feed-1080x1350.png also fits IG Feed if preferred)."
+ ],
+ "name": "in-starter-mpsc-2612-ig",
+ "ad_name": "b-v3",
+ "daily_budget_inr": 100,
+ "headline": "Can you crack MPSC's toughest?",
+ "primary_text": "One of the trickiest questions of MPSC Prelims 2022. Can you crack it? ExamStdy prepares you for the toughest questions like this, with 10 years of past papers as timed tests and medium-to-hard daily practice. Sign up free.",
+ "description": "Medium-to-hard practice. Sign up free.",
+ "cta": "SIGN_UP",
+ "image": "marketing/examstdy/ads/artwork/mpsc-v3-square-1080x1080.png",
+ "link": "https://examstdy.com/mpsc-pre/?utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=in-starter-mpsc-2612&utm_content=b-v3",
+ "age_min": 19,
+ "age_max": 38,
+ "geo": {
+  "regions": [
+   {
+    "key": "1735"
+   }
+  ]
+ },
+ "start_time": "2026-11-22T11:26:31+05:30",
+ "end_time": "2026-12-06T23:59:00+05:30",
+ "placements": {
+  "publisher_platforms": [
+   "instagram"
+  ],
+  "instagram_positions": [
+   "stream"
+  ]
+ }
+}

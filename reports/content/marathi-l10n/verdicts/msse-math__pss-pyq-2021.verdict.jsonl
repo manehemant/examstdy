@@ -1,0 +1,49 @@
+{"id":"msse-math:8b9uifkiaa","verdict":"pass","note":"Number flag is harmless: booklet writes \"तीन महिन्यांची\" in words."}
+{"id":"msse-math:n5cx3i9z2p","verdict":"pass","note":""}
+{"id":"msse-math:l1hlwadqeo","verdict":"pass","note":""}
+{"id":"msse-math:7zkqpo7x8h","verdict":"pass","note":""}
+{"id":"msse-math:tp76b2mtqz","verdict":"pass","note":""}
+{"id":"msse-math:9xv7949208","verdict":"pass","note":""}
+{"id":"msse-math:v3uojc3e6e","verdict":"pass","note":""}
+{"id":"msse-math:5f987av99m","verdict":"pass","note":""}
+{"id":"msse-math:tddw7u61kk","verdict":"pass","note":"Booklet text layer confirms the spacing \"8, 57, 375\" as printed."}
+{"id":"msse-math:7k3up7pqhb","verdict":"pass","note":""}
+{"id":"msse-math:9lr5n52kew","verdict":"pass","note":"Booklet text layer confirms option 4 printed as \"सममूळ संख्या\" (twin prime; Q51 uses \"जोडमूळ\")."}
+{"id":"msse-math:9d7kjkhxy0","verdict":"pass","note":""}
+{"id":"msse-math:ketfqnem09","verdict":"fix","fix":{"explanation":"$10\\div1.25=8$ बाटल्या (सव्वा लीटर = 1.25 लीटर). 0.125 ने चुकून भागल्यास 80 येते."},"note":"Restored the dropped wrong-option note (80)."}
+{"id":"msse-math:g3s3s2us4e","verdict":"pass","note":""}
+{"id":"msse-math:pcp5uoi8vk","verdict":"fix","fix":{"explanation":"बाजू $s$ असेल तर $s^2+s^2=12^2$, म्हणजे कर्ण $=s\\sqrt2$. $s=\\dfrac{12}{\\sqrt2}=6\\sqrt2$ सेमी. $12\\sqrt2$ मध्ये भागाकाराऐवजी गुणाकार केला आहे, आणि $\\dfrac{6}{\\sqrt2}$ मध्ये दोनदा निम्मे केले आहे."},"note":"Restored the dropped wrong-option notes; booklet text layer confirms stem \"बाजूनी\" as printed."}
+{"id":"msse-math:k6fzfzbl4u","verdict":"fix","fix":{"explanation":"$0.09+0.01-0.04=0.06$. तसेच $\\sqrt{0.0036}=0.06$. पण $(0.36)^{1/2}=0.6$, जो पहिल्या पर्यायाएवढा आहे; ती दिलेल्या राशीची किंमत नाही."},"note":"Added the missing \"and not the value\" so the explanation says why option 2 is wrong."}
+{"id":"msse-math:46s4woihqi","verdict":"pass","note":""}
+{"id":"msse-math:qttszn7ypl","verdict":"fix","fix":{"explanation":"छेदिका AO मुळे ∠AOG व ∠DAO व्युत्क्रम कोन: ∠AOG = 60°. छेदिका OC मुळे ∠GOC व ∠OCE व्युत्क्रम कोन: ∠GOC = 35°. किरण OG हा OA व OC च्या मध्ये, म्हणून ∠AOC = 60° + 35° = 95°. 25° मध्ये कोनांची बेरीज करण्याऐवजी वजाबाकी केली आहे."},"note":"Restored the dropped wrong-option note (25°)."}
+{"id":"msse-math:qmlsgo0h6g","verdict":"pass","note":"Booklet labels statements a-d and prints \"लंबदूभाजक\"; confirmed in text layer."}
+{"id":"msse-math:0ofn7tnlkx","verdict":"pass","note":""}
+{"id":"msse-math:m089c1c1gg","verdict":"pass","note":""}
+{"id":"msse-math:fwmt48oos2","verdict":"pass","note":""}
+{"id":"msse-math:8pgjurcgqg","verdict":"fix","fix":{"explanation":"∠DCB = 180° − 95° = 85° (रेषीय जोडी). चक्रीय चौकोनाचे संमुख कोन पूरक, म्हणून ∠DAB = 180° − 85° = 95°: चक्रीय चौकोनाचा बाह्यकोन त्याच्या संमुख आंतरकोनाएवढा असतो. 85° हा ∠DCB आहे."},"note":"Restored the dropped exterior-angle property sentence."}
+{"id":"msse-math:29y8aafygd","verdict":"pass","note":""}
+{"id":"msse-math:gmlimycxyq","verdict":"pass","note":""}
+{"id":"msse-math:had2mrk3l8","verdict":"pass","note":""}
+{"id":"msse-math:o93ircotzo","verdict":"pass","note":""}
+{"id":"msse-math:drzpwer4hq","verdict":"fix","fix":{"explanation":"गोल: $4\\pi R^2$. दंडगोल (एकूण): $2\\pi r(r+h)$. $r=h=R$ घेतल्यास $2\\pi R(2R)=4\\pi R^2$, समान. $r=2R$ घेतल्यास दंडगोलाच्या फक्त दोन तळांचेच $8\\pi R^2$ होते, जे आधीच जास्त आहे; $r=R$ पण $h=2R$ घेतल्यास $6\\pi R^2$ येते; फक्त उंचीची अट ठेवून काहीच ठरत नाही."},"note":"Restored the dropped wrong-option note for r = R, h = 2R (6πR²)."}
+{"id":"msse-math:wxt4s4wim7","verdict":"pass","note":""}
+{"id":"msse-math:uu54pjzk01","verdict":"pass","note":""}
+{"id":"msse-math:n6yvdswqll","verdict":"pass","note":""}
+{"id":"msse-math:ztiny2rn1u","verdict":"pass","note":""}
+{"id":"msse-math:26c1nhdxr4","verdict":"pass","note":""}
+{"id":"msse-math:4rg63sfasf","verdict":"fix","fix":{"explanation":"$119=13\\times9+2$, म्हणून $\\dfrac{-119}{13}=-9\\dfrac{2}{13}$; ही संख्या $-10$ व $-9$ च्या दरम्यान. गुणाकार $=(-10)(-9)=90$. 72 हा गुणाकार $-9$ व $-8$ घेतल्याने येतो; पण ते $-9$ च्या चुकीच्या बाजूचे पूर्णांक आहेत."},"note":"Restored the dropped wrong-option note (72)."}
+{"id":"msse-math:qq7b3y73cs","verdict":"pass","note":""}
+{"id":"msse-math:u3iu5cunid","verdict":"pass","note":""}
+{"id":"msse-math:nktrwsyj98","verdict":"pass","note":""}
+{"id":"msse-math:tnn439sjgp","verdict":"fix","fix":{"explanation":"उत्पन्न = किंमत × खप; नवे उत्पन्न $1.25\\times0.85=1.0625$ पट, म्हणजे $6.25\\%$ वाढ. फक्त 25 मधून 15 वजा केल्यास येणारे 10% चुकीचे आहे."},"note":"Restored the dropped common-slip note (10%)."}
+{"id":"msse-math:m2366x22kh","verdict":"pass","note":""}
+{"id":"msse-math:wsxedhekdh","verdict":"pass","note":""}
+{"id":"msse-math:3ysddbu1zc","verdict":"pass","note":""}
+{"id":"msse-math:t22473bkcj","verdict":"pass","note":""}
+{"id":"msse-math:96xgpf9wn9","verdict":"pass","note":""}
+{"id":"msse-math:o3esaynuy9","verdict":"fix","fix":{"explanation":"विक्री किंमत $=1.09\\times$ खरेदी किंमत; खरेदी किंमत $=1962\\div1.09=1800$ रुपये. 1962 मधूनच 9% वजा करणे (≈ 1785) ही नेहमीची चूक आहे."},"note":"Restored the dropped common-slip note."}
+{"id":"msse-math:j5bm1961j2","verdict":"fix","fix":{"explanation":"व्यस्त चलन: $m=\\dfrac{k}{n}$, म्हणून $mn=k=30\\times5=150$. $m=6n$ हे सम चलन आहे, आणि $mn=6$ मध्ये गुणाकाराऐवजी भागाकार केला आहे."},"note":"Restored the dropped wrong-option note on mn = 6."}
+{"id":"msse-math:wf2z5dd18k","verdict":"fix","fix":{"explanation":"∆OQR मध्ये $x+y=180-130=50^\\circ$ ($x$, $y$ हे ∠Q व ∠R चे अर्धे). म्हणून ∠Q + ∠R $=100^\\circ$ आणि ∠P $=180-100=80^\\circ$. 50° म्हणजे फक्त अर्ध्या कोनांची बेरीज, आणि 100° म्हणजे ∠Q + ∠R."},"note":"Restored the dropped wrong-option notes (50°, 100°); booklet prints \"कोनदूभाजक\", confirmed."}
+{"id":"msse-math:jrmiqgsr71","verdict":"pass","note":""}
+{"id":"msse-math:a75o5edd03","verdict":"fix","fix":{"explanation":"प्रत्येक महिन्यासाठी एकच स्तंभ असून त्याची उंची एकूण दाखवते, आणि खरेदी व विक्री त्याच स्तंभाचे दोन भाग आहेत: विभाजित (उपविभाजित) स्तंभालेख. जोड स्तंभालेखात दोन स्तंभ शेजारी-शेजारी असतात, शतमान स्तंभालेखात प्रत्येक स्तंभ 100 चा असतो, आणि साध्या स्तंभालेखात प्रत्येक स्तंभ एकच राशी दाखवतो."},"note":"Restored the dropped simple-bar-graph note and the bar-height-is-total detail."}
+{"id":"msse-math:ic0xd8mbhz","verdict":"fix","fix":{"explanation":"खरेदी (छायांकित भाग): 7000 + 2500 + 3500 = 13000 रुपये. विक्री (पांढरा भाग = एकूण उंची − छायांकित): 3000 + 3500 + 3500 = 10000 रुपये. गुणोत्तर 13 : 10. 10 : 13 हे उलट गुणोत्तर आहे, आणि 7 : 3 फक्त एप्रिल महिन्याचे आहे."},"note":"Restored the dropped wrong-option notes; stem \"विक्रशी\" is the booklet's own spelling (text layer confirms), kept."}

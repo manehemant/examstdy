@@ -1,0 +1,47 @@
+{"id": "msse-intel:vyrzqbmm5k", "verdict": "pass", "note": ""}
+{"id": "msse-intel:omf3bd88f6", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9bqcm6r55i", "verdict": "pass", "note": "Booklet uses Marathi animal-sound words; key भुभु:कार = monkey."}
+{"id": "msse-intel:mxlfcyz4n1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3ln5ilh4eh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:wbm8q4h3j9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:cgqtc2qf2k", "verdict": "pass", "note": ""}
+{"id": "msse-intel:qhnyfbeczg", "verdict": "pass", "note": ""}
+{"id": "msse-intel:joakuvpb71", "verdict": "fix", "fix": {"explanation": "रंग दर 5 पताकांनी पुन्हा येतात आणि पिवळा प्रत्येक गटात दुसरा: 2, 7, 12, … या क्रमांकांना 5 ने भागल्यास बाकी 2. 87 = 5 × 17 + 2, म्हणून पिवळी पताका 87 व्या क्रमांकावर. (63 व 78 ला 5 ने भागल्यास बाकी 3 राहते, म्हणजे निळी; 39 ला बाकी 4, म्हणजे हिरवी. फक्त 87 ला बाकी 2 राहते.)"}, "note": "Restored the English closing note on why 63, 78 and 39 are wrong."}
+{"id": "msse-intel:zpjhdfq97k", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3eig2hpez8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:6cwc32gs9j", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9xrby5h8ap", "verdict": "pass", "note": ""}
+{"id": "msse-intel:v31p5m1wnk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:hyvws877rv", "verdict": "pass", "note": ""}
+{"id": "msse-intel:vcorwvmuc8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:mwvf81nlyc", "verdict": "pass", "note": "Booklet's own set (तबेला, खुराडे, गोठा; key पागा)."}
+{"id": "msse-intel:bnb5l6sw2i", "verdict": "pass", "note": ""}
+{"id": "msse-intel:6srs47d1xj", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3n2nlxwq9b", "verdict": "fix", "fix": {"explanation": "प्रत्येक जोडी एकाच संख्येचा (घन, वर्ग) आहे: (8³, 8²), (6³, 6²), (3³, 3²). (1, 1) = (1³, 1²) जुळते. 16 व 4 हे 4² व 2² आहेत, 353 ही घनसंख्या नाही, आणि 225 व 25 हे 15² व 5² आहेत."}, "note": "Replaced the vague 'other pairs don't fit' with the English closing note on each wrong option."}
+{"id": "msse-intel:mgvxbznkal", "verdict": "pass", "note": ""}
+{"id": "msse-intel:jyjlql2nz1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:taxxdasqvf", "verdict": "pass", "note": ""}
+{"id": "msse-intel:mos6xcu0tt", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3hc4w6abk9", "verdict": "pass", "note": ""}
+{"id": "msse-intel:e9ci5tq5lq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9wrn4xm39v", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ha9oqvc8k4", "verdict": "pass", "note": ""}
+{"id": "msse-intel:9dx202nfwk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:nqgohhjsku", "verdict": "pass", "note": ""}
+{"id": "msse-intel:nhtfavo60n", "verdict": "pass", "note": ""}
+{"id": "msse-intel:173r5ujhm8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3wac29da44", "verdict": "pass", "note": ""}
+{"id": "msse-intel:u70d8lcjva", "verdict": "pass", "note": ""}
+{"id": "msse-intel:he0n7atf3l", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1rwwgpqvxq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:eyct8rz438", "verdict": "pass", "note": ""}
+{"id": "msse-intel:pk0t1i9qth", "verdict": "pass", "note": ""}
+{"id": "msse-intel:j9r3zdxgn1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:hcqg2tu08d", "verdict": "pass", "note": ""}
+{"id": "msse-intel:xm1668crgu", "verdict": "pass", "note": ""}
+{"id": "msse-intel:h6m7p058qv", "verdict": "pass", "note": ""}
+{"id": "msse-intel:thjpylr0b7", "verdict": "pass", "note": "Mid-sentence line break in stem mirrors the booklet/English layout; harmless."}
+{"id": "msse-intel:577pkgov7m", "verdict": "fix", "fix": {"explanation": "आरशात अंकांचा क्रम उलटतो आणि प्रत्येक अंक डावा-उजवा उलटतो. 8 व 0 उलटले तरी तसेच दिसतात आणि 808 उलटे वाचले तरी तसेच, म्हणून 808 तसाच दिसतो. 806 मध्ये 6 आहे, 880 चे 088 होते, आणि 858 मध्ये 5 आहे."}, "note": "Restored the English closing note on why 806, 880 and 858 are wrong."}
+{"id": "msse-intel:z6dr8tm66e", "verdict": "pass", "note": ""}
+{"id": "msse-intel:b9q1mujjot", "verdict": "pass", "note": ""}
+{"id": "msse-intel:4tujldtlex", "verdict": "pass", "note": ""}

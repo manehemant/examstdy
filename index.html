@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<!-- data-site-lang / data-site-parents: the language and wording every exam on offer shares (core/i18n.js
+     siteHint), for the screens drawn before packs/registry.js loads; tests/scholarship-only-test.js
+     checks it against the registry, so it changes with the exams on offer. -->
+<html lang="en" data-site-lang="mr" data-site-parents>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Exam paths (/neet/, /jee-main/, ...: core/exam-router.js) serve this page, so every
+       relative URL below and in the scripts resolves from the site root. -->
+  <base href="/" />
+  <!-- brand.js puts the product name before it (owner, 2026-12-08: a Maharashtra
+       scholarship-exam platform, Marathi first) -->
+  <title>शिष्यवृत्ती परीक्षा सराव · Scholarship exam practice</title>
+  <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
+  <script src="supabase/functions/_shared/brand.js?v=28"></script>
+  <!-- The ad's question, drawn from its own 1 KB file with the first paint (core/precard.js; scholarship
+       exam pages opened from a ?q= link on a fresh device, nothing otherwise). Before the larger scripts
+       so its one request starts at once; it draws into #preCard below once the language is known. -->
+  <script src="core/precard.js?v=1"></script>
+  <!-- The page's language, English or Marathi (core/i18n.js, its words in core/strings.js): before
+       first paint, so the Marathi type applies from the start; the language switch in the top bars -->
+  <script src="core/strings.js?v=43"></script>
+  <script src="core/i18n.js?v=10"></script>
+  <meta name="description" content="Maharashtra scholarship exam practice in Marathi and English: past-paper questions, every answer explained, and timed practice papers." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#fafafd" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="" />
+  <script>
+    // Apply the saved theme and font size before first paint (script.js keeps them in sync later).
+    (function () {
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; } catch (e) {}
+      var dark = s.theme === "dark" ||
+        (s.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=91" />
+</head>
+<body>
+  <!-- core/precard.js: the ad's question, until core/landing.js takes over (empty and hidden otherwise) -->
+  <div id="preCard" class="pre-card" hidden></div>
+  <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
+       below stays hidden, and its scripts unloaded, until someone is signed in. -->
+  <section id="authScreen" class="auth-screen" aria-live="polite" hidden>
+    <div class="auth-layout">
+      <aside class="auth-brand">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <p class="auth-pitch" data-tagline></p>
+        <ul class="auth-points">
+          <li>For Maharashtra's scholarship exams</li>
+          <li>Practice sets that follow your level, with every answer explained</li>
+          <li>Full-length timed practice tests</li>
+          <li>Your progress on all your devices, even offline</li>
+          <li>Optional daily progress emails for a parent or tutor</li>
+        </ul>
+      </aside>
+
+      <div class="auth-main">
+        <p id="authDemo" class="auth-demo" hidden>Demo mode: accounts and emails stay in this browser.</p>
+        <!-- A visitor looking at exams without an account (P2) goes back to them from here -->
+        <button type="button" class="link-btn auth-back" data-act="guest-back" hidden>← Back to the exams</button>
+        <div class="auth-card">
+          <div class="auth-panel auth-loading" data-panel="loading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p class="auth-sub">Starting <span data-brand></span>…</p>
+          </div>
+
+          <!-- Sign in -->
+          <form class="auth-panel" data-panel="signin" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Sign in</h1>
+            <p class="auth-sub" data-note>Sign in to pick up where you left off.</p>
+            <div class="auth-social">
+              <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>
+              <button type="button" class="btn btn-secondary btn-google btn-facebook" data-act="facebook" hidden><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span>Continue with Facebook</span></button>
+              <!-- In-app browsers (core/inapp.js; account.js inAppUi): no Google button there (Google refuses
+                   its sign-in in them), this instead. Facebook leads there (CSS: [data-inapp]); email stays the way in. -->
+              <p class="auth-inapp" data-inapp-help hidden><span class="auth-inapp-q">Use Google?</span> <a class="link-btn auth-inapp-link" data-inapp-android hidden href="#">Open in Chrome</a><span data-inapp-ios hidden>Tap <b aria-label="the three dots">•••</b> at the top, then <b>Open in external browser</b>.</span><span data-inapp-other hidden>Open this page in your phone's browser.</span></p>
+            </div>
+            <div class="auth-or"><span>or</span></div>
+            <label class="field"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
+            <label class="field"><span class="field-sub">Password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Sign in</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="magic">Email me a sign-in link</button>
+              <button type="button" class="link-btn" data-go="forgot">Forgot password?</button>
+            </div>
+            <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
+          </form>
+
+          <!-- Sign up: ONE step (landing release 2026-11-29; owner: "Make it one step. You don't
+               ask these questions before someone signs up."): Google where Google allows it (not in
+               an in-app browser: "Open in Chrome" instead), or email and password, then one button.
+               No birth year, no country, no grade; an account without them is a normal account. -->
+          <form class="auth-panel" data-panel="signup" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Create your free account</h1>
+            <p class="auth-sub">Every answer explained, and your progress saved on every device.</p>
+            <!-- The one consent line (owner, 2026-12-12: Khan Academy's one-screen sign-up): it must be ticked
+                 before Google, Facebook or the email button goes on (account.js signupConsent). Each piece of
+                 text is its own node so the Marathi page translates it piece by piece (core/strings.js). -->
+            <label class="auth-check auth-consent"><input type="checkbox" name="agree" /> <span><span>I agree to the</span> <a href="terms.html" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a><span>, as the parent or guardian signing up.</span></span></label>
+            <div class="auth-social">
+              <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>
+              <button type="button" class="btn btn-secondary btn-google btn-facebook" data-act="facebook" hidden><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span>Continue with Facebook</span></button>
+              <!-- In-app browsers (core/inapp.js; account.js inAppUi): Google refuses its sign-in in them, so
+                   no Google button there, only this hint; Facebook leads instead (CSS: [data-inapp]). -->
+              <p class="auth-inapp" data-inapp-help hidden><a class="link-btn auth-inapp-link" data-inapp-android hidden href="#">Open in Chrome to use Google</a><span data-inapp-ios hidden>To use Google, tap <b aria-label="the three dots">•••</b> at the top, then <b>Open in external browser</b>.</span><span data-inapp-other hidden>To use Google, open this page in your phone's browser.</span></p>
+            </div>
+            <div class="auth-or"><span>Or sign up with email</span></div>
+            <div class="auth-grid">
+              <label class="field auth-wide"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
+              <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Sign up</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- ADULTS FIRST (account.js showAdultOnly): an under-18 birth year that can't
+               have an account (outside the India 13-17 parent route) never makes one.
+               Sign up first (2026-11-21): no practising without an account either, so
+               this says so kindly. Nothing is asked for: no parent, no email, no plans. -->
+          <div class="auth-panel" data-panel="adult-only" hidden>
+            <div class="auth-icon" aria-hidden="true">📚</div>
+            <h1 class="auth-title" tabindex="-1" data-adult-only-title>We can't set up an account for you yet</h1>
+            <p class="auth-sub">We can't open an account of their own for students under 18 yet.</p>
+            <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
+            <p class="auth-note" data-adult-only-kept hidden>The practice you did on this device before is still kept on it.</p>
+            <div class="auth-links" data-adult-only-kept hidden>
+              <button type="button" class="link-btn" data-act="device-remove">Remove it from this device</button>
+            </div>
+            <button type="button" class="btn btn-secondary auth-submit" data-adult-only-kept data-act="kept-browse" hidden>Back to the exams</button>
+            <p class="auth-switch" data-adult-only-kept hidden>New here? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </div>
+
+          <!-- ADULTS FIRST: an account made before for an under-18, a child profile or a
+               parent account is held read-only (account.js showHold) -->
+          <div class="auth-panel" data-panel="hold" hidden>
+            <div class="auth-icon" aria-hidden="true">⏸️</div>
+            <h1 class="auth-title" tabindex="-1">This account is on hold</h1>
+            <p class="auth-sub" data-hold-why></p>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <div class="auth-hold-actions">
+              <button type="button" class="btn btn-secondary auth-submit" data-act="hold-export">Download my data</button>
+              <button type="button" class="btn btn-danger auth-submit" data-act="hold-delete">Delete my account</button>
+            </div>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="signout">Sign out</button>
+            </div>
+          </div>
+
+          <!-- The parent's own sign-up, with consent for the children they add -->
+          <form class="auth-panel" data-panel="parent-signup" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Parent or guardian sign-up</h1>
+            <p class="auth-sub">Your own account, with your email. After you confirm it, you set a parent PIN and add each child with their name and a 4-digit PIN.</p>
+            <div class="auth-grid">
+              <label class="field auth-wide"><span class="field-sub">Your email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
+              <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
+              <label class="field"><span class="field-sub">Your birth year</span><input type="text" name="birthYear" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" /></label>
+              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
+            </div>
+            <p class="field-note">Parent accounts are for parents and guardians in India for now.</p>
+            <details class="auth-notice" data-family-notice>
+              <summary>What you agree to for your children (notice <span data-notice-version></span>)</summary>
+              <div data-family-notice-body></div>
+            </details>
+            <label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm a parent or legal guardian, I'm 18 or older, and I've read the notice above. I'll consent for each child when I add them.</span></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="auth-fine">For now we confirm your email and email you each time you add a child. Before May 2027 we'll also ask you to confirm your identity and age (for example with DigiLocker). <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+            <button type="submit" class="btn btn-primary auth-submit">Create parent account</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- FAMILY PICKER (FEATURES.minorAccounts; account.js showPicker): on a parent's
+               account with children and a parent PIN. A child picks their name and enters
+               their PIN (child mode, on the parent's session); the parent's tile needs the
+               parent PIN. -->
+          <div class="auth-panel" data-panel="picker" hidden>
+            <div class="auth-icon" aria-hidden="true">👪</div>
+            <h1 class="auth-title" tabindex="-1">Who's practising?</h1>
+            <p class="auth-sub">Choose your name, then enter your PIN.</p>
+            <ul class="picker-list" data-picker-list></ul>
+            <form class="picker-pin" data-picker-pin novalidate hidden>
+              <label class="field"><span class="field-sub" data-picker-pin-label>PIN</span><input type="password" name="pin" class="field-input picker-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" /></label>
+              <p class="field-error" data-error role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+              <p class="auth-switch" data-picker-forgot hidden><button type="button" class="link-btn" data-act="pin-forgot">Forgot PIN?</button></p>
+            </form>
+            <div class="auth-links"><button type="button" class="link-btn" data-act="signout">Sign out</button></div>
+          </div>
+
+          <!-- "Forgot PIN?" for the parent PIN (account.js; 20261127000001_parent_pin_reset.sql):
+               the account password again, or a one-time emailed link -->
+          <form class="auth-panel" data-panel="pin-reset" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub" data-pin-reset-sub>Enter your account password, then choose a new parent PIN. Or we can email you a link.</p>
+            <label class="field" data-pin-reset-password><span class="field-sub">Your account password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit" data-pin-reset-submit>Set new parent PIN</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="pin-reset-email">Email me a link instead</button>
+              <button type="button" class="link-btn" data-act="pin-reset-back">Back</button>
+            </div>
+          </form>
+
+          <!-- The emailed link, opened (#pinreset=…): a new parent PIN -->
+          <form class="auth-panel" data-panel="pin-reset-link" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub">Choose a new 4-digit parent PIN. It can't be one of your children's PINs.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Set new parent PIN</button>
+          </form>
+
+          <!-- Parental consent needed: ask for (or change) the parent's email -->
+          <form class="auth-panel" data-panel="consent" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Ask a parent to confirm</h1>
+            <p class="auth-sub" data-consent-why></p>
+            <label class="field"><span class="field-sub">Parent or guardian's email</span><input type="email" name="parentEmail" class="field-input" autocomplete="off" inputmode="email" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Email my parent</button>
+            <p class="auth-switch"><button type="button" class="link-btn" data-act="practice-now">Practice now, ask later</button> · <button type="button" class="link-btn" data-act="signout">Sign out</button></p>
+          </form>
+
+          <!-- Consent request sent -->
+          <div class="auth-panel" data-panel="consent-sent" hidden>
+            <div class="auth-icon" aria-hidden="true">✉️</div>
+            <h1 class="auth-title" tabindex="-1">We've emailed your parent</h1>
+            <p class="auth-sub" data-consent-sent></p>
+            <p class="auth-note">You can start practising now. Until your parent confirms, your progress is saved only on this device, and nothing is sent to anyone else.</p>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="button" class="btn btn-primary auth-submit" data-act="enter">Start practising</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="resend-consent">Send it again</button>
+              <button type="button" class="link-btn" data-go="consent">Use a different email</button>
+            </div>
+          </div>
+
+          <!-- Check your email (sign-up confirmation or sign-in link) -->
+          <div class="auth-panel" data-panel="check-email" hidden>
+            <div class="auth-icon" aria-hidden="true">✉️</div>
+            <h1 class="auth-title" tabindex="-1">Check your email</h1>
+            <p class="auth-sub" data-check-text></p>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <!-- account.js confirmedElsewhere: the link opened in another browser (a phone's default one) -->
+            <button type="button" class="btn btn-secondary auth-submit" data-act="confirmed-elsewhere">Confirmed in another browser? Tap here to continue</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="resend-verify" hidden>Send it again</button>
+              <button type="button" class="link-btn" data-go="signin">Back to sign in</button>
+            </div>
+          </div>
+
+          <!-- Forgot password -->
+          <form class="auth-panel" data-panel="forgot" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Reset your password</h1>
+            <p class="auth-sub">We'll email you a link to choose a new one.</p>
+            <label class="field"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Send reset link</button>
+            <p class="auth-switch"><button type="button" class="link-btn" data-go="signin">Back to sign in</button></p>
+          </form>
+
+          <!-- New password (from a reset link) -->
+          <form class="auth-panel" data-panel="reset" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Choose a new password</h1>
+            <label class="field"><span class="field-sub">New password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
+            <label class="field"><span class="field-sub">Type it again</span><input type="password" name="password2" class="field-input" autocomplete="new-password" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Save password</button>
+          </form>
+
+          <!-- Mock backend only: stands in for Google's account chooser -->
+          <form class="auth-panel" data-panel="google-mock" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1" data-mock-provider>Google (mock)</h1>
+            <p class="auth-sub">The mock backend has no real Google. Enter the Google email to sign in as.</p>
+            <label class="field"><span class="field-sub">Google email</span><input type="email" name="email" class="field-input" autocomplete="off" inputmode="email" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+            <p class="auth-switch"><button type="button" class="link-btn" data-go="signin">Cancel</button></p>
+          </form>
+
+          <!-- Messages: link results, offline, errors -->
+          <div class="auth-panel" data-panel="notice" hidden>
+            <div class="auth-icon" data-notice-icon aria-hidden="true"></div>
+            <h1 class="auth-title" tabindex="-1" data-notice-title></h1>
+            <p class="auth-sub" data-notice-text></p>
+            <button type="button" class="btn btn-primary auth-submit" data-notice-primary></button>
+            <div class="auth-links"><button type="button" class="link-btn" data-notice-secondary hidden></button></div>
+          </div>
+        </div>
+        <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+        <!-- No exam body's mark on the sign-in screen (brand.js tagline), so no notice line: the link
+             alone (owner's lean rule, 2026-12-09; compliance N1: no law asks for a non-affiliation line) -->
+        <p class="tm-notice auth-tm" data-tm-short><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+      </div>
+    </div>
+  </section>
+
+
+  <main class="app" id="appMain" hidden>
+    <!-- APP SHELL (web layout, core/workspace.js syncShell): for someone signed in, on an
+         exam's home (body[data-shell="exam"]: a sidebar from 1024px) or the SAT dashboard
+         (body[data-shell="sat"]: below 1024px only); below 1024px it is a bottom tab bar.
+         Each item goes to a section of the dashboard on show; one with nothing to go to
+         is hidden. -->
+    <nav id="appNav" class="app-nav" aria-label="App" hidden>
+      <div class="brand app-nav-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div id="navExam" class="app-nav-exam"></div>
+      <ul class="app-nav-list">
+        <li><button type="button" class="app-nav-item" data-nav="home" aria-current="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Home</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="practice"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM8 7h8M8 11h6"/></svg><span>Practice</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="tests"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg><span class="nav-long">Practice tests</span><span class="nav-short" aria-hidden="true">Tests</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Progress</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="review"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="nav-long">Review mistakes</span><span class="nav-short" aria-hidden="true">Review</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="settings" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button></li>
+      </ul>
+      <!-- The language switch for the sidebar (core/i18n.js mounts it): the page's header, which
+           has one, gives way to the sidebar from 1024px. -->
+      <div id="navLang" class="app-nav-lang"></div>
+      <p id="navWho" class="app-nav-who" hidden></p>
+    </nav>
+    <!-- EXAM PICKER (platform E1.8; exam search, P2/E1.9): the root for someone who
+         hasn't picked an exam yet, and the first page for a visitor who isn't signed in
+         (core/workspace.js renders the cards from packs/registry.js; core/exam-search.js
+         matches what is typed) -->
+    <!-- The visitor home page (web layout, 2026-11-17): a top bar, the hero with the
+         search, the exam grid, "How it works", "Built for focused practice", a closing
+         call to action and the footer. Someone signed in (no exam yet, or "Choose
+         another exam") gets the same page without the visitor-only parts (.home-guest:
+         the top links, the popular-exams card and the three sales bands). The in-page
+         links ([data-home-jump]) scroll here: <base href="/"> would send a plain
+         href="#exams" to the root from an exam path. -->
+    <section id="examPicker" class="screen home" hidden>
+      <header class="home-top">
+        <div class="home-wrap home-top-row">
+          <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+          <nav class="home-nav home-guest" aria-label="Home page">
+            <a href="#exams" class="home-nav-link" data-home-jump="exams">Exams</a>
+            <a href="#how" class="home-nav-link" data-home-jump="how">How it works</a>
+            <a href="#why" class="home-nav-link" data-home-jump="why"><span>Why <span data-brand></span></span></a>
+          </nav>
+          <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+          <div class="guest-head" data-guest-only hidden>
+            <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+            <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up free</button>
+            <!-- The scholarship home on a narrow phone: the same button, shorter, so the bar is one row (styles.css) -->
+            <button type="button" class="btn btn-primary guest-head-btn sch-short" data-guest-act="signup">Sign up</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- THE SCHOLARSHIP HOME (owner, 2026-12-08: a Maharashtra scholarship-exam platform, Marathi
+           first, for parents; core/workspace.js renderScholarship). Shown while every exam on offer is
+           a scholarship exam (registry category "scholarship"): the headline and one card per exam,
+           drawn from packs/registry.js, so a new scholarship pack appears here with no change to this
+           page. A card opens its exam (a visitor: its five past-paper questions). It fits one phone
+           screen with the short footer (styles.css body[data-home="scholarship"]); the multi-exam
+           home below (search, popular exams, the exam grid) is hidden meanwhile. The footer is links
+           only: no disclaimer line (owner, 2026-12-08 20:30). -->
+      <section id="schHome" class="sch" aria-labelledby="schTitle" hidden>
+        <div class="home-wrap sch-wrap">
+          <h1 id="schTitle" class="sch-title" tabindex="-1">Can your child solve real scholarship exam questions?</h1>
+          <p id="schSub" class="sch-sub">Choose a class and try questions from Maharashtra's past papers, free.</p>
+          <h2 id="schListTitle" class="sch-h2">Scholarship exams</h2>
+          <ul id="schList" class="sch-list" aria-labelledby="schListTitle" data-no-i18n></ul>
+        </div>
+        <!-- On a phone, Sign in is the button beside the links (tester L4, 2026-12-09: a full-size
+             target, not a small link; the top bar has room for Sign up only). Sign up stays the
+             main action. Counted like the top bar's (core/workspace.js HOME_PLACE). -->
+        <footer class="sch-foot">
+          <p class="sch-foot-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a><span aria-hidden="true"> · </span><a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a><span aria-hidden="true"> · </span><button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button></p>
+          <button type="button" class="btn btn-secondary home-guest sch-foot-signin" data-guest-act="signin">Sign in</button>
+        </footer>
+      </section>
+
+      <div class="home-hero">
+        <div class="home-wrap home-hero-row">
+          <div class="home-hero-main">
+            <p class="home-eyebrow home-guest">Free exam practice, every answer explained</p>
+            <h1 id="homeHeadline" class="home-headline">Champion your exam.</h1>
+            <p id="homeHeadlineSub" class="home-headline-sub">Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.</p>
+            <h2 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h2>
+            <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
+            <form id="examSearchForm" class="exam-search" role="search" novalidate>
+              <label for="examSearch" class="sr-only">Search for your exam</label>
+              <div class="exam-search-row">
+                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam's name…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+              </div>
+              <p id="examSearchHint" class="exam-search-hint">Short names and Hindi or Marathi names work too.</p>
+            </form>
+            <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
+            <!-- No match (core/workspace.js renderBuild): "Did you mean", or "We don't have <exam> yet" with
+                 "Request <exam>" (the exam builder), related exams, then a link to all exams -->
+            <div id="examBuild" class="exam-build" hidden></div>
+          </div>
+          <!-- Popular exams: one tap opens an exam's overview and sign-up card (core/workspace.js renderQuick) -->
+          <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
+            <h2 id="homeQuickTitle" class="home-quick-title">Popular exams</h2>
+            <ul id="homeQuick" class="home-quick-list"></ul>
+            <a href="#exams" class="home-quick-all" data-home-jump="exams">See all exams →</a>
+          </section>
+        </div>
+      </div>
+
+      <section id="exams" class="home-wrap home-exams" aria-labelledby="examListTitle">
+        <div class="home-exams-head">
+          <div>
+            <h2 id="examListTitle" class="home-h2" tabindex="-1">Choose the exam you'll conquer</h2>
+            <p class="home-lead">Each exam has its own syllabus and paper pattern.</p>
+          </div>
+          <button type="button" id="examRequestOpen" class="link-btn exam-request-open" data-home-jump="request">Can't find your exam? Search for it</button>
+        </div>
+        <ul id="examList" class="exam-list" aria-labelledby="examListTitle"></ul>
+      </section>
+
+      <section id="how" class="home-wrap home-how home-guest" aria-labelledby="howTitle">
+        <h2 id="howTitle" class="home-h2" tabindex="-1">How it works</h2>
+        <ol class="home-steps">
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Set your goal</h3><p>Search for your exam and sign up free.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Train harder every day</h3><p>Every set starts at medium difficulty and moves up to hard as you get questions right in each subject.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">3</span><h3 class="home-h3">Prove it under exam conditions</h3><p>Take timed tests in the exam's pattern and review your mistakes. With an account, your practice progress saves to every device.</p></li>
+        </ol>
+      </section>
+
+      <section id="why" class="home-why home-guest" aria-labelledby="whyTitle">
+        <div class="home-wrap home-why-row">
+          <div class="home-why-intro">
+            <h2 id="whyTitle" class="home-h2" tabindex="-1">Built for focused practice</h2>
+            <p>Questions are written for <span data-brand></span> or taken from real past papers (labelled with exam, year and paper), and checked before they go live. Spot a problem? Report it from any question.</p>
+          </div>
+          <ul class="home-why-list">
+            <li><h3 class="home-h3">Adaptive sets</h3><p>Your level per subject decides what comes next.</p></li>
+            <li><h3 class="home-h3">Real exam patterns</h3><p>Timed tests follow each exam's sections, timing and marking.</p></li>
+            <li><h3 class="home-h3">Free to start</h3><p>No card needed. No ads and no third-party analytics or trackers.</p></li>
+            <li><h3 class="home-h3">Works offline</h3><p>Sets you've opened keep working without a connection, and your progress syncs when you're back.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="home-wrap home-cta home-guest" aria-labelledby="ctaTitle">
+        <h2 id="ctaTitle" class="home-h2">Start practising free</h2>
+        <p class="home-lead" id="homeCtaNote">Practice starts with a free account, so your progress is saved from the first question.</p>
+        <a href="#exams" class="btn btn-primary home-cta-btn" data-home-jump="exams">Start your climb</a>
+      </section>
+
+      <footer class="home-foot">
+        <div class="home-wrap">
+          <div class="home-foot-cols">
+            <div class="home-foot-about">
+              <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+              <p>Adaptive exam practice with instant feedback and timed practice tests.</p>
+            </div>
+            <!-- Exam links: core/workspace.js renderFootExams draws them from packs/registry.js (a paused
+                 exam has none; none are written here, so the page's own markup names no exam on offer) -->
+            <nav class="home-foot-col" id="footExams" aria-labelledby="footExamsTitle">
+              <h2 id="footExamsTitle" class="home-foot-title">Exams</h2>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footSiteTitle">
+              <h2 id="footSiteTitle" class="home-foot-title"><span data-brand></span></h2>
+              <a href="#how" class="home-guest" data-home-jump="how">How it works</a>
+              <a href="#exams" data-home-jump="request">Request an exam</a>
+              <button type="button" class="link-btn home-guest" data-guest-act="signin">Sign in</button>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footLegalTitle">
+              <h2 id="footLegalTitle" class="home-foot-title">Legal and help</h2>
+              <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a>
+              <a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a>
+              <a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a>
+              <button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button>
+            </nav>
+          </div>
+          <p class="tm-notice home-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+        </div>
+      </footer>
+    </section>
+
+    <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
+         a compact landing: the exam, a one-line coming-soon note, the pack's progress
+         chart, a pattern summary (detail folded) and the syllabus by subject (folded) -->
+    <section id="examHome" class="screen" hidden>
+      <header class="app-header picker-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <button type="button" id="ehSettingsBtn" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+        <div class="guest-head" data-guest-only hidden>
+          <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+          <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up</button>
+        </div>
+      </header>
+      <div class="eh">
+        <div class="eh-head">
+          <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
+          <p id="ehMeta" class="eh-meta"></p>
+          <p id="ehMedium" class="eh-medium" hidden></p>
+          <p id="ehSoon" class="eh-soon"><span id="ehSoonTitle"></span> <button type="button" id="ehPick" class="link-btn">Choose another exam</button></p>
+        </div>
+        <!-- Practice for an exam whose pack has approved questions (core/runner.js): today's plan, levels, sets -->
+        <div id="ehPractice" class="pf-home" hidden></div>
+        <div id="ehChartSlot" class="eh-chart"></div>
+        <section id="ehPattern" class="eh-card" aria-labelledby="ehPatternTitle">
+          <h2 id="ehPatternTitle" class="eh-card-title">Exam pattern</h2>
+          <div id="ehPatternBody"></div>
+        </section>
+        <section id="ehSyllabus" class="eh-card" aria-labelledby="ehSyllabusTitle">
+          <h2 id="ehSyllabusTitle" class="eh-card-title">Syllabus</h2>
+          <p class="eh-note" id="ehSyllabusNote"></p>
+          <div id="ehSyllabusBody"></div>
+        </section>
+        <p id="ehNotice" class="eh-notice"></p>
+      </div>
+      <footer class="app-foot eh-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span><span class="eh-foot-links"><a class="tm-link" href="/privacy.html" target="_blank" rel="noopener">Privacy notice</a><span aria-hidden="true"> · </span><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks</a></span></p></footer>
+    </section>
+
+    <!-- A PAUSED EXAM (core/exam-router.js paused, core/workspace.js showPaused): its address,
+         or a student's stored choice of it, shows this one message and the way to another exam -->
+    <section id="examPaused" class="screen exam-paused" data-pf-screen hidden>
+      <header class="app-header picker-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <div class="paused">
+        <h1 id="pausedTitle" class="paused-title" tabindex="-1">This exam is paused.</h1>
+        <p id="pausedText" class="paused-text">Practice for this exam is paused. See the other exams on the home page.</p>
+        <p class="paused-actions"><a href="/" id="pausedGo" class="btn btn-primary paused-go">Go to the home page</a></p>
+      </div>
+    </section>
+
+    <!-- The practice bar (core/runner.js and core/mock.js, on every practice and mock screen):
+         the logo goes to the home page (the exam picker), Dashboard to the exam's workspace
+         (both through Back's confirm, or the mock's Leave dialog), Settings opens Settings
+         (account, Sign out). The screens' own Back, title, progress and timer stay under it. -->
+    <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
+    <section id="pfQuiz" class="screen pf-quiz" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-quiz-head">
+        <button id="pfBack" class="back-btn" type="button" title="Back (Esc)">← <span id="pfQuizExam"></span></button>
+        <h1 id="pfQuizTitle" class="pf-quiz-title"></h1>
+        <span id="pfTimer" class="set-timer" title="Time spent on this set">⏱️ 0:00</span>
+      </div>
+      <p id="pfQuizNote" class="pf-quiz-note field-note" role="status" hidden></p>
+      <div class="pf-progress-row"><span id="pfProgressText" class="pf-progress-text" aria-live="polite"></span><span id="pfQMeta" class="pf-qmeta"></span></div>
+      <div class="progress"><div id="pfProgressFill" class="progress-fill"></div></div>
+      <div id="pfQuizBody" class="pf-quiz-body">
+        <div id="pfStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+        <article id="pfQCard" class="question-card pf-qcard" tabindex="-1" aria-labelledby="pfQText">
+          <div class="pf-tools" role="toolbar" aria-label="Question tools">
+            <button id="pfStrike" class="tool-btn" type="button" aria-pressed="false" title="Cross out answer choices you've ruled out (Shift+letter)"><span class="abc-strike" aria-hidden="true">ABC</span> <span>Cross out</span></button>
+            <button id="pfHintBtn" class="tool-btn" type="button" aria-controls="pfHintBox" aria-expanded="false" title="Show a hint (H)" hidden>💡 <span>Hint</span></button>
+          </div>
+          <div id="pfQText" class="question-text"></div>
+          <div id="pfHintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+          <div id="pfOptions" class="options pf-options" role="group" aria-label="Answer choices"></div>
+          <div class="pf-actions">
+            <button id="pfSubmit" class="btn btn-primary" type="button" title="Submit answer (Enter)" disabled>Submit answer</button>
+            <button id="pfNext" class="btn btn-secondary" type="button" title="Next question (Enter)" hidden>Next →</button>
+          </div>
+          <div id="pfFeedback" class="feedback" role="status" aria-live="polite" hidden>
+            <div id="pfFeedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+            <div class="feedback-body">
+              <div id="pfFeedbackTitle" class="feedback-title"></div>
+              <div id="pfFeedbackExpl" class="feedback-expl"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="kbd-hint pf-kbd"><kbd>A</kbd>, <kbd>B</kbd>, … or <kbd>1</kbd>, <kbd>2</kbd>, … choose · <kbd>Shift</kbd>+letter cross out · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> back · typed answers: just type, <kbd>Enter</kbd> submits</p>
+    </section>
+
+    <!-- PLATFORM SET RESULTS (core/runner.js): marks, accuracy by subject and chapter, time, review -->
+    <section id="pfResults" class="screen pf-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="pfResultsTitle" class="eh-title" tabindex="-1"></h1>
+        <dl id="pfResTiles" class="eh-tiles"></dl>
+        <p id="pfResNote" class="pf-res-note"></p>
+        <p id="pfResEstimate" class="pf-res-note" hidden></p>
+        <div id="pfResBreak" class="pf-res-break"></div>
+        <!-- The old guest-set prompt (P2 trial, removed by sign up first): kept hidden -->
+        <div id="pfGuestPrompt" class="pf-guest-save pf-guest-prompt" hidden></div>
+        <div class="result-actions">
+          <button id="pfAgain" class="btn btn-primary" type="button">New set like this</button>
+          <button id="pfHome" class="btn btn-secondary" type="button" title="Back (Esc)">Back to the exam</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="pfReviewTitle">
+          <h2 id="pfReviewTitle" class="eh-card-title">Review your answers</h2>
+          <ol id="pfReview" class="pf-review"></ol>
+        </section>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
+    <section id="mkIntro" class="screen mk-intro" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="mkIntroTitle" class="eh-title" tabindex="-1"></h1>
+        <div id="mkIntroBody" class="mk-intro-body"></div>
+        <div class="result-actions">
+          <button id="mkIntroStart" class="btn btn-primary" type="button" disabled>Start the mock</button>
+          <button id="mkIntroBack" class="btn btn-secondary" type="button">Back to the exam</button>
+        </div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
+         tabs, question palette, Save & next / Mark for review & next / Clear response, Submit -->
+    <section id="mkTest" class="screen mk-test" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <header class="mk-bar">
+        <div class="mk-bar-title">
+          <h1 id="mkTitle" class="mk-title"></h1>
+          <span id="mkMiniTag" class="mk-tag" hidden></span>
+        </div>
+        <div id="mkTimerWrap" class="mk-timer-wrap"><span class="mk-timer-label">Time left</span> <span id="mkTimer" class="mk-timer" role="timer" aria-label="Time left">0:00</span></div>
+        <button id="mkSubmitBtn" class="btn btn-primary mk-submit" type="button">Submit</button>
+      </header>
+      <p id="mkAnnounce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <nav id="mkTabs" class="mk-tabs" aria-label="Sections"></nav>
+      <div class="mk-body">
+        <div class="mk-main">
+          <div class="mk-qhead"><span id="mkQNum" class="mk-qnum"></span><span id="mkQSec" class="mk-qsec"></span><span id="mkQMarks" class="mk-qmarks"></span></div>
+          <div id="mkQArea" class="mk-qarea">
+            <div id="mkStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+            <article id="mkQCard" class="question-card mk-qcard" tabindex="-1" aria-labelledby="mkQNum mkQText">
+              <div id="mkQText" class="question-text"></div>
+              <div id="mkOptions" class="options pf-options mk-options" role="group" aria-label="Answer choices"></div>
+              <p id="mkUnsaved" class="mk-unsaved" role="status" hidden>Not saved yet: use Save &amp; next (or Mark for review &amp; next) to keep this answer.</p>
+            </article>
+          </div>
+          <div class="mk-actions">
+            <button id="mkSaveNext" class="btn btn-primary" type="button" title="Save and go to the next question (Enter)">Save &amp; next</button>
+            <button id="mkMarkNext" class="btn btn-secondary" type="button">Mark for review &amp; next</button>
+            <button id="mkClear" class="btn btn-secondary" type="button">Clear response</button>
+            <button id="mkPrev" class="btn btn-secondary" type="button">← Previous</button>
+            <button id="mkNext" class="btn btn-secondary" type="button">Next →</button>
+          </div>
+        </div>
+        <aside class="mk-side" aria-labelledby="mkPaletteTitle">
+          <h2 id="mkPaletteTitle" class="mk-side-title">Question palette <span id="mkPaletteSec" class="mk-palette-sec"></span></h2>
+          <ul id="mkLegend" class="mk-legend" aria-label="Question states, with counts in this section"></ul>
+          <ol id="mkPalette" class="mk-palette" aria-labelledby="mkPaletteTitle"></ol>
+          <button id="mkLeave" class="link-btn mk-leave" type="button">Leave for now (the timer keeps running)</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PLATFORM MOCK RESULTS (core/mock.js): marks, sections, subjects, qualifying, estimate, review -->
+    <section id="mkResults" class="screen mk-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
+      <div class="pf-results-card">
+        <h1 id="mkResTitle" class="eh-title" tabindex="-1"></h1>
+        <p id="mkResMeta" class="pf-res-note"></p>
+        <dl id="mkResTiles" class="eh-tiles"></dl>
+        <p id="mkResQual" class="mk-qual" role="status" hidden></p>
+        <p id="mkResNote" class="pf-res-note"></p>
+        <p id="mkResEstimate" class="pf-res-note mk-estimate" hidden></p>
+        <div id="mkResBreak" class="mk-res-break"></div>
+        <div class="result-actions">
+          <button id="mkResHome" class="btn btn-primary" type="button">Back to the exam</button>
+          <button id="mkResReview" class="btn btn-secondary" type="button">Review answers</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="mkReviewTitle">
+          <h2 id="mkReviewTitle" class="eh-card-title" tabindex="-1">Review your answers</h2>
+          <div id="mkReview" class="mk-review"></div>
+        </section>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- ONBOARDING (first run only) -->
+    <section id="onboarding" class="screen" hidden>
+      <div class="onboard-card">
+        <div class="hero-badge">Welcome</div>
+        <h1 class="onboard-title">Let's set your goal</h1>
+        <p class="onboard-sub">A few quick questions so we can pick your starting level and count down to test day. You can change them any time in Settings.</p>
+        <form id="onboardForm" class="goal-form" novalidate>
+          <label class="field">
+            <span class="field-label">What grade are you in?</span>
+            <select id="onboardGrade" class="field-input" data-grade-select>
+              <option value="">Choose your grade</option>
+              <option value="10">Grade 10</option>
+              <option value="11">Grade 11</option>
+              <option value="12">Grade 12</option>
+            </select>
+            <span class="field-note" data-grade-note hidden></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Which test are you taking?</span>
+            <select id="onboardTest" class="field-input" data-test-select>
+              <option value="psat">PSAT/NMSQT® &amp; PSAT™ 10</option>
+              <option value="sat">SAT®</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">When is your test?</span>
+            <input type="date" id="onboardDate" class="field-input" />
+          </label>
+          <label class="field">
+            <span class="field-label">Target score <span class="field-hint" data-target-hint>(240–1440)</span></span>
+            <input type="number" id="onboardTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+            <span class="field-note" data-target-note role="status" hidden></span>
+          </label>
+          <p id="onboardError" class="field-error" role="alert" hidden></p>
+          <div class="onboard-actions">
+            <button type="button" id="onboardSkip" class="btn btn-secondary">Skip for now</button>
+            <button type="submit" class="btn btn-primary">Save &amp; start</button>
+          </div>
+        </form>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
+    <!-- Hidden until core/workspace.js opens SAT (owner, 2026-12-08: SAT is paused, and the app
+         shell shows while its scripts load, so the SAT dashboard never shows by default) -->
+    <section id="landing" class="screen" hidden>
+      <header class="app-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <div id="heroBadge" class="hero-badge">🎯 PSAT/NMSQT® &amp; PSAT™ 10 practice</div>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <h1 class="sr-only"><span data-brand></span> dashboard</h1>
+
+      <!-- Account waiting for parental consent (account.js) -->
+      <section id="accountBanner" class="account-banner" role="status" hidden></section>
+      <!-- Who gets this student's daily report (account.js) -->
+      <p id="reportSign" class="report-sign" hidden></p>
+
+      <!-- One-time question for users from before grades existed (non-blocking; Settings can change it) -->
+      <section id="gradePrompt" class="grade-prompt" aria-labelledby="gradePromptTitle" hidden>
+        <div id="gradeAsk" class="gp-step">
+          <div class="gp-text">
+            <h2 id="gradePromptTitle" class="gp-title">What grade are you in?</h2>
+            <p class="gp-sub">Your practice starts at a level that fits, then adapts as you go. You can change it in Settings.</p>
+          </div>
+          <div class="gp-grades" role="group" aria-labelledby="gradePromptTitle">
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="10">Grade 10</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="11">Grade 11</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="12">Grade 12</button>
+          </div>
+          <button type="button" id="gradeNotNow" class="link-btn gp-dismiss">Not now</button>
+        </div>
+        <div id="gradeOffer" class="gp-step" hidden>
+          <p id="gradeOfferText" class="gp-sub" tabindex="-1"></p>
+          <div class="gp-actions">
+            <button type="button" id="gradeOfferSwitch" class="btn btn-primary"></button>
+            <button type="button" id="gradeOfferKeep" class="btn btn-secondary"></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="dash">
+        <!-- STATUS: daily goal ring, streak, badges, countdown and study time -->
+        <section class="dash-status status-card" aria-labelledby="statusTitle">
+          <h2 id="statusTitle" class="dash-title">Today</h2>
+          <div class="today-head">
+            <div id="goalRing" class="goal-ring" role="img" aria-label="Daily goal">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ring-track" cx="32" cy="32" r="26" />
+                <circle id="goalRingFill" class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="0 163.4" transform="rotate(-90 32 32)" />
+              </svg>
+              <span id="goalRingText" class="ring-text" aria-hidden="true">0%</span>
+            </div>
+            <div class="today-meta">
+              <p id="goalText" class="today-goal"></p>
+              <p id="streakText" class="today-streak"></p>
+            </div>
+          </div>
+          <div class="today-buttons">
+            <button id="badgesBtn" class="icon-btn" type="button" aria-haspopup="dialog">🏅 <span>Badges</span> <span id="badgesCount" class="count-pill">0</span></button>
+            <button id="goalEditPlan" class="icon-btn" type="button" aria-haspopup="dialog">🎯 <span>Daily goal</span></button>
+          </div>
+          <div id="goalCard" class="goal-card">
+            <div id="goalCountdown" class="goal-countdown"></div>
+            <div id="goalTarget" class="goal-target"></div>
+            <p id="goalNote" class="goal-note" role="status" hidden><span id="goalNoteText"></span> <button type="button" id="goalNoteEdit" class="link-btn">Edit</button></p>
+            <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
+          </div>
+          <div class="study-timer">
+            <span class="study-timer-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
+            <div class="study-timer-body">
+              <div class="study-timer-label">Today's study time</div>
+              <div class="study-timer-value" id="studyTimerValue">0s</div>
+            </div>
+            <div class="study-timer-reset">Resets at midnight</div>
+          </div>
+        </section>
+
+        <div class="dash-main">
+          <!-- TODAY'S PLAN and this week -->
+          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
+            <div class="chart-head">
+              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT/NMSQT &amp; PSAT 10 score estimate</h2>
+              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
+            </div>
+            <div class="chart-legend"></div>
+            <div id="chartTable" class="sr-only"></div>
+            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress. <button type="button" class="link-btn empty-action" data-empty-start>Start today's practice</button></p>
+          </section>
+
+          <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
+            <h2 id="todayTitle" class="today-title">Today's plan</h2>
+            <p id="planLevel" class="plan-level"></p>
+            <ol id="planTasks" class="plan-tasks"></ol>
+            <p id="planNote" class="plan-note" hidden></p>
+            <div class="week">
+              <div class="week-head"><span class="week-title">This week</span><span class="week-legend" aria-hidden="true">✓ goal met · 📝 full test · ☾ rest</span></div>
+              <ol id="weekView" class="week-view" aria-label="This week: planned and done"></ol>
+            </div>
+          </section>
+
+          <section class="practice-block" aria-labelledby="practiceHead">
+            <h2 id="practiceHead" class="dash-title">Practice</h2>
+            <p id="skillLevel" class="skill-level"></p>
+            <div class="section-picker">
+              <div class="section-tile">
+                <button class="section-card rw" data-section="rw">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3M8 7h8M8 11h6"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Reading and Writing</div>
+                    <div class="section-desc">Short passages, one question each</div>
+                    <div class="section-setup" data-setup-for="rw"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="rw" aria-haspopup="dialog" aria-label="Reading and Writing practice options">Options</button>
+              </div>
+              <div class="section-tile">
+                <button class="section-card math" data-section="math">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h1M11.5 12h1M14.5 12h1M8.5 16h1M11.5 16h1M14.5 16h1"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Math</div>
+                    <div class="section-desc">Algebra, geometry, data</div>
+                    <div class="section-setup" data-setup-for="math"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="math" aria-haspopup="dialog" aria-label="Math practice options">Options</button>
+              </div>
+              <div class="section-tile">
+                <button class="section-card mixed" data-section="mixed">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h3.5l11 10H21M3 17h3.5l3.5-3.2M14 10.2 17.5 7H21M18.5 4 21 7l-2.5 3M18.5 14l2.5 3-2.5 3"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Mixed Set</div>
+                    <div class="section-desc">Reading, writing and math shuffled</div>
+                    <div class="section-setup" data-setup-for="mixed"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="mixed" aria-haspopup="dialog" aria-label="Mixed Set practice options">Options</button>
+              </div>
+            </div>
+            <p class="hint">Choose a section to start right away with its saved options, or choose <b>Options</b> to pick topics, difficulty and set length. Sets skip questions you've seen recently.</p>
+          </section>
+
+          <section id="fullTest" class="full-test-card" aria-labelledby="ftTitle">
+            <div class="ft-head">
+              <div class="section-emoji ft-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 9h7M8.5 13h7M8.5 17h4"/></svg></div>
+              <div class="ft-body">
+                <h2 id="ftTitle" class="section-name">Full practice test</h2>
+                <p id="ftDesc" class="section-desc"></p>
+              </div>
+            </div>
+            <div id="ftResume" class="ft-resume" hidden>
+              <p id="ftResumeText" class="ft-resume-text"></p>
+              <div class="ft-actions">
+                <button id="ftResumeBtn" class="btn btn-primary" type="button">Resume test</button>
+                <button id="ftDiscardBtn" class="btn btn-secondary" type="button">Discard</button>
+              </div>
+            </div>
+            <button id="ftStart" class="btn btn-primary ft-start" type="button">Start full test</button>
+            <ul id="ftHistory" class="ft-history" hidden></ul>
+          </section>
+
+        </div>
+
+        <div class="dash-side">
+          <section id="mistakeBank" class="mistake-bank" aria-labelledby="mbTitle" hidden>
+            <div class="mb-head">
+              <h2 id="mbTitle" class="mb-title">Your weak spots</h2>
+              <span class="mb-note" id="mbNote">Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.</span>
+            </div>
+            <div id="mbDue" class="mb-due" hidden></div>
+            <div id="mbTopicList" class="mb-topic-list"></div>
+            <p id="mbMore" class="mb-more" aria-hidden="true" hidden></p>
+          </section>
+        </div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- LOADING (question data is fetched per section on first use) -->
+    <section id="loading" class="screen" hidden>
+      <div class="loading-card">
+        <div id="loadingSpinner" class="spinner" aria-hidden="true"></div>
+        <p id="loadingText" class="loading-text" role="status" aria-live="polite">Loading questions…</p>
+        <p id="loadingError" class="loading-error" role="alert" hidden></p>
+        <div class="loading-actions">
+          <button id="loadingRetry" class="btn btn-primary" type="button" hidden>Try again</button>
+          <button id="loadingBack" class="btn btn-secondary" type="button">Back to menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ: phones scroll one column; from 768px a fixed top bar (tools, timer) and bottom bar
+         (navigator, Back / Next / Submit), and from 1024px passage and question side by side -->
+    <section id="quiz" class="screen" hidden>
+      <div class="quiz-top">
+        <button id="backBtn" class="back-btn" title="Back to the menu (Esc)">← Menu</button>
+        <div class="quiz-meta">
+          <span id="sectionLabel" class="section-label">Reading</span>
+          <button id="navToggle" class="qcount nav-toggle" type="button" aria-expanded="false" aria-controls="navPanel">Question <span id="qNum">1</span> of <span id="qTotal">10</span> <span class="nav-caret" aria-hidden="true">▾</span></button>
+        </div>
+        <span class="set-timer" id="setTimer" title="Time spent on this set">⏱️ 0:00</span>
+        <div id="testTimerWrap" class="test-timer" hidden>
+          <span id="testTimer" class="test-timer-value" role="timer" aria-label="Time left in this module">32:00</span>
+          <button id="timerToggle" class="test-timer-toggle" type="button" aria-pressed="false">Hide</button>
+        </div>
+      </div>
+      <p id="timeWarning" class="time-warning" role="alert" hidden></p>
+
+      <div class="progress">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <!-- Question navigator: answered / marked / current; jump to any question in the set -->
+      <section id="navPanel" class="nav-panel" aria-label="Question navigator" hidden>
+        <div class="nav-legend" aria-hidden="true">
+          <span><i class="nav-key key-current"></i>Current</span>
+          <span><i class="nav-key key-answered"></i>Answered</span>
+          <span><i class="nav-key key-open"></i>Unanswered</span>
+          <span><i class="nav-key key-flag"></i>Marked</span>
+        </div>
+        <div id="navGrid" class="nav-grid"></div>
+      </section>
+
+      <div class="q-tools" role="toolbar" aria-label="Question tools">
+        <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Mark for review" title="Mark for review (F)"><svg class="ico ico-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg> <span class="tool-text" aria-hidden="true"><span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></span></button>
+        <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Cross out" title="Cross out answer choices you've ruled out (Shift+A–D)"><span class="abc-strike" aria-hidden="true">ABC</span> <span class="tool-text" aria-hidden="true">Cross out</span></button>
+        <button id="hintBtn" class="tool-btn" type="button" aria-controls="hintBox" aria-expanded="false" aria-label="Hint" title="Show a hint (H)" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5h5M10.5 21h3M12 3a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.6 1.3 2.6v1.3h5v-1.3c0-1 .5-1.9 1.3-2.6A6 6 0 0 0 12 3z"/></svg> <span class="tool-text" aria-hidden="true">Hint</span></button>
+        <span class="tool-spacer"></span>
+        <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" aria-label="Calculator" title="Graphing calculator" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h1M11.5 12h1M14.5 12h1M8.5 16h1M11.5 16h1M14.5 16h1"/></svg> <span class="tool-text" aria-hidden="true"><span class="tool-long">Calculator</span><span class="tool-short">Calc</span></span></button>
+        <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" aria-label="Reference sheet" title="Math reference sheet" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5l15 15zM8 16h3l-3-3z"/></svg> <span class="tool-text" aria-hidden="true"><span class="tool-long">Reference</span><span class="tool-short">Ref</span></span></button>
+      </div>
+
+      <article id="questionCard" class="question-card" tabindex="-1">
+        <div id="stimulusPane" class="q-pane q-stimulus" role="region" aria-label="Passage">
+          <div id="passageBox" class="passage" hidden></div>
+          <div id="figureBox" class="figure-box" hidden></div>
+        </div>
+        <div id="paneDivider" class="pane-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="stimulusPane"
+          aria-label="Resize the passage and question panes" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50" title="Drag, or use the arrow keys, to resize"></div>
+        <div id="itemPane" class="q-pane q-item" role="region" aria-label="Question">
+          <!-- Test modules on desktop: question number and Mark for review above the question, as in Bluebook -->
+          <div id="qStrip" class="q-strip" hidden><span class="q-strip-num" aria-hidden="true"><span id="qStripNum">1</span></span></div>
+          <p id="questionText" class="question-text"></p>
+          <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+          <div id="options" class="options" role="group" aria-label="Answer choices"></div>
+        </div>
+      </article>
+
+      <!-- Bottom bar (768px and up). The navigator button and its popover move in here from the
+           header on those widths (script.js), so Tab runs top bar → panes → bottom bar. -->
+      <div id="quizBottom" class="quiz-bottom">
+      <button id="kbdToggle" class="kbd-toggle" type="button" aria-expanded="false" aria-controls="kbdHint"><kbd aria-hidden="true">⌨</kbd> Shortcuts</button>
+      <div class="quiz-actions">
+        <button id="testBackBtn" class="btn btn-secondary" type="button" title="Previous question" hidden>← Back</button>
+        <button id="submitBtn" class="btn btn-primary" title="Submit answer (Enter)" disabled>Submit answer</button>
+        <button id="nextBtn" class="btn btn-secondary" title="Next question (Enter)" hidden>Next →</button>
+        <button id="testNextBtn" class="btn btn-primary" type="button" title="Next question (Enter)" hidden>Next →</button>
+      </div>
+      </div>
+      <!-- Phones: while the real button is off the screen, a copy of it in an opaque bar across the bottom.
+           The quiz screen keeps a gutter of the bar's height, so everything can be scrolled clear of it. -->
+      <div id="floatDock" class="float-dock" hidden>
+        <button id="floatAction" class="btn btn-primary float-action" type="button" hidden>Submit answer</button>
+      </div>
+
+      <!-- Desktop: the shortcut list opens from the bottom bar; narrower screens show it in place. -->
+      <p id="kbdHint" class="kbd-hint">
+        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
+      </p>
+
+      <div id="feedback" class="feedback" hidden>
+        <div id="feedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+        <div class="feedback-body">
+          <div id="feedbackTitle" class="feedback-title"></div>
+          <div id="feedbackExpl" class="feedback-expl"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="screen" hidden>
+      <div class="result-card">
+        <div class="result-layout">
+        <div class="result-summary">
+        <div class="result-emoji" id="resultEmoji" aria-hidden="true">🎉</div>
+        <h2 class="result-title" id="resultTitle" tabindex="-1">Practice complete!</h2>
+        <div class="result-score">
+          <div class="score-big"><span id="scoreCorrect">7</span> / <span id="scoreTotal">10</span></div>
+          <div class="score-pct" id="scorePct">70%</div>
+        </div>
+        <div class="score-bar-outer">
+          <div class="score-bar-inner" id="scoreBarInner"></div>
+        </div>
+        <p class="result-msg" id="resultMsg">Solid work! Keep going.</p>
+
+        </div>
+
+        <div class="result-detail">
+        <section id="psatBlock" class="psat-block" hidden>
+          <div class="psat-head">
+            <span id="psatTitle" class="psat-title">📋 PSAT/NMSQT® &amp; PSAT™ 10 score estimate</span>
+            <span class="psat-total-wrap"><span id="psatTotal" class="psat-total">0</span><span id="psatTotalRange" class="psat-total-range">/1440</span></span>
+          </div>
+          <div class="psat-breakdown"></div>
+          <p id="psatRangeNote" class="psat-range-note"></p>
+          <p id="psatNote" class="psat-note"></p>
+          <details class="score-how">
+            <summary>How this estimate works</summary>
+            <ul>
+              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+              <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
+              <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+              <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+              <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
+            </ul>
+            <p>This imitates how the digital SAT®, PSAT/NMSQT® and PSAT™ 10 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+          </details>
+        </section>
+
+        <section id="sessionBlock" class="session-block" hidden>
+          <div class="session-head">
+            <span class="session-title">Session progress</span>
+            <span class="session-tally"><span id="sessionCorrect">0</span> / <span id="sessionTotal">0</span> · <span id="sessionPct">0%</span></span>
+          </div>
+          <div class="session-bar"><div id="sessionBarFill" class="session-bar-fill"></div></div>
+          <div id="sessionSectionBreak" class="session-breakdown"></div>
+        </section>
+
+        <section id="insightsBlock" class="insights" hidden>
+          <div class="insights-head">
+            <h3 class="insights-title">Where you stand</h3>
+          </div>
+          <div class="insights-grid">
+            <div class="insight-col strengths">
+              <div class="insight-col-title">Strengths</div>
+              <ul id="strengthList" class="insight-list"></ul>
+            </div>
+            <div class="insight-col weaknesses">
+              <div class="insight-col-title">To work on</div>
+              <ul id="weakList" class="insight-list"></ul>
+            </div>
+          </div>
+          <p id="recommendation" class="recommendation"></p>
+        </section>
+
+        <div class="result-actions">
+          <button id="againBtn" class="btn btn-primary">New random set</button>
+          <button id="menuBtn" class="btn btn-secondary" title="Back to the menu (Esc)">Back to menu</button>
+        </div>
+
+        <details class="review-details">
+          <summary>Review answers</summary>
+          <div class="review-filter segmented" role="radiogroup" aria-label="Show questions" data-filter-for="reviewList">
+            <label><input type="radio" name="reviewFilter" value="all" checked /><span>All <b class="filter-count" data-count="all"></b></span></label>
+            <label><input type="radio" name="reviewFilter" value="wrong" /><span>Missed <b class="filter-count" data-count="wrong"></b></span></label>
+            <label><input type="radio" name="reviewFilter" value="flagged" /><span>Marked <b class="filter-count" data-count="flagged"></b></span></label>
+          </div>
+          <ol id="reviewList" class="review-list" data-filter="all"></ol>
+          <p class="review-empty" hidden>No questions match this filter.</p>
+        </details>
+        </div>
+        </div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- FULL TEST: before each module -->
+    <section id="testIntro" class="screen" hidden>
+      <div class="test-card test-intro">
+        <div class="ti-main">
+        <div id="tiLabel" class="hero-badge">PSAT/NMSQT® &amp; PSAT™ 10 practice test</div>
+        <h2 id="tiTitle" class="test-card-title">Reading and Writing · Module 1</h2>
+        <p id="tiFacts" class="test-card-facts"></p>
+        <p id="tiNote" class="test-note" role="status" hidden></p>
+        <ul class="test-rules">
+          <li>Move between the questions of this module and change answers until you submit it. You can't go back to an earlier module.</li>
+          <li>There's no feedback until the end. Use Mark for review for questions you want to come back to.</li>
+          <li>The timer runs while the module is on screen. When time runs out, the module is submitted for you.</li>
+          <li id="tiMath" hidden>The graphing calculator and the reference sheet are available on every question. About a quarter of the questions ask you to type your answer.</li>
+        </ul>
+        </div>
+        <!-- Desktop: the module at a glance beside the directions (filled in by script.js; hidden on phones) -->
+        <aside class="ti-side" aria-label="This module">
+          <dl id="tiGlance" class="ti-glance"></dl>
+          <div class="onboard-actions">
+            <button id="tiBack" class="btn btn-secondary" type="button">Save &amp; exit</button>
+            <button id="tiStart" class="btn btn-primary" type="button">Start module</button>
+          </div>
+          <p class="test-saved-note">Your test is saved on this device. Leave anytime and resume it from the menu.</p>
+        </aside>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+
+    <!-- FULL TEST: break between the sections -->
+    <section id="testBreak" class="screen" hidden>
+      <div class="test-card test-break">
+        <div class="hero-badge">Break</div>
+        <h2 class="test-card-title">Take a 10-minute break</h2>
+        <p id="tbNote" class="test-note" role="status" hidden></p>
+        <p class="test-card-facts">Math starts after the break. Stretch, get some water, rest your eyes.</p>
+        <p class="break-clock" role="timer" aria-label="Break time left"><span id="tbClock">10:00</span></p>
+        <div class="onboard-actions">
+          <button id="tbMenu" class="btn btn-secondary" type="button">Back to menu</button>
+          <button id="tbResume" class="btn btn-primary" type="button">Resume testing</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL TEST: review page at the end of a module -->
+    <section id="moduleReview" class="screen" hidden>
+      <div class="test-card module-review">
+        <div class="review-top">
+          <h2 id="mrTitle" class="test-card-title" tabindex="-1">Check your work</h2>
+          <span id="reviewTimer" class="review-timer" role="timer"></span>
+        </div>
+        <p id="mrSummary" class="test-card-facts"></p>
+        <p class="test-card-facts">Select a question to go back to it. When you're done, submit the module.</p>
+        <div class="nav-legend" aria-hidden="true">
+          <span><i class="nav-key key-answered"></i>Answered</span>
+          <span><i class="nav-key key-open"></i>Unanswered</span>
+          <span><i class="nav-key key-flag"></i>Marked</span>
+        </div>
+        <div id="mrGrid" class="nav-grid"></div>
+        <div class="onboard-actions review-actions">
+          <button id="mrMenu" class="btn btn-secondary" type="button">Menu</button>
+          <button id="mrBack" class="btn btn-secondary" type="button">Back to questions</button>
+          <button id="mrSubmit" class="btn btn-primary" type="button">Submit module</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL TEST: score report -->
+    <section id="testReport" class="screen" hidden>
+      <div class="result-card test-report">
+        <header class="tr-header">
+          <div class="tr-heading">
+            <div class="hero-badge">Score report · estimate</div>
+            <h2 id="trTitle" class="result-title" tabindex="-1">Practice test</h2>
+            <p id="trDate" class="tr-date"></p>
+          </div>
+          <div class="result-actions">
+            <button id="trMenu" class="btn btn-primary" type="button" title="Back to the menu (Esc)">Back to menu</button>
+          </div>
+        </header>
+        <div class="tr-grid">
+          <div class="psat-block">
+            <div class="psat-head">
+              <span class="psat-title">Total score estimate</span>
+              <span class="psat-total-wrap"><span id="trTotal" class="psat-total">0</span><span id="trTotalRange" class="psat-total-range">/1440</span></span>
+            </div>
+            <p id="trRange" class="psat-range-note"></p>
+            <div id="trSections" class="psat-breakdown"></div>
+            <p id="trNote" class="psat-note"></p>
+            <details id="trHow" class="score-how">
+              <summary>How scoring works</summary>
+              <ul>
+                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+                <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
+                <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+                <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+                <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
+              </ul>
+              <p>This imitates how the digital SAT®, PSAT/NMSQT® and PSAT™ 10 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+            </details>
+          </div>
+          <div class="tr-side">
+            <section class="insights">
+              <div class="insights-head"><h3 class="insights-title">By content domain</h3></div>
+              <div class="insights-grid">
+                <div class="insight-col"><div class="insight-col-title">Reading and Writing</div><ul id="trDomainsRw" class="insight-list"></ul></div>
+                <div class="insight-col"><div class="insight-col-title">Math</div><ul id="trDomainsMath" class="insight-list"></ul></div>
+              </div>
+            </section>
+            <section class="session-block">
+              <div class="session-head"><h3 class="session-title">Time used</h3></div>
+              <ul id="trTimes" class="tr-times"></ul>
+            </section>
+            <p id="trMissed" class="recommendation"></p>
+          </div>
+        </div>
+        <div class="tr-review-head">
+          <h3 class="tr-review-title">Answer review</h3>
+          <div class="review-filter segmented" role="radiogroup" aria-label="Show questions" data-filter-for="trReview">
+            <label><input type="radio" name="trFilter" value="all" checked /><span>All</span></label>
+            <label><input type="radio" name="trFilter" value="wrong" /><span>Missed</span></label>
+            <label><input type="radio" name="trFilter" value="flagged" /><span>Marked</span></label>
+            <label><input type="radio" name="trFilter" value="pretest" /><span>Unscored</span></label>
+          </div>
+        </div>
+        <div id="trReview" data-filter="all"></div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+    </section>
+  </main>
+
+  <!-- PARENT DASHBOARD (platform P4; parent.js, loaded only for a parent account):
+       children cards, add a child, rename, reset a PIN, reports, remove, read-only child view -->
+  <main id="parentMain" class="parent-main" hidden>
+    <header class="app-header picker-header parent-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div class="parent-head-actions">
+        <span id="parentEmail" class="parent-email"></span>
+        <button type="button" id="parentPicker" class="btn btn-secondary" hidden>Who's practising?</button>
+        <button type="button" id="parentSignOut" class="btn btn-secondary">Sign out</button>
+      </div>
+    </header>
+    <div id="parentHome" class="parent-home"></div>
+    <!-- Only the Trademarks link, as on the sign-in screen: the parent page offers and shows the
+         scholarship exams only (parent.js pausedExam), so no College Board mark, and no notice (r10). -->
+    <footer class="app-foot"><p class="tm-notice" data-tm-short><a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+  </main>
+
+  <!-- PARENT PIN (account.js askParentPin): leaving a child's practice -->
+  <dialog id="pinDialog" class="settings-dialog pin-dialog" aria-labelledby="pinDialogTitle">
+    <form id="pinDialogForm" class="settings-form" novalidate>
+      <h2 id="pinDialogTitle" class="settings-title">Parent PIN</h2>
+      <p id="pinDialogText" class="pin-dialog-text"></p>
+      <label class="field"><span class="field-sub">Parent PIN</span><input id="pinDialogInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="field-input" autocomplete="off" /></label>
+      <p class="field-error" id="pinDialogError" role="alert" hidden></p>
+      <div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Continue</button><button type="button" class="link-btn" id="pinDialogCancel">Cancel</button></div>
+      <p class="field-note"><button type="button" class="link-btn" id="pinDialogForgot">Forgot PIN?</button></p>
+    </form>
+  </dialog>
+
+  <!-- SETTINGS -->
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="settingsTitle" class="settings-title">Settings</h2>
+        <button type="button" id="settingsClose" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Theme</legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+          <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Text size</legend>
+        <div class="segmented">
+          <label><input type="radio" name="fontSize" value="s" /><span>Small</span></label>
+          <label><input type="radio" name="fontSize" value="m" /><span>Medium</span></label>
+          <label><input type="radio" name="fontSize" value="l" /><span>Large</span></label>
+        </div>
+      </fieldset>
+
+      <!-- The page's language (core/i18n.js: the same choice as the top bars' switch). -->
+      <fieldset class="settings-group" id="settingsLang">
+        <legend class="field-label">Language</legend>
+        <div class="segmented" data-no-i18n>
+          <label><input type="radio" name="uiLang" value="mr" /><span lang="mr">मराठी</span></label>
+          <label><input type="radio" name="uiLang" value="en" /><span lang="en">English</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group goal-form">
+        <legend class="field-label">Your goal</legend>
+        <label class="field">
+          <span class="field-sub">Grade</span>
+          <select id="settingsGrade" class="field-input" data-grade-select>
+            <option value="">Not set</option>
+            <option value="10">Grade 10</option>
+            <option value="11">Grade 11</option>
+            <option value="12">Grade 12</option>
+          </select>
+          <span class="field-note" data-grade-note hidden></span>
+        </label>
+        <label class="field">
+          <span class="field-sub">Test</span>
+          <select id="settingsTest" class="field-input" data-test-select>
+            <option value="psat">PSAT/NMSQT® &amp; PSAT™ 10</option>
+            <option value="sat">SAT®</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-sub">Test date</span>
+          <input type="date" id="settingsDate" class="field-input" />
+        </label>
+        <label class="field">
+          <span class="field-sub">Target score <span class="field-hint" data-target-hint>(240–1440)</span></span>
+          <input type="number" id="settingsTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+          <span class="field-note" data-target-note role="status" hidden></span>
+        </label>
+        <p id="settingsError" class="field-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary">Save goal</button>
+        <p id="settingsSaved" class="field-saved" role="status" hidden>Saved.</p>
+      </fieldset>
+    </form>
+
+    <!-- Exam switcher (platform E1.8; core/workspace.js, behind FEATURES.examSwitcher):
+         changes the workspace, keeps the account and every exam's progress -->
+    <section id="settingsExam" class="settings-exam" aria-labelledby="examSwitchTitle" hidden>
+      <h3 id="examSwitchTitle" class="field-label">Exam</h3>
+      <!-- My exams (platform P2): the exams this student added; each keeps its own progress -->
+      <div class="my-exams-block">
+        <h4 class="field-sub" id="myExamsTitle">My exams</h4>
+        <ul id="myExams" class="my-exams" aria-labelledby="myExamsTitle"></ul>
+        <button type="button" id="myExamsAdd" class="btn btn-secondary">Add an exam</button>
+      </div>
+      <label class="field">
+        <span class="field-sub">Your workspace</span>
+        <select id="examSwitch" class="field-input"></select>
+      </label>
+      <p id="examSwitchNote" class="field-note" role="status"></p>
+      <button type="button" id="examSwitchGo" class="btn btn-secondary">Switch exam</button>
+    </section>
+
+    <!-- Help (core/tour.js; hidden when the tour is off, see TOUR.enabled) -->
+    <section id="settingsHelp" class="settings-help" aria-labelledby="helpTitle" hidden>
+      <h3 id="helpTitle" class="field-label">Help</h3>
+      <div class="settings-help-links">
+        <button type="button" id="helpTour" class="link-btn">Take the tour</button>
+        <button type="button" id="helpFind" class="link-btn" aria-haspopup="dialog">Where do I find…?</button>
+      </div>
+    </section>
+
+    <!-- Account (account.js): sync, parent/tutor reports, data export, sign out, delete -->
+    <section id="accountSettings" class="settings-account" aria-labelledby="accountTitle">
+      <h3 id="accountTitle" class="field-label">Account</h3>
+      <!-- Practising without an account (adults first; account.js renderDeviceGuest) -->
+      <div class="acct-block acct-device" id="acctDeviceGuest" hidden>
+        <p class="acct-email">Practising without an account</p>
+        <p class="field-note">Your progress is saved in this browser only and is never sent to us.</p>
+        <div class="acct-actions">
+          <button type="button" id="dgExport" class="btn btn-secondary">Download my progress</button>
+          <button type="button" id="dgSignIn" class="btn btn-secondary">Sign in to an account</button>
+          <button type="button" id="dgClear" class="btn btn-danger">Remove my progress from this browser</button>
+        </div>
+        <p id="dgError" class="field-error" role="alert" hidden></p>
+      </div>
+      <div class="acct-who" data-account-only>
+        <p class="acct-email" id="acctEmail"></p>
+        <!-- A stored birth year shows here only ("born 1990"); no birth-year control (account.js renderMeta) -->
+        <p class="acct-meta" id="acctMeta"></p>
+      </div>
+      <div class="acct-sync" data-account-only>
+        <p id="acctSync" class="acct-sync-text" role="status"></p>
+        <button type="button" id="acctSyncNow" class="btn btn-secondary">Sync now</button>
+      </div>
+
+      <div class="acct-block" data-account-only>
+        <h4 class="field-sub">Parent or tutor emails</h4>
+        <p class="field-note" id="acctContactsNote">Up to 3. Each person confirms first, then gets a short daily progress email.</p>
+        <ul id="acctContacts" class="acct-contacts"></ul>
+        <form id="acctAddForm" class="acct-add" novalidate>
+          <label class="sr-only" for="acctAddEmail">Parent or tutor email</label>
+          <input type="email" id="acctAddEmail" class="field-input" placeholder="parent@example.com" autocomplete="off" inputmode="email" />
+          <button type="submit" class="btn btn-secondary">Add</button>
+        </form>
+        <p id="acctContactsError" class="field-error" role="alert" hidden></p>
+        <label class="acct-toggle"><input type="checkbox" id="acctReport" /><span class="acct-switch" aria-hidden="true"></span><span id="acctReportLabel">Send the daily progress report</span></label>
+        <p class="field-note" id="acctReportNote" hidden></p>
+      </div>
+
+      <!-- Exams you asked for (the exam builder; account.js renderExamRequests): hidden when there are none -->
+      <div class="acct-block" id="acctExamRequests" data-account-only hidden>
+        <h4 class="field-sub" id="acctExamReqTitle" tabindex="-1">Exams you asked for</h4>
+        <p class="field-note">We email you once when one's practice is ready, then remove the request from your account.</p>
+        <ul id="acctExamReqList" class="acct-contacts" aria-labelledby="acctExamReqTitle"></ul>
+        <p id="acctExamReqError" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <!-- Plan and billing (core/plans.js, platform P7; hidden unless FEATURES.plans is on) -->
+      <div class="acct-block acct-billing" id="acctBilling" hidden></div>
+
+      <div class="acct-actions" data-account-only>
+        <button type="button" id="acctExport" class="btn btn-secondary">Download my data</button>
+        <button type="button" id="acctSignOut" class="btn btn-secondary">Sign out</button>
+        <button type="button" id="acctDelete" class="btn btn-danger">Delete my account</button>
+      </div>
+      <p id="acctError" class="field-error" role="alert" hidden></p>
+      <p class="field-note"><span data-count-status>Visits are counted without cookies (see the privacy notice).</span> <button type="button" class="link-btn" data-count-optout aria-pressed="false">Don't count my visits</button></p>
+      <p class="field-note"><a class="acct-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+    </section>
+  </dialog>
+
+  <!-- DELETE ACCOUNT -->
+  <dialog id="deleteDialog" class="settings-dialog" aria-labelledby="deleteTitle">
+    <form id="deleteForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="deleteTitle" class="settings-title">Delete your account?</h2>
+        <button type="button" id="deleteClose" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="field-note">This permanently deletes your account, your progress on our servers and on this device, and your parent or tutor emails. Reports stop. It can't be undone.</p>
+      <p class="field-note" id="deletePlanNote" data-plans-only hidden>Any monthly plan is cancelled now, so it won't renew, and a yearly plan ends with the account. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is deleted and we tell you.</p>
+      <label class="acct-toggle"><input type="checkbox" id="deleteSure" /><span class="acct-switch" aria-hidden="true"></span><span>I understand. Delete everything.</span></label>
+      <p id="deleteError" class="field-error" role="alert" hidden></p>
+      <div class="onboard-actions">
+        <button type="button" id="deleteExport" class="btn btn-secondary">Download my data first</button>
+        <button type="submit" id="deleteConfirm" class="btn btn-danger" disabled>Delete account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MOCK TEST: submit and leave confirmations, inside the page (core/mock.js) -->
+  <dialog id="mkDialog" class="settings-dialog mk-dialog" aria-labelledby="mkDlgTitle">
+    <div class="settings-form">
+      <h2 id="mkDlgTitle" class="settings-title"></h2>
+      <div id="mkDlgBody" class="mk-dlg-body"></div>
+      <div id="mkDlgActions" class="onboard-actions mk-dlg-actions"></div>
+    </div>
+  </dialog>
+
+  <!-- PRACTICE OPTIONS (per section; the section card itself starts with the saved options) -->
+  <dialog id="practiceDialog" class="settings-dialog practice-dialog" aria-labelledby="practiceTitle">
+    <form id="practiceForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="practiceTitle" class="settings-title">Math practice</h2>
+        <button type="button" id="practiceClose" class="icon-btn" aria-label="Close practice options">✕</button>
+      </div>
+
+      <fieldset id="topicGroup" class="settings-group">
+        <legend class="field-label">Topics</legend>
+        <div id="topicList" class="topic-list"></div>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Difficulty</legend>
+        <div class="segmented seg-wrap">
+          <label><input type="radio" name="difficulty" value="auto" /><span>Auto</span></label>
+          <label><input type="radio" name="difficulty" value="mixed" /><span>Mixed</span></label>
+          <label><input type="radio" name="difficulty" value="medium" /><span>Medium</span></label>
+          <label><input type="radio" name="difficulty" value="hard" /><span>Hard</span></label>
+        </div>
+        <p id="practiceLevelNote" class="field-note"></p>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Questions per set</legend>
+        <div class="segmented">
+          <label><input type="radio" name="setLength" value="5" /><span>5</span></label>
+          <label><input type="radio" name="setLength" value="10" /><span>10</span></label>
+          <label><input type="radio" name="setLength" value="20" /><span>20</span></label>
+        </div>
+      </fieldset>
+
+      <p id="practiceAvail" class="practice-avail" role="status"></p>
+      <div class="onboard-actions">
+        <button type="button" id="practiceCancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="practiceStart" class="btn btn-primary">Start</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DAILY GOAL AND STUDY DAYS (the study plan sizes tasks from these) -->
+  <dialog id="goalDialog" class="settings-dialog" aria-labelledby="goalTitle">
+    <form id="goalForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="goalTitle" class="settings-title">Daily goal</h2>
+        <button type="button" id="goalClose" class="icon-btn" aria-label="Close daily goal">✕</button>
+      </div>
+      <fieldset class="settings-group">
+        <legend class="field-label">Count my goal in</legend>
+        <div class="segmented">
+          <label><input type="radio" name="goalType" value="questions" /><span>Questions</span></label>
+          <label><input type="radio" name="goalType" value="minutes" /><span>Minutes</span></label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span class="field-label">Each study day</span>
+        <select id="goalAmount" class="field-input"></select>
+      </label>
+      <fieldset class="settings-group">
+        <legend class="field-label">Study days</legend>
+        <div class="day-chips">
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="1" /><span>Mon</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="2" /><span>Tue</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="3" /><span>Wed</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="4" /><span>Thu</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="5" /><span>Fri</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="6" /><span>Sat</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="0" /><span>Sun</span></label>
+        </div>
+        <p class="field-note">Days you leave unticked are rest days: no tasks are planned and they never break your streak.</p>
+      </fieldset>
+      <p id="goalError" class="field-error" role="alert" hidden></p>
+      <div class="onboard-actions">
+        <button type="button" id="goalCancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- BADGES -->
+  <dialog id="badgesDialog" class="settings-dialog badges-dialog" aria-labelledby="badgesTitle">
+    <div class="settings-form">
+      <div class="settings-head">
+        <h2 id="badgesTitle" class="settings-title">Badges</h2>
+        <button type="button" id="badgesClose" class="icon-btn" aria-label="Close badges">✕</button>
+      </div>
+      <p id="badgesSummary" class="badges-summary"></p>
+      <ul id="badgesList" class="badges-list"></ul>
+    </div>
+  </dialog>
+
+  <!-- GRAPHING CALCULATOR (Desmos, loaded on first open) -->
+  <aside id="calcPanel" class="tool-panel" aria-labelledby="calcTitle" hidden>
+    <div class="panel-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the calculator panel"
+      aria-valuemin="20" aria-valuemax="60" aria-valuenow="35" title="Drag, or use the arrow keys, to resize"></div>
+    <div class="tool-panel-head">
+      <h2 id="calcTitle" class="tool-panel-title">Graphing calculator</h2>
+      <button type="button" class="icon-btn panel-dock" data-dock aria-label="Move the panel to the left side" title="Move the panel to the other side">⇄</button>
+      <button type="button" id="calcClose" class="icon-btn" aria-label="Close calculator" title="Close (Esc)">✕</button>
+    </div>
+    <div id="calcStatus" class="tool-panel-status" role="status" hidden></div>
+    <div id="calcContainer" class="calc-container"></div>
+  </aside>
+
+  <!-- MATH REFERENCE SHEET -->
+  <aside id="refPanel" class="tool-panel" aria-labelledby="refTitle" hidden>
+    <div class="panel-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the reference panel"
+      aria-valuemin="20" aria-valuemax="60" aria-valuenow="35" title="Drag, or use the arrow keys, to resize"></div>
+    <div class="tool-panel-head">
+      <h2 id="refTitle" class="tool-panel-title">Reference</h2>
+      <button type="button" class="icon-btn panel-dock" data-dock aria-label="Move the panel to the left side" title="Move the panel to the other side">⇄</button>
+      <button type="button" id="refClose" class="icon-btn" aria-label="Close reference sheet" title="Close (Esc)">✕</button>
+    </div>
+    <div class="ref-body">
+      <div class="ref-grid">
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><circle cx="50" cy="40" r="30" /><line x1="50" y1="40" x2="80" y2="40" /><circle cx="50" cy="40" r="2" class="fill" /><text x="65" y="35">r</text></svg>
+          <figcaption><span class="ref-name">Circle</span><span class="ref-f"><i>A</i> = π<i>r</i><sup>2</sup></span><span class="ref-f"><i>C</i> = 2π<i>r</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><rect x="15" y="20" width="70" height="40" /><text x="50" y="74" text-anchor="middle">ℓ</text><text x="91" y="44">w</text></svg>
+          <figcaption><span class="ref-name">Rectangle</span><span class="ref-f"><i>A</i> = ℓ<i>w</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><polygon points="10,65 90,65 35,15" /><line x1="35" y1="15" x2="35" y2="65" class="dash" /><polyline points="35,58 42,58 42,65" class="thin" /><text x="50" y="77" text-anchor="middle">b</text><text x="25" y="45">h</text></svg>
+          <figcaption><span class="ref-name">Triangle</span><span class="ref-f"><i>A</i> = <span class="frac"><span>1</span><span class="sr-only">/</span><span>2</span></span><i>bh</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><polygon points="15,65 85,65 85,15" /><polyline points="78,65 78,58 85,58" class="thin" /><text x="50" y="77" text-anchor="middle">b</text><text x="90" y="44">a</text><text x="42" y="35">c</text></svg>
+          <figcaption><span class="ref-name">Pythagorean theorem</span><span class="ref-f"><i>c</i><sup>2</sup> = <i>a</i><sup>2</sup> + <i>b</i><sup>2</sup></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 110 80" aria-hidden="true"><polygon points="15,65 85,65 15,20" /><polyline points="15,58 22,58 22,65" class="thin" /><text x="50" y="77" text-anchor="middle">x√3</text><text x="2" y="46">x</text><text x="55" y="38">2x</text><text x="20" y="31" class="small">60°</text><text x="62" y="61" class="small">30°</text></svg>
+          <figcaption><span class="ref-name">Special right triangle</span><span class="ref-f">30°-60°-90°: sides <i>x</i>, <i>x</i>√3, 2<i>x</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><polygon points="20,65 75,65 20,10" /><polyline points="20,58 27,58 27,65" class="thin" /><text x="47" y="77" text-anchor="middle">s</text><text x="8" y="40">s</text><text x="52" y="34">s√2</text><text x="25" y="23" class="small">45°</text><text x="55" y="61" class="small">45°</text></svg>
+          <figcaption><span class="ref-name">Special right triangle</span><span class="ref-f">45°-45°-90°: sides <i>s</i>, <i>s</i>, <i>s</i>√2</span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><polygon points="15,30 65,30 65,68 15,68" /><polyline points="15,30 32,15 82,15 65,30" /><polyline points="82,15 82,53 65,68" /><text x="40" y="78" text-anchor="middle">ℓ</text><text x="78" y="68">w</text><text x="88" y="38">h</text></svg>
+          <figcaption><span class="ref-name">Rectangular prism</span><span class="ref-f"><i>V</i> = ℓ<i>wh</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><ellipse cx="50" cy="18" rx="28" ry="8" /><path d="M22 18 V62 A28 8 0 0 0 78 62 V18" /><line x1="50" y1="18" x2="78" y2="18" class="thin" /><text x="60" y="14" class="small">r</text><text x="83" y="44">h</text></svg>
+          <figcaption><span class="ref-name">Cylinder</span><span class="ref-f"><i>V</i> = π<i>r</i><sup>2</sup><i>h</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><circle cx="50" cy="40" r="30" /><ellipse cx="50" cy="40" rx="30" ry="9" class="dash" /><line x1="50" y1="40" x2="80" y2="40" class="thin" /><text x="63" y="36" class="small">r</text></svg>
+          <figcaption><span class="ref-name">Sphere</span><span class="ref-f"><i>V</i> = <span class="frac"><span>4</span><span class="sr-only">/</span><span>3</span></span>π<i>r</i><sup>3</sup></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><path d="M22 62 L50 10 L78 62" /><ellipse cx="50" cy="62" rx="28" ry="8" /><line x1="50" y1="10" x2="50" y2="62" class="dash" /><line x1="50" y1="62" x2="78" y2="62" class="thin" /><text x="62" y="58" class="small">r</text><text x="40" y="44">h</text></svg>
+          <figcaption><span class="ref-name">Cone</span><span class="ref-f"><i>V</i> = <span class="frac"><span>1</span><span class="sr-only">/</span><span>3</span></span>π<i>r</i><sup>2</sup><i>h</i></span></figcaption>
+        </figure>
+        <figure class="ref-item">
+          <svg viewBox="0 0 100 80" aria-hidden="true"><polygon points="15,62 62,62 80,48 50,10" /><line x1="15" y1="62" x2="50" y2="10" /><line x1="62" y1="62" x2="50" y2="10" /><polyline points="15,62 33,48 80,48" class="dash" /><line x1="33" y1="48" x2="50" y2="10" class="dash" /><text x="38" y="75" text-anchor="middle">ℓ</text><text x="74" y="63">w</text><text x="52" y="40" class="small">h</text></svg>
+          <figcaption><span class="ref-name">Rectangular pyramid</span><span class="ref-f"><i>V</i> = <span class="frac"><span>1</span><span class="sr-only">/</span><span>3</span></span>ℓ<i>wh</i></span></figcaption>
+        </figure>
+      </div>
+      <ul class="ref-facts">
+        <li>The number of degrees of arc in a circle is 360.</li>
+        <li>The number of radians of arc in a circle is 2π.</li>
+        <li>The sum of the measures in degrees of the angles of a triangle is 180.</li>
+      </ul>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <div id="updateBanner" class="update-banner" role="status" hidden>
+    <span>A new version of <span data-brand></span> is ready.</span>
+    <button id="updateReload" class="btn btn-primary" type="button">Reload</button>
+    <button id="updateDismiss" class="icon-btn" type="button" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- The app itself: account.js loads these, in this order, once someone is signed in
+       (and their saved progress is on this device), so script.js starts with it. -->
+  <script type="text/plain" data-app-src="spr.js?v=5"></script>
+  <script type="text/plain" data-app-src="coach.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/scoring.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=3"></script>
+  <script type="text/plain" data-app-src="irt.js?v=3"></script>
+  <script type="text/plain" data-app-src="figures.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/qtypes.js?v=25"></script>
+  <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=22"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=10"></script>
+  <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=48"></script>
+  <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=45"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=30"></script>
+  <script type="text/plain" data-app-src="core/pyq.js?v=26"></script>
+  <script type="text/plain" data-app-src="core/qlink.js?v=12"></script>
+  <script type="text/plain" data-app-src="core/landing.js?v=12"></script>
+  <script type="text/plain" data-app-src="core/exam-packs.js?v=11"></script>
+  <script type="text/plain" data-app-src="core/loader.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/report.js?v=8"></script>
+  <script type="text/plain" data-app-src="packs/sat/pack.js?v=10"></script>
+  <script type="text/plain" data-app-src="script.js?v=51"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=21"></script>
+  <script src="config.js?v=15"></script>
+  <!-- Preview mode (?preview=<token>): read by account.js, track.js and every sign-in gate -->
+  <script src="core/preview.js?v=1"></script>
+  <!-- Sign-in intent: what a visitor was doing when sent to sign in (account.js, core/workspace.js) -->
+  <script src="core/intent.js?v=2"></script>
+  <!-- In-app browsers (Facebook, Instagram, ...): no Google sign-in there (account.js) -->
+  <script src="core/inapp.js?v=1"></script>
+  <script src="consent.js?v=13"></script>
+  <script src="supabase/functions/_shared/family-core.js?v=2"></script>
+  <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
+  <script src="core/storage-keys.js?v=9"></script>
+  <script src="backend.js?v=57"></script>
+  <script src="core/plans.js?v=14"></script>
+  <script src="sync.js?v=7"></script>
+  <script src="account.js?v=56"></script>
+  <script src="track.js?v=12"></script>
+</body>
+</html>

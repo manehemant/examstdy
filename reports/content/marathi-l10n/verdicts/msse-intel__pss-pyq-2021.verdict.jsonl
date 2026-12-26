@@ -1,0 +1,46 @@
+{"id": "msse-intel:wshjrkdke5", "verdict": "pass", "note": ""}
+{"id": "msse-intel:gu8tz603cz", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ugddyhwmzq", "verdict": "pass", "note": ""}
+{"id": "msse-intel:aq8p2ih83u", "verdict": "pass", "note": "Booklet writes the options as words (सहा, सात...)."}
+{"id": "msse-intel:x4obop7sg0", "verdict": "pass", "note": ""}
+{"id": "msse-intel:lvxmvfr1il", "verdict": "pass", "note": ""}
+{"id": "msse-intel:k6ug33ymeg", "verdict": "pass", "note": ""}
+{"id": "msse-intel:r7kuzfbvi8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ud7rq2lu6i", "verdict": "pass", "note": ""}
+{"id": "msse-intel:sfrvom6leh", "verdict": "pass", "note": ""}
+{"id": "msse-intel:yvjxpqsu1a", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zo6u4p27s8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:gamle6sgyn", "verdict": "pass", "note": ""}
+{"id": "msse-intel:8sspns3fkk", "verdict": "pass", "note": "Explanation is pure letters/numbers, identical to English by nature."}
+{"id": "msse-intel:lncwpo9prk", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3xs8s89a3g", "verdict": "pass", "note": ""}
+{"id": "msse-intel:kzhk6ybyp2", "verdict": "fix", "fix": {"explanation": "प्रत्येक चिन्ह एकाआड एक अशा तीन जागी येते: रेषा असलेला आयत 3, 5, 7 व्या जागी; उभी रेषा असलेले वर्तुळ 6, 8, 10 व्या जागी; त्रिकोण 9, 11, 13 व्या जागी; रेषा असलेला चौरस 12, 14, 16 व्या जागी; आडवी रेषा असलेले वर्तुळ 15, 17 व्या जागी; आणि 18 व्या जागी पुढची फेरी रेषा असलेल्या त्रिकोणाने (मालिकेतील दुसरे चिन्ह) सुरू होते. म्हणून गाळलेली जोडी: आडवी रेषा असलेले वर्तुळ आणि त्यानंतर रेषा असलेला त्रिकोण."}, "note": "Explanation was a vague summary ('पुढचे चिन्ह त्याच्या मधल्या जागांतून सुरू होते') that left out the place numbers the English gives; replaced with a full translation."}
+{"id": "msse-intel:h6cxsa86y1", "verdict": "pass", "note": ""}
+{"id": "msse-intel:zo934fxh9h", "verdict": "pass", "note": ""}
+{"id": "msse-intel:3rhyw5sfe3", "verdict": "pass", "note": ""}
+{"id": "msse-intel:jeowzi0mge", "verdict": "pass", "note": ""}
+{"id": "msse-intel:7kv2d7vuvf", "verdict": "pass", "note": ""}
+{"id": "msse-intel:mocz1pmq25", "verdict": "pass", "note": ""}
+{"id": "msse-intel:i0zqzjhmph", "verdict": "pass", "note": ""}
+{"id": "msse-intel:1yskrw9sgr", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5fk08io75f", "verdict": "pass", "note": ""}
+{"id": "msse-intel:7t5jmx4qu8", "verdict": "pass", "note": ""}
+{"id": "msse-intel:sgyx5423qf", "verdict": "pass", "note": ""}
+{"id": "msse-intel:ltulyn48du", "verdict": "pass", "note": ""}
+{"id": "msse-intel:f8snur0o5v", "verdict": "pass", "note": ""}
+{"id": "msse-intel:b5i84ez56v", "verdict": "pass", "note": ""}
+{"id": "msse-intel:5r50ryvq5i", "verdict": "pass", "note": ""}
+{"id": "msse-intel:w3k2ldolpr", "verdict": "pass", "note": ""}
+{"id": "msse-intel:sdqfp8j0lg", "verdict": "pass", "note": ""}
+{"id": "msse-intel:2a6glm14cb", "verdict": "pass", "note": "Booklet calls A, B, C 'तीन भाऊ' (अ, ब, क); same question."}
+{"id": "msse-intel:da0z3te32t", "verdict": "pass", "note": "Booklet writes the times as '9 वा. 30 मि.' etc. and 'घड्याळ्याच्या' (booklet spelling)."}
+{"id": "msse-intel:du0mv4l6fu", "verdict": "pass", "note": ""}
+{"id": "msse-intel:pk8cirhu5c", "verdict": "pass", "note": ""}
+{"id": "msse-intel:xd02pi7stp", "verdict": "pass", "note": ""}
+{"id": "msse-intel:18vm8qozqo", "verdict": "pass", "note": ""}
+{"id": "msse-intel:o40zp9dcrx", "verdict": "fix", "fix": {"explanation": "23, 33, 17 व 12, 24, 27 यांचा संबंध दोन प्रकारे जुळतो: (अ) डावी-उजवी आरशातील स्थाने उलट्या क्रमाने: 12, 24, 27 ही 17, 33, 23 ची आरशातील स्थाने आहेत; 32, 25, 14 साठी हा नियम 21, 34, 15 देतो. (ब) त्याच ओळीत उजवीकडे सरकवणे (तिसऱ्या व पाचव्या ओळीत दोन जागा, चौथ्या ओळीत एक जागा): 32, 25, 14 ला हा नियम लावून उलट्या क्रमाने वाचल्यास 31, 22, 39 मिळते. MSCE ने दोन्ही (पर्याय 2 व 4) ग्राह्य धरले आहेत."}, "note": "Rule (b) dropped 'read in reverse' and the shift sizes, so it did not actually produce 31, 22, 39; rule (a) dropped the check on the first pair. Restored from English."}
+{"id": "msse-intel:wg6x9ozjps", "verdict": "pass", "note": ""}
+{"id": "msse-intel:dgne0bqzrp", "verdict": "fix", "fix": {"explanation": "पाच-पाच अक्षरांचे गट: a b c d e, b b c d e, a c c d e, a b d d e, a b c e e. प्रत्येक गटात आणखी एक अक्षर त्याच्या पुढच्या अक्षराने बदलते (a→b, मग b→c, c→d, d→e). म्हणून रिकाम्या जागी c (a c c d e), b (a b d d e) आणि c (a b c e e)."}, "note": "Explanation listed the groups but omitted the rule that produces them; restored from English."}
+{"id": "msse-intel:pe9sryte9b", "verdict": "pass", "note": ""}
+{"id": "msse-intel:bxxjttg4ld", "verdict": "pass", "note": ""}
+{"id": "msse-intel:850z9fat7m", "verdict": "pass", "note": ""}

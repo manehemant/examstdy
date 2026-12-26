@@ -1,0 +1,905 @@
+{
+  "bank": "msse-intel",
+  "version": "2026.12",
+  "status": "draft",
+  "name": {
+    "en": "Intelligence test (MSCE scholarship exams)",
+    "mr": "बुद्धिमत्ता चाचणी (शिष्यवृत्ती परीक्षा)"
+  },
+  "usedBy": [
+    "msse-4",
+    "msse-7"
+  ],
+  "note": "Union of the msse-4 (Class 4, PSE) and msse-7 (Class 7, UPS) draft packs' syllabus for this bank (packs/msse/*.pack.draft.json). Each chapter's weight is MSCE's official unit weightage (भारांश) within its section (msce-syllabus-2025-11); a topic's 'in' lists the packs whose official syllabus has it. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-12-06",
+  "sources": {
+    "msce-syllabus-2025-11": {
+      "url": "https://2027.puppssmsce.in/scholarship-syllabus",
+      "title": "MSCE syllabus PDFs for PSE (Std 4) and UPS (Std 7), issued under शासन पत्र क्र. संकीर्ण-2025/प्र.क्र.23/एसडी-5 (E-1142170), 04/11/2025; file list and hashes in packs/msse/facts.md",
+      "date": "2025-11-04"
+    }
+  },
+  "weightMethods": {
+    "msce-syllabus-2025-11-unit-weight": "Official. MSCE's syllabus PDF gives each unit a weightage (भारांश); the value is that share of its section (first language, third language, mathematics or intelligence test)."
+  },
+  "chapters": [
+    {
+      "id": "msse-intel.comprehension",
+      "name": {
+        "en": "Comprehension",
+        "mr": "आकलन"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.comprehension.instructions",
+          "name": {
+            "en": "Following instructions: compound letters, words, letters",
+            "mr": "सूचनापालन: जोडाक्षरे, शब्द, अक्षर"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.comprehension.number-sequence",
+          "name": {
+            "en": "Number series",
+            "mr": "संख्यामालिका"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-intel.comprehension.alphabet",
+          "name": {
+            "en": "English alphabet",
+            "mr": "इंग्रजी अक्षरमाला"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.classification",
+      "name": {
+        "en": "Classification",
+        "mr": "वर्गीकरण"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.classification.words",
+          "name": {
+            "en": "Words",
+            "mr": "शब्दसंग्रह"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.classification.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.classification.numbers",
+          "name": {
+            "en": "Numbers",
+            "mr": "संख्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.classification.alphabet",
+          "name": {
+            "en": "English alphabet",
+            "mr": "इंग्रजी अक्षरमाला"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.analogy",
+      "name": {
+        "en": "Analogy (co-relation)",
+        "mr": "समसंबंध"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.analogy.words",
+          "name": {
+            "en": "Words",
+            "mr": "शब्दसंग्रह"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.analogy.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.analogy.numbers",
+          "name": {
+            "en": "Numbers",
+            "mr": "संख्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.analogy.alphabet",
+          "name": {
+            "en": "English alphabet",
+            "mr": "इंग्रजी अक्षरमाला"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.series",
+      "name": {
+        "en": "Series",
+        "mr": "क्रम ओळखणे"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.1,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.series.numbers",
+          "name": {
+            "en": "Number series",
+            "mr": "संख्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.series.figures",
+          "name": {
+            "en": "Figure series",
+            "mr": "आकृत्यांची मालिका"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.series.symbols",
+          "name": {
+            "en": "Symbol series",
+            "mr": "चिन्हांची मालिका"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-intel.series.wrong-term",
+          "name": {
+            "en": "Find the wrong term (numbers)",
+            "mr": "चुकीचे पद ओळखणे (संख्या)"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.series.alphabet",
+          "name": {
+            "en": "Alphabet series",
+            "mr": "अक्षरमाला (इंग्रजी)"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.like-terms",
+      "name": {
+        "en": "Like terms (fits the group)",
+        "mr": "गटाशी जुळणारे पद"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.like-terms.words",
+          "name": {
+            "en": "Words",
+            "mr": "शब्दसंग्रह"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.like-terms.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.like-terms.numbers",
+          "name": {
+            "en": "Numbers",
+            "mr": "संख्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.like-terms.alphabet",
+          "name": {
+            "en": "English alphabet",
+            "mr": "इंग्रजी अक्षरमाला"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.water-image",
+      "name": {
+        "en": "Water images",
+        "mr": "जलप्रतिबिंब"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.water-image.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.water-image.numbers",
+          "name": {
+            "en": "Digits",
+            "mr": "अंक"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.water-image.letters",
+          "name": {
+            "en": "Letters",
+            "mr": "अक्षरे"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.mirror-image",
+      "name": {
+        "en": "Mirror images",
+        "mr": "आरशातील प्रतिमा"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.mirror-image.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.mirror-image.numbers",
+          "name": {
+            "en": "Digits",
+            "mr": "अंक"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.mirror-image.letters",
+          "name": {
+            "en": "Letters",
+            "mr": "अक्षरे"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.similar-figures",
+      "name": {
+        "en": "Identifying similar figures",
+        "mr": "समान पद ओळखणे"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.similar-figures.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.logic",
+      "name": {
+        "en": "Logic and inference",
+        "mr": "तर्कसंगती व अनुमान"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.14,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.12,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.logic.verbal",
+          "name": {
+            "en": "Verbal: age, comparison, change in name, relations",
+            "mr": "भाषिक: वय, तुलना, नावात बदल, नाती"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.logic.counting-figures",
+          "name": {
+            "en": "Non-verbal: counting triangles, quadrilaterals, squares, rectangles, segments, angles, cubes",
+            "mr": "अभाषिक: आकृत्या मोजणे (त्रिकोण, चौकोन, चौरस, आयत, रेषाखंड, कोन, घनाकृती ठोकळे)"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.puzzles",
+      "name": {
+        "en": "Puzzles",
+        "mr": "कूटप्रश्न"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.18,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.14,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.puzzles.queue-position",
+          "name": {
+            "en": "Position in a queue",
+            "mr": "रांगेतील स्थान"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.directions",
+          "name": {
+            "en": "Directions",
+            "mr": "दिशा"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.calendar",
+          "name": {
+            "en": "Calendar",
+            "mr": "दिनदर्शिका"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.venn",
+          "name": {
+            "en": "Venn diagrams",
+            "mr": "वेन आकृती"
+          },
+          "in": [
+            "msse-4",
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.numbers-in-figures",
+          "name": {
+            "en": "Numbers in squares, circles and triangles",
+            "mr": "चौरस, वर्तुळ, त्रिकोण इत्यादी आकृत्यांमधील संख्या"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.math-puzzles",
+          "name": {
+            "en": "Mathematical puzzles",
+            "mr": "गणिती कोडे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.puzzles.number-rule",
+          "name": {
+            "en": "Find the rule in a number arrangement",
+            "mr": "संख्यांच्या मांडणीतील सूत्र ओळखणे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.coding",
+      "name": {
+        "en": "Symbolic language (coding)",
+        "mr": "सांकेतिक भाषा"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        },
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.06,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.coding.symbols-numbers-words",
+          "name": {
+            "en": "Interchanging words, numbers and symbols",
+            "mr": "शब्द, संख्या, चिन्हे यांचा परस्पर वापर"
+          },
+          "in": [
+            "msse-4"
+          ]
+        },
+        {
+          "id": "msse-intel.coding.figures",
+          "name": {
+            "en": "Figures",
+            "mr": "आकृत्या"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.coding.numbers",
+          "name": {
+            "en": "Digits",
+            "mr": "अंक"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.coding.letters",
+          "name": {
+            "en": "Letters",
+            "mr": "अक्षरे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.special",
+      "name": {
+        "en": "Special questions: emotional and social intelligence",
+        "mr": "विशेष प्रश्न"
+      },
+      "weights": {
+        "msse-4": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.02,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.special.emotional-social",
+          "name": {
+            "en": "Emotional and social intelligence",
+            "mr": "भावनिक व सामाजिक बुद्धिमत्ता"
+          },
+          "in": [
+            "msse-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.rhythm",
+      "name": {
+        "en": "Rhythm and sequence",
+        "mr": "लयबद्ध मांडणी"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.rhythm.numbers",
+          "name": {
+            "en": "Digits",
+            "mr": "अंक"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.rhythm.letters",
+          "name": {
+            "en": "Letters",
+            "mr": "अक्षरे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.rhythm.signs",
+          "name": {
+            "en": "Signs",
+            "mr": "चिन्हे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.pyramids",
+      "name": {
+        "en": "Pyramids and structures",
+        "mr": "मनोरे / रचना"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.04,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.pyramids.numbers",
+          "name": {
+            "en": "Digits",
+            "mr": "अंक"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.pyramids.letters",
+          "name": {
+            "en": "Letters",
+            "mr": "अक्षरे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.pyramids.signs",
+          "name": {
+            "en": "Symbols",
+            "mr": "चिन्हे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "msse-intel.figure-analysis",
+      "name": {
+        "en": "Analysis of figures",
+        "mr": "आकृतीचे पृथक्करण"
+      },
+      "weights": {
+        "msse-7": {
+          "paper": "Paper 2",
+          "subject": "intel",
+          "value": 0.08,
+          "estimated": false,
+          "method": "msce-syllabus-2025-11-unit-weight"
+        }
+      },
+      "topics": [
+        {
+          "id": "msse-intel.figure-analysis.complete-figure",
+          "name": {
+            "en": "Completing a figure",
+            "mr": "अपूर्ण आकृती पूर्ण करणे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.figure-analysis.identical-figure",
+          "name": {
+            "en": "Identical figures",
+            "mr": "तंतोतंत आकृती ओळखणे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.figure-analysis.paper-folding",
+          "name": {
+            "en": "Folding and unfolding paper",
+            "mr": "घडीच्या आकृत्या"
+          },
+          "in": [
+            "msse-7"
+          ]
+        },
+        {
+          "id": "msse-intel.figure-analysis.hidden-figure",
+          "name": {
+            "en": "Hidden figures",
+            "mr": "लपलेली आकृती शोधणे"
+          },
+          "in": [
+            "msse-7"
+          ]
+        }
+      ]
+    }
+  ]
+}

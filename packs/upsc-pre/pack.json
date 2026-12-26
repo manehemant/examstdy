@@ -1,0 +1,1072 @@
+{
+  "id": "upsc-pre",
+  "version": "2026.11",
+  "status": "beta",
+  "paused": true,
+  "names": {
+    "en": "UPSC Civil Services (Preliminary) Examination",
+    "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"
+  },
+  "description": {
+    "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination."
+  },
+  "tagline": {
+    "en": "Think like an officer. Practise like a topper."
+  },
+  "exam": {
+    "conductingBody": "Union Public Service Commission (UPSC)"
+  },
+  "trademark": {
+    "mark": null,
+    "notice": {
+      "en": "This product is not affiliated with, endorsed by or connected to the Union Public Service Commission (UPSC)."
+    },
+    "rules": "No UPSC emblem, logo or the word 'official'."
+  },
+  "languages": {
+    "ui": [
+      "en"
+    ],
+    "content": [
+      "en"
+    ],
+    "bilingualToggle": false,
+    "examLanguages": {
+      "value": [
+        "hi",
+        "en"
+      ],
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13",
+      "note": "'The question papers will be set both in Hindi and English.' Plan: Hindi content next."
+    },
+    "planned": {
+      "content": [
+        "hi"
+      ]
+    }
+  },
+  "audience": {
+    "typicalAge": [
+      21,
+      32
+    ],
+    "minorsExpected": false,
+    "countries": [
+      "IN"
+    ]
+  },
+  "facts": {
+    "file": "packs/upsc-pre/facts.md",
+    "verifiedOn": "2026-11-13",
+    "sources": {
+      "upsc-notice-2026": {
+        "url": "https://www.upsc.gov.in/sites/default/files/Notif-CSP-2026-Engl-060226Rev.pdf",
+        "title": "UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026, Civil Services Examination 2026 (F.No. 1/2/2025-E.I(B)), revised file",
+        "date": "2026-02-04 (rev. file 2026-02-06)"
+      },
+      "upsc-qp1-2026": {
+        "url": "https://www.upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-I_25052026.pdf",
+        "title": "CS(P) 2026 General Studies Paper-I question booklet (series A), cover instructions",
+        "date": "2026-05-24 (exam), posted 2026-05-25"
+      },
+      "upsc-qp2-2026": {
+        "url": "https://www.upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-II_25052026.pdf",
+        "title": "CS(P) 2026 General Studies Paper-II question booklet (series A), cover instructions",
+        "date": "2026-05-24 (exam), posted 2026-05-25"
+      },
+      "upsc-exam-page": {
+        "url": "https://www.upsc.gov.in/examinations/Civil%20Services%20%28Preliminary%29%20Examination%2C%202026",
+        "title": "UPSC page: Civil Services (Preliminary) Examination, 2026",
+        "date": "notification 2026-02-04; exam 2026-05-24"
+      },
+      "upsc-calendar-2027": {
+        "url": "https://www.upsc.gov.in/sites/default/files/Calendar-Year-2027-Engl-200526.pdf",
+        "title": "UPSC Programme of Examinations/RTs 2027",
+        "date": "2026-05-20"
+      }
+    }
+  },
+  "onboarding": {
+    "stage": {
+      "options": [
+        "first-attempt",
+        "repeat-attempt",
+        "working"
+      ],
+      "levelPrior": {
+        "first-attempt": "easy",
+        "repeat-attempt": "medium",
+        "working": "easy"
+      }
+    },
+    "examDate": true,
+    "target": {
+      "kind": "marks",
+      "min": 0,
+      "max": 200,
+      "paper": "gs1"
+    }
+  },
+  "syllabus": [
+    {
+      "subject": "gs1",
+      "bank": "gs",
+      "paper": "gs1",
+      "name": {
+        "en": "General Studies Paper I"
+      },
+      "chapters": [
+        {
+          "id": "gs.history",
+          "weight": 0.1633,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.history.prehistory-harappan"
+            },
+            {
+              "id": "gs.history.vedic"
+            },
+            {
+              "id": "gs.history.mahajanapadas-mauryas"
+            },
+            {
+              "id": "gs.history.post-maurya-gupta"
+            },
+            {
+              "id": "gs.history.early-medieval"
+            },
+            {
+              "id": "gs.history.delhi-sultanate"
+            },
+            {
+              "id": "gs.history.mughals"
+            },
+            {
+              "id": "gs.history.bhakti-sufi"
+            },
+            {
+              "id": "gs.history.art-culture"
+            },
+            {
+              "id": "gs.history.european-advent"
+            },
+            {
+              "id": "gs.history.british-administration-economy"
+            },
+            {
+              "id": "gs.history.revolt-1857"
+            },
+            {
+              "id": "gs.history.socio-religious-reform"
+            },
+            {
+              "id": "gs.history.early-nationalism"
+            },
+            {
+              "id": "gs.history.gandhian-era"
+            },
+            {
+              "id": "gs.history.revolutionary-left"
+            },
+            {
+              "id": "gs.history.constitutional-developments"
+            },
+            {
+              "id": "gs.history.independence-partition"
+            }
+          ]
+        },
+        {
+          "id": "gs.geography",
+          "weight": 0.1502,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.geography.earth-geomorphology"
+            },
+            {
+              "id": "gs.geography.climatology"
+            },
+            {
+              "id": "gs.geography.oceanography"
+            },
+            {
+              "id": "gs.geography.world-physical"
+            },
+            {
+              "id": "gs.geography.india-physiography"
+            },
+            {
+              "id": "gs.geography.india-climate"
+            },
+            {
+              "id": "gs.geography.india-soils-vegetation"
+            },
+            {
+              "id": "gs.geography.agriculture"
+            },
+            {
+              "id": "gs.geography.resources-energy"
+            },
+            {
+              "id": "gs.geography.industries-transport"
+            },
+            {
+              "id": "gs.geography.population-settlement"
+            },
+            {
+              "id": "gs.geography.world-economic"
+            }
+          ]
+        },
+        {
+          "id": "gs.polity",
+          "weight": 0.1573,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.polity.constitution-making"
+            },
+            {
+              "id": "gs.polity.fundamental-rights"
+            },
+            {
+              "id": "gs.polity.dpsp-duties"
+            },
+            {
+              "id": "gs.polity.amendment-basic-structure"
+            },
+            {
+              "id": "gs.polity.union-executive"
+            },
+            {
+              "id": "gs.polity.parliament"
+            },
+            {
+              "id": "gs.polity.judiciary"
+            },
+            {
+              "id": "gs.polity.state-government"
+            },
+            {
+              "id": "gs.polity.federalism"
+            },
+            {
+              "id": "gs.polity.panchayati-raj"
+            },
+            {
+              "id": "gs.polity.urban-local-bodies"
+            },
+            {
+              "id": "gs.polity.constitutional-bodies"
+            },
+            {
+              "id": "gs.polity.statutory-bodies"
+            },
+            {
+              "id": "gs.polity.elections"
+            },
+            {
+              "id": "gs.polity.public-policy"
+            },
+            {
+              "id": "gs.polity.rights-issues"
+            }
+          ]
+        },
+        {
+          "id": "gs.economy",
+          "weight": 0.251,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.economy.growth-development"
+            },
+            {
+              "id": "gs.economy.money-banking"
+            },
+            {
+              "id": "gs.economy.inflation"
+            },
+            {
+              "id": "gs.economy.fiscal-budget"
+            },
+            {
+              "id": "gs.economy.external-sector"
+            },
+            {
+              "id": "gs.economy.agriculture-economy"
+            },
+            {
+              "id": "gs.economy.industry-infrastructure"
+            },
+            {
+              "id": "gs.economy.sustainable-development"
+            },
+            {
+              "id": "gs.economy.poverty-inclusion"
+            },
+            {
+              "id": "gs.economy.demographics"
+            },
+            {
+              "id": "gs.economy.social-sector"
+            }
+          ]
+        },
+        {
+          "id": "gs.environment",
+          "weight": 0.1472,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.environment.ecology-ecosystems"
+            },
+            {
+              "id": "gs.environment.biodiversity"
+            },
+            {
+              "id": "gs.environment.protected-areas"
+            },
+            {
+              "id": "gs.environment.climate-change"
+            },
+            {
+              "id": "gs.environment.conventions-institutions"
+            },
+            {
+              "id": "gs.environment.pollution-waste"
+            }
+          ]
+        },
+        {
+          "id": "gs.science",
+          "weight": 0.131,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "gs.science.physics"
+            },
+            {
+              "id": "gs.science.chemistry"
+            },
+            {
+              "id": "gs.science.biology-health"
+            },
+            {
+              "id": "gs.science.space-defence"
+            },
+            {
+              "id": "gs.science.it-electronics"
+            },
+            {
+              "id": "gs.science.biotech"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "ca",
+      "bank": "ca",
+      "paper": "gs1",
+      "name": {
+        "en": "Current events (Paper I)"
+      },
+      "chapters": [
+        {
+          "id": "ca.national",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "ca.national.polity-governance"
+            },
+            {
+              "id": "ca.national.schemes-reports"
+            },
+            {
+              "id": "ca.national.persons-places-events"
+            }
+          ]
+        },
+        {
+          "id": "ca.international",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "ca.international.bilateral"
+            },
+            {
+              "id": "ca.international.organisations-summits"
+            },
+            {
+              "id": "ca.international.world-events"
+            }
+          ]
+        },
+        {
+          "id": "ca.economy",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "ca.economy.budget-survey"
+            },
+            {
+              "id": "ca.economy.banking-markets"
+            },
+            {
+              "id": "ca.economy.trade-indicators"
+            }
+          ]
+        },
+        {
+          "id": "ca.science-environment",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-gs1-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "ca.science-environment.space-tech"
+            },
+            {
+              "id": "ca.science-environment.health-biotech"
+            },
+            {
+              "id": "ca.science-environment.environment-climate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "csat",
+      "bank": "csat",
+      "paper": "csat",
+      "name": {
+        "en": "General Studies Paper II (CSAT)"
+      },
+      "chapters": [
+        {
+          "id": "csat.comprehension",
+          "weight": 0.3454,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.comprehension.main-idea"
+            },
+            {
+              "id": "csat.comprehension.inference"
+            },
+            {
+              "id": "csat.comprehension.assumption"
+            },
+            {
+              "id": "csat.comprehension.author-view"
+            },
+            {
+              "id": "csat.comprehension.word-meaning"
+            }
+          ]
+        },
+        {
+          "id": "csat.interpersonal",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.interpersonal.communication"
+            },
+            {
+              "id": "csat.interpersonal.workplace"
+            }
+          ]
+        },
+        {
+          "id": "csat.reasoning",
+          "weight": 0.1014,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.reasoning.statements-conclusions"
+            },
+            {
+              "id": "csat.reasoning.syllogism"
+            },
+            {
+              "id": "csat.reasoning.arrangements"
+            },
+            {
+              "id": "csat.reasoning.blood-relations"
+            },
+            {
+              "id": "csat.reasoning.directions"
+            },
+            {
+              "id": "csat.reasoning.truth-statements"
+            }
+          ]
+        },
+        {
+          "id": "csat.decision-making",
+          "weight": 0,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.decision-making.administrative-situations"
+            },
+            {
+              "id": "csat.decision-making.problem-solving"
+            }
+          ]
+        },
+        {
+          "id": "csat.mental-ability",
+          "weight": 0.1302,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.mental-ability.series-patterns"
+            },
+            {
+              "id": "csat.mental-ability.coding-decoding"
+            },
+            {
+              "id": "csat.mental-ability.cubes-dice-figures"
+            },
+            {
+              "id": "csat.mental-ability.clocks-calendars"
+            },
+            {
+              "id": "csat.mental-ability.puzzles"
+            }
+          ]
+        },
+        {
+          "id": "csat.numeracy",
+          "weight": 0.3579,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.numeracy.number-system"
+            },
+            {
+              "id": "csat.numeracy.percent-ratio"
+            },
+            {
+              "id": "csat.numeracy.averages-mixtures"
+            },
+            {
+              "id": "csat.numeracy.profit-interest"
+            },
+            {
+              "id": "csat.numeracy.time-work-speed"
+            },
+            {
+              "id": "csat.numeracy.counting-probability"
+            },
+            {
+              "id": "csat.numeracy.algebra-basics"
+            },
+            {
+              "id": "csat.numeracy.mensuration"
+            }
+          ]
+        },
+        {
+          "id": "csat.data-interpretation",
+          "weight": 0.0651,
+          "estimated": false,
+          "method": "upsc-csat-pyq-count-2016-2025",
+          "topics": [
+            {
+              "id": "csat.data-interpretation.tables-charts"
+            },
+            {
+              "id": "csat.data-interpretation.data-sufficiency"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "2027",
+      "name": "2026 pattern (the 2027 notice is due 13 January 2027)",
+      "default": true,
+      "dates": {
+        "value": {
+          "notification": "2027-01-13",
+          "applicationsClose": "2027-02-02",
+          "exam": "2027-05-23"
+        },
+        "source": "upsc-calendar-2027",
+        "verifiedOn": "2026-11-13",
+        "note": "Calendar 'as on 20.05.2026'; the 2027 notice itself is not yet published, so the pattern is carried over from the 2026 notice."
+      }
+    },
+    {
+      "id": "2026",
+      "name": "CS(P) 2026 (held 24 May 2026)",
+      "default": false,
+      "dates": {
+        "value": {
+          "notification": "2026-02-04",
+          "applicationsClose": "2026-02-27",
+          "exam": "2026-05-24"
+        },
+        "source": "upsc-exam-page",
+        "verifiedOn": "2026-11-13",
+        "note": "The notice itself gives 24.02.2026 as the last date; the exam page shows 27/02/2026 6 pm."
+      }
+    }
+  ],
+  "paper": {
+    "mode": "omr",
+    "marksTile": {
+      "en": "200 counted + 200 qualifying"
+    },
+    "source": "upsc-qp1-2026",
+    "verifiedOn": "2026-11-13",
+    "totalMinutes": {
+      "value": 240,
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13",
+      "note": "Two papers of two hours each, held on one day; sessions are separate."
+    },
+    "breaks": {
+      "value": [
+        "between Paper I (forenoon) and Paper II (afternoon) sessions"
+      ],
+      "source": "upsc-qp1-2026",
+      "verifiedOn": "2026-11-13",
+      "estimated": true,
+      "note": "Session timings are on the e-admit card, not in the notice."
+    },
+    "sections": [
+      {
+        "id": "gs1",
+        "subject": "gs1",
+        "name": "General Studies Paper I",
+        "count": 100,
+        "minutes": 120,
+        "maxMarks": 200,
+        "options": 4,
+        "qtype": [
+          "mcq-single",
+          "statement-count",
+          "match-list",
+          "assertion-reason"
+        ],
+        "attemptRule": {
+          "compulsory": 0,
+          "optional": 100,
+          "note": "attempt any; blank = 0"
+        },
+        "blueprint": {
+          "byChapterWeight": true
+        },
+        "marking": "upsc-gs1",
+        "source": "upsc-qp1-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      {
+        "id": "csat",
+        "subject": "csat",
+        "name": "General Studies Paper II (CSAT, qualifying)",
+        "count": 80,
+        "minutes": 120,
+        "maxMarks": 200,
+        "options": 4,
+        "qtype": [
+          "mcq-single",
+          "set",
+          "statement-count",
+          "match-list"
+        ],
+        "attemptRule": {
+          "compulsory": 0,
+          "optional": 80
+        },
+        "blueprint": {
+          "byChapterWeight": true
+        },
+        "marking": "upsc-csat",
+        "source": "upsc-qp2-2026",
+        "verifiedOn": "2026-11-13"
+      }
+    ],
+    "mustAppearInBoth": {
+      "value": true,
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13",
+      "note": "Candidate is disqualified if he/she does not appear in both papers."
+    },
+    "adaptivity": {
+      "kind": "none"
+    },
+    "tools": {
+      "calculator": "none",
+      "calculatorSource": {
+        "value": "Calculators not permitted for objective type papers",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      "referenceSheet": false,
+      "periodicTable": false
+    },
+    "pwbdCompensatoryMinutesPerHour": {
+      "value": 20,
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13",
+      "note": "For eligible PwBD candidates per the notice; scribe rules apply."
+    }
+  },
+  "marking": {
+    "upsc-gs1": {
+      "correct": 2,
+      "wrong": -0.6667,
+      "blank": 0,
+      "multipleMarked": "wrong",
+      "note": "200 marks / 100 questions, 'All items carry equal marks' => 2 each (derived); penalty 'one-third (0.33) of the marks assigned to that question'.",
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13"
+    },
+    "upsc-csat": {
+      "correct": 2.5,
+      "wrong": -0.8333,
+      "blank": 0,
+      "multipleMarked": "wrong",
+      "note": "200 marks / 80 questions, equal marks => 2.5 each (derived); same one-third penalty.",
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "scoring": {
+    "model": "qualifying",
+    "scales": [
+      {
+        "id": "gs1",
+        "min": -66.67,
+        "max": 200,
+        "displayMin": 0
+      },
+      {
+        "id": "csat",
+        "min": -66.67,
+        "max": 200,
+        "displayMin": 0
+      }
+    ],
+    "qualifying": {
+      "csat": {
+        "minPercent": 33,
+        "minMarks": 66,
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      "gs1": {
+        "cutoff": "determined by the Commission each year (category-wise)",
+        "merit": "Mains list drawn on GS Paper I marks among those with at least 33% in Paper II",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      "mainsShortlist": {
+        "value": "about twelve to thirteen times the number of vacancies",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      "countsForFinalMerit": {
+        "value": false,
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      }
+    },
+    "bands": {
+      "kind": "cutoff",
+      "table": null,
+      "label": "estimate",
+      "note": "UPSC publishes category cut-offs after the final result; to be captured per year with source."
+    },
+    "marksSheet": {
+      "value": "none supplied for the Preliminary Examination at result time",
+      "source": "upsc-notice-2026",
+      "verifiedOn": "2026-11-13"
+    }
+  },
+  "practice": {
+    "setLengths": [
+      5,
+      10,
+      20
+    ],
+    "defaultLength": 10,
+    "difficulties": [
+      "auto",
+      "mixed",
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "qtypeShare": {},
+    "pyq": {
+      "reserveRecentYears": 3
+    }
+  },
+  "pyq": {
+    "title": {
+      "en": "Previous year papers"
+    },
+    "intro": {
+      "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys where published (2016 uses our own solutions; 2026, UPSC's provisional key). Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
+    },
+    "label": "{exam} {year}, {paper}, Q{n}",
+    "exams": [
+      {
+        "exam": "UPSC CSE Prelims",
+        "short": "UPSC Prelims"
+      }
+    ],
+    "papers": [
+      {
+        "id": "gs1",
+        "name": {
+          "en": "GS Paper I"
+        },
+        "fullName": {
+          "en": "General Studies Paper I"
+        },
+        "subject": "gs1",
+        "count": 100,
+        "minutes": 120,
+        "marking": "upsc-gs1"
+      },
+      {
+        "id": "csat",
+        "name": {
+          "en": "CSAT (Paper II)"
+        },
+        "fullName": {
+          "en": "General Studies Paper II (CSAT)"
+        },
+        "labelName": {
+          "en": "CSAT Paper II"
+        },
+        "subject": "csat",
+        "count": 80,
+        "minutes": 120,
+        "marking": "upsc-csat"
+      }
+    ],
+    "overrides": [],
+    "yearNotes": {
+      "2016": {
+        "en": "Keys are our own solutions: UPSC's 2016 answer key is no longer published."
+      },
+      "2026": {
+        "en": "Keyed from UPSC's provisional answer key."
+      }
+    },
+    "notes": [
+      {
+        "en": "Questions UPSC dropped in its answer key are left out, so a paper may have fewer than its full count; the paper's time stays the same."
+      },
+      {
+        "en": "Facts in older papers are as of the exam year; an explanation says where something has changed since."
+      }
+    ]
+  },
+  "levels": {
+    "ladder": [
+      "easy",
+      "medium",
+      "medium-hard",
+      "hard"
+    ],
+    "default": "medium"
+  },
+  "irt": {
+    "cByQtype": {
+      "mcq-single": 0.25
+    },
+    "note": "Four options; negative marking changes the attempt policy, not the IRT floor."
+  },
+  "dashboard": {
+    "series": [
+      {
+        "key": "gs1",
+        "color": "s1"
+      },
+      {
+        "key": "csat",
+        "color": "s2"
+      }
+    ],
+    "chartScale": {
+      "min": 0,
+      "max": 200,
+      "unit": "marks"
+    },
+    "thresholds": [
+      {
+        "series": "csat",
+        "value": 66,
+        "label": "CSAT qualifying (33%)"
+      }
+    ],
+    "estimateCard": {
+      "total": "gs1",
+      "showBand": true,
+      "passChip": "csat"
+    }
+  },
+  "landing": {
+    "_about": "The signed-out exam page (core/landing.js; landing release 2026-11-29, one screen 2026-12-02): five real past-paper questions answered with one tap and scored with the paper's marking, then the score card, each state on one screen with no page scroll. hook: Q1's one line (the others have none). five: item IDs in order (a ?q= link's question goes first). spare: questions of the same toughest grade shown instead of one of the five on a screen where that one doesn't fit (core/landing.js pick(); never instead of a ?q= question). paper: the pyq.papers id whose minutes and count give the seconds per question and whose marking scores them. cutoffs: published General cut-offs; only entries with verified: true are shown (none: the score line only). pattern, intro, benefits, final: the marketing section's copy, not drawn since the one-screen release (kept for a later page).",
+    "body": "UPSC",
+    "hook": {
+      "en": "The UPSC Prelims 5: how many can you get?"
+    },
+    "stage": "Prelims",
+    "nextStage": "Mains",
+    "lock": {
+      "en": "Why {answer} is right, and why the others are traps"
+    },
+    "paper": "gs1",
+    "five": [
+      "gs:hs8k43xuyy",
+      "gs:lenw2y9qap",
+      "gs:q3i6t2e4ed",
+      "gs:ep2k77949a",
+      "gs:qkowxhupfd"
+    ],
+    "spare": [
+      "gs:he13q31amk",
+      "gs:7nwidbb6wu",
+      "gs:w27trq5z1x",
+      "gs:52t9sa9b7g"
+    ],
+    "cutoffs": [
+      {
+        "year": 2025,
+        "category": "General",
+        "marks": 92.66,
+        "outOf": 200,
+        "qualified": 14161,
+        "source": "UPSC, Civil Services Examination, 2025 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+        "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2025-1.pdf",
+        "verified": true
+      },
+      {
+        "year": 2024,
+        "category": "General",
+        "marks": 87.98,
+        "outOf": 200,
+        "qualified": 14627,
+        "source": "UPSC, Civil Services Examination, 2024 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+        "url": "https://www.upsc.gov.in/uploads/2026/05/civil-services-examination-2024.pdf",
+        "verified": true
+      },
+      {
+        "year": 2023,
+        "category": "General",
+        "marks": 75.41,
+        "outOf": 200,
+        "qualified": 14624,
+        "source": "UPSC, Civil Services Examination, 2023 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+        "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2023-1.pdf",
+        "verified": true
+      },
+      {
+        "year": 2022,
+        "category": "General",
+        "marks": 88.22,
+        "outOf": 200,
+        "qualified": 13090,
+        "source": "UPSC, Civil Services Examination, 2022 – minimum qualifying marks (CS (Prelim), GS Paper I); Mains qualifiers per packs/upsc-pre/facts.md",
+        "url": "https://www.upsc.gov.in/uploads/2026/07/civil-services-examination-2022-1.pdf",
+        "verified": true
+      }
+    ],
+    "pattern": {
+      "exam": "UPSC CSE Prelims",
+      "paper": "gs1",
+      "headline": {
+        "en": "UPSC changed the paper in {year}. Are you practising for questions like these?"
+      },
+      "lede": {
+        "en": "“How many of the above are correct?” leaves no option to rule out. You have to be sure of every single statement. Here's how often UPSC asked it in General Studies Paper I:"
+      },
+      "caption": {
+        "en": "Questions per 100 in GS Paper I that ask “How many of the above…?”, counted from the actual papers on {brand}."
+      }
+    },
+    "benefits": [
+      {
+        "title": {
+          "en": "Every Prelims paper since 2016, against the clock"
+        },
+        "text": {
+          "en": "Sit each year's full paper in 2 hours with the real negative marking, and see your score the moment you finish."
+        }
+      },
+      {
+        "title": {
+          "en": "The trap behind every wrong option"
+        },
+        "text": {
+          "en": "Each answer explained, and each wrong option taken apart, so you spot the same trap next time UPSC sets it."
+        }
+      },
+      {
+        "title": {
+          "en": "Practice that rises with you"
+        },
+        "text": {
+          "en": "Your daily set gets harder as you get better, and brings back the questions you got wrong."
+        }
+      },
+      {
+        "title": {
+          "en": "Your weak chapters, found early"
+        },
+        "text": {
+          "en": "See exactly which chapters cost you marks, so the next week of revision goes where it counts."
+        }
+      }
+    ],
+    "final": {
+      "title": {
+        "en": "Your first full Prelims paper is waiting."
+      },
+      "text": {
+        "en": "Free account. Pick up on any device."
+      }
+    },
+    "cutoffNote": {
+      "en": "Cut-offs: UPSC's published General cut-off, on GS Paper I marks (CSAT must also reach 33%)."
+    }
+  },
+  "keys": {
+    "prefix": "xp.upsc-pre."
+  }
+}

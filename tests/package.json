@@ -1,0 +1,13 @@
+{
+  "name": "satprep-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Independent tests for SATPrep (data validation + Chrome via puppeteer-core)",
+  "scripts": {
+    "validate": "node validate-bank.js",
+    "browser": "node browser-test.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}
